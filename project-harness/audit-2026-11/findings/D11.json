@@ -1,0 +1,230 @@
+{
+  "agent": "D11",
+  "dimension": "D11",
+  "shard": "all",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Actual system-prompt token count: no tokenizer was run; ~5 000 token estimate is derived from line/word count of system_v1.yaml (328 prose lines × ~12 words × 1.3 tokens/word). A single .venv call of tiktoken or the Ollama tokenizer would give the exact figure.",
+    "Integration tests: measurements/index.json shows integration was skipped ('eval stack containers are running'); cannot verify LLM call behaviour under load.",
+    "Whether the Rule 17 collision (D11-001) causes observable NPC behaviour degradation: would require an A/B eval run with and without the merged rule, which is blocked by the eval-stack hold.",
+    "TickLLMBudget effective LLM-call ceiling: traced the code path (10 invocations × up to 4 calls each = 40 max), but could not run a tick to confirm the admission-gate actually sheds the tail."
+  ],
+  "findings": [
+    {
+      "id": "D11-001",
+      "dimension": "D11",
+      "title": "build_system_prompt() produces two rules labelled '17': RETRIEVED CONTEXT and SYSTEM STATE",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:283",
+        "src/npc_engine/prompts/dialogue/system_state_v1.yaml:1",
+        "src/npc_engine/engines/dialogue/prompt_builder.py:109-113"
+      ],
+      "action": "merge",
+      "proposal": "Fold system_state_v1.yaml's rule text into system_v1.yaml, numbered 18 (or the next unused number). Remove the YAML file. In prompt_builder.build_system_prompt() delete the three lines that load and append system_state_v1 (lines 108-113). The rule text itself is 17 lines; the net change is a small expansion of system_v1.yaml and deletion of the second file.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D11-002",
+      "dimension": "D11",
+      "title": "Rules 15-17 appear out of order in system_v1.yaml: sequence is 14, 16, 17, 15",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:269",
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:283",
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:297"
+      ],
+      "action": "rewrite",
+      "proposal": "Reorder the three misplaced rules so the prompt reads 15 (MEMORIES ARE PAST), 16 (STANDING TONE), 17 (RETRIEVED CONTEXT) in sequence. No text changes needed — only position within the file. Update the number after the fix from D11-001 to avoid a fresh gap.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D11-003",
+      "dimension": "D11",
+      "title": "Chapter LLM call is a background classification task fully covered by the existing rule-based labeler",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/chapter/chapter_engine.py:257-274",
+        "src/npc_engine/engines/chapter/chapter_labeler.py:16-42",
+        "src/npc_engine/engines/chapter/llm_config.yaml",
+        "src/npc_engine/prompts/chapter/chapter_label_v1.yaml"
+      ],
+      "action": "delete",
+      "proposal": "Delete the LLM code path in chapter_engine._label_chapter() (lines 240-275): the try/except block, the user_message build, and the await self._llm.generate() call. Replace with a direct call to label_chapter_by_rules(events). Remove chapter/llm_config.yaml and src/npc_engine/prompts/chapter/chapter_label_v1.yaml. Remove the LLMGenerateProtocol injection from ChapterEngine.__init__ and the matching factory wiring. The fallback already handles all five documented event types (battle, assassination, alliance, discovery, disaster) plus a catch-all; it is what fires today on any LLM error. Gossip engine is the in-repo precedent for this exact replacement.",
+      "loc_delta_estimate": -65,
+      "challenges_rule": "Programme Rule 8 (prefer deterministic over model): this finding enforces the rule, not challenges it.",
+      "needs_decision": null
+    },
+    {
+      "id": "D11-004",
+      "dimension": "D11",
+      "title": "Quest slot-fill is selection/ranking dressed as generation; fires up to 3 LLM calls per quest",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/engines/quest_generation/quest_generation_engine.py:224-290",
+        "src/npc_engine/prompts/quest_generation/slot_fill_v2.yaml",
+        "src/npc_engine/engines/quest_generation/quest_generation_engine.py:50"
+      ],
+      "action": "decide",
+      "proposal": "Replace _ask_llm_for_fills() with a deterministic scorer: for each slot, rank candidates by overlap with the giver's needs and goals (fields already assembled in _format_npc_context), pick the top-ranked node ID. Remove slot_fill_v2.yaml and the 3-retry loop. This eliminates up to 3 background LLM calls per quest generation. The flavor call (D11-004 is about slot-fill only) is kept — that is legitimate open generation.",
+      "loc_delta_estimate": -35,
+      "challenges_rule": null,
+      "needs_decision": "Should quest slot-fill be replaced by a deterministic scorer (NPC need/goal overlap against candidates) rather than an LLM pick? The model is given a closed candidates list and must return node IDs from it — this is pure selection, not generation. Owner must decide before implementation."
+    },
+    {
+      "id": "D11-005",
+      "dimension": "D11",
+      "title": "Dialogue system prompt estimated ~5 000 tokens; Rules 2 and 16 redundantly cover the same player-relationship signal",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:38-54",
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:269-281",
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:1-330"
+      ],
+      "action": "simplify",
+      "proposal": "Merge Rules 2 (PLAYER REPUTATION) and 16 (STANDING TONE) into one rule with two subsections: (a) faction reputation from context.player_reputation, (b) direct NPC-player standing from STANDING= line. The current Rule 16 final sentence ('apply whichever is more restrictive for hostile bands, or warmer for allied bands') is the merge logic — promote it to a clear precedence rule at the top of the merged rule. Separately, audit Rule 12 (INJECTION RESISTANCE): the seven enumerated patterns can be condensed to a two-sentence general rule, saving ~25 lines. Target: remove 60-80 lines from the system prompt, reducing per-turn token cost by ~300-400 tokens.",
+      "loc_delta_estimate": -70,
+      "challenges_rule": null,
+      "needs_decision": "Which signal wins when STANDING and faction reputation disagree at the same warmth band? The current prompt says 'use judgement as the character' — owner should make this deterministic before condensing the rules."
+    },
+    {
+      "id": "D11-006",
+      "dimension": "D11",
+      "title": "gossip/distortion.yaml is a deterministic string-prefix lookup table living in the prompts tree",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/prompts/gossip/distortion.yaml",
+        "src/npc_engine/engines/gossip/strategies/prefix_loader.py"
+      ],
+      "action": "move",
+      "proposal": "Move src/npc_engine/prompts/gossip/distortion.yaml to src/npc_engine/engines/gossip/data/distortion.yaml (or inline as a constant in prefix_loader.py — it is 8 lines). Update the path in prefix_loader.py. The gossip strategies are entirely deterministic (all module docstrings explicitly state 'Does NOT call LLMs'); this file does not belong in the prompts tree.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D11-007",
+      "dimension": "D11",
+      "title": "Quest template YAMLs are data/structure records, not LLM prompts, but live inside src/npc_engine/prompts/",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/prompts/quest_generation/templates/fetch_item.yaml",
+        "src/npc_engine/prompts/quest_generation/templates/escort_npc.yaml",
+        "src/npc_engine/api/dependencies_engines/quest.py:138-139"
+      ],
+      "action": "move",
+      "proposal": "Move src/npc_engine/prompts/quest_generation/templates/ to src/npc_engine/engines/quest_generation/templates/ (quest structure data belongs with the quest engine, not in the prompt tree). Update the one path reference in quest.py:138 to point to the new location. These files have required fields (id, name, archetype, slot_definitions, description_template, reward_template) — they are data schemas, not prompt instructions.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D11-008",
+      "dimension": "D11",
+      "title": "Dialogue fallback text duplicated across data/fallback_responses.json and prompts/canned/*.yaml",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/data/fallback_responses.json",
+        "prompts/canned/guard.yaml",
+        "prompts/canned/elder.yaml",
+        "prompts/canned/merchant.yaml",
+        "prompts/canned/default.yaml"
+      ],
+      "action": "decide",
+      "proposal": "Decide which file is canonical. Option A: make the JSON the single source; have degradation.py read archetype responses from it instead of from prompts/canned/*.yaml; delete the four YAML files. Option B: keep the YAML files, delete the JSON redundancy, have DialogueLLMClient.fallback_response_payload() read from prompts/canned/. The JSON has two extra archetypes (innkeeper, fence) that the YAML files lack — owner must decide whether these are deliberate extras or omissions.",
+      "loc_delta_estimate": -60,
+      "challenges_rule": null,
+      "needs_decision": "Which source is canonical for per-archetype fallback text: data/fallback_responses.json or prompts/canned/*.yaml? The JSON has innkeeper and fence entries the YAMLs lack. Pick one source; delete the other."
+    },
+    {
+      "id": "D11-009",
+      "dimension": "D11",
+      "title": "warmup/warmup_v1.yaml is a single dot ('.'): process concern not a versioned prompt",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/prompts/warmup/warmup_v1.yaml"
+      ],
+      "action": "delete",
+      "proposal": "Delete the warmup_v1.yaml file and the warmup/ subdirectory. Replace the YAML load in the warmup caller with a one-line string constant (e.g. WARMUP_PROMPT = \".\"). The comment in the file explains the purpose fully; it does not need a versioned YAML prompt. Rule 3 says every prompt YAML needs a live reader — this one has one, but the reader exists only to load a single dot, which is not a prompt.",
+      "loc_delta_estimate": -8,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D11-010",
+      "dimension": "D11",
+      "title": "Proactive engine llm_config.yaml declares a 'deterministic' fallback tier that is not wired",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/engines/proactive_dialogue/llm_config.yaml:17",
+        "src/npc_engine/engines/proactive_dialogue/proactive_engine.py:206-213"
+      ],
+      "action": "decide",
+      "proposal": "Either (a) implement the deterministic fallback tier in ProactiveEngine.generate_line() — returning a template line from the trigger's memory_content on LLMTimeoutError/LLMRequestError rather than raising — or (b) remove the 'deterministic' tier from llm_config.yaml. The config currently declares a 100 ms fallback that the engine ignores; the engine raises to its caller on any LLM error.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should proactive dialogue have a deterministic fallback line (e.g. a template sentence from memory_content), or is silently skipping the trigger on LLM failure acceptable? The llm_config declares 'deterministic' but the engine does not implement it."
+    },
+    {
+      "id": "D11-011",
+      "dimension": "D11",
+      "title": "Root prompts/ tree mixes eval-judge prompts with static fallback strings under one folder name",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "prompts/eval/tone_judge.yaml",
+        "prompts/canned/default.yaml",
+        "prompts/canned/guard.yaml"
+      ],
+      "action": "rename",
+      "proposal": "Rename prompts/canned/ to prompts/fallback/ (or move the contents to src/npc_engine/data/ as decided in D11-008). The folder name 'canned' does not read as 'static fallback dialogue strings' to a new engineer. The eval/ subfolder holds actual LLM judge prompts (used by evals/matchers.py and e2e/helpers/llm_judge.py); 'canned/' holds NPC hold-music lines. Add a one-line README to prompts/ explaining the two purposes.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D11-012",
+      "dimension": "D11",
+      "title": "TickLLMBudget counts trigger invocations (cap 10), not LLM calls; worst-case is 40 background calls per tick",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/engines/quest_generation/tick_llm_budget.py:41-63",
+        "src/npc_engine/config.py:60",
+        "src/npc_engine/engines/quest_generation/quest_generation_engine.py:50",
+        "src/npc_engine/engines/quest_generation/quest_generation_engine.py:224-233"
+      ],
+      "action": "document",
+      "proposal": "Add a docstring note to TickLLMBudget clarifying that one consumed invocation may internally fire up to 4 LLM calls (3 slot-fill retries + 1 flavor). With QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK=10, the worst-case background LLM call count is 40 per tick, not 10. If D11-004 is implemented (replace slot-fill with deterministic scoring), worst-case drops to 10. The admission-gate sheds background calls when interactive is active, so player turns are protected — but burst queuing can delay subsequent ticks.",
+      "loc_delta_estimate": 5,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

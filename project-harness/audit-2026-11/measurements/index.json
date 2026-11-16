@@ -1,0 +1,75 @@
+{
+ "complete": true,
+ "measurements": {
+  "facts": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 0
+  },
+  "skipped": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 0
+  },
+  "make_help": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 0
+  },
+  "loc": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 0
+  },
+  "loose": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 0
+  },
+  "largest": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 7
+  },
+  "recency": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 1
+  },
+  "ruff_mypy": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 0
+  },
+  "deadcode": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 2
+  },
+  "deps": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 18
+  },
+  "refgraph": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 6
+  },
+  "integration": {
+   "status": "skipped",
+   "detail": "skipped: eval stack containers are running: a corpus freeze or generation may be in progress",
+   "seconds": 0
+  },
+  "tests_cov": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 219
+  },
+  "make_check": {
+   "status": "ok",
+   "detail": "ok",
+   "seconds": 483
+  }
+ }
+}

@@ -1,0 +1,124 @@
+{
+  "agent": "D07-b",
+  "dimension": "D07",
+  "shard": "b",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration test coverage: measurements/integration.json shows integration tests were disabled (eval stack containers running); cannot verify which paths are exercised by the 13 integration tests in tests/integration/ vs unit mocks alone.",
+    "E2E test run: e2e/scenarios/ (50 files, 6121 LOC) requires a live server + Neo4j + Ollama; could not run any scenario or verify assertions.",
+    "Mutation testing: could not run automated mutation tools (fence ban); relied on reasoning and one targeted test run to confirm the NO_ASSERTION finding.",
+    "demo_game/tests/scenarios/test_sandbox_loop.py::test_sandbox_loop_stop_idempotent and demo_game/tests/seeds/test_seed.py::test_seed_quests_non_fatal_on_client_error are flagged NO_ASSERTION but test error-swallowing/idempotency behaviour; could not confirm whether the scanner is a false positive for these two without running a mutation."
+  ],
+  "findings": [
+    {
+      "id": "D07-b-001",
+      "dimension": "D07",
+      "title": "demo_game/tests Rule 5 quality gate baseline=50 permanently suppresses all 50 violations",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt",
+        "scripts/check_test_quality_demo_baseline.txt"
+      ],
+      "action": "delete",
+      "proposal": "Ratchet scripts/check_test_quality_demo_baseline.txt from 50 to 0 by: (1) deleting the 32 UI draw 'does not crash' NO_ASSERTION tests (see D07-b-002); (2) removing 3 redundant hasattr lines in test_sev37_demo_hygiene.py:32,121,144 where a better assertion immediately follows; (3) rewriting test_arc_choice_members_exist to use a set comparison instead of 4 hasattr calls; (4) deleting test_garrick_branch_id_constant and test_sev11_game_end:test_lose_location_is_guard_barracks (CONSTANT_EQ_LITERAL). The gate mechanism is sound; only the baseline number needs to change. The gate output already says 'Each item must be fixed' but passes because baseline=50.",
+      "loc_delta_estimate": -490,
+      "challenges_rule": "Rule 5 states 'No gate on this tree — gated from T12.1 when it lands'; the demo_game/tests tree has had its own gate (check_test_quality_demo_baseline.txt) since before this audit and its baseline has never moved, effectively sealing in all violations permanently. The inconsistency between the stated 'no gate' and the existing gate-with-50-baseline means violations accumulate without visibility.",
+      "needs_decision": null
+    },
+    {
+      "id": "D07-b-002",
+      "dimension": "D07",
+      "title": "32 UI panel draw 'does not crash' tests (NO_ASSERTION) cannot detect behavioural regressions",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt",
+        "demo_game/tests/ui/test_emotion_panel.py:97-108",
+        "demo_game/tests/ui/test_investigation_panel.py:112-125",
+        "demo_game/tests/ui/test_quest_panel.py:54-128",
+        "demo_game/tests/ui/test_faction_board.py:177"
+      ],
+      "action": "delete",
+      "proposal": "Delete the 32 NO_ASSERTION draw tests listed in measurements/make_check.txt lines 97-128. Mutation proof: ran .venv/Scripts/python.exe -m pytest demo_game/tests/ui/test_emotion_panel.py::test_draw_no_data_does_not_crash — passes while asserting nothing. Replacing the draw() body with 'return None' would still pass all 32 tests. The state-setter tests in the same files (test_set_emotion_stores_*, test_initial_*, test_draw_no_data_does_not_crash siblings that DO assert state) verify real behaviour and must stay. Each UI panel file has 4-8 substantive tests alongside the draw smoke tests; deleting only the draw tests leaves real coverage intact.",
+      "loc_delta_estimate": -480,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-b-003",
+      "dimension": "D07",
+      "title": "8 EXISTENCE_ONLY and 2 CONSTANT_EQ_LITERAL assertions in demo_game/tests are redundant or trivially fixable",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "demo_game/tests/core/test_sev37_demo_hygiene.py:32",
+        "demo_game/tests/core/test_sev37_demo_hygiene.py:121",
+        "demo_game/tests/core/test_sev37_demo_hygiene.py:144",
+        "demo_game/tests/ui/test_start_menu.py:25-32",
+        "demo_game/tests/core/test_branch_node.py:115-117",
+        "demo_game/tests/core/test_sev11_game_end.py:29"
+      ],
+      "action": "simplify",
+      "proposal": "Three redundant hasattr calls: delete lines 32, 121, 144 in test_sev37_demo_hygiene.py — each is immediately followed by a value or callable assertion that makes the hasattr redundant (line 35 asserts the constant value; line 124 asserts callable; line 147 asserts isinstance+positive). Four pure existence calls in test_arc_choice_members_exist: replace with 'assert {m.name for m in ArcChoice} >= {\"MUNICH\", \"VILLAGE\", \"TAVERN\", \"FREE_PLAY\"}' — one line, same coverage, actually tests the enum has these members as strings. For test_expression_glyphs_constant_exists in test_left_panel.py: replace hasattr with an assertion on the constant's actual type or value. For test_garrick_branch_id_constant:117 (assert BRANCH_ID_GARRICK == 'branch_garrick_deserter') and test_lose_location_is_guard_barracks:29: delete — a constant asserting its own literal value cannot detect a behavioural regression.",
+      "loc_delta_estimate": -8,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-b-004",
+      "dimension": "D07",
+      "title": "demo_game/scenarios/ has 0% unit coverage — run_tavern_intrigue.py and run_village_crisis.py never imported in tests",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/coverage_by_tree.json#demo_game/scenarios",
+        "demo_game/scenarios/run_tavern_intrigue.py",
+        "demo_game/scenarios/run_village_crisis.py"
+      ],
+      "action": "decide",
+      "proposal": "These 278 statements are production scenario code with no unit test import at all — confirmed by grep: no demo_game/tests/ file imports from demo_game.scenarios. Option A: add smoke tests that import each scenario module and exercise the initial setup steps with a patched httpx.Client (safe, catches import-time errors and constructor bugs). Option B: document in each scenario file that e2e is the coverage layer and exclude from coverage reporting. Option A is preferable because e2e is not in make check and cannot guarantee these scripts run before release.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Are demo_game/scenarios/ files exercised in any CI step before release? If e2e is never automated for these, Option B means 278 statements of production code have zero automated test coverage."
+    },
+    {
+      "id": "D07-b-005",
+      "dimension": "D07",
+      "title": "conftest._clear_singleton_caches enumerates 24 LRU singletons manually — new singletons silently escape cleanup",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/conftest.py:52-88"
+      ],
+      "action": "add-test",
+      "proposal": "Add tests/unit/conformance/test_singleton_cleanup.py with one test: import all public symbols from npc_engine.api.dependency_singletons, filter to those with a cache_clear attribute (i.e. are lru_cache-wrapped), collect their names, and assert that each name appears in the _clear_all() body of tests/conftest.py. This turns a silent maintenance gap into a gate: any new lru_cache singleton that is not added to the cleanup fixture immediately fails the test. The existing comment '# get_trade_engine is per-request (not lru_cache) since SEV-24' shows the pattern already drifted once.",
+      "loc_delta_estimate": 30,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-b-006",
+      "dimension": "D07",
+      "title": "Integration tests in tests/integration/ are blocked whenever eval containers are running, creating a systemic test-suite blind spot",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/integration.json",
+        "tests/integration/test_tick_advance_integration.py",
+        "tests/integration/evals/"
+      ],
+      "action": "decide",
+      "proposal": "Integration tests share the live Neo4j (documented in project memory). The measurements/integration.json shows they were blocked in this run because eval containers are running. This means in day-to-day development — and during eval runs, which are frequent — integration tests never run. The graph/ write paths that have <50% unit coverage (noted by D07-a-006) therefore have zero test coverage during normal dev cycles. Decide: (a) provision a second Neo4j instance for integration tests so they are always available, or (b) accept that integration tests are CI-only and add make-check documentation saying so. Option (a) eliminates the blind spot permanently.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Integration tests share the live Neo4j and cannot run while eval containers are up. Should integration tests get a dedicated test database to remove the conflict? Or is CI the only environment where they are expected to run?"
+    }
+  ]
+}

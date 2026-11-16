@@ -1,0 +1,152 @@
+# command: C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Scripts\python.exe -m pytest tests/unit demo_game/tests -q -n 4 -p no:cacheprovider --cov=npc_engine --cov=evals --cov=demo_game --cov-report=json:C:\Users\lohan\Documents\hackathons\NPCSystem\project-harness\audit-2026-11\measurements\coverage.json --cov-report=
+# exit: 0
+# at: 2026-11-16 19:43:21
+
+# duration_s: 219
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+..................................................s..................... [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+.......................................................                  [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\neo4j\_meta.py:213: 150 warnings
+  C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\neo4j\_meta.py:213: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(f):
+
+.venv\Lib\site-packages\fastapi\routing.py:234: 1212 warnings
+tests/unit/api/test_advance_clock_passes_skip_llm.py: 4 warnings
+tests/unit/api/test_api_boundary_hardening.py: 6 warnings
+tests/unit/conformance/test_boot_smoke.py: 296 warnings
+tests/unit/engines/test_quest_draft_review.py: 20 warnings
+tests/unit/conformance/test_error_envelope_sev33.py: 7 warnings
+tests/unit/engines/test_input_moderation.py: 1 warning
+tests/unit/evals/test_dashboard_case.py: 12 warnings
+tests/unit/evals/test_dashboard_detail.py: 18 warnings
+tests/unit/evals/test_dashboard_runs.py: 6 warnings
+tests/unit/api/test_auth_idempotency_middleware_v14.py: 60 warnings
+tests/unit/conformance/test_route_response_model_contract.py: 444 warnings
+tests/unit/api/test_auth_observability_middleware_v14.py: 9 warnings
+tests/unit/api/test_chapters_route.py: 2 warnings
+tests/unit/api/test_clock_advance_delta_bound.py: 4 warnings
+tests/unit/api/test_create_app_auth_wiring.py: 148 warnings
+tests/unit/api/test_dashboard_routes.py: 12 warnings
+tests/unit/api/test_dialogue_pending_route.py: 12 warnings
+tests/unit/api/test_dialogue_retrieval_profile.py: 6 warnings
+tests/unit/api/test_director_beats_route.py: 9 warnings
+tests/unit/api/test_engine_status_metrics_exported.py: 12 warnings
+tests/unit/api/test_faction_standings_route.py: 20 warnings
+tests/unit/api/test_graph_outage_503.py: 3 warnings
+tests/unit/api/test_graph_v13_routes.py: 148 warnings
+tests/unit/api/test_graph_warning_pipeline.py: 24 warnings
+tests/unit/api/test_investigations_route.py: 3 warnings
+tests/unit/api/test_location_graph_route.py: 56 warnings
+tests/unit/graph/test_action_currency_routing_v14.py: 2 warnings
+tests/unit/graph/test_first_contact_missing_node.py: 3 warnings
+tests/unit/scripts/test_api_contract_extractor.py: 1036 warnings
+tests/unit/api/test_player_events_route.py: 2 warnings
+tests/unit/api/test_player_model_route.py: 2 warnings
+tests/unit/api/test_quest_routes_v14.py: 14 warnings
+tests/unit/api/test_rate_limit_middleware.py: 9 warnings
+tests/unit/api/test_relationship_route_phase.py: 3 warnings
+tests/unit/api/test_route_clock_tick.py: 2 warnings
+tests/unit/api/test_route_error_redaction.py: 18 warnings
+tests/unit/api/test_schemes_route.py: 2 warnings
+tests/unit/api/test_setup_routes.py: 27 warnings
+tests/unit/api/test_system_registry_route.py: 3 warnings
+tests/unit/conformance/test_typed_payload_contract.py: 148 warnings
+tests/unit/conformance/test_v1_route_versioning.py: 592 warnings
+  C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\fastapi\routing.py:234: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    is_coroutine = asyncio.iscoroutinefunction(dependant.call)
+
+tests\unit\scripts\test_check_dead_surface.py:303
+tests\unit\scripts\test_check_dead_surface.py:303
+tests\unit\scripts\test_check_dead_surface.py:303
+tests\unit\scripts\test_check_dead_surface.py:303
+  C:\Users\lohan\Documents\hackathons\NPCSystem\tests\unit\scripts\test_check_dead_surface.py:303: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.integration
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.2-final-0 _______________
+
+Coverage JSON written to file C:\Users\lohan\Documents\hackathons\NPCSystem\project-harness\audit-2026-11\measurements\coverage.json
+5814 passed, 1 skipped, 4571 warnings in 214.37s (0:03:34)

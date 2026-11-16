@@ -1,0 +1,184 @@
+{
+  "agent": "D03-src-engines",
+  "dimension": "D03",
+  "shard": "src-engines",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests (integration_allowed: false — eval stack containers were running at measurement time). Could not verify live Neo4j behaviour for tick_scheduler lease dedup or gossip batch queries.",
+    "Runtime LLM call behaviour for memory_consolidation and dialogue_handler — no Ollama instance available; coverage gaps at error-path lines verified by static read only."
+  ],
+  "findings": [
+    {
+      "id": "D03-src-engines-001",
+      "dimension": "D03",
+      "title": "TickScheduler.__init__ has 24 optional-engine parameters — adding one engine costs 6+ file edits",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:83-221",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "rewrite",
+      "proposal": "Replace the 24 optional `TickEngine | None = None` parameters with a single `engines: dict[str, TickEngine]` kwarg. The constructor shrinks to ~15 params, the per-parameter docstring block (currently 65 lines) shrinks to a single dict description, `_ordered_tick_engines()` becomes the registry, `_build_empty_response()` derives keys from that dict, and adding a new engine requires no constructor change — only registration at the DI wiring site.",
+      "loc_delta_estimate": -80,
+      "challenges_rule": null,
+      "needs_decision": "Should engine registration use a dict[str, TickEngine] injected at construction, or a post-construction register() call? Both fix the constructor but have different implications for the DI wiring in api/dependencies."
+    },
+    {
+      "id": "D03-src-engines-002",
+      "dimension": "D03",
+      "title": "pair_selector:select_pairs runs N serial awaits in a loop and nests to depth 4 (rule: max 3)",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/gossip/pair_selector.py:81-100",
+        "measurements/largest.json#deepest_nesting"
+      ],
+      "action": "simplify",
+      "proposal": "Extract `async def _build_goal_alignment_map(repo, unique_ids: set[str]) -> dict[tuple[str,str], int]` that gathers all `_fetch_goal_target_ids` calls concurrently via `asyncio.gather`. The main function body drops to depth 3 and all goal-fetching runs in parallel instead of serially. No behaviour change.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-engines-003",
+      "dimension": "D03",
+      "title": "cache/redis_runtime.py has 40% coverage — connect/close happy and error paths are untested",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/coverage_by_tree.json#src/npc_engine/cache",
+        "src/npc_engine/cache/redis_runtime.py:35-62"
+      ],
+      "action": "add-test",
+      "proposal": "Add four unit tests: (1) connect() happy path — mock Redis.from_url and ping, assert _client is set; (2) connect() on exception — mock to raise, assert _client stays None and warning is logged; (3) close() with connected client — assert aclose is called; (4) close() with no client — assert no-op. No source change required.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-engines-004",
+      "dimension": "D03",
+      "title": "memory_consolidation:consolidate is 80 lines, complexity 14, with two nested exception blocks — rule violation",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/memory_consolidation/memory_consolidation_engine.py:92-172",
+        "measurements/largest.json#most_complex_functions"
+      ],
+      "action": "split",
+      "proposal": "Extract two pure helpers: `_build_consolidation_prompt(npc_id, turns, beliefs, memories) -> str` (~20 lines, testable without I/O) and `_compute_vividness(witnessed: list[dict]) -> int` (~10 lines). The public `consolidate()` becomes ~35 lines of sequential orchestration: fetch → build_prompt → llm → compute_vividness → persist.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-engines-005",
+      "dimension": "D03",
+      "title": "ollama_adapter:stream nests to depth 4 in a 70-line function — rule violation (max 3)",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/llm/ollama_adapter.py:222-291",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "simplify",
+      "proposal": "Extract `_process_stream_chunk(self, chunk: dict, payload: dict, started_at: float) -> str | None` from the innermost `async for` body (~25 lines). The stream() function drops to ~40 lines at depth 3. The extracted helper is independently testable.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-engines-006",
+      "dimension": "D03",
+      "title": "quest_handler: handle_claim_completion and handle_give_item_as_quest_claim both exceed the 40-line rule",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/interaction/quest_handler.py:99-175",
+        "src/npc_engine/engines/interaction/quest_handler.py:178-237",
+        "measurements/largest.json#most_complex_functions"
+      ],
+      "action": "split",
+      "proposal": "For handle_claim_completion: extract `_advance_objectives(engine, quest_id, player_id, objectives, state_payload)` (~25 lines, owns the for-loop with try/except). For handle_give_item_as_quest_claim: extract `_find_matching_deliver_objective(objectives, item_id)` (~15 lines). Each public function drops to ~35 lines.",
+      "loc_delta_estimate": -10,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-engines-007",
+      "dimension": "D03",
+      "title": "Linear-orchestrator functions routinely exceed the 40-line rule with low complexity — the rule misfires on pure-delegation chains",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/dialogue/dialogue_handler.py:197-269",
+        "src/npc_engine/engines/events/event_handler.py:170-256"
+      ],
+      "action": "decide",
+      "proposal": "Either (a) carve out an exemption in the 40-line rule for pure-delegation orchestrators: functions where every statement delegates to a named method and cyclomatic complexity is ≤ 7 may run to 80 lines; or (b) accept that these functions need mechanical splits (handle → _build_final_response; run_tick → _create_and_propagate_event) even though each split adds an artificial seam with no independent reuse.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "npc-code-style 40-line limit: a linear-delegation function (complexity ≤ 7, every statement is a named-method call) is not the same shape as the algorithmic code the rule was designed to constrain. Forcing a split adds an indirection layer that makes the pipeline harder to read end-to-end, not easier.",
+      "needs_decision": "Should the 40-line rule carve out pure-delegation orchestrators (complexity ≤ 7), or should dialogue_handler:handle and event_handler:run_tick be mechanically split?"
+    },
+    {
+      "id": "D03-src-engines-008",
+      "dimension": "D03",
+      "title": "gossip_handler:_build_write_params and _run_side_effects each at 90 lines — DEC-061 waiver still active after multiple refactor rounds",
+      "severity": "P3",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/gossip/gossip_handler.py:196-285",
+        "src/npc_engine/engines/gossip/gossip_handler.py:287-376",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "split",
+      "proposal": "In _build_write_params: extract `_compute_pair_params(sharer, receiver, row, tick_id, settings, weight_config) -> dict` (~40 lines) from the per-pair loop body — leaves the loop itself at ~20 lines. In _run_side_effects: extract `_run_pair_side_effects(pair, write_entry, row, tick_id)` (~40 lines). Both methods drop to ~30 lines. DEC-061 waiver can then be retired.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-engines-009",
+      "dimension": "D03",
+      "title": "tick_scheduler:_run_tick_body has complexity 15 from 14 explicit None-guards — a symptom of the 24-parameter constructor",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:436-469",
+        "measurements/largest.json#most_complex_functions"
+      ],
+      "action": "simplify",
+      "proposal": "Fixing D03-src-engines-001 (engine registry) reduces _run_tick_body to a single for-loop over registered engines, eliminating all 14 `if engine is not None` guards and dropping complexity from 15 to ~5. No independent fix needed — this is a downstream cleanup of D03-src-engines-001.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-engines-010",
+      "dimension": "D03",
+      "title": "ollama_adapter and openai_adapter each implement their own HTTP-error try/except chains — 3 duplicated exception branches, Rule 7 violation",
+      "severity": "P3",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/engines/llm/ollama_adapter.py:60-80",
+        "src/npc_engine/engines/llm/openai_adapter.py:120-144"
+      ],
+      "action": "merge",
+      "proposal": "Extract a shared `_raise_on_http_error(response, model_name)` function in `engines/llm/_http_helpers.py` (or a base class `BaseLLMAdapter`) that handles TimeoutException → LLMTimeoutError, HTTPStatusError → LLMRequestError(http_error:NNN), and HTTPError → LLMRequestError(http_error). Both adapters import and call it. Removes ~20 duplicated lines.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

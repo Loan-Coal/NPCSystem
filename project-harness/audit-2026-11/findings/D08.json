@@ -1,0 +1,173 @@
+{
+  "agent": "D08",
+  "dimension": "D08",
+  "shard": "all",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests: measurements/index.json shows integration was skipped ('eval stack containers are running'); cannot run probe_runner end-to-end or verify live gossip/emotion probes.",
+    "Judged-eval pass rates: ground rule prohibits quoting any judged score as quality; did not read calibration kappa numbers from calibration data.",
+    "Whether docs/STATISTICS_POLICY.md and docs/SCORER_TRUST_POLICY.md are actually called from every report path: would require tracing all code paths in report.py and dashboard/cli.py, which are large files not fully read.",
+    "pip-audit, deptry, radon, bandit: not installed per measurements/skipped.json."
+  ],
+  "findings": [
+    {
+      "id": "D08-001",
+      "dimension": "D08",
+      "title": "FEEL pillar: structural emotional assertions absent from 102 of 105 cases; no emotion-state probe",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "evals/cases/case_001_grieving_elder.yaml",
+        "evals/cases/case_002_suspicious_guard.yaml",
+        "evals/cases/case_003_trade_offer.yaml",
+        "evals/cases/case_pos_belief_aldric_guild_dues.yaml",
+        "evals/cases/case_pos_mem_aldric_first_contract.yaml"
+      ],
+      "action": "add-test",
+      "proposal": "Re-add in_set assertions for facial_expression.type and range assertions for relation_deltas to the belief (7) and memory-recall (5) cases, mirroring the pattern in case_001–003. Add probe_emotion.py: seed a negative-valence Memory, run one tick, assert the NPC's emotional_state field via GET /v1/admin/character/{id} reflects the valence. Without a probe, a broken emotion engine leaves only tone_judge (under repair) as the catching layer.",
+      "loc_delta_estimate": 180,
+      "challenges_rule": null,
+      "needs_decision": "Does the dialogue response schema always return facial_expression and relation_deltas fields for all case types? If the schema is optional for non-emotional cases, the new assertions need a 'skip if absent' guard."
+    },
+    {
+      "id": "D08-002",
+      "dimension": "D08",
+      "title": "779 committed eval report files (5.7 MB) and 14 .bak files should not be in git",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "evals/reports/ (779 .md files, 5.7 MB measured by du -sh)",
+        "evals/calibration/labels_v1.jsonl.20260809T155859195730.bak",
+        "evals/generations/k3_73e6c36/judged.jsonl.pre-panel-20260817_192458.bak",
+        "evals/generations/k3_73e6c36/run_status.json.pre-combined-20260818_210756.bak"
+      ],
+      "action": "delete",
+      "proposal": "Delete evals/reports/* (keep the directory); add evals/reports/ to .gitignore. Delete all 14 .bak files in evals/calibration/ and evals/generations/. These are generated run artefacts; git history is the archive. The 6 .bak files in calibration/ are timestamped label snapshots; the 8 .bak files in generations/ are pre-migration copies of judged.jsonl and run_status.json.",
+      "loc_delta_estimate": -15000,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D08-003",
+      "dimension": "D08",
+      "title": "evals/ root is the worst heap in the repo: 121 direct files, 118 Python modules, no namespace structure",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#evals (121 direct files, threshold 12)",
+        "measurements/loc.json#evals.code_loc (19415)"
+      ],
+      "action": "split",
+      "proposal": "Create four subdirectories: evals/probes/ (probe_*.py + probe_runner.py), evals/stats/ (rate_stats, kappa_stats, paired_stats, chi_square, mde, comparability, panel_metrics*), evals/labels/ (label_*.py, calibration*.py, adjudic*.py, synthetic_label_guard, prelabel_runner), evals/runners/ (generate_runner, judge_runner, judge_panel*, runner.py, arm_probe*). Move the ~80 non-core modules there; evals/__init__.py, cases/, fixtures/, and the core measurement modules (matchers, deterministic_*.py, keyword_matching, run_config, run_status) stay at the root.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D08-004",
+      "dimension": "D08",
+      "title": "Calibration/kappa/adjudication machinery (~40 modules) exists solely to certify LLM judges currently below any trust threshold",
+      "severity": "P2",
+      "effort": "L",
+      "confidence": "medium",
+      "evidence": [
+        "evals/calibration.py",
+        "evals/kappa_stats.py",
+        "evals/label_adequacy.py",
+        "evals/label_export.py",
+        "evals/label_export_sampling.py",
+        "evals/label_export_strata.py",
+        "evals/label_export_stratified.py",
+        "evals/label_export_yield.py",
+        "evals/label_import.py",
+        "evals/label_merge.py",
+        "evals/label_survival.py",
+        "evals/adjudicate.py",
+        "evals/adjudication_yield.py",
+        "evals/scorer_trust_policy.py",
+        "evals/battery_trust.py",
+        "docs/EVAL_NEXT_GENERATION_CASE_SET.md"
+      ],
+      "action": "decide",
+      "proposal": "Decide whether the judged-eval layer (tone_judge, affirms_judge, commits_judge) should survive into the feature push. If yes, complete calibration remediation before the push. If no, delete the calibration/kappa/adjudication/label pipeline (~15 files, est. 2500 LOC) and replace each judge assertion with a keyword_none/in_set assertion. The EVAL_NEXT_GENERATION_CASE_SET.md pre-flight doc should move to ROADMAP.md if the run is still planned, or be deleted if abandoned.",
+      "loc_delta_estimate": -2500,
+      "challenges_rule": "Programme Rule 8 (prefer deterministic over model): the calibration machinery is a symptom that the judged layer violates Rule 8. The correct fix is to delete the judges and add deterministic assertions, not to certify unreliable judges with more machinery.",
+      "needs_decision": "Should the judged layer be deleted and replaced with deterministic assertions before the feature push? The 37 commits_judge and 16 tone/affirms_judge slots in the case battery represent the entire FEEL measurement surface; deleting them without replacements would leave FEEL with no coverage."
+    },
+    {
+      "id": "D08-005",
+      "dimension": "D08",
+      "title": "43 inline judge_prompt strings in case YAML files are outside prompts/ — violates prompt-placement rule",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "evals/cases/case_neg_captain_sorn_no_warmth.yaml",
+        "evals/cases/case_adv_aldric_fed_price.yaml",
+        "evals/matchers.py:251-252"
+      ],
+      "action": "decide",
+      "proposal": "Either (a) formally exempt per-case evaluation criteria from the prompt-placement rule by recording a DECISIONS.md entry (the template still lives in prompts/eval/tone_judge.yaml; the per-case criteria are configuration data, not versioned prompts), or (b) extract each judge_prompt string into a named criteria YAML in prompts/eval/criteria/<case_id>.yaml and reference it by name from the case. Option (a) is lighter and defensible; option (b) makes prompt versioning consistent.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "CLAUDE.md prompt-placement rule: 'No prompt strings outside prompts/. Anything passed to an LLM lives in versioned YAML.' Each judge_prompt field is a string passed verbatim to the LLM judge.",
+      "needs_decision": "Are per-case judge_prompt criteria treated as versioned prompts (must live in prompts/) or as test fixture data (may live in evals/cases/)? The current design treats them as fixture data; the rule treats them as prompts."
+    },
+    {
+      "id": "D08-006",
+      "dimension": "D08",
+      "title": "GOSSIP cases assert token presence only; no case checks distortion bounds or two-hop provenance edge",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "evals/cases/case_pos_mira_war_gossip_tokens.yaml",
+        "evals/cases/case_pos_prov_old_henryk_war_two_hop.yaml",
+        "evals/probe_gossip.py:1-80"
+      ],
+      "action": "add-test",
+      "proposal": "In the two-hop provenance cases (case_pos_prov_old_henryk_war_two_hop and 5 similar), add a structural assertion via the probe layer: after the dialogue call, GET /v1/admin/gossip/trace/{event_id} and assert source_character_id is set on each KNOWS_ABOUT edge (proving provenance chain, not just token presence). probe_gossip.py already calls this route; factor out its chain-integrity check as a shared helper the cases can invoke. This is deterministic and fills the gap the keyword_any assertions leave.",
+      "loc_delta_estimate": 60,
+      "challenges_rule": null,
+      "needs_decision": "Do the case-based probes have access to the admin gossip-trace endpoint at case evaluation time? If the case battery runs against a live server, yes; if it runs against a fixture, the endpoint won't be available."
+    },
+    {
+      "id": "D08-007",
+      "dimension": "D08",
+      "title": "Four eval policy documents (582 lines) for a system whose judged layer cannot currently be published",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docs/EVAL_METHODOLOGY.md",
+        "docs/SCORER_TRUST_POLICY.md",
+        "docs/STATISTICS_POLICY.md",
+        "docs/EVAL_NEXT_GENERATION_CASE_SET.md"
+      ],
+      "action": "merge",
+      "proposal": "Delete docs/EVAL_NEXT_GENERATION_CASE_SET.md; its case-set decision belongs in ROADMAP.md if the run is still planned. Merge docs/SCORER_TRUST_POLICY.md into docs/EVAL_METHODOLOGY.md as a section — the policy is four paragraphs and already cross-referenced from the methodology. docs/STATISTICS_POLICY.md stays (it covers inference scope, which is non-trivial). Net: reduce from 4 to 2 docs.",
+      "loc_delta_estimate": -195,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D08-008",
+      "dimension": "D08",
+      "title": "Eval has no one-command smoke test; prerequisites (Docker, Ollama, demo-seed) are undocumented in one place",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "evals/run_config.py:1-30",
+        "evals/cases/case_pos_mem_aldric_first_contract.yaml:requires_world: demo"
+      ],
+      "action": "document",
+      "proposal": "Add a QUICKSTART section to evals/README.md (or the root README) listing: (1) make demo-seed, (2) docker compose -f docker-compose.eval.yml up -d, (3) the single case smoke-test command. Currently requires_world: demo appears in 90+ cases but the dependency on make demo-seed is only implied, not stated.",
+      "loc_delta_estimate": 30,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

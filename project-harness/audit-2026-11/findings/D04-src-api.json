@@ -1,0 +1,97 @@
+{
+  "agent": "D04-src-api",
+  "dimension": "D04",
+  "shard": "src-api",
+  "could_not_check": [
+    "Integration test results: measurements/index.json shows integration status skipped (eval-stack containers were running at measurement time)",
+    "DIP check coverage for the local EmbeddingIndexProtocol copy in graph_rag.py: check-dip-threshold passed with 8 active waivers but does not scan for Protocol definitions inside non-module-boundary files"
+  ],
+  "findings": [
+    {
+      "id": "D04-src-api-001",
+      "dimension": "D04",
+      "title": "EmbeddingIndexProtocol defined twice: local copy in graph_rag.py and canonical in context_protocols.py",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/graph_rag/graph_rag.py:57-63",
+        "src/npc_engine/retrieval/context/context_protocols.py:18-36"
+      ],
+      "action": "delete",
+      "proposal": "Delete lines 57-63 of graph_rag.py (the local EmbeddingIndexProtocol class). Remove the Protocol import from typing at the top of that file. Add `from npc_engine.retrieval.context.context_protocols import EmbeddingIndexProtocol` in its place. The canonical definition in context_protocols.py has the identical signature and a full docstring.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-api-002",
+      "dimension": "D04",
+      "title": "dependency_singletons.py is a 108-line pure re-export stub left over from the SEV-23 split, with 20+ callers still pointing at it",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/dependency_singletons.py",
+        "src/npc_engine/main.py:25",
+        "src/npc_engine/api/dependencies.py:20"
+      ],
+      "action": "delete",
+      "proposal": "Delete dependency_singletons.py. Update all 20 callers (main.py, the 18 route files, and dependencies.py) to import from the actual source modules: dependencies_infra, dependencies_stores, dependencies_engines, or dependencies_advanced. The module's own docstring states it was created to 'preserve existing import paths after the SEV-23 split'; the split is done and the shim never left. Also collapse the second re-export tier in dependencies.py, which currently forms a 3-step forwarding chain: route -> dependency_singletons -> actual module.",
+      "loc_delta_estimate": -108,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-api-003",
+      "dimension": "D04",
+      "title": "Qdrant vector-store backend is declared in Settings.VECTOR_STORE_BACKEND and in the factory but always raises NotImplementedError",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config.py:184",
+        "src/npc_engine/retrieval/embedding/vector_store_factory.py:128-129"
+      ],
+      "action": "delete",
+      "proposal": "In config.py:184 change `Literal[\"memory\", \"qdrant\"]` to `Literal[\"memory\"]`. Delete the qdrant branch in vector_store_factory.py (the two lines raising NotImplementedError). Remove the `QDRANT_URL=` placeholder from .env.example; it is not a declared Settings field and has no live reader. InMemoryVectorStore is the only real VectorStoreProtocol implementor; the second Literal arm is dead configuration surface (Rule 3 / Rule 2).",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-api-004",
+      "dimension": "D04",
+      "title": "main.py::lifespan is 142 lines and nesting depth 4, violating the 40-line function rule by 3.5x",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/main.py:106",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "split",
+      "proposal": "Split lifespan into four to five private async helpers: _clear_singleton_caches(), _connect_infrastructure(graph_db, settings), _warm_up_services(settings), _start_background_tasks(settings) returning the task tuple, and _teardown(tasks, graph_db, redis_runtime). Keep lifespan as a thin orchestrator that calls them in sequence inside a try/finally. Each helper should be under 40 lines.",
+      "loc_delta_estimate": 12,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-api-005",
+      "dimension": "D04",
+      "title": "interaction.py::post_interaction is 139 lines and nesting depth 4, violating the 40-line function rule by 3.5x",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/interaction.py:114",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "split",
+      "proposal": "Extract each `proposal.kind` dispatch branch into a named private async handler (e.g. _handle_open_trade, _handle_move_grammar, _handle_propose_quest, _handle_quest_claim). Keep post_interaction as a thin router that resolves dependencies, validates the proposal, and delegates to the matching handler. Each handler should be under 40 lines.",
+      "loc_delta_estimate": 15,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "agent": "D03-evals",
+  "dimension": "D03",
+  "shard": "evals",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests: measurements/integration.json reports 'skipped: eval stack containers are running: a corpus freeze or generation may be in progress'; cannot verify runtime eval behaviour.",
+    "DECISIONS.md / ISSUES.md / ROADMAP.md: blind audit — not read; some DEC/ISSUE references in code comments could not be cross-referenced."
+  ],
+  "findings": [
+    {
+      "id": "D03-evals-001",
+      "dimension": "D03",
+      "title": "evals/calibration.py is 875 lines, violating the 800-line hard limit",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "evals/calibration.py:1-875",
+        "scripts/evals_baseline.txt:4",
+        "measurements/largest.json#calibration.py"
+      ],
+      "action": "split",
+      "proposal": "Extract the bootstrap CI computation (cluster resampling loop, percentile helpers, Holm-Bonferroni correction) into evals/bootstrap_ci.py. Extract the KappaCI and ConfusionCounts data classes into evals/calibration_types.py. calibration.py imports both and houses only calibrate_scorer(), run_calibration(), and the CLI. The file's own module docstring already names bootstrap.py as the target. Update scripts/evals_baseline.txt R001 entry once calibration.py is under 800 lines.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-002",
+      "dimension": "D03",
+      "title": "evals/runner._run_case is 163 lines at depth 4, mixing 5 distinct concerns",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "evals/runner.py:66-228",
+        "measurements/largest.json#runner._run_case",
+        "scripts/evals_baseline.txt#R006-runner._run_case"
+      ],
+      "action": "split",
+      "proposal": "Extract three helpers: _build_skip_result(case, detail) -> dict (the repeated skip-dict construction at lines 76-92 and 107-122); _send_dialogue(case, client, base_url) -> tuple[dict, str | None] (HTTP call + JSON parse at lines 124-139); _score_expectations(case, response_body, error) -> tuple[list[dict], bool] (expectation loop at lines 141-220). _run_case becomes a coordinator under 40 lines. Remove the R006 entry from scripts/evals_baseline.txt.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-003",
+      "dimension": "D03",
+      "title": "evals/runner.main is 93 lines at depth 4, complexity 21",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "evals/runner.py:256-348",
+        "measurements/largest.json#runner.main",
+        "scripts/evals_baseline.txt#R006-runner.main"
+      ],
+      "action": "split",
+      "proposal": "Extract _print_case_result(case, result) (lines 303-321, the console echo loop) and _make_client(base_url, api_key) -> httpx.Client. main() then becomes arg-parse + health-check + loop + summary, under 50 lines. Remove the R006 entry from scripts/evals_baseline.txt.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-004",
+      "dimension": "D03",
+      "title": "evals/anti_hallucination_runner._classify_case is 105 lines at depth 4, mixing transport and scoring",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "evals/anti_hallucination_runner.py:186-290",
+        "measurements/largest.json#anti_hallucination_runner._classify_case",
+        "scripts/evals_baseline.txt#R006-anti_hallucination_runner._classify_case"
+      ],
+      "action": "split",
+      "proposal": "Extract _post_dialogue(case, client, base_url) -> tuple[str, str | None] returning (response_text, error) or raising on skip; extract _score_refusal_outcome(npc_id, response_text, client, base_url) -> tuple[bool, str] for the refusal/deception branch. _classify_case becomes a dispatcher that calls these helpers and builds the result dict.",
+      "loc_delta_estimate": -10,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-005",
+      "dimension": "D03",
+      "title": "evals/summary.summarize has complexity 27 from 15 repeated battery-rate null-guard constructions",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "evals/summary.py:192-283",
+        "measurements/largest.json#summary.summarize",
+        "scripts/evals_baseline.txt#R006-summary.summarize"
+      ],
+      "action": "simplify",
+      "proposal": "Extract _battery_fields(br: BatteryRate | None, prefix: str) -> dict that returns the n_cases/n_records/passes/pass_rate/ci_low/ci_high/battery_rate fields keyed by prefix. EvalSummary(**{...}) then receives six _battery_fields calls merged, cutting the constructor call from ~35 conditional lines to ~8. Remove the R006 entry from scripts/evals_baseline.txt.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-006",
+      "dimension": "D03",
+      "title": "evals/ is a 121-file flat heap; a new engineer cannot map it in 5 minutes",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#evals",
+        "project-harness/audit-2026-11/inventory/MAP.md"
+      ],
+      "action": "decide",
+      "proposal": "Group the 121 root-level files into logical subdirectories. Suggested split: evals/runners/ (runner.py, generate_runner.py, anti_hallucination_runner.py, retrieval_runner.py, probe_runner.py, sequence_runner.py, judge_runner.py, prelabel_runner.py); evals/matchers_lib/ (matchers.py, guard_expectations.py, preconditions.py, criteria_rendering.py, criteria_replay.py); evals/records/ (the *_records.py and *_models.py family); evals/stats/ (calibration.py, paired_stats.py, rate_stats.py, kappa_stats.py, panel_metrics.py, etc.). Requires updating all intra-evals imports and the Makefile PYTHONPATH.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Which grouping scheme does the owner prefer? A restructure requires updating ~120 intra-evals imports and multiple Makefile targets. Is this acceptable before the feature push, or should it be deferred?"
+    },
+    {
+      "id": "D03-evals-007",
+      "dimension": "D03",
+      "title": "Orphaned labeling-run artifacts committed to git: order.txt (975 lines), raw_labels_negadv.jsonl, 16 batch JSONs",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "evals/calibration/label_order_k3_77688e7_regen1.order.txt",
+        "evals/calibration/label_order_k3_77688e7_regen1.coverage_gaps.txt",
+        "evals/calibration/raw_labels_negadv.jsonl",
+        "evals/calibration/stratified_batches_negadv/",
+        "measurements/reference_orphans.json#evals"
+      ],
+      "action": "delete",
+      "proposal": "Delete evals/calibration/label_order_k3_77688e7_regen1.order.txt, evals/calibration/label_order_k3_77688e7_regen1.coverage_gaps.txt, evals/calibration/raw_labels_negadv.jsonl, and all files under evals/calibration/stratified_batches_negadv/. These are intermediate artifacts from a specific labeling run (77688e7, negadv batch, dated 2026-08-31 and 2026-09-06). No Python file imports or references them (confirmed by grep). Git history preserves them.",
+      "loc_delta_estimate": -1200,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-008",
+      "dimension": "D03",
+      "title": "runner.py re-exports guard_expectations names, obscuring the canonical source module",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "evals/runner.py:28-55",
+        "evals/generation_records.py:25",
+        "tests/unit/evals/test_guard_prefix_scopes.py:30-101",
+        "tests/unit/engines/test_eval_runner_guards.py:16-65"
+      ],
+      "action": "merge",
+      "proposal": "Remove the eight re-export aliases at runner.py:48-55 (_GUARD_PREFIXES, _GUARD_LIVENESS_RUBRIC, _GUARD_LORE_RUBRIC, _FALLBACK_LINES, _is_guard_case, _guard_expectations, _expected_with_guards). Update evals/generation_records.py and both test files to import directly from guard_expectations. runner.py already imports from guard_expectations; the aliases just shadow the source.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-009",
+      "dimension": "D03",
+      "title": "Four runner scripts duplicate argparse/httpx/health-check setup (~50 LOC each)",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "evals/runner.py:256-290",
+        "evals/generate_runner.py:147-200",
+        "evals/anti_hallucination_runner.py:360-430",
+        "evals/retrieval_runner.py:272-310"
+      ],
+      "action": "merge",
+      "proposal": "Extract evals/engine_client.py with make_engine_client(base_url, api_key) -> httpx.Client and check_server_reachable(client, base_url) -> None (raises on failure). The four runners call these helpers instead of duplicating the pattern. The --base-url / --api-key argparse flags can share a common add_engine_args(parser) helper.",
+      "loc_delta_estimate": -50,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-evals-010",
+      "dimension": "D03",
+      "title": "29 R006 violations grandfathered in evals with no enforcement path to reduce them",
+      "severity": "P2",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        "scripts/evals_baseline.txt:33-69",
+        "measurements/make_check.txt#check-evals-rules"
+      ],
+      "action": "decide",
+      "proposal": "Add a phase-level target to the ratchet: each development phase must reduce scripts/evals_baseline.txt R006 entries by at least 2. make check-evals-rules would enforce this by counting R006 lines against a maximum allowed count that decrements each phase. Without this, 29 grandfathered violations simply freeze in place and the 40-line function rule is permanently dead for existing evals functions.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "Programme Rule 1 (reverse LOC ratchet) / scripts/evals_baseline.txt mechanism: the gate protects against new violations but provides no requirement to shrink the baseline. 29 grandfathered R006 entries mean the 40-line function rule is effectively unenforced for all existing evals functions, indefinitely.",
+      "needs_decision": "Should the R006 baseline count in evals_baseline.txt be required to decrease each phase, or is the current static freeze acceptable?"
+    }
+  ]
+}

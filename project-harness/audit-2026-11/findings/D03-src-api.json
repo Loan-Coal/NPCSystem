@@ -1,0 +1,147 @@
+{
+  "agent": "D03-src-api",
+  "dimension": "D03",
+  "shard": "src-api",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests were skipped (measurements/integration.json says containers were running for a corpus freeze/generation).",
+    "Could not verify whether DEC-215, DEC-273, DEC-285 already contain the inline commentary duplicated in config.py (blind audit: DECISIONS.md content not readable).",
+    "Could not confirm whether all 20 callers of dependency_singletons.py have been accounted for across all branches (only the frozen tree was searched)."
+  ],
+  "findings": [
+    {
+      "id": "D03-src-api-001",
+      "dimension": "D03",
+      "title": "enforce_context_budget is dead production code alongside fill_to_budget — Rule 7 violation",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/context/context_budget_enforcer.py:42-115",
+        "src/npc_engine/retrieval/context/context_builder.py:165"
+      ],
+      "action": "delete",
+      "proposal": "Delete enforce_context_budget (lines 42-115 of context_budget_enforcer.py), remove it from __all__ in that file and from retrieval/context/__init__.py, then migrate the two test files (test_context_pinned_pool.py and test_context_budget_enforcer_v14.py) to exercise fill_to_budget_with_report instead.",
+      "loc_delta_estimate": -75,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-api-002",
+      "dimension": "D03",
+      "title": "post_interaction (139 lines, depth 4) duplicates the same 4-key response dict in 7 branches",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/interaction.py:114-252",
+        "measurements/largest.json#most_complex_functions"
+      ],
+      "action": "simplify",
+      "proposal": "Extract a module-local _state_to_ok(state) -> dict[str, Any] that projects the 4 fields (status, ui_directive, narration_hint, data->negotiation_state) so each branch becomes one line; extract the propose_trade debt-write block to _write_debt_edge_if_deferred() to bring nesting from depth 4 to depth 3.",
+      "loc_delta_estimate": -30,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-api-003",
+      "dimension": "D03",
+      "title": "lifespan() at 142 lines and depth 4 far exceeds the 40-line rule — rule may be miscalibrated for this pattern",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/main.py:106-247",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "split",
+      "proposal": "Extract the startup steps into _run_startup(graph_db, redis_runtime, settings) -> _StartupState (a small dataclass holding tasks and the connected flag); extract the teardown into _run_teardown(state, settings, graph_db, redis_runtime); the lifespan coroutine becomes an orchestrator under 30 lines.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "CLAUDE.md 40-line rule: a lifespan coroutine must share task handles between its try and finally blocks; splitting it requires either a context dataclass or coroutine-scoped closures that increase indirection; 60-80 lines is a more honest ceiling for async context managers with multi-step startup state",
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-api-004",
+      "dimension": "D03",
+      "title": "dependency_singletons.py is a 109-line pure re-exporter preserving stale SEV-23 import paths",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/dependency_singletons.py"
+      ],
+      "action": "delete",
+      "proposal": "Delete dependency_singletons.py; update the 18 source files and 2 test files that import from it to import directly from dependencies_infra, dependencies_stores, dependencies_engines, or dependencies_advanced as appropriate.",
+      "loc_delta_estimate": -109,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-api-005",
+      "dimension": "D03",
+      "title": "retrieval/context/__init__.py re-exports 12 private symbols for backward compat, locking sub-module interfaces",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/context/__init__.py:33-47",
+        "src/npc_engine/retrieval/context/__init__.py:62-103"
+      ],
+      "action": "delete",
+      "proposal": "Remove the backward-compat private re-exports (_compress_text, _build_candidate, _enforce_final_serialized_budget, _estimate_tokens, _extract_recency_score, etc.) from __init__.py and from __all__; update the test files that import these private symbols to import directly from the specific sub-module.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-api-006",
+      "dimension": "D03",
+      "title": "retrieval/context/ has 21 files in one flat directory — legibility heap by measurements",
+      "severity": "P2",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#heaps",
+        "src/npc_engine/retrieval/context"
+      ],
+      "action": "decide",
+      "proposal": "Decide whether to split context/ into assembly/ (tier_builders, graph_readers, cache_state, merger, need_models, scoring, relevance_engine) and enforcement/ (budget_enforcer, compression, receipt, protocols, utils, serializer, scoring, slots); then update __init__.py to import from the sub-packages.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should retrieval/context/ be reorganised into two sub-packages (e.g. assembly/ and enforcement/) so a new engineer can grasp the structure in 5 minutes, or is the flat layout acceptable with a naming convention enforced by the layer checker?"
+    },
+    {
+      "id": "D03-src-api-007",
+      "dimension": "D03",
+      "title": "14 @field_validator docstrings in config.py say only 'Delegate to check_X' — zero information, challenges documentation rule",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config.py:430-516"
+      ],
+      "action": "delete",
+      "proposal": "Delete the single-line 'Delegate to check_X' docstrings from the 14 purely delegating @field_validator methods in Settings; keep docstrings on the two validators that contain logic (_emotion_model_must_be_registered, _tts_backend_must_be_registered).",
+      "loc_delta_estimate": -14,
+      "challenges_rule": "npc-documentation: mandatory 1-line docstrings on 1-line delegating @field_validators produce zero-information text — the validator name and single-call body are entirely self-documenting; the rule should exempt delegation methods shorter than 5 lines",
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-api-008",
+      "dimension": "D03",
+      "title": "config.py embeds 80+ lines of historical decision commentary that may duplicate DECISIONS.md entries",
+      "severity": "P3",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/config.py:131-162",
+        "src/npc_engine/config.py:163-181"
+      ],
+      "action": "simplify",
+      "proposal": "Replace the extended inline commentary blocks for OLLAMA_CONTEXT_LENGTH (32 lines, references DEC-215) and OLLAMA_KEEP_ALIVE (19 lines) with single-line summaries citing the DEC-nnn entry; move the measurement data and historical reasoning into the corresponding DECISIONS.md entries if not already there.",
+      "loc_delta_estimate": -50,
+      "challenges_rule": null,
+      "needs_decision": "If the referenced DEC-215 and related entries already contain this measurement history, the inline copies are duplicates and should be trimmed. If those entries are stubs, migrate the prose first to avoid losing context."
+    }
+  ]
+}

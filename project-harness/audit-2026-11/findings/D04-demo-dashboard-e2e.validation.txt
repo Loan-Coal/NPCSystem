@@ -1,0 +1,10 @@
+unresolved evidence:
+measurements/make_check.txt#check-test-quality demo_game/tests: 50 issue(s) found
+measurements/largest.json#largest_nontest_files[10]: demo_game/client.py 1901 lines
+measurements/largest.json#largest_nontest_files[17]: demo_game/ui/layout/game_window.py 925 lines
+measurements/largest.json#longest_functions: __init__ at line 111, 205 lines; _handle_event at line 426, 57 lines depth 11; _handle_key at line 491, 27 lines depth 5
+measurements/loc.json#by_top_level.demo_game: 18082 code_loc
+measurements/loose_files.json#heaps.demo_game: 21 files_directly_inside
+measurements/loose_files.json#heaps.e2e/scenarios: 41 files_directly_inside
+measurements/make_check.txt#Makefile lines 838-849: targets 'dashboard' and 'eval-dashboard'
+measurements/loc.json#by_top_level.dashboard: 747 code_loc

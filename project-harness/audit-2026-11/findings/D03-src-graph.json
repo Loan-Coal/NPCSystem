@@ -1,0 +1,183 @@
+{
+  "agent": "D03-src-graph",
+  "dimension": "D03",
+  "shard": "src-graph",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests were skipped (measurements/index.json: 'eval stack containers are running'); coverage data may undercount graph/ paths that only run against live Neo4j.",
+    "Per-subdirectory coverage breakdown within graph/: coverage_by_tree.json only gives a single graph/ total, so I cannot identify which of the 20 subdirectories own the 1040 uncovered statements."
+  ],
+  "findings": [
+    {
+      "id": "D03-src-graph-001",
+      "dimension": "D03",
+      "title": "31 repository adapters repeat identical connect+session boilerplate with no base class helper",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/repositories/memory_repository.py",
+        "src/npc_engine/graph/repositories/emotion_repository.py",
+        "src/npc_engine/graph/repositories/quest_generation_repository.py"
+      ],
+      "action": "merge",
+      "proposal": "Add a Neo4jRepositoryBase with an `_in_session(coro)` async helper that calls connect() then opens a session; derive all 31 repository classes from it. Each method body shrinks from 3 lines to 1, eliminating the risk of a new method forgetting connect().",
+      "loc_delta_estimate": -190,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-graph-002",
+      "dimension": "D03",
+      "title": "graph/ coverage 75.8% — 1040 uncovered statements in the write path, below 80% threshold",
+      "severity": "P2",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        "measurements/coverage_by_tree.json#src/npc_engine/graph"
+      ],
+      "action": "add-test",
+      "proposal": "Run pytest --cov=src/npc_engine/graph --cov-report=term-missing to identify the gap by file; add unit tests for uncovered graph/ write paths. The political/, intrigue/, and narrative/ subdirectories have no coverage entries in measurements and are most likely thin.",
+      "loc_delta_estimate": 150,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-graph-003",
+      "dimension": "D03",
+      "title": "Neo4jQuestGenerationRepository, Neo4jEventTriggerRepository and Neo4jNeedTriggerRepository cohabitate one file — SRP violation",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/repositories/quest_generation_repository.py:43",
+        "src/npc_engine/graph/repositories/quest_generation_repository.py:155",
+        "src/npc_engine/graph/repositories/quest_generation_repository.py:195"
+      ],
+      "action": "split",
+      "proposal": "Split quest_generation_repository.py into three files: quest_generation_repository.py (Neo4jQuestGenerationRepository only), event_trigger_repository.py (Neo4jEventTriggerRepository), need_trigger_repository.py (Neo4jNeedTriggerRepository). Update the composition-root import.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-graph-004",
+      "dimension": "D03",
+      "title": "`assert record is not None` used as type narrower after an always-raising helper — 3 sites in graph/",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/economy/currency_writer.py:180",
+        "src/npc_engine/graph/economy/item_writer.py:94",
+        "src/npc_engine/graph/quest/quest_writer.py:217"
+      ],
+      "action": "simplify",
+      "proposal": "Annotate the three _raise_xxx_failure helpers with `-> NoReturn`; remove the `assert record is not None` lines that follow. With NoReturn, mypy narrows the type without the assert, which silently no-ops under python -O.",
+      "loc_delta_estimate": -3,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-graph-005",
+      "dimension": "D03",
+      "title": "check_treaty_conditions_mechanical (complexity=12, nesting=4) does JSON decode, DB read, loop, and write in one body",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/political/treaty_service.py:191-237",
+        "measurements/largest.json#most_complex_functions"
+      ],
+      "action": "split",
+      "proposal": "Extract _decode_conditions(conditions_json) -> list[TreatyCondition] | str (JSON decode + model construction, returns error string on bad data) and inline the tribute check. The orchestrator becomes a 15-line function; each helper is independently testable.",
+      "loc_delta_estimate": 5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-graph-006",
+      "dimension": "D03",
+      "title": "40-line function limit conflicts with mandatory multi-line docstring format, making compliance impossible for well-typed functions with many parameters",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/graph_writer.py:146",
+        "src/npc_engine/graph/infra/transfer_validators.py:50",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "decide",
+      "proposal": "Either measure the 40-line limit against code-only lines (excluding docstring), or permit abbreviated Args/Returns sections for public functions whose parameter types are fully annotated. apply_currency_transfer (77 lines) and build_currency_transfer_command (68 lines) each have ~20 lines of docstring over ~50 lines of logic; splitting them creates hollow wrappers.",
+      "loc_delta_estimate": -40,
+      "challenges_rule": "npc-code-style: the 40-line limit is measured against total function lines including mandatory docstrings (npc-documentation rule). For functions with 8+ parameters and multiple exception paths the two rules are mutually exclusive without meaningless splits.",
+      "needs_decision": "Should the 40-line function limit exclude docstring lines from its count, or should the mandatory docstring format be abbreviated for functions already described by their type annotations?"
+    },
+    {
+      "id": "D03-src-graph-007",
+      "dimension": "D03",
+      "title": "expire_treaty and break_treaty silently accept and discard a `tick: int` parameter",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/political/treaty_service.py:113-143"
+      ],
+      "action": "simplify",
+      "proposal": "Remove the `tick: int` parameter from expire_treaty and break_treaty (neither uses it in any code path). Update call sites. If per-tick audit logging is planned, it belongs in the caller or in a future audit-event writer, not as a dead parameter.",
+      "loc_delta_estimate": -4,
+      "challenges_rule": null,
+      "needs_decision": "Is tick on expire_treaty/break_treaty a placeholder for a planned audit-logging feature? The expire_treaty docstring says 'unused in write but kept for auditability', but no code path ever logs or persists the value."
+    },
+    {
+      "id": "D03-src-graph-008",
+      "dimension": "D03",
+      "title": "Unused `mutation_distance` parameter in create_rumor — 100% confidence from vulture",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/vulture.txt",
+        "src/npc_engine/graph/gossip/rumor_service.py:41"
+      ],
+      "action": "delete",
+      "proposal": "Remove the `mutation_distance: int = 0` parameter from create_rumor signature. It is not forwarded to CYPHER_MERGE_ROOT_RUMOR and therefore never stored. Update all callers (create_derived_rumor is a separate function that does handle mutation_distance and is unaffected).",
+      "loc_delta_estimate": -2,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-graph-009",
+      "dimension": "D03",
+      "title": "graph_reader.py is a 269-line flat catch-all with queries from multiple domains at the graph/ root",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/graph_reader.py"
+      ],
+      "action": "split",
+      "proposal": "Audit each function in graph_reader.py and move it to the nearest domain subdirectory (e.g. get_npc_location_id to graph/location/, character queries to graph/character/). Delete graph_reader.py once empty. Callers import by function name so the import path change is mechanical.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-graph-010",
+      "dimension": "D03",
+      "title": "Mandatory 6-line Module/Layer/Purpose/Does NOT/Dependencies/Used by header is disproportionate in small utility files",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/mutation/delta_log_manager.py",
+        "src/npc_engine/world/world_state.py"
+      ],
+      "action": "decide",
+      "proposal": "For files under 60 non-blank lines, replace the full header with a 2-line 'Module: X — one sentence purpose.' form. world_state.py's 8-line module doc is 18% of the file; the information is already in the class docstring and the layer rules.",
+      "loc_delta_estimate": -25,
+      "challenges_rule": "npc-documentation: the mandatory 6-line module docstring format taxes tiny utility files disproportionately; a 2-line abbreviated form for files under 60 lines reduces noise without losing the orientation the rule is trying to provide.",
+      "needs_decision": "Should the npc-documentation skill permit an abbreviated 2-line module header for files under 60 non-blank lines?"
+    }
+  ]
+}

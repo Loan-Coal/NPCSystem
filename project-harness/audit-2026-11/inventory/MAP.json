@@ -1,0 +1,683 @@
+{
+  "entries": [
+    {
+      "path": ".claude",
+      "kind": "folder",
+      "purpose": "Claude Code agent config: 4 NPC project skills, 4 slash commands, local settings",
+      "readers": "Claude Code (auto-loaded on session start)",
+      "last_touched": "2026-11-16",
+      "guessable_from_name": false,
+      "notes": "Skills are invoked on demand; settings.local.json holds permission overrides. Mostly stale (7/9 files > 60 days)."
+    },
+    {
+      "path": ".dockerignore",
+      "kind": "root-file",
+      "purpose": "Docker build exclusion rules",
+      "readers": "docker build",
+      "last_touched": "2026-06-11",
+      "guessable_from_name": true
+    },
+    {
+      "path": ".env.example",
+      "kind": "root-file",
+      "purpose": "Template of required environment variables for local dev setup",
+      "readers": "dev (copied to .env on first run)",
+      "last_touched": "2026-09-07",
+      "guessable_from_name": true
+    },
+    {
+      "path": ".gitattributes",
+      "kind": "root-file",
+      "purpose": "Git file attribute rules (line endings, diff drivers)",
+      "readers": "git",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true
+    },
+    {
+      "path": ".github",
+      "kind": "folder",
+      "purpose": "GitHub Actions CI workflow: runs make check on every push",
+      "readers": "GitHub Actions",
+      "last_touched": "2026-09-01",
+      "guessable_from_name": true
+    },
+    {
+      "path": ".gitignore",
+      "kind": "root-file",
+      "purpose": "Git ignore rules",
+      "readers": "git",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": ".mypy_baseline",
+      "kind": "root-file",
+      "purpose": "mypy error ratchet baseline for src/npc_engine/ (errors may not grow)",
+      "readers": "scripts/mypy_ratchet.py via make check",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": false,
+      "notes": "Three separate baseline files at root; name alone does not reveal scope. Part of a loose cluster with .mypy_baseline_demo and .mypy_evals_baseline."
+    },
+    {
+      "path": ".mypy_baseline_demo",
+      "kind": "root-file",
+      "purpose": "mypy error ratchet baseline for demo_game/",
+      "readers": "scripts/mypy_ratchet.py via make check",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": false,
+      "notes": "Part of the three-baseline loose cluster."
+    },
+    {
+      "path": ".mypy_evals_baseline",
+      "kind": "root-file",
+      "purpose": "mypy error ratchet baseline for evals/",
+      "readers": "scripts/mypy_evals_ratchet.py via make check",
+      "last_touched": "2026-08-21",
+      "guessable_from_name": false,
+      "notes": "Part of the three-baseline loose cluster."
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "kind": "root-file",
+      "purpose": "Pre-commit hook configuration (ruff, mypy, etc.)",
+      "readers": "pre-commit framework",
+      "last_touched": "2026-06-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": ".vscode",
+      "kind": "folder",
+      "purpose": "VS Code workspace settings for the repo",
+      "readers": "VS Code",
+      "last_touched": "2026-05-05",
+      "guessable_from_name": true
+    },
+    {
+      "path": "CHANGELOG.md",
+      "kind": "root-file",
+      "purpose": "Project changelog tracking notable changes per version",
+      "readers": "humans",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "CLAUDE.md",
+      "kind": "root-file",
+      "purpose": "Claude Code rules entry point — single @-import of project-harness/CLAUDE.md",
+      "readers": "Claude Code (auto-loaded)",
+      "last_touched": "2026-06-01",
+      "guessable_from_name": false,
+      "notes": "Contains one line; all actual rules live in project-harness/CLAUDE.md."
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "kind": "root-file",
+      "purpose": "Contributor guide: dev setup, conventions, PR process",
+      "readers": "humans (new contributors)",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "Dockerfile",
+      "kind": "root-file",
+      "purpose": "Container image definition for the NPC Engine server",
+      "readers": "docker build",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "Makefile",
+      "kind": "root-file",
+      "purpose": "965-line build/check/run orchestration: 60+ targets covering CI gates, eval runs, dev tasks",
+      "readers": "dev, CI (GitHub Actions), scripts/*.py",
+      "last_touched": "2026-10-21",
+      "guessable_from_name": true
+    },
+    {
+      "path": "README.md",
+      "kind": "root-file",
+      "purpose": "Project overview, quick-start, and architecture summary for new contributors",
+      "readers": "humans, GitHub",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "conftest.py",
+      "kind": "root-file",
+      "purpose": "Root pytest fixtures shared across all test trees",
+      "readers": "pytest",
+      "last_touched": "2026-05-05",
+      "guessable_from_name": true
+    },
+    {
+      "path": "dashboard",
+      "kind": "folder",
+      "purpose": "Static browser-based admin/monitoring UI: NPC list, graph viewer, analytics, engine status (HTML + vanilla JS, no build step)",
+      "readers": "browser (dev opens manually against running server)",
+      "last_touched": "2026-06-15",
+      "guessable_from_name": false,
+      "notes": "10 files, 747 LOC. All 10 files stale (> 60 days). evals/ also has its own dashboard/ subdirectory — the naming clash is a newcomer trap."
+    },
+    {
+      "path": "demo_game",
+      "kind": "folder",
+      "purpose": "Full playable pygame demo game: arc choices, real-time dialogue via WebSocket, pollers, seed data, full test suite",
+      "readers": "python -m demo_game; pytest; make demo",
+      "last_touched": "2026-09-18",
+      "guessable_from_name": true,
+      "notes": "194 files, 18 K code LOC + 12 K test LOC. 177/196 files stale."
+    },
+    {
+      "path": "demo_game/beats",
+      "kind": "folder",
+      "purpose": "Narrative beat mechanics: proactive-dialogue beat, remembers-you beat",
+      "readers": "demo_game/game_controller.py",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true
+    },
+    {
+      "path": "demo_game/branches",
+      "kind": "folder",
+      "purpose": "Branch node logic: branch state, effects, and arc-transition handling",
+      "readers": "demo_game/arc_choice.py",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true
+    },
+    {
+      "path": "demo_game/pollers",
+      "kind": "folder",
+      "purpose": "Background polling agents that push world-state updates to the UI (18 files)",
+      "readers": "demo_game/workers/",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true
+    },
+    {
+      "path": "demo_game/seeds",
+      "kind": "folder",
+      "purpose": "Demo world seed scripts that populate the NPC Engine via HTTP API (tavern, village worlds)",
+      "readers": "demo_game/__main__.py; make seed",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true,
+      "notes": "Separate from root seeds/ package. demo_game/seeds/ is scenario-specific; root seeds/ is a reusable API-seeding library."
+    },
+    {
+      "path": "demo_game/tests",
+      "kind": "folder",
+      "purpose": "Demo game test suite: UI tests (27), core tests (21), poller tests (19), scenario tests (11)",
+      "readers": "pytest",
+      "last_touched": "2026-09-18",
+      "guessable_from_name": true
+    },
+    {
+      "path": "demo_game/ui",
+      "kind": "folder",
+      "purpose": "Pygame UI components: panels, widgets, boards, layout",
+      "readers": "demo_game/game_controller.py",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true
+    },
+    {
+      "path": "demo_game/runners",
+      "kind": "folder",
+      "purpose": "Game arc runners: run, run_scenes, sandbox_loop",
+      "readers": "demo_game/__main__.py",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true
+    },
+    {
+      "path": "docker-compose.yml",
+      "kind": "loose-cluster",
+      "purpose": "Docker Compose for local dev: Neo4j + app server",
+      "readers": "docker compose",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true,
+      "notes": "Part of a 4-file loose cluster: docker-compose.yml (dev), .test.yml (test DB), .eval.yml (eval stack + LLM), .freeze.yml (corpus freeze)."
+    },
+    {
+      "path": "docker-compose.eval.yml",
+      "kind": "root-file",
+      "purpose": "Docker Compose for eval stack: adds LLM service to the base stack",
+      "readers": "docker compose; make eval",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "docker-compose.freeze.yml",
+      "kind": "root-file",
+      "purpose": "Docker Compose override for corpus-freeze runs",
+      "readers": "docker compose; make freeze",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "docker-compose.test.yml",
+      "kind": "root-file",
+      "purpose": "Docker Compose for the test environment (separate Neo4j port)",
+      "readers": "docker compose; make test",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "docs",
+      "kind": "folder",
+      "purpose": "24 Markdown spec files: API, architecture, eval methodology, demo script, capability cases, regression policy, etc.",
+      "readers": "humans; some paths referenced by scripts/check_readme_paths.py",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true,
+      "notes": "Flat folder (no subfolders, 24 files). 19/24 files stale."
+    },
+    {
+      "path": "e2e",
+      "kind": "folder",
+      "purpose": "End-to-end scenario scripts against a live server; LLM judge helpers; boot/smoke/reset scripts",
+      "readers": "pytest; dev (manual); make e2e",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true,
+      "notes": "50 files, 6121 LOC. All 50 files stale. 41 scenario files in e2e/scenarios/; 9 of those are reference orphans (nothing imports them)."
+    },
+    {
+      "path": "e2e/scenarios",
+      "kind": "folder",
+      "purpose": "41 scenario scripts: beliefs, gossip, grief, murder mystery, retrieval quality, social needs, etc.",
+      "readers": "pytest via conftest; dev (direct execution)",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "e2e/helpers",
+      "kind": "folder",
+      "purpose": "LLM judge client and judge utilities shared across e2e scenarios",
+      "readers": "e2e/scenarios/*.py",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "e2e/scripts",
+      "kind": "folder",
+      "purpose": "Boot check, gateway smoke, faction setup, reset fidelity measurement scripts",
+      "readers": "make e2e; dev",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "evals",
+      "kind": "folder",
+      "purpose": "Standalone LLM evaluation harness: case battery, judge pipeline, calibration, generation artefacts, trend tracking (274 files, 19K code + 17K config LOC)",
+      "readers": "python -m evals; make eval targets",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": false,
+      "notes": "Not wired to pytest. 121 Python files directly in evals/ root (a loose-file heap). 279/292 files stale."
+    },
+    {
+      "path": "evals/cases",
+      "kind": "folder",
+      "purpose": "107 YAML eval cases: pos/neg/adv categories covering NPC dialogue correctness scenarios",
+      "readers": "evals/runner.py; evals/generate_runner.py",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true,
+      "notes": "107 files directly in this folder with no subfoldering. 80+ are reference orphans (nothing imports them directly)."
+    },
+    {
+      "path": "evals/calibration",
+      "kind": "folder",
+      "purpose": "Label calibration data, stratified annotation batches, label ordering files",
+      "readers": "evals/calibration.py; human annotators",
+      "last_touched": "2026-08-09",
+      "guessable_from_name": true
+    },
+    {
+      "path": "evals/generations",
+      "kind": "folder",
+      "purpose": "Generated eval run artefacts: judged JSONL, run metadata, baselines; keyed by run hash",
+      "readers": "evals/compare.py; evals/trend_store.py",
+      "last_touched": "2026-08-09",
+      "guessable_from_name": true
+    },
+    {
+      "path": "evals/trend",
+      "kind": "folder",
+      "purpose": "Eval metric trend time-series (trend_v1.jsonl) for tracking quality over commits",
+      "readers": "evals/trend_store.py; evals/report.py",
+      "last_touched": "2026-08-09",
+      "guessable_from_name": true
+    },
+    {
+      "path": "evals/reports",
+      "kind": "folder",
+      "purpose": "Timestamped Markdown reports from eval runs",
+      "readers": "humans (project owner)",
+      "last_touched": "2026-08-09",
+      "guessable_from_name": true
+    },
+    {
+      "path": "mypy.ini",
+      "kind": "root-file",
+      "purpose": "mypy type-checker configuration (excludes, plugins, strictness per package)",
+      "readers": "mypy; make check",
+      "last_touched": "2026-09-03",
+      "guessable_from_name": true
+    },
+    {
+      "path": "packaging",
+      "kind": "folder",
+      "purpose": "PyInstaller spec (npc_engine.spec) for building the standalone server binary that Unity ships",
+      "readers": "pyinstaller packaging/npc_engine.spec",
+      "last_touched": "2026-09-17",
+      "guessable_from_name": false,
+      "notes": "Single file in its own folder. Folder exists because the spec uses SPECPATH to resolve repo-relative paths."
+    },
+    {
+      "path": "project-harness",
+      "kind": "folder",
+      "purpose": "Project management hub: working rules (CLAUDE.md), roadmap, issues, decisions, patterns, audit runner, all review artefacts and archives",
+      "readers": "humans (owner); Claude Code agents (auto-loaded CLAUDE.md)",
+      "last_touched": "2026-11-16",
+      "guessable_from_name": false,
+      "notes": "135 files, 57K docs LOC + 941 config LOC. 'harness' implies tooling but content is documentation + process. Contains 19 files directly in root."
+    },
+    {
+      "path": "project-harness/audit-2026-11",
+      "kind": "folder",
+      "purpose": "Current multi-night automated audit: runner, measurement scripts, agent prompts, findings outputs",
+      "readers": "audit agents; project owner",
+      "last_touched": "2026-11-16",
+      "guessable_from_name": true
+    },
+    {
+      "path": "project-harness/archive",
+      "kind": "folder",
+      "purpose": "Historical project artefacts: completed roadmaps, resolved issues, old reviews, stale working docs",
+      "readers": "owner (reference only)",
+      "last_touched": "2026-10-21",
+      "guessable_from_name": true,
+      "notes": "Contains archive/ subfolders that are themselves reference-orphaned (10 orphan files)."
+    },
+    {
+      "path": "project-harness/review-2026-08",
+      "kind": "folder",
+      "purpose": "August 2026 deep code review: findings, evidence files (CR-L03–L16), triage, fix plans",
+      "readers": "owner (reference); agents when tracing a fix",
+      "last_touched": "2026-09-09",
+      "guessable_from_name": true
+    },
+    {
+      "path": "project-harness/review-fixes",
+      "kind": "folder",
+      "purpose": "Fix-plan documents (FIX-SEV-NN series) and evidence from Aug 2026 review remediation",
+      "readers": "owner; Claude agents during fix tasks",
+      "last_touched": "2026-09-09",
+      "guessable_from_name": false,
+      "notes": "17 files directly + evidence/ subfolder. All are reference orphans."
+    },
+    {
+      "path": "project-harness/roadmap-review",
+      "kind": "folder",
+      "purpose": "Roadmap review notes (R1–R6) produced during a roadmap evaluation pass",
+      "readers": "owner",
+      "last_touched": "2026-09-09",
+      "guessable_from_name": true,
+      "notes": "9 files; all are reference orphans."
+    },
+    {
+      "path": "project-harness/proposals",
+      "kind": "folder",
+      "purpose": "Historical PROJECT_PLAN XML versions (v1.0–v1.4) and an archived refactor proposal",
+      "readers": "owner (reference only)",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true,
+      "notes": "3 reference orphans out of 5 files."
+    },
+    {
+      "path": "prompts",
+      "kind": "folder",
+      "purpose": "Root-level LLM prompt YAMLs: canned persona prompts (runtime) and eval judge prompt; separate from src/npc_engine/prompts/",
+      "readers": "src/npc_engine/engines/ (canned/); evals/judge_runner.py (eval/)",
+      "last_touched": "2026-09-07",
+      "guessable_from_name": true,
+      "notes": "5 files. All stale. 3 canned-persona YAMLs are reference orphans. Naming clash with src/npc_engine/prompts/ is a newcomer trap."
+    },
+    {
+      "path": "pyproject.toml",
+      "kind": "root-file",
+      "purpose": "Python package metadata, setuptools config, ruff/isort/pytest settings",
+      "readers": "pip; build tools; ruff; isort; pytest; CI",
+      "last_touched": "2026-09-17",
+      "guessable_from_name": true
+    },
+    {
+      "path": "scripts",
+      "kind": "folder",
+      "purpose": "Repo-level dev/CI tooling: 50+ check_*.py gate scripts, probe scripts, migration runner, PyInstaller launcher, loop utilities",
+      "readers": "Makefile; make check; CI; scripts/launcher.py at runtime",
+      "last_touched": "2026-10-21",
+      "guessable_from_name": true,
+      "notes": "79 files, 10 K code LOC + 5.8 K config LOC. 72 files directly in root (a heap). 60/79 stale. migrations/ subfolder holds 7 graph schema migration scripts."
+    },
+    {
+      "path": "scripts/migrations",
+      "kind": "folder",
+      "purpose": "Graph schema migration scripts run against a live Neo4j to evolve the data model",
+      "readers": "make migrate; dev (manual); scripts/check_migrations.py",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": true,
+      "notes": "5 of 7 files are reference orphans."
+    },
+    {
+      "path": "seeds",
+      "kind": "folder",
+      "purpose": "HTTP-API world-seed library with two world scripts (tavern, village); alternative to demo_game/seeds/",
+      "readers": "dev (manual); demo_game indirectly",
+      "last_touched": "2026-08-31",
+      "guessable_from_name": false,
+      "notes": "4 files, 966 LOC. All stale. Concept duplicated by demo_game/seeds/ — different governance/purpose but not obvious from names."
+    },
+    {
+      "path": "src",
+      "kind": "folder",
+      "purpose": "Main Python package npc_engine: FastAPI server, all domain layers (54 K non-test LOC, 701 files)",
+      "readers": "Python runtime; pytest; pyinstaller; pip install",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true,
+      "notes": "Single sub-package npc_engine plus npc_engine.egg-info (untracked). 612/703 files stale."
+    },
+    {
+      "path": "src/npc_engine/api",
+      "kind": "folder",
+      "purpose": "FastAPI routes, request/response models, auth wiring, pagination, rate limiting, error handlers (rank 6)",
+      "readers": "main.py; external API consumers; pytest",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/auth",
+      "kind": "folder",
+      "purpose": "API-key authentication middleware (rank-6 api peer)",
+      "readers": "api/ at startup via dependency injection",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/cache",
+      "kind": "folder",
+      "purpose": "In-process dialogue context LRU cache (rank-4 services peer)",
+      "readers": "services/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/common",
+      "kind": "folder",
+      "purpose": "Zero-dependency shared utilities: constants, helpers, type aliases (rank 1)",
+      "readers": "all layers",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/config",
+      "kind": "folder",
+      "purpose": "Pydantic settings, env loader, llm_config.yaml for the LLM client factory (rank 1)",
+      "readers": "all layers; scripts/launcher.py",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/data",
+      "kind": "folder",
+      "purpose": "Runtime admin data: event pool JSON, fallback responses, seed data helpers",
+      "readers": "api/; setup/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": false,
+      "notes": "data/ inside a package is not standard; content mixes JSON data files and Python seeders."
+    },
+    {
+      "path": "src/npc_engine/engines",
+      "kind": "folder",
+      "purpose": "Domain logic and LLM orchestration: dialogue, gossip, quest generation, emotion, memory consolidation, etc. (rank 5)",
+      "readers": "api/; scheduler/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/graph",
+      "kind": "folder",
+      "purpose": "Neo4j write operations, schema enforcement, repository pattern per domain area (rank 2)",
+      "readers": "services/; retrieval/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/mutation",
+      "kind": "folder",
+      "purpose": "Relation-delta validation and mutation logging (rank-2 graph peer)",
+      "readers": "graph/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": false,
+      "notes": "'mutation' is project-specific jargon; newcomers may not understand distinction from graph/."
+    },
+    {
+      "path": "src/npc_engine/observability",
+      "kind": "folder",
+      "purpose": "Prometheus alert rules YAML and Grafana dashboard JSON for production monitoring",
+      "readers": "Prometheus; Grafana; ops tooling",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/prompts",
+      "kind": "folder",
+      "purpose": "Versioned runtime LLM prompt YAMLs, one subfolder per engine (dialogue, gossip, etc.)",
+      "readers": "engines/ (via YAML loader); governed by Rule 3",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true,
+      "notes": "Separate from root prompts/ folder. This one is engine-internal; root prompts/ contains canned personas and judge prompt."
+    },
+    {
+      "path": "src/npc_engine/retrieval",
+      "kind": "folder",
+      "purpose": "Graph reader, vector store, context assembly for RAG-style context injection (rank 3)",
+      "readers": "services/; engines/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/scheduler",
+      "kind": "folder",
+      "purpose": "Tick-scheduler loop that fires engines on a time-based cadence (rank-5 engines peer)",
+      "readers": "api/ lifespan",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/schema",
+      "kind": "folder",
+      "purpose": "Game-schema YAML loader and validator: maps game studio's schema to engine node/edge types (rank 1)",
+      "readers": "config/; engines/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/scripts",
+      "kind": "folder",
+      "purpose": "Internal package scripts: API contract checker, guard contract sync, manual system test, simulation",
+      "readers": "pytest; make; dev (manual)",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": false,
+      "notes": "Unusual: a scripts/ package inside npc_engine. Distinct from repo-level scripts/. Mixes verification utilities with a manual test PowerShell script."
+    },
+    {
+      "path": "src/npc_engine/services",
+      "kind": "folder",
+      "purpose": "Shared domain services: input/output moderation, content rating (rank 4)",
+      "readers": "engines/; api/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/setup",
+      "kind": "folder",
+      "purpose": "First-run wizard and stack launcher: Ollama, Neo4j, VRAM detection, model tier selection (rank 1)",
+      "readers": "scripts/launcher.py; api/ lifespan",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/type_registry",
+      "kind": "folder",
+      "purpose": "Node/edge type contract system: 58 edge YAML definitions, 34 node YAML definitions, registry/loader/validator (rank 1)",
+      "readers": "graph/; schema/; conformance tests",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": false,
+      "notes": "YAML files in base_edges/ and base_nodes/ are schema contracts, not code. All 92 YAML files are reference orphans by the Python import scanner."
+    },
+    {
+      "path": "src/npc_engine/utils",
+      "kind": "folder",
+      "purpose": "Error hierarchy (errors.py) and structured logging (logging.py) — rank-1 base layer",
+      "readers": "all layers",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "src/npc_engine/world",
+      "kind": "folder",
+      "purpose": "World-state data model and time utilities (rank-2 graph peer)",
+      "readers": "graph/; engines/",
+      "last_touched": "2026-10-20",
+      "guessable_from_name": true
+    },
+    {
+      "path": "tests",
+      "kind": "folder",
+      "purpose": "Full pytest test suite: unit (by layer), integration (live Neo4j), contract, conformance (71 K LOC, 627 files)",
+      "readers": "pytest; make test; CI",
+      "last_touched": "2026-10-21",
+      "guessable_from_name": true,
+      "notes": "487/627 files stale. Integration tests share the live Neo4j — not a separate test DB."
+    },
+    {
+      "path": "tests/unit",
+      "kind": "folder",
+      "purpose": "Unit tests per engine layer: api, graph, engines, retrieval, config, evals, scripts, etc.",
+      "readers": "pytest",
+      "last_touched": "2026-10-21",
+      "guessable_from_name": true,
+      "notes": "engines/ (115 files) and evals/ (114 files) are the two largest heaps — no subfoldering within each."
+    },
+    {
+      "path": "tests/integration",
+      "kind": "folder",
+      "purpose": "Integration tests that hit a live Neo4j instance; 28 files directly + 1 subfolder",
+      "readers": "pytest; make integration",
+      "last_touched": "2026-10-21",
+      "guessable_from_name": true
+    },
+    {
+      "path": "tests/contract",
+      "kind": "folder",
+      "purpose": "API contract tests: verify endpoint schemas match the recorded baseline",
+      "readers": "pytest; make check",
+      "last_touched": "2026-10-21",
+      "guessable_from_name": true
+    }
+  ]
+}

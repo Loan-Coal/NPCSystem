@@ -1,0 +1,194 @@
+{
+  "agent": "D04-src-engines",
+  "dimension": "D04",
+  "shard": "src-engines",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests not run: measurements/integration.json reports eval-stack containers were running; integration_allowed is false for this shard.",
+    "Demo game exercise coverage for dispatch.py and trade handler: no e2e log in measurements/ to confirm which paths demo_game/game_controller exercises.",
+    "Redis production path coverage: RedisRuntime has 37.93% test coverage (measurements/make_check.txt) but no live Redis in the test run; cannot confirm whether uncovered connect/close branches are reachable."
+  ],
+  "findings": [
+    {
+      "id": "D04-src-engines-001",
+      "dimension": "D04",
+      "title": "ContentRatingResolver is fully dead: get_content_rating_resolver() has zero callers outside its definition",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/services/content_rating_resolver.py",
+        "src/npc_engine/api/dependencies.py:110-116",
+        "measurements/vulture.txt"
+      ],
+      "action": "delete",
+      "proposal": "Delete src/npc_engine/services/content_rating_resolver.py and remove lines 43 and 110-116 from api/dependencies.py. Remove the import from services/__init__.py. The DEC-080 per-world rating override can be re-introduced as a fresh module when that feature is implemented.",
+      "loc_delta_estimate": -54,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-engines-002",
+      "dimension": "D04",
+      "title": "EmotionModelProtocol + factory/registry exists for a single-model system; build_emotion_model is never called from EmotionUpdater directly",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/emotion/emotion_model_protocol.py:18",
+        "src/npc_engine/engines/emotion/emotion_model_factory.py:25",
+        "src/npc_engine/engines/emotion/emotion_model_factory.py:76",
+        "src/npc_engine/engines/emotion/emotion_updater.py:56"
+      ],
+      "action": "decide",
+      "proposal": "If no second emotion model is planned for the current phase, delete emotion_model_factory.py and emotion_model_protocol.py. Inject VadEmotionModel directly at the EmotionUpdater call site in api/dependencies_stores.py:78. Keep the type annotation as VadEmotionModel. Re-introduce the protocol at the point a second model lands.",
+      "loc_delta_estimate": -80,
+      "challenges_rule": "Rule 2: delete before you abstract; Rule 4: Protocol requires 2+ implementors or 3+ callers (1 implementor: VadEmotionModel; 2 callers: emotion_updater.py + emotion_model_factory.py itself)",
+      "needs_decision": "Is a second emotion model planned before the next phase review (2026-09-07)? If yes, keep the registry. If no, delete it and re-add when the second model ships."
+    },
+    {
+      "id": "D04-src-engines-003",
+      "dimension": "D04",
+      "title": "dispatch.py uses a module-level mutable global mutated via set_trade_handler(), bypassing constructor injection",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/interaction/dispatch.py:34",
+        "src/npc_engine/engines/interaction/dispatch.py:37-44",
+        "src/npc_engine/engines/interaction/dispatch.py:93"
+      ],
+      "action": "rewrite",
+      "proposal": "Replace the module-level _trade_handler global and set_trade_handler() with a DispatchService class that accepts SyncTradeHandlerProtocol via constructor injection. Wire it in api/dependencies.py as a singleton. Remove set_trade_handler() calls from main.py and api/dependencies.py.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-engines-004",
+      "dimension": "D04",
+      "title": "trade_handler_sync.py mixes Protocol, stub handler, and real handler in one file (SRP violation)",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/interaction/trade_handler_sync.py:32",
+        "src/npc_engine/engines/interaction/trade_handler_sync.py:61",
+        "src/npc_engine/engines/interaction/trade_handler_sync.py:104"
+      ],
+      "action": "split",
+      "proposal": "Split into three files: sync_trade_handler_protocol.py (Protocol only), minimal_sync_trade_handler.py (stub), negotiation_backed_sync_trade_handler.py (real handler). No logic changes; import updates only.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-engines-005",
+      "dimension": "D04",
+      "title": "IdempotencyServiceProtocol defined in same file as IdempotencyService; 1 implementor, 2 callers — below DIP threshold and ungated",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/idempotency/service.py:32",
+        "src/npc_engine/engines/idempotency/service.py:61",
+        "src/npc_engine/engines/auth/middleware.py",
+        "src/npc_engine/engines/idempotency/cleanup_scheduler.py"
+      ],
+      "action": "decide",
+      "proposal": "Delete IdempotencyServiceProtocol from service.py and type the two callers (auth/middleware.py, cleanup_scheduler.py) directly against IdempotencyService. If test mocks depend on the protocol, that is the threshold that justifies it; measure first with grep tests/.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": "Rule 4: Protocol requires 2+ implementors or 3+ callers; this has 1 implementor and 2 callers. Not gated by check-dip-threshold (outside engines/ports/).",
+      "needs_decision": "Do any tests mock IdempotencyServiceProtocol as a seam? If yes, the 2-caller threshold is met via test injection and the protocol is justified. If no, delete it."
+    },
+    {
+      "id": "D04-src-engines-006",
+      "dimension": "D04",
+      "title": "TickLeaseRepositoryProtocol has 1 implementor and 1 caller; both defined in the same file",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_lease.py:25",
+        "src/npc_engine/scheduler/tick_lease.py:37",
+        "src/npc_engine/scheduler/tick_scheduler.py:115",
+        "src/npc_engine/scheduler/tick_scheduler.py:215"
+      ],
+      "action": "simplify",
+      "proposal": "Delete TickLeaseRepositoryProtocol from tick_lease.py. Change tick_scheduler.py:115 to Optional[TickLeaseRepository] and :215 to use TickLeaseRepository directly. The Optional already handles the test-no-lease case without a protocol.",
+      "loc_delta_estimate": -10,
+      "challenges_rule": "Rule 4: Protocol requires 2+ implementors or 3+ callers; 1 implementor, 1 caller. Not gated.",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-engines-007",
+      "dimension": "D04",
+      "title": "tick_scheduler.py:__init__ is 139 lines (3.5x the 40-line rule); DEC-042 waives file size, not function length",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py",
+        "measurements/largest.json"
+      ],
+      "action": "split",
+      "proposal": "Extract the per-engine-slot wiring block from __init__ into a _build_engine_slots(graph_db, ...) factory function or a dataclass/builder. __init__ should call it and assign the result. Target: __init__ under 40 lines. This does not change the DEC-042 file-size waiver.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "DEC-042 accepts the R001-SOFT advisory overage for tick_scheduler.py as a file; it does not waive the 40-line hard function limit, which applies to every function including __init__.",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-engines-008",
+      "dimension": "D04",
+      "title": "QuestOfferServiceProtocol defined inside its only consumer (quest_chain_resolver.py); 1 implementor, 1 caller",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/quest/quest_chain_resolver.py:29",
+        "src/npc_engine/engines/quest/quest_chain_offer_adapter.py:46"
+      ],
+      "action": "decide",
+      "proposal": "Delete QuestOfferServiceProtocol. Type quest_chain_resolver.py:72 directly as QuestChainOfferAdapter. If a second quest offer adapter is planned, keep the protocol but move it to a standalone file. As-is, the protocol adds indirection with no benefit.",
+      "loc_delta_estimate": -10,
+      "challenges_rule": "Rule 4: Protocol requires 2+ implementors or 3+ callers; 1 implementor (QuestChainOfferAdapter), 1 caller (quest_chain_resolver.py). Not gated.",
+      "needs_decision": "Is a second quest-chain offer adapter expected in the current phase? If no, delete the protocol and inject QuestChainOfferAdapter directly."
+    },
+    {
+      "id": "D04-src-engines-009",
+      "dimension": "D04",
+      "title": "IdempotencyStoreProtocol has only one real independent implementor; Neo4jIdempotencyRepository wraps Neo4jIdempotencyStore",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/engines/idempotency/store_protocol.py:22",
+        "src/npc_engine/graph/idempotency/idempotency_writer.py:28",
+        "src/npc_engine/graph/repositories/idempotency_repository.py:19",
+        "src/npc_engine/graph/repositories/idempotency_repository.py:29"
+      ],
+      "action": "decide",
+      "proposal": "Determine whether Neo4jIdempotencyRepository is an ISP adapter or just a wrapper for Neo4jIdempotencyStore. If it is a pure wrapper with no additional logic, delete Neo4jIdempotencyRepository and wire Neo4jIdempotencyStore directly in api/dependencies_stores.py:171. Then evaluate whether IdempotencyStoreProtocol still has 2+ real implementors.",
+      "loc_delta_estimate": -35,
+      "challenges_rule": null,
+      "needs_decision": "Does Neo4jIdempotencyRepository add meaningful logic beyond forwarding to Neo4jIdempotencyStore? If not, it and the protocol are both candidates for deletion."
+    },
+    {
+      "id": "D04-src-engines-010",
+      "dimension": "D04",
+      "title": "InputModerationService and OutputModerationService duplicate the same regex-compilation __init__ pattern while already sharing BLOCKLISTS",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/services/input_moderation.py",
+        "src/npc_engine/services/output_moderation.py"
+      ],
+      "action": "merge",
+      "proposal": "Merge input_moderation.py and output_moderation.py into a single moderation.py. The two service classes and BLOCKLISTS belong in one file; they are already coupled (output_moderation imports BLOCKLISTS from input_moderation). Saves the import cross-dependency and reduces file count by one.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

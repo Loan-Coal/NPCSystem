@@ -1,0 +1,245 @@
+{
+  "agent": "D09",
+  "dimension": "D09",
+  "shard": "all",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests were skipped: measurements/integration.json shows integration_allowed=false (eval containers running).",
+    "Could not confirm live idempotency header enforcement at runtime (no live server).",
+    "Could not confirm how error_response() dict details are rendered at the wire level for routes like clock.py that pass error_response() as HTTPException.detail — no targeted test run attempted.",
+    "contracts/ folder: Glob returned no files. Confirmed absent."
+  ],
+  "findings": [
+    {
+      "id": "D09-001",
+      "dimension": "D09",
+      "title": "INTEGRATION.md WS path is wrong: /v1/dialogue/ws/{npc_id} vs actual /v1/ws/dialogue",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/dialogue_ws.py:300",
+        "src/npc_engine/api/router_registry.py:90",
+        "docs/INTEGRATION.md:114"
+      ],
+      "action": "document",
+      "proposal": "Change INTEGRATION.md:114 to `WS /v1/ws/dialogue` with no path parameter. npc_id comes in the JSON body (DialogueRequest), not the URL path. Add a note that the connection is not per-NPC.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-002",
+      "dimension": "D09",
+      "title": "API.md error format example is wrong: shows {success, error:string, request_id} but ErrorEnvelope is {error:{code,message,details}}",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docs/API.md:430-440",
+        "src/npc_engine/api/errors/error_envelope.py:44-55",
+        "tests/unit/conformance/test_error_envelope_sev33.py:38-42"
+      ],
+      "action": "document",
+      "proposal": "Replace the error format block in API.md:430-440 with the correct shape confirmed by test_error_envelope_sev33.py: `{\"error\": {\"code\": \"ERROR_CODE\", \"message\": \"...\", \"details\": []}}`. Remove the nonexistent `success` and `request_id` fields from the documented format.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-003",
+      "dimension": "D09",
+      "title": "POST /v1/dialogue returns flat DialogueResponse (no envelope), but API.md shows {success, data} wrapper and other routes use OkEnvelope",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/dialogue.py:75",
+        "src/npc_engine/api/routes/dialogue/npc_state.py:25-56",
+        "src/npc_engine/api/routes/dialogue/action.py:36",
+        "src/npc_engine/api/helpers/route_helpers.py:35-46",
+        "src/npc_engine/api/routes/world/clock.py:50",
+        "docs/API.md:120-131"
+      ],
+      "action": "decide",
+      "proposal": "Decide on ONE response convention for the whole /v1 surface. Option A: wrap dialogue/npc_state/emotion in OkEnvelope and fix API.md examples. Option B: drop OkEnvelope from clock/health/admin and document the flat pattern. Currently POST /v1/action returns a raw ad-hoc dict with varying keys ({status, reason, currency_transfer}) and no schema; that also needs fixing whichever option is chosen.",
+      "loc_delta_estimate": 20,
+      "challenges_rule": null,
+      "needs_decision": "Should the entire /v1 surface use OkEnvelope {success, data, meta} consistently, or return typed Pydantic models directly? The current split (dialogue/npc_state flat, clock/health wrapped, action raw dict) is undocumented and forces studios to handle three patterns."
+    },
+    {
+      "id": "D09-004",
+      "dimension": "D09",
+      "title": "No committed/exportable OpenAPI artefact for studio integration — contracts/ folder is empty",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docs/API_STABILITY.md:12",
+        "docs/API_STABILITY.md:69-72",
+        "docs/API.md:17-21"
+      ],
+      "action": "decide",
+      "proposal": "Decide: either (a) commit the OpenAPI JSON as a versioned artefact under contracts/ and add it to the api-contract gate, or (b) document clearly that the live server is the only contract source and no offline artefact is provided. DEC-254 deleted live_openapi.json — if the reason still holds, state it in API_STABILITY.md so studios know not to look for a file.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should a committed contracts/openapi.json be generated and gated by make check-api-contract? The baseline file (scripts/api_contract_baseline.json) is a CI diff tool, not a studio integration artefact."
+    },
+    {
+      "id": "D09-005",
+      "dimension": "D09",
+      "title": "Rate-limit 429 body is {success, error:string, message} — different shape from all other error responses",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/rate_limit.py:118-127",
+        "src/npc_engine/api/errors/error_envelope.py:44-55",
+        "tests/unit/conformance/test_error_envelope_sev33.py:38-42"
+      ],
+      "action": "rewrite",
+      "proposal": "Change rate_limit.py:118-127 to use ErrorEnvelope: return JSONResponse(status_code=429, content=ErrorEnvelope(error=ErrorBody(code='RATE_LIMIT_EXCEEDED', message='Rate limit exceeded.')).model_dump()). Add a test asserting the 429 body matches ErrorEnvelope schema.",
+      "loc_delta_estimate": 5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-006",
+      "dimension": "D09",
+      "title": "WS done message carries emotion, relation_deltas, audio_bytes_b64 not documented in API.md WS protocol",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/dialogue_ws.py:168-192",
+        "docs/API.md:139-149"
+      ],
+      "action": "document",
+      "proposal": "Extend the WS protocol table in API.md to document the done message payload: type, degradation_level, emotion, relation_deltas {trust, fear, affection}, action, facial_expression, audio_bytes_b64 (nullable). relation_deltas is especially important — studios need it to update relationship UI without a separate GET.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-007",
+      "dimension": "D09",
+      "title": "WS error frame uses unstructured plain string in data, not a machine-readable code",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/dialogue_ws.py:325-327"
+      ],
+      "action": "rewrite",
+      "proposal": "Change the WS error frame at dialogue_ws.py:326 to: await websocket.send_json({\"type\": \"error\", \"code\": \"internal_error\", \"message\": \"An internal error occurred.\"}). Document the error frame shape alongside the other WS frame types in API.md.",
+      "loc_delta_estimate": 3,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-008",
+      "dimension": "D09",
+      "title": "GET /v1/dialogue/pending is destructive (marks intents delivered) but API.md gives no warning",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/dialogue.py:101-132",
+        "docs/API.md:155-156"
+      ],
+      "action": "document",
+      "proposal": "In API.md, change the description of GET /v1/dialogue/pending to: 'Fetch and consume pending NPC-initiated intents for a player. Destructive — each call marks all returned intents delivered. Call once per poll cycle; calling from multiple instances will split the intent feed.'",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-009",
+      "dimension": "D09",
+      "title": "Idempotency header named differently in INTEGRATION.md (Idempotency-Key) vs API.md (X-Idempotency-Key)",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docs/INTEGRATION.md:156",
+        "docs/API.md:65",
+        "src/npc_engine/api/routes/dialogue/action.py:62"
+      ],
+      "action": "document",
+      "proposal": "Fix INTEGRATION.md:156 to use X-Idempotency-Key (matching API.md and the actual header lookup in action.py). Confirm the actual header name from Settings.IDEMPOTENCY_HEADER_NAME and ensure both docs reflect it.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-010",
+      "dimension": "D09",
+      "title": "API stability deprecation window (30-day hold) has no gate — described as process-only",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "docs/API_STABILITY.md:56-66",
+        "docs/API_STABILITY.md:67-80"
+      ],
+      "action": "add-gate",
+      "proposal": "Add a check-deprecation-window gate that (a) scans the API contract baseline for operations marked deprecated and (b) errors if a deprecated operation is removed before 30 days have elapsed from its deprecation commit. Store the deprecation timestamp in the baseline JSON alongside the operation. Alternatively: accept that the window is unenforceable and strike it from the docs to avoid a false promise.",
+      "loc_delta_estimate": 60,
+      "challenges_rule": null,
+      "needs_decision": "Is the 30-day deprecation window a real commitment to studios, or aspirational prose? If real, it needs a gate. If aspirational, the docs should not say 'this part is process, not a gate' — that phrase implies enforcement is coming."
+    },
+    {
+      "id": "D09-011",
+      "dimension": "D09",
+      "title": "Two full dialogue turn implementations: POST /v1/dialogue and WS /v1/ws/dialogue (Rule 7)",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/api/routes/dialogue/dialogue.py:75-98",
+        "src/npc_engine/api/routes/dialogue/dialogue_ws.py:267-297",
+        "src/npc_engine/api/router_registry.py:89-90"
+      ],
+      "action": "decide",
+      "proposal": "Decide: keep both paths as distinct transports (HTTP for request-reply, WS for streaming + proactive push) and document the split in INTEGRATION.md, or unify them. If kept, the WS DIALOGUE_STREAM_ENABLED flag should have a documented path for studios that want streaming on by default.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "Rule 7: both routes invoke DialogueHandler.handle() for the core LLM turn. The WS adds token streaming and proactive drain — genuinely distinct client protocol — but the LLM call is shared. Rule 7 may not apply when the transport contract differs materially.",
+      "needs_decision": "Are HTTP and WS dialogue two transports for one concept (keep both, document clearly) or one concept with an experimental duplicate that should be removed?"
+    },
+    {
+      "id": "D09-012",
+      "dimension": "D09",
+      "title": "GET /v1/admin/protected is a debug auth-smoke-test probe inside the stability-scoped /v1/admin/ namespace",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docs/API.md:287",
+        "src/npc_engine/api/routes/admin/system.py:79-80",
+        "docs/API_STABILITY.md:7-9"
+      ],
+      "action": "delete",
+      "proposal": "Delete GET /v1/admin/protected. It is a one-line 200 OK response with no game value. Its only consumer is the auth smoke test in make check or manual curl. Replace it with a unit test that directly exercises the auth middleware without needing a live route. Re-record the api-contract baseline in the same commit.",
+      "loc_delta_estimate": -10,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D09-013",
+      "dimension": "D09",
+      "title": "API_STABILITY.md quotes '149 operations' as a snapshot count that will silently drift",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docs/API_STABILITY.md:12",
+        "project-harness/audit-2026-11/measurements/make_check.txt"
+      ],
+      "action": "document",
+      "proposal": "Remove the 'Measured at R5.1: 149 operations (148 HTTP + 1 WebSocket) across 153 schemas.' line from API_STABILITY.md. It is a stale snapshot: when routes are added the number drifts without updating the docs. The gate already enforces no breaking changes; the count is redundant and misleading.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

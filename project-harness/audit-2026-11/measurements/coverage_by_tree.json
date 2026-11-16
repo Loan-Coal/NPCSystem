@@ -1,0 +1,180 @@
+{
+ "_command": "summarised from coverage.json",
+ "by_tree": {
+  "demo_game": {
+   "covered": 1050,
+   "statements": 1485,
+   "percent": 70.7
+  },
+  "demo_game/beats": {
+   "covered": 92,
+   "statements": 92,
+   "percent": 100.0
+  },
+  "demo_game/branches": {
+   "covered": 130,
+   "statements": 130,
+   "percent": 100.0
+  },
+  "demo_game/graph_panel": {
+   "covered": 97,
+   "statements": 213,
+   "percent": 45.5
+  },
+  "demo_game/pollers": {
+   "covered": 807,
+   "statements": 843,
+   "percent": 95.7
+  },
+  "demo_game/runners": {
+   "covered": 382,
+   "statements": 487,
+   "percent": 78.4
+  },
+  "demo_game/scenarios": {
+   "covered": 0,
+   "statements": 278,
+   "percent": 0.0
+  },
+  "demo_game/seeds": {
+   "covered": 474,
+   "statements": 507,
+   "percent": 93.5
+  },
+  "demo_game/tests": {
+   "covered": 8232,
+   "statements": 8330,
+   "percent": 98.8
+  },
+  "demo_game/ui": {
+   "covered": 2479,
+   "statements": 3835,
+   "percent": 64.6
+  },
+  "demo_game/workers": {
+   "covered": 72,
+   "statements": 129,
+   "percent": 55.8
+  },
+  "evals": {
+   "covered": 5980,
+   "statements": 6627,
+   "percent": 90.2
+  },
+  "evals/dashboard": {
+   "covered": 318,
+   "statements": 362,
+   "percent": 87.8
+  },
+  "src/npc_engine/api": {
+   "covered": 2603,
+   "statements": 3087,
+   "percent": 84.3
+  },
+  "src/npc_engine/auth": {
+   "covered": 228,
+   "statements": 245,
+   "percent": 93.1
+  },
+  "src/npc_engine/cache": {
+   "covered": 12,
+   "statements": 30,
+   "percent": 40.0
+  },
+  "src/npc_engine/common": {
+   "covered": 55,
+   "statements": 55,
+   "percent": 100.0
+  },
+  "src/npc_engine/config.py": {
+   "covered": 233,
+   "statements": 235,
+   "percent": 99.1
+  },
+  "src/npc_engine/config_logging_validators.py": {
+   "covered": 9,
+   "statements": 9,
+   "percent": 100.0
+  },
+  "src/npc_engine/config_prompt_window.py": {
+   "covered": 47,
+   "statements": 47,
+   "percent": 100.0
+  },
+  "src/npc_engine/config_validators.py": {
+   "covered": 88,
+   "statements": 91,
+   "percent": 96.7
+  },
+  "src/npc_engine/data": {
+   "covered": 239,
+   "statements": 275,
+   "percent": 86.9
+  },
+  "src/npc_engine/engines": {
+   "covered": 4464,
+   "statements": 4725,
+   "percent": 94.5
+  },
+  "src/npc_engine/graph": {
+   "covered": 3261,
+   "statements": 4301,
+   "percent": 75.8
+  },
+  "src/npc_engine/main.py": {
+   "covered": 128,
+   "statements": 141,
+   "percent": 90.8
+  },
+  "src/npc_engine/mutation": {
+   "covered": 46,
+   "statements": 46,
+   "percent": 100.0
+  },
+  "src/npc_engine/retrieval": {
+   "covered": 1489,
+   "statements": 1619,
+   "percent": 92.0
+  },
+  "src/npc_engine/scheduler": {
+   "covered": 387,
+   "statements": 401,
+   "percent": 96.5
+  },
+  "src/npc_engine/schema": {
+   "covered": 364,
+   "statements": 374,
+   "percent": 97.3
+  },
+  "src/npc_engine/scripts": {
+   "covered": 190,
+   "statements": 220,
+   "percent": 86.4
+  },
+  "src/npc_engine/services": {
+   "covered": 45,
+   "statements": 45,
+   "percent": 100.0
+  },
+  "src/npc_engine/setup": {
+   "covered": 358,
+   "statements": 402,
+   "percent": 89.1
+  },
+  "src/npc_engine/type_registry": {
+   "covered": 536,
+   "statements": 597,
+   "percent": 89.8
+  },
+  "src/npc_engine/utils": {
+   "covered": 311,
+   "statements": 316,
+   "percent": 98.4
+  },
+  "src/npc_engine/world": {
+   "covered": 90,
+   "statements": 90,
+   "percent": 100.0
+  }
+ }
+}

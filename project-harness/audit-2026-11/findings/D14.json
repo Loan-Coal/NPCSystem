@@ -1,0 +1,137 @@
+{
+  "agent": "D14",
+  "dimension": "D14",
+  "shard": "all",
+  "generated_for_sha": "ed0a192c72ff2d071a9e68bf2133f57119dd8130",
+  "could_not_check": [
+    "pip-audit not available (measurements/skipped.json#pip-audit): CVEs in installed transitive packages could not be verified; unknown-CVE risk remains",
+    "deptry not available (measurements/skipped.json#deptry): deeper unused-dep cross-reference (dynamic imports, entry points) not performed beyond grep",
+    "bandit not available (measurements/skipped.json#bandit): source-level security patterns not scanned",
+    "Qwen2.5-7B licence verified from training knowledge as Apache 2.0; not confirmed from live HuggingFace metadata at audit date"
+  ],
+  "findings": [
+    {
+      "id": "D14-001",
+      "dimension": "D14",
+      "title": "No LICENSE file and no declared licence in pyproject.toml — middleware ships as UNKNOWN",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "pyproject.toml",
+        "measurements/deps.json#licences"
+      ],
+      "action": "document",
+      "proposal": "Add a root LICENSE file with the chosen commercial or open-source terms. Add `license = {text = \"<SPDX-id>\"}` (or `{file = \"LICENSE\"}`) to `[project]` in pyproject.toml so pip-licenses reports the correct identifier instead of UNKNOWN. Without a LICENSE file, studios cannot determine what rights they have to use, modify, or redistribute the middleware.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "What licence applies? Options include a commercial/proprietary licence (all rights reserved), MIT or Apache-2.0 (permissive open source), or a dual licence with open-source terms for the demo and commercial terms for the middleware SDK."
+    },
+    {
+      "id": "D14-002",
+      "dimension": "D14",
+      "title": "No lock file — transitive dependency tree is unreproducible across installs",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "pyproject.toml",
+        "measurements/deps.json#declared_not_pinned_with_==",
+        "measurements/deps.json#installed_count"
+      ],
+      "action": "decide",
+      "proposal": "Generate and commit a lock file. Preferred option: `uv lock` (produces `uv.lock`); alternative: `pip-compile pyproject.toml --output-file requirements.lock`. The lock must cover the full transitive tree so two fresh installs on different machines produce identical package sets. This is a supply-chain hygiene requirement for middleware sold to studios.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Which lock tool to adopt: uv (requires uv in CI), pip-tools (pip-compile), or a plain `pip freeze` export committed as requirements.lock? The choice affects the CI workflow and developer onboarding instructions."
+    },
+    {
+      "id": "D14-003",
+      "dimension": "D14",
+      "title": "`types-PyYAML` declared as runtime dep — dev-only stub pollutes studio installs",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "pyproject.toml:15",
+        "measurements/deps.json#declared_runtime_never_imported_by_nontest_code"
+      ],
+      "action": "simplify",
+      "proposal": "Move `types-PyYAML>=6.0.12,<7` from `[project.dependencies]` to `[project.optional-dependencies.dev]`. It is a type-stub package (no runtime code) and is never imported by any non-test source file. Studios `pip install npc-engine` currently pull this dev artefact into their production environment.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D14-004",
+      "dimension": "D14",
+      "title": "`neo4j:5` and `python:3.14-slim` are floating Docker image tags",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docker-compose.yml:36",
+        "Dockerfile:1"
+      ],
+      "action": "simplify",
+      "proposal": "Pin `neo4j:5` to `neo4j:5.28.2` in docker-compose.yml. Pin `python:3.14-slim` to a specific patch release (e.g. `python:3.14.0-slim`) in Dockerfile. Floating major/minor tags allow silent image drift between `docker pull` calls across machines or CI runs, breaking reproducibility and security audit trails.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D14-005",
+      "dimension": "D14",
+      "title": "PyInstaller GPLv2 in dependency manifest without bootloader-exception note",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/deps.json#licences",
+        "pyproject.toml:38-40"
+      ],
+      "action": "document",
+      "proposal": "Add a comment to the `[packaging]` section in pyproject.toml noting that PyInstaller's GPLv2 bootloader exception explicitly permits bundling non-GPL application code without GPL contamination of the distributed binary. Without this note, any licence audit of the manifest will flag GPLv2 and require manual investigation. A one-line pointer to the PyInstaller licence page is sufficient. The exception does not need a legal ruling — it is stated in PyInstaller's own licence.",
+      "loc_delta_estimate": 2,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D14-006",
+      "dimension": "D14",
+      "title": "Demo ships LGPL library and OFL font without required attribution files",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/deps.json#licences",
+        "demo_game/assets/fonts/JetBrainsMono-Regular.ttf",
+        "demo_game/requirements.txt"
+      ],
+      "action": "document",
+      "proposal": "Add `demo_game/assets/fonts/LICENSE-JetBrainsMono.txt` with the OFL 1.1 text attributing JetBrains s.r.o. Add a `demo_game/NOTICE` file listing pygame-ce (LGPL 2.1+) and stating that studios distributing the demo in binary form must allow end-users to substitute the pygame-ce library per LGPL requirements. These obligations attach to the demo only; the engine core is unaffected.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should the demo game ship to studios as source (LGPL trivially satisfied) or as a frozen binary? If frozen binary, the packaging spec must exclude pygame-ce from the bundle or document the LGPL compliance steps."
+    },
+    {
+      "id": "D14-007",
+      "dimension": "D14",
+      "title": "Three runtime-fetched models absent from any dependency manifest or SBOM",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config.py:183",
+        "src/npc_engine/retrieval/embedding/cross_encoder_reranker.py:17",
+        "project-harness/CLAUDE.md",
+        "src/npc_engine/config/llm_config.yaml:136"
+      ],
+      "action": "document",
+      "proposal": "Add a MODELS section to README (or a dedicated MODELS.md) listing the three runtime-fetched models with version identifiers and SPDX licence identifiers: (1) qwen2.5:7b via Ollama (Apache-2.0); (2) all-MiniLM-L6-v2 via HuggingFace Hub (Apache-2.0); (3) cross-encoder/ms-marco-MiniLM-L-6-v2 via HuggingFace Hub (Apache-2.0). Studios need to know what weights download at first run, from where, and under what terms before they can clear the middleware for production use.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

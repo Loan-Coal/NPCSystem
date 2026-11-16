@@ -1,0 +1,150 @@
+{
+  "agent": "D01",
+  "dimension": "D01",
+  "shard": "all",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests were skipped (integration_allowed: false in measurements/index.json); live request/response behaviour against Neo4j and the LLM could not be traced end-to-end.",
+    "Git history secret scan was limited to .env* path patterns; a full -S scan over all blobs was not run.",
+    "Redis port-mapping inertness: confirmed by the docker-compose.test.yml comment but could not verify by running 'docker compose up --profile cache' in this frozen tree.",
+    "Prompt-injection LLM behaviour: cannot prove or disprove whether the sentinel fencing actually blocks injection without a live LLM run."
+  ],
+  "findings": [
+    {
+      "id": "D01-001",
+      "dimension": "D01",
+      "title": "No ASGI body-size cap: arbitrarily large POST bodies reach JSON parsing before Pydantic validation",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/main.py:259-277",
+        "src/npc_engine/engines/dialogue/dialogue_models.py:54"
+      ],
+      "action": "add-gate",
+      "proposal": "Add a LimitUploadSize Starlette middleware to create_app() in main.py with a configured ceiling (e.g. 64 KB for dialogue). Without it a caller can POST a multi-megabyte body and exhaust memory before any Pydantic validation runs. Also add max_length=50 to the explicit_node_ids Field in DialogueRequest, which is the only unbounded list field in that model.",
+      "loc_delta_estimate": 10,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D01-002",
+      "dimension": "D01",
+      "title": "RATE_LIMIT_ENABLED has no staging/prod validator gate unlike every other safety setting",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config.py:293-295",
+        "src/npc_engine/config.py:410-417",
+        "src/npc_engine/config_validators.py"
+      ],
+      "action": "add-gate",
+      "proposal": "Add check_rate_limit_enabled(enabled, env) to config_validators.py that raises ValueError when enabled is False and env is not 'dev'; wire it into _validate_production_safety in config.py alongside the existing check_api_key_secret and check_idempotency_enforced calls. Pattern is identical to those two validators.",
+      "loc_delta_estimate": 15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D01-003",
+      "dimension": "D01",
+      "title": "explicit_node_ids in DialogueRequest is an unbounded list with no input cap",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/dialogue/dialogue_models.py:54"
+      ],
+      "action": "simplify",
+      "proposal": "Change explicit_node_ids to Field(default_factory=tuple, max_length=50) in DialogueRequest. Each id is used in graph queries during context assembly; an unbounded list multiplies per-turn graph round-trips with no validator running before the tuple is iterated.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D01-004",
+      "dimension": "D01",
+      "title": "Admin routes (/v1/admin/*) rely on a documentation comment for production isolation, with no enforcement mechanism",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "docker-compose.yml:19-32",
+        "src/npc_engine/api/router_registry.py:107-146",
+        "src/npc_engine/auth/middleware_helpers.py:82-99"
+      ],
+      "action": "decide",
+      "proposal": "Decide whether to enforce admin-route isolation at startup (a settings gate that rejects staging/prod unless a trusted-proxy header is configured) or by shipping a docker-compose.production.yml that bundles a reverse proxy blocking /v1/admin/ before the app. The base compose correctly binds to 127.0.0.1, but that protection is lost once an operator changes the bind or deploys behind a forwarding load balancer. Destructive admin endpoints (hard-delete character, force gossip ticks, vector-store wipe) are reachable with any SCOPE_GRAPH_ADMIN token.",
+      "loc_delta_estimate": 20,
+      "challenges_rule": null,
+      "needs_decision": "Should the engine enforce admin-route isolation at the application or compose layer in staging/prod, and what is the target delivery mechanism: a startup settings gate, a docker-compose.production.yml, or a documented required-proxy checklist?"
+    },
+    {
+      "id": "D01-005",
+      "dimension": "D01",
+      "title": "Redis service has a 'ports: 6379:6379' stanza on an internal-only network; the mapping is inert but is a maintenance hazard",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "docker-compose.yml:63-66",
+        "docker-compose.test.yml:11-14"
+      ],
+      "action": "delete",
+      "proposal": "Delete 'ports: - \"6379:6379\"' from the redis service in docker-compose.yml and add a comment mirroring the Neo4j explanation (line 44-48): port publishing is silently inert for a service on an internal:true network. The stanza currently looks like Redis is exposed to the host; a studio engineer wanting to debug Redis connectivity might 'fix' it by adding Redis to the public network, inadvertently exposing unauthenticated Redis on 0.0.0.0:6379.",
+      "loc_delta_estimate": -2,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D01-006",
+      "dimension": "D01",
+      "title": "No CORS policy configured; dashboard and API are served without any Access-Control-Allow-Origin header",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/main.py:259-277",
+        "src/npc_engine/api/router_registry.py:158"
+      ],
+      "action": "decide",
+      "proposal": "Decide whether the engine ever serves browser-based clients (web games, the /dashboard designer tool loaded from a different origin). If not: add a comment in create_app() stating CORS is intentionally absent because clients are native game engines. If yes: add CORSMiddleware with an explicit allow_origins list. Absence of CORS headers is correct for native clients but causes breakage for any browser client making cross-origin requests.",
+      "loc_delta_estimate": 5,
+      "challenges_rule": null,
+      "needs_decision": "Will any browser-based client (web game, web dashboard) make cross-origin requests to the engine API? If so, which origins should be allowed?"
+    },
+    {
+      "id": "D01-007",
+      "dimension": "D01",
+      "title": "learned_facts in DialogueGeneration has no per-item or tuple-size cap; LLM output can inject uncapped strings into NPC memory nodes",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/engines/dialogue/dialogue_models.py:118-133",
+        "src/npc_engine/engines/dialogue/prompt_builder.py:51-65"
+      ],
+      "action": "simplify",
+      "proposal": "Add max_length=200 to each learned_fact string and max_length=5 to the tuple in DialogueGeneration. The npc_response field is already capped at NPC_RESPONSE_MAX_CHARS (600), but learned_facts are uncapped strings authored by the LLM and stored as NPC memory/belief nodes. An adversarial player who steers the LLM can inject arbitrarily long text into the memory graph, affecting what other players see when NPCs recall these beliefs or propagate them as gossip.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D01-008",
+      "dimension": "D01",
+      "title": "RATE_LIMIT_ENABLED, RATE_LIMIT_REQUESTS_PER_SECOND, RATE_LIMIT_BURST_SIZE absent from .env.example",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        ".env.example"
+      ],
+      "action": "document",
+      "proposal": "Add RATE_LIMIT_ENABLED=true, RATE_LIMIT_REQUESTS_PER_SECOND=50.0, and RATE_LIMIT_BURST_SIZE=100 to .env.example with a brief comment. Studio integrators have no documented example for configuring the rate limiter; every other safety setting has an example entry.",
+      "loc_delta_estimate": 4,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

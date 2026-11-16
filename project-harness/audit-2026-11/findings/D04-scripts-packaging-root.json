@@ -1,0 +1,125 @@
+{
+  "agent": "D04-scripts-packaging-root",
+  "dimension": "D04",
+  "shard": "scripts-packaging-root",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Whether check_api_contract.py's coverage is a true superset of check_api_stability.py in all edge cases — not verified by running both against a crafted breaking change",
+    "Whether the 4 orphaned migration scripts' fields all appear in scripts/node_type_snapshot.json — did not run check_migrations.py to avoid side effects",
+    "Integration tests (integration_allowed: false per measurements/index.json)"
+  ],
+  "findings": [
+    {
+      "id": "D04-scripts-packaging-root-001",
+      "dimension": "D04",
+      "title": "gate_attribution.py is dead: it has no active caller in the repo",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "scripts/gate_attribution.py",
+        "scripts/expand_loop.sh:544",
+        "scripts/classify_gate_failure.py:31-36",
+        "scripts/loop_gates.py:122"
+      ],
+      "action": "delete",
+      "proposal": "Delete scripts/gate_attribution.py. Remove its path from the FROZEN_PATHS tuple in scripts/loop_gates.py:122. The original classification pipeline (gate_attribution -> gate_confirm) was replaced by classify_gate_failure.py; gate_attribution.py appears only in comments in expand_loop.sh (lines 544, 594) and as a frozen-path string in loop_gates.py — it is never imported or executed.",
+      "loc_delta_estimate": -74,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-scripts-packaging-root-002",
+      "dimension": "D04",
+      "title": "gate_confirm.py is dead: it has no active caller in the repo",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "scripts/gate_confirm.py",
+        "scripts/classify_gate_failure.py:31-36",
+        "scripts/loop_gates.py:123"
+      ],
+      "action": "delete",
+      "proposal": "Delete scripts/gate_confirm.py. Remove its path from the FROZEN_PATHS tuple in scripts/loop_gates.py:123. Its docstring claims callers expand_loop.sh and classify_gate_failure.py, but classify_gate_failure.py imports only gate_baseline and loop_gates (lines 31-36), never gate_confirm, and no call site in expand_loop.sh executes it. It is reachable only as a frozen-path string.",
+      "loc_delta_estimate": -74,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-scripts-packaging-root-003",
+      "dimension": "D04",
+      "title": "types-PyYAML declared as a runtime dependency but is a type-stubs-only package",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "pyproject.toml:15",
+        "measurements/deps.json#declared_runtime_never_imported_by_nontest_code"
+      ],
+      "action": "simplify",
+      "proposal": "In pyproject.toml move `types-PyYAML>=6.0.12,<7` from [project].dependencies to [project.optional-dependencies].dev. Type stubs are not imported at runtime; deploying them into the package image is unnecessary weight. The measurement `declared_runtime_never_imported_by_nontest_code` confirms this package is never imported in src/ or evals/.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-scripts-packaging-root-004",
+      "dimension": "D04",
+      "title": "check_api_stability.py duplicates a subset of check_api_contract.py — Rule 7 violation",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "scripts/check_api_stability.py",
+        "scripts/check_api_contract.py",
+        "scripts/api_contract_differ.py:128",
+        "scripts/api_stability_baseline.json",
+        "Makefile:477"
+      ],
+      "action": "decide",
+      "proposal": "Delete scripts/check_api_stability.py (163 lines), scripts/api_stability_baseline.json (97 lines), and the check-api-stability Makefile target. The API contract check (check_api_contract.py + api_contract_differ.py) already raises RESPONSE_FIELD_REMOVED at api_contract_differ.py:128, covering the same field-drop detection. Both run in `make check` (Makefile:477). If check_api_contract.py's coverage is confirmed to be a strict superset, check_api_stability.py adds no protection and two baselines must be kept in sync.",
+      "loc_delta_estimate": -260,
+      "challenges_rule": null,
+      "needs_decision": "Does check_api_contract.py catch every class of break that check_api_stability.py catches (specifically: direct removal of a field from a Python response model class before FastAPI generates the OpenAPI schema)? If yes, delete check_api_stability.py and its baseline."
+    },
+    {
+      "id": "D04-scripts-packaging-root-005",
+      "dimension": "D04",
+      "title": "Four applied migration scripts sit in scripts/migrations/ with no readers after their snapshot was recorded",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "measurements/reference_orphans.json#scripts",
+        "scripts/migrations/add_investigation_schema.py",
+        "scripts/migrations/add_phase7_schema.py",
+        "scripts/migrations/add_social_schema.py",
+        "scripts/migrations/add_strategy_schema.py",
+        "scripts/check_migrations.py:49"
+      ],
+      "action": "decide",
+      "proposal": "Delete scripts/migrations/add_investigation_schema.py, add_phase7_schema.py, add_social_schema.py, and add_strategy_schema.py (505 lines total). These are run-once idempotent migrations; check_migrations.py discovers them via glob() (line 49) only to read their MIGRATES lists, which describe fields that now appear in node_type_snapshot.json. Once the snapshot records those fields, the migration scripts add no gate coverage — they are run history, not live checks.",
+      "loc_delta_estimate": -505,
+      "challenges_rule": null,
+      "needs_decision": "Verify that every (node_type, field) pair declared in MIGRATES across all 4 scripts already appears in scripts/node_type_snapshot.json. If any pair is missing, check_migrations.py would re-fire after deletion."
+    },
+    {
+      "id": "D04-scripts-packaging-root-006",
+      "dimension": "D04",
+      "title": "scripts/api_contract_baseline.json (5280 lines) is committed to git, inflating every API-change diff",
+      "severity": "P3",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "scripts/api_contract_baseline.json",
+        "measurements/largest.json#largest_nontest_files"
+      ],
+      "action": "decide",
+      "proposal": "Gitignore scripts/api_contract_baseline.json and generate it in CI before running check-api-contract (via `make openapi && python scripts/api_contract_extractor.py --write`). Store only the script that generates it, not the artifact. Every PR that touches an API route currently produces 5000-line diffs on this file, obscuring the real changes. If CI cannot regenerate it reliably without a running server, keep in git but document the update procedure in api_contract_extractor.py.",
+      "loc_delta_estimate": -5280,
+      "challenges_rule": null,
+      "needs_decision": "Can api_contract_extractor.py regenerate api_contract_baseline.json deterministically in CI without a running server (i.e., by importing the FastAPI app statically via scripts/dump_openapi.py)? If yes, gitignore the baseline. If static generation is not deterministic, keep it in git."
+    }
+  ]
+}

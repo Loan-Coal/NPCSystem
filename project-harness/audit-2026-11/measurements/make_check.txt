@@ -1,0 +1,1439 @@
+# command: make check
+# exit: 0
+# at: 2026-11-16 19:51:25
+
+# duration_s: 483
+.venv/Scripts/python.exe scripts/check_harness_honesty.py
+check-harness: OK - 165 open ticket(s); debt is tracked, docs consistent.
+.venv/Scripts/python.exe scripts/check_ledger_ids.py
+check-ledger-ids:
+  DEC: 4 reused id(s), 0 undocumented
+  ISSUE: 2 reused id(s), 0 undocumented
+  OK - every reused id is documented and every citation resolves.
+.venv/Scripts/python.exe scripts/check_cited_reports.py
+check-cited-reports:
+  OK - all 1 cited report(s) are tracked.
+.venv/Scripts/python.exe scripts/check_ceiling_baseline.py
+check-ceiling-baseline:
+  OK - 1151 tokens on mira_innkeeper (arm=default, corpus=2b19e47a, measured 2026-08-27); shipped budget 5520 clears it.
+.venv/Scripts/python.exe -m ruff check src/ evals/
+All checks passed!
+.venv/Scripts/python.exe scripts/check_rules.py
+  [R001-SOFT] demo_game/game_controller.py:556 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/game_end_checker.py:505 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/runners/run.py:636 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/runners/run_scenes.py:711 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/seeds/seed.py:410 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/seeds/seed_domain.py:651 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/seeds/seed_npc_data.py:488 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/seeds/seed_world_data.py:584 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/ui/layout/left_panel.py:517 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/ui/layout/right_panel.py:618 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] demo_game/ui/widgets/widgets.py:487 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] scripts/check_base_rate.py:424 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] scripts/check_dead_surface.py:471 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] scripts/check_rules.py:438 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] scripts/check_test_quality.py:491 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] src/npc_engine/config.py:562 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] src/npc_engine/engines/dialogue/dialogue_handler.py:470 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] src/npc_engine/engines/gossip/gossip_handler.py:432 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] src/npc_engine/retrieval/context/context_budget_enforcer.py:577 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] src/npc_engine/scheduler/tick_scheduler.py:688 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] src/npc_engine/utils/errors.py:410 — exceeds 400 lines (advisory; no gate)
+check-rules: OK - no new violations (108 grandfathered).
+.venv/Scripts/python.exe scripts/check_rules.py --evals
+  [R001-SOFT] evals/anti_hallucination_runner.py:469 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] evals/compare.py:559 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] evals/matchers.py:544 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] evals/prelabel_runner.py:415 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] evals/run_config.py:450 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] evals/summary.py:622 — exceeds 400 lines (advisory; no gate)
+  [R001-SOFT] evals/trend_row_builder.py:414 — exceeds 400 lines (advisory; no gate)
+check-evals-rules: 1 baselined violation(s) resolved - run the update target to ratchet down.
+check-evals-rules: OK - no new violations (66 grandfathered).
+.venv/Scripts/python.exe scripts/check_layers.py
+check-layers: OK — no layer violations found.
+.venv/Scripts/python.exe scripts/check_engine_census.py
+OK engine census
+.venv/Scripts/python.exe scripts/check_dip_threshold.py
+OK check-dip-threshold (8 active waiver(s) — target state is zero)
+.venv/Scripts/python.exe scripts/docstring_audit.py
+[]
+.venv/Scripts/python.exe -m mypy src/
+Success: no issues found in 572 source files
+.venv/Scripts/python.exe scripts/mypy_evals_ratchet.py
+mypy-evals-ratchet: OK - 0 type errors (== baseline).
+.venv/Scripts/python.exe scripts/mypy_ratchet.py --target demo_game/ --baseline-file .mypy_baseline_demo --label mypy-demo-ratchet --update-hint "make type-demo-update"
+mypy-demo-ratchet: OK - 256 type errors (== baseline).
+.venv/Scripts/python.exe scripts/check_test_quality.py
+check-test-quality: 0 issues found.
+
+[demo_game/tests] check-test-quality: 50 issue(s) found
+
+  CONSTANT_EQ_LITERAL (2):
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_branch_node.py::test_garrick_branch_id_constant:117  assert <literal or MODULE_CONSTANT> == <literal> — restates the source; assert a computed value
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_sev11_game_end.py::test_lose_location_is_guard_barracks:29  assert <literal or MODULE_CONSTANT> == <literal> — restates the source; assert a computed value
+
+  EXISTENCE_ONLY_ASSERTION (8):
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_sev37_demo_hygiene.py::test_trade_intent_message_constant_exists:32  assert hasattr(...) only checks existence — assert the actual value instead
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_sev37_demo_hygiene.py::test_get_demo_config_exists:121  assert hasattr(...) only checks existence — assert the actual value instead
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_sev37_demo_hygiene.py::test_demo_max_message_chars_constant_exists:144  assert hasattr(...) only checks existence — assert the actual value instead
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_left_panel.py::test_expression_glyphs_constant_exists:71  assert hasattr(...) only checks existence — assert the actual value instead
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_start_menu.py::test_arc_choice_members_exist:29  assert hasattr(...) only checks existence — assert the actual value instead
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_start_menu.py::test_arc_choice_members_exist:30  assert hasattr(...) only checks existence — assert the actual value instead
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_start_menu.py::test_arc_choice_members_exist:31  assert hasattr(...) only checks existence — assert the actual value instead
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_start_menu.py::test_arc_choice_members_exist:32  assert hasattr(...) only checks existence — assert the actual value instead
+
+  NO_ASSERTION (40):
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\beats\test_anti_hallucination_beat.py::test_execute_does_not_raise:53  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_branch_node.py::test_branch_option_apply_all_empty_effects:52  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_g1_wiring.py::test_draw_with_none_phase_no_crash:184  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_gossip_chain.py::test_gossip_chain_draw_empty_no_crash:103  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_gossip_chain.py::test_gossip_chain_draw_with_data_no_crash:111  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\core\test_gossip_chain_distortion_type.py::test_draw_with_distortion_types_no_crash:69  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\pollers\test_relation_ticker.py::test_tick_swallows_engine_client_error:183  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\scenarios\test_sandbox_loop.py::test_sandbox_loop_stop_idempotent:56  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\seeds\test_seed.py::test_seed_quests_non_fatal_on_client_error:451  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_action_bar.py::test_action_bar_draw_no_crash:109  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_audio_player.py::test_exception_during_playback_is_swallowed:60  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_emotion_panel.py::test_draw_no_data_does_not_crash:97  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_emotion_panel.py::test_draw_with_data_does_not_crash:111  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_exp224_mood_contagion.py::test_draw_pair_does_not_crash:104  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_exp224_mood_contagion.py::test_draw_single_no_pair_unchanged:117  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_faction_board.py::test_draw_no_data_does_not_crash:177  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_investigation_panel.py::test_draw_no_data_does_not_raise:112  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_investigation_panel.py::test_draw_with_investigation_does_not_raise:118  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_investigation_panel.py::test_draw_empty_contradictions_does_not_raise:125  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_memory_panel.py::test_draw_no_data_does_not_crash:108  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_memory_panel.py::test_draw_with_memories_does_not_crash:118  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_oath_panel.py::test_draw_no_npc_does_not_raise:90  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_oath_panel.py::test_draw_with_pledges_does_not_raise:96  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_oath_panel.py::test_draw_empty_pledges_does_not_raise:104  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_player_model_panel.py::test_draw_with_none_model_no_crash:85  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_player_model_panel.py::test_draw_with_model_no_crash:101  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_politics_panel.py::test_draw_does_not_raise_empty:115  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_politics_panel.py::test_draw_does_not_raise_with_data:120  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_politics_panel.py::test_draw_no_data_renders_without_crash:131  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_quest_panel.py::test_quest_panel_no_data_draws_without_crash:54  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_quest_panel.py::test_quest_panel_with_data_draws_without_crash:93  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_quest_panel.py::test_quest_panel_handle_event_no_op:128  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_retrieval_panel.py::test_draw_no_data_does_not_crash:194  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_scheme_board_panel.py::test_draw_no_schemes_no_crash:85  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_scheme_board_panel.py::test_draw_with_schemes_no_crash:89  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_start_menu.py::test_start_menu_init_no_display:35  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_treaty_panel.py::test_draw_no_treaties_does_not_raise:94  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_treaty_panel.py::test_draw_with_treaties_does_not_raise:100  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_widgets.py::test_event_banner_draw_no_crash:469  test calls the SUT but asserts nothing — it can only fail by raising
+    C:\Users\lohan\Documents\hackathons\NPCSystem\demo_game\tests\ui\test_widgets.py::test_streaming_entry_visible_to_draw:539  test calls the SUT but asserts nothing — it can only fail by raising
+
+Each item must be fixed; the '# quality-ok:' waiver is removed (T12.1, Rule 5).
+.venv/Scripts/python.exe -m pytest tests/ -q -n auto --cov=npc_engine --cov=evals --cov-context=test --cov-report=
+bringing up nodes...
+bringing up nodes...
+
+...............................s......................ss........s....s.. [  1%]
+.s.s....s.s.s..sssss...ssss..s.s.s.s.s.ssss..ss.ssssss.sss.sss.sssssssss [  2%]
+ssssssssssssss....ss....ss........s...s...s......s......ss.....ss..s.... [  4%]
+.............ss...s..................................................... [  5%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+......................................................................s. [ 67%]
+........................................................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+...................................................sssss.s.sss.ss.sss.s. [ 85%]
+ssss....ss.s..ss.ss..................................................... [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+................................................................ssssssss [ 97%]
+sssss..............................................sssssssss............ [ 98%]
+......................................................                   [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\neo4j\_meta.py:213: 990 warnings
+  C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\neo4j\_meta.py:213: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(f):
+
+.venv\Lib\site-packages\fastapi\routing.py:234: 9696 warnings
+tests/unit/conformance/test_route_response_model_contract.py: 444 warnings
+tests/unit/api/test_location_graph_route.py: 56 warnings
+tests/unit/api/test_chapters_route.py: 2 warnings
+tests/unit/api/test_route_error_redaction.py: 18 warnings
+tests/unit/api/test_graph_outage_503.py: 3 warnings
+tests/unit/api/test_clock_advance_delta_bound.py: 4 warnings
+tests/unit/api/test_advance_clock_passes_skip_llm.py: 4 warnings
+tests/unit/api/test_schemes_route.py: 2 warnings
+tests/unit/api/test_setup_routes.py: 27 warnings
+tests/unit/api/test_player_events_route.py: 2 warnings
+tests/unit/api/test_graph_v13_routes.py: 148 warnings
+tests/unit/api/test_player_model_route.py: 2 warnings
+tests/unit/api/test_create_app_auth_wiring.py: 148 warnings
+tests/unit/api/test_api_boundary_hardening.py: 6 warnings
+tests/unit/api/test_graph_warning_pipeline.py: 24 warnings
+tests/unit/api/test_quest_routes_v14.py: 14 warnings
+tests/unit/api/test_system_registry_route.py: 3 warnings
+tests/unit/api/test_investigations_route.py: 3 warnings
+tests/unit/api/test_rate_limit_middleware.py: 9 warnings
+tests/unit/engines/test_quest_draft_review.py: 20 warnings
+tests/unit/api/test_relationship_route_phase.py: 3 warnings
+tests/unit/conformance/test_error_envelope_sev33.py: 7 warnings
+tests/unit/api/test_route_clock_tick.py: 2 warnings
+tests/unit/api/test_dialogue_pending_route.py: 12 warnings
+tests/unit/conformance/test_boot_smoke.py: 296 warnings
+tests/unit/api/test_dialogue_retrieval_profile.py: 6 warnings
+tests/unit/evals/test_dashboard_case.py: 12 warnings
+tests/unit/api/test_director_beats_route.py: 9 warnings
+tests/unit/api/test_engine_status_metrics_exported.py: 12 warnings
+tests/unit/api/test_faction_standings_route.py: 20 warnings
+tests/unit/evals/test_dashboard_detail.py: 18 warnings
+tests/unit/evals/test_dashboard_runs.py: 6 warnings
+tests/unit/graph/test_action_currency_routing_v14.py: 2 warnings
+tests/unit/graph/test_first_contact_missing_node.py: 3 warnings
+tests/unit/api/test_auth_idempotency_middleware_v14.py: 60 warnings
+tests/unit/scripts/test_api_contract_extractor.py: 1036 warnings
+tests/unit/api/test_auth_observability_middleware_v14.py: 9 warnings
+tests/unit/conformance/test_typed_payload_contract.py: 148 warnings
+tests/unit/conformance/test_v1_route_versioning.py: 592 warnings
+tests/unit/api/test_dashboard_routes.py: 12 warnings
+tests/unit/engines/test_input_moderation.py: 1 warning
+  C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\fastapi\routing.py:234: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    is_coroutine = asyncio.iscoroutinefunction(dependant.call)
+
+tests\unit\scripts\test_check_dead_surface.py:303: 32 warnings
+  C:\Users\lohan\Documents\hackathons\NPCSystem\tests\unit\scripts\test_check_dead_surface.py:303: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.integration
+
+tests/integration/test_revived_engines_do_work.py: 18 warnings
+tests/integration/test_engine_census_does_work.py: 18 warnings
+  C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\neo4j\_async\io\_common.py:216: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(connection_attr):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4676 passed, 130 skipped, 13959 warnings in 302.41s (0:05:02)
+.venv/Scripts/python.exe -m coverage report --include="src/npc_engine/*,evals/matchers.py,evals/summary.py,evals/runner.py" --skip-covered --show-missing --precision=2 --fail-under=80
+Name                                                                         Stmts   Miss   Cover   Missing
+-----------------------------------------------------------------------------------------------------------
+evals\matchers.py                                                              192      4  97.92%   253, 284, 344, 346
+evals\runner.py                                                                155     28  81.94%   146-154, 157-166, 170-180, 198-200, 244-250, 292, 307-309, 311-315, 318, 326-327, 352
+evals\summary.py                                                               184      1  99.46%   473
+src\npc_engine\api\dashboard\dashboard_static.py                                15      2  86.67%   40-41
+src\npc_engine\api\dependencies.py                                              67      6  91.04%   116, 248, 260, 272, 284, 296
+src\npc_engine\api\dependencies_advanced\progression.py                         32      3  90.62%   70-75
+src\npc_engine\api\dependencies_engines\core.py                                 66      3  95.45%   137-140
+src\npc_engine\api\dependencies_engines\quest.py                                82      4  95.12%   113-117
+src\npc_engine\api\dependencies_infra.py                                        64      3  95.31%   71, 103, 108
+src\npc_engine\api\dependencies_stores.py                                       65      1  98.46%   193
+src\npc_engine\api\errors\exception_handlers.py                                 28      1  96.43%   104
+src\npc_engine\api\helpers\action_helpers.py                                    24      1  95.83%   75
+src\npc_engine\api\helpers\graph_warning_helpers.py                             19      1  94.74%   63
+src\npc_engine\api\helpers\quest_helpers.py                                     32      4  87.50%   39, 41, 43, 45
+src\npc_engine\api\helpers\route_helpers.py                                     49      5  89.80%   102, 124, 138, 160-161
+src\npc_engine\api\rate_limit.py                                                54      1  98.15%   144
+src\npc_engine\api\routes\admin\batch.py                                        41      1  97.56%   75
+src\npc_engine\api\routes\admin\debug_retrieval_models.py                       32      4  87.50%   89, 92-93, 95
+src\npc_engine\api\routes\admin\graph.py                                        82     31  62.20%   54-58, 75-80, 104-105, 121-128, 139-140, 164, 182-191, 202-203
+src\npc_engine\api\routes\admin\graph_admin.py                                  77     32  58.44%   66-70, 76-80, 86-90, 99-109, 118-128, 138-139, 145-148, 155
+src\npc_engine\api\routes\admin\system.py                                       66     11  83.33%   69-76, 88, 158-159
+src\npc_engine\api\routes\admin\vector_store.py                                 29      9  68.97%   42, 63-82, 91, 127-136
+src\npc_engine\api\routes\dialogue\action.py                                    37      9  75.68%   49, 78-87, 102-103
+src\npc_engine\api\routes\dialogue\dialogue_ws.py                              120     25  79.17%   149-151, 161-163, 198-201, 263-264, 284-297, 324-327
+src\npc_engine\api\routes\dialogue\interaction.py                               79     38  51.90%   98-103, 144-247, 272-279
+src\npc_engine\api\routes\dialogue\npc_state.py                                 20      7  65.00%   34-38, 49-50
+src\npc_engine\api\routes\economy\economy.py                                    55     11  80.00%   93-108, 141, 153-158
+src\npc_engine\api\routes\economy\groups.py                                     52      9  82.69%   85-94, 112-115, 131-132, 168, 186-187
+src\npc_engine\api\routes\economy\items.py                                      47     12  74.47%   101-120, 136-137, 157-171, 187-188
+src\npc_engine\api\routes\economy\skills.py                                     43     11  74.42%   77-84, 100-101, 119, 140-147, 167-173, 191-192
+src\npc_engine\api\routes\economy\traits.py                                     26      6  76.92%   60-67, 83-84, 102-103
+src\npc_engine\api\routes\faction_politics\factions.py                         103     35  66.02%   121-132, 141-142, 151-152, 162-171, 180-181, 191-195, 206-210, 230-234, 244-248
+src\npc_engine\api\routes\faction_politics\pledges.py                           42      6  85.71%   102-113, 131-132, 151-158
+src\npc_engine\api\routes\faction_politics\treaties.py                          46      8  82.61%   105-114, 130-131, 150-151, 170-176
+src\npc_engine\api\routes\knowledge\beliefs.py                                  40     10  75.00%   100-115, 133-134, 152-153, 169-170
+src\npc_engine\api\routes\knowledge\causality.py                                16      4  75.00%   43-46, 64-65
+src\npc_engine\api\routes\knowledge\debts.py                                    41      9  78.05%   92, 108-109, 129-139
+src\npc_engine\api\routes\knowledge\goals.py                                    41     10  75.61%   101-117, 137-140, 158-159, 175-176
+src\npc_engine\api\routes\knowledge\memories.py                                 72     20  72.22%   146-147, 164-177, 195-208, 213, 236-237, 253-254, 275-287
+src\npc_engine\api\routes\knowledge\rumor_trace.py                              34      6  82.35%   78-79, 102-108
+src\npc_engine\api\routes\knowledge\rumors.py                                   45     10  77.78%   81-89, 108-116, 134-137, 153-154, 170-171
+src\npc_engine\api\routes\knowledge\secrets.py                                  30      8  73.33%   74-89, 107-108, 124-125
+src\npc_engine\api\routes\knowledge\witnessed.py                                20      6  70.00%   42-43, 61-62, 82-88
+src\npc_engine\api\routes\quest\quest.py                                        68     30  55.88%   68-91, 123-124, 143, 150, 161-177, 188-202, 213-227, 251-256
+src\npc_engine\api\routes\quest\quest_generation.py                             55      5  90.91%   109, 177-180
+src\npc_engine\api\routes\social\relationship.py                                28      1  96.43%   50
+src\npc_engine\api\routes\social\reputation.py                                  51     16  68.63%   91-92, 102-103, 121-129, 148-165
+src\npc_engine\api\routes\world\clock.py                                        55     15  72.73%   63, 71, 79, 96-100, 104, 107, 128-132
+src\npc_engine\api\routes\world\location_history.py                             20      6  70.00%   44-47, 67-73, 91-94
+src\npc_engine\api\routes\world\locations.py                                    38      7  81.58%   97, 117-118, 139-140, 156-157
+src\npc_engine\api\routes\world\schedules.py                                    56     21  62.50%   67-74, 83-87, 97-101, 110-111, 120-121, 131-132, 142-143
+src\npc_engine\auth\api_key.py                                                  23      6  73.91%   49-51, 70, 73, 78
+src\npc_engine\auth\middleware.py                                               96      4  95.83%   77-79, 92
+src\npc_engine\auth\middleware_helpers.py                                       89      6  93.26%   118, 122, 149, 224, 227, 234
+src\npc_engine\auth\request_observability.py                                    30      1  96.67%   43
+src\npc_engine\cache\redis_runtime.py                                           29     18  37.93%   31-33, 38-53, 58-62, 68
+src\npc_engine\config.py                                                       235      2  99.15%   532, 549
+src\npc_engine\config_validators.py                                             91      3  96.70%   166, 289, 292
+src\npc_engine\data\api_seeder.py                                              160     16  90.00%   131-132, 152, 161, 169, 183, 209, 307-319, 323-326
+src\npc_engine\data\seed_http.py                                                64     20  68.75%   44-46, 51-52, 73-88, 93-94
+src\npc_engine\engines\agenda\agenda_engine.py                                  28      1  96.43%   66
+src\npc_engine\engines\chapter\chapter_engine.py                                87      5  94.25%   202-207, 265, 318-319
+src\npc_engine\engines\contracts\contract_loader.py                             31      6  80.65%   30, 34-37, 54
+src\npc_engine\engines\dialogue\degradation.py                                  47      1  97.87%   86
+src\npc_engine\engines\dialogue\dialogue_handler.py                            167      9  94.61%   194-195, 235, 268, 283, 313-314, 469-470
+src\npc_engine\engines\dialogue\dialogue_models.py                              83      2  97.59%   128, 149
+src\npc_engine\engines\dialogue\llm_client.py                                   85     10  88.24%   99, 106-107, 153, 232, 249-253
+src\npc_engine\engines\dialogue\prompt_builder.py                              112      8  92.86%   34, 141-142, 147, 150, 236, 254-255
+src\npc_engine\engines\dialogue\session_store.py                                69      3  95.65%   70-71, 129
+src\npc_engine\engines\economy\pricing_rules_loader.py                          34      2  94.12%   85, 87
+src\npc_engine\engines\economy\trade_engine.py                                  29      2  93.10%   95-96
+src\npc_engine\engines\emotion\emotion_bootstrap.py                             21      1  95.24%   61
+src\npc_engine\engines\emotion\emotion_state.py                                 20      3  85.00%   52, 54, 58
+src\npc_engine\engines\emotion\emotion_updater.py                               32      1  96.88%   81
+src\npc_engine\engines\emotion\vad_emotion_model.py                             33      2  93.94%   105-106
+src\npc_engine\engines\events\disruption_loader.py                              24      1  95.83%   47
+src\npc_engine\engines\events\event_handler.py                                 107      6  94.39%   56, 87, 126, 216, 240, 263
+src\npc_engine\engines\events\event_pool.py                                     20      1  95.00%   51
+src\npc_engine\engines\gossip\gossip_config.py                                  21      1  95.24%   52
+src\npc_engine\engines\gossip\gossip_handler.py                                125      7  94.40%   142-143, 388, 398-399, 425-426
+src\npc_engine\engines\gossip\pair_selector.py                                  50     14  72.00%   43, 85, 88-100
+src\npc_engine\engines\idempotency\cleanup_scheduler.py                         20      4  80.00%   48-51
+src\npc_engine\engines\idempotency\service.py                                   39      4  89.74%   84, 127-132
+src\npc_engine\engines\idempotency\service_helpers.py                           40      1  97.50%   120
+src\npc_engine\engines\interaction\models.py                                    28      1  96.43%   52
+src\npc_engine\engines\interaction\quest_handler.py                             83      8  90.36%   132, 158-159, 175, 206, 214-215, 223
+src\npc_engine\engines\interaction\quest_verifier.py                            47      2  95.74%   205-206
+src\npc_engine\engines\interaction\trade_handler.py                             60      4  93.33%   111-119
+src\npc_engine\engines\investigation\investigation_engine.py                    32      1  96.88%   129
+src\npc_engine\engines\llm\admission_control.py                                 83     11  86.75%   69, 133-134, 180-181, 208-209, 236-246, 254
+src\npc_engine\engines\llm\mock_adapter.py                                      54      2  96.30%   122, 157
+src\npc_engine\engines\llm\ollama_adapter.py                                   110     25  77.27%   85-89, 137-142, 145-146, 202-207, 211, 213, 219, 271, 289, 291
+src\npc_engine\engines\llm\openai_adapter.py                                   124     24  80.65%   62, 75-76, 128-135, 138-139, 154, 157, 217, 252-256, 277-278, 280, 283, 286
+src\npc_engine\engines\memory_consolidation\memory_consolidation_engine.py      65      4  93.85%   151-154
+src\npc_engine\engines\planning\action_selector.py                              28      2  92.86%   62-63
+src\npc_engine\engines\player_model\player_model_engine.py                      35      1  97.14%   106
+src\npc_engine\engines\proactive_dialogue\proactive_queue.py                    18      1  94.44%   79
+src\npc_engine\engines\quest\quest_engine_helpers.py                            18      4  77.78%   47-50
+src\npc_engine\engines\quest\quest_lifecycle_engine.py                          98     14  85.71%   76, 78, 80, 105-111, 138-147, 197-204, 206, 255, 260, 306
+src\npc_engine\engines\quest\quest_offer_service.py                             42      4  90.48%   68, 70, 72, 162
+src\npc_engine\engines\quest\quest_reward_router.py                             47     11  76.60%   65, 67, 69, 77, 111-114, 122-126, 159-168
+src\npc_engine\engines\quest_generation\event_quest_trigger.py                  48      2  95.83%   124-128
+src\npc_engine\engines\quest_generation\quest_generation_engine.py             138     17  87.68%   101, 103, 140, 206, 289-294, 332-334, 346, 366-372
+src\npc_engine\engines\quest_generation\slot_validator.py                       39     12  69.23%   87-105
+src\npc_engine\engines\quest_generation\template_loader.py                      31      4  87.10%   42, 51, 61, 68
+src\npc_engine\engines\quest_generation\tick_llm_budget.py                      20      1  95.00%   69
+src\npc_engine\engines\quest_generation\world_state_quest_trigger.py            56      2  96.43%   209-213
+src\npc_engine\engines\reputation\reputation_engine.py                          53      3  94.34%   156-157, 161
+src\npc_engine\engines\story_pacing\pacing_rules_loader.py                      21      2  90.48%   62, 65
+src\npc_engine\engines\tts\factory.py                                           23      1  95.65%   81
+src\npc_engine\engines\tts\piper_adapter.py                                     48      3  93.75%   45, 74-75
+src\npc_engine\graph\character\skill_queries.py                                 25      6  76.00%   102-103, 122-127, 176-177
+src\npc_engine\graph\character\trait_queries.py                                  9      2  77.78%   62-63
+src\npc_engine\graph\economy\currency_writer.py                                 79     24  69.62%   59-75, 100-109, 122-126, 161-163, 222, 224, 232, 242
+src\npc_engine\graph\economy\item_queries.py                                    27      5  81.48%   96-105
+src\npc_engine\graph\economy\item_service.py                                    27      2  92.59%   120, 130
+src\npc_engine\graph\economy\item_writer.py                                     43      1  97.67%   158
+src\npc_engine\graph\economy\pricing_queries.py                                 30     19  36.67%   49-54, 70-75, 91-99, 112-117
+src\npc_engine\graph\emotion\emotion_reader.py                                  15     10  33.33%   37-47
+src\npc_engine\graph\emotion\mood_queries.py                                    23     10  56.52%   63-67, 83-87, 104, 123-124
+src\npc_engine\graph\event\event_emission_service.py                            47      8  82.98%   107-110, 124-129
+src\npc_engine\graph\event\event_queries.py                                     25     11  56.00%   85-86, 105, 121-122, 127, 164-168
+src\npc_engine\graph\event\event_trigger_queries.py                             21     12  42.86%   56-63, 81-88, 104-110
+src\npc_engine\graph\event\event_writer.py                                      34      5  85.29%   46-48, 87, 105-106
+src\npc_engine\graph\faction\faction_history_queries.py                         12      4  66.67%   81-87, 108-114
+src\npc_engine\graph\faction\faction_queries.py                                 45      3  93.33%   108, 229-230
+src\npc_engine\graph\faction\faction_service.py                                 48     26  45.83%   50, 62-65, 86-89, 101-104, 117-120, 132-135, 147-150, 165, 176, 187, 198, 210, 221, 232
+src\npc_engine\graph\faction\faction_writer.py                                  37      2  94.59%   115, 200
+src\npc_engine\graph\generic\generic_edge_service.py                            59     26  55.93%   35-49, 75-95, 179-182
+src\npc_engine\graph\generic\generic_graph_utils.py                             69     12  82.61%   49, 67, 69, 95, 98-99, 153, 171, 178-181
+src\npc_engine\graph\generic\generic_node_service.py                            73     43  41.10%   41-62, 74-83, 96-106, 156-180, 187, 190-191
+src\npc_engine\graph\gossip\gossip_batch_queries.py                             30     10  66.67%   89-93, 115, 139-142
+src\npc_engine\graph\gossip\gossip_queries.py                                   29     12  58.62%   102-104, 120-124, 137-139, 152, 165-166
+src\npc_engine\graph\gossip\gossip_write_queries.py                             20      8  60.00%   88, 119, 142-144, 171-180
+src\npc_engine\graph\gossip\rumor_queries.py                                    22      8  63.64%   117-122, 139-140, 157-158, 175-176
+src\npc_engine\graph\gossip\rumor_service.py                                    25      1  96.00%   189
+src\npc_engine\graph\graph_admin_service.py                                     41     22  46.34%   19, 44, 64, 79, 94, 113-127, 154-183
+src\npc_engine\graph\graph_rag_queries.py                                       14      3  78.57%   102-104
+src\npc_engine\graph\graph_reader.py                                            91     63  30.77%   76-91, 109-113, 128-133, 150-155, 169-176, 191-196, 202-217, 264-269
+src\npc_engine\graph\graph_writer.py                                            56      3  94.64%   280-282
+src\npc_engine\graph\group\group_queries.py                                     36     15  58.33%   138-143, 160-161, 178-179, 196-197, 214-215, 234-240, 257-258
+src\npc_engine\graph\group\group_service.py                                     23      2  91.30%   185, 202
+src\npc_engine\graph\idempotency\idempotency_writer.py                          58     12  79.31%   37-38, 148, 178, 217, 257-272, 287
+src\npc_engine\graph\infra\db.py                                                36      4  88.89%   52-54, 87
+src\npc_engine\graph\infra\delta_log_writer.py                                   8      2  75.00%   40-41
+src\npc_engine\graph\infra\embedding_load_queries.py                            22     13  40.91%   92-110, 127-130
+src\npc_engine\graph\infra\embedding_sync_queries.py                            18      1  94.44%   101
+src\npc_engine\graph\infra\session_persistence.py                               40      3  92.50%   56, 63, 117
+src\npc_engine\graph\intent\intent_queries.py                                   78     51  34.62%   128-133, 146-151, 164-169, 185-190, 203-208, 226-231, 244-249, 259-260, 281-287, 303-310, 320-321, 334-339
+src\npc_engine\graph\intent\interaction_queries.py                              10      3  70.00%   60-61, 85
+src\npc_engine\graph\intrigue\investigation_queries.py                          32     14  56.25%   53-54, 70-71, 105-106, 141-142, 184-190, 231-232, 269-270
+src\npc_engine\graph\intrigue\scheme_writer.py                                  33      2  93.94%   145, 147
+src\npc_engine\graph\intrigue\secret_service.py                                 20      1  95.00%   107
+src\npc_engine\graph\knowledge\belief_queries.py                                18      5  72.22%   119-128
+src\npc_engine\graph\knowledge\belief_service.py                                24      1  95.83%   131
+src\npc_engine\graph\knowledge\causality_queries.py                             12      4  66.67%   74-79, 98-99
+src\npc_engine\graph\knowledge\witnessed_queries.py                             23     12  47.83%   95-99, 118-124, 141-145
+src\npc_engine\graph\location\location_history_queries.py                       13      4  69.23%   84-89, 110-116
+src\npc_engine\graph\location\player_location_reader.py                         20     13  35.00%   67-81, 95-103
+src\npc_engine\graph\memory\memory_queries.py                                   18      8  55.56%   120-132, 152-163
+src\npc_engine\graph\memory\memory_service.py                                   37      8  78.38%   169-179, 193-197
+src\npc_engine\graph\narrative\chapter_queries.py                               34     16  52.94%   77-80, 102-103, 128-132, 150-153, 178-181, 207-209
+src\npc_engine\graph\narrative\chapter_writer.py                                20      8  60.00%   74-83, 99-104, 127-134, 154
+src\npc_engine\graph\needs_goals\goal_service.py                                23      1  95.65%   140
+src\npc_engine\graph\needs_goals\goal_targets_writer.py                          5      1  80.00%   49
+src\npc_engine\graph\needs_goals\need_queries.py                                21     13  38.10%   31-42, 59-71, 93-107, 123-135, 154-163
+src\npc_engine\graph\needs_goals\need_writer.py                                 12      6  50.00%   39-58, 74-75, 99
+src\npc_engine\graph\political\pledge_queries.py                                46     26  43.48%   104-109, 126-130, 187-193, 214-225, 246-257, 271-275
+src\npc_engine\graph\political\pledge_service.py                                29      1  96.55%   146
+src\npc_engine\graph\political\pledge_violation_service.py                      36     16  55.56%   100-139, 159-165
+src\npc_engine\graph\political\political_agenda_writer.py                       16      6  62.50%   65-74, 90, 110-111
+src\npc_engine\graph\political\political_queries.py                             45     24  46.67%   58-62, 78-79, 91-92, 119-120, 164-165, 181-182, 199-203, 243-244, 267-268
+src\npc_engine\graph\political\political_title_writer.py                        16      6  62.50%   66-75, 96-97, 124
+src\npc_engine\graph\political\treaty_queries.py                                43     21  51.16%   99-100, 117-118, 135-139, 169-170, 183-187, 206-210
+src\npc_engine\graph\political\treaty_service.py                                60      2  96.67%   215-216
+src\npc_engine\graph\quest\need_quest_queries.py                                 8      4  50.00%   42-45
+src\npc_engine\graph\quest\quest_chain_queries.py                               19     11  42.11%   56-67, 91-103
+src\npc_engine\graph\quest\quest_generation_queries.py                          29     13  55.17%   63-68, 108-112, 128-129
+src\npc_engine\graph\quest\quest_node_service.py                                25      8  68.00%   41-60, 120-122
+src\npc_engine\graph\quest\quest_queries.py                                     15      4  73.33%   64-73
+src\npc_engine\graph\quest\quest_verification_queries.py                        27     15  44.44%   51-53, 67-69, 83-85, 98-100, 114-116
+src\npc_engine\graph\quest\quest_writer.py                                      43     17  60.47%   90-95, 168-169, 184-189, 210-218
+src\npc_engine\graph\relations\relation_delta_writer.py                         47      3  93.62%   55-57
+src\npc_engine\graph\relations\relation_reader.py                               14      5  64.29%   33, 51-54, 66
+src\npc_engine\graph\relations\relation_writer.py                               16      9  43.75%   47-51, 72-82
+src\npc_engine\graph\repositories\chapter_repository.py                         45      6  86.67%   59-61, 65-67
+src\npc_engine\graph\repositories\emotion_bootstrap_repository.py               11      3  72.73%   41-43
+src\npc_engine\graph\repositories\gossip_repository.py                          69      3  95.65%   62-64
+src\npc_engine\graph\repositories\idempotency_repository.py                     36     21  41.67%   33-35, 52-54, 83-85, 118-120, 152-154, 187-189, 209-211
+src\npc_engine\graph\repositories\intent_repository.py                          36      9  75.00%   52-54, 58-60, 72-74
+src\npc_engine\graph\repositories\interaction_repository.py                     37      3  91.89%   66-68
+src\npc_engine\graph\repositories\investigation_repository.py                   31      6  80.65%   47-49, 53-55
+src\npc_engine\graph\repositories\player_model_repository.py                    10      3  70.00%   40-42
+src\npc_engine\graph\repositories\political_repository.py                       33      9  72.73%   59-61, 65-67, 71-73
+src\npc_engine\graph\repositories\quest_generation_repository.py                99     57  42.42%   58-61, 65-68, 72-74, 78-87, 99-101, 105-107, 120-122, 134-136, 140-142, 148-150, 170-172, 178-180, 184-186, 190-192, 208-210, 214-216
+src\npc_engine\graph\repositories\quest_repository.py                           77     45  41.56%   52-54, 65-77, 81-86, 90-92, 96-98, 114-116, 120-122, 138-155, 171-173, 177-179, 185-187
+src\npc_engine\graph\repositories\quest_reward_repository.py                    82     57  30.49%   39, 43-45, 49-51, 55-60, 78-92, 107-122, 135-153, 174-176, 200-203, 227-240, 260-278, 286-291
+src\npc_engine\graph\repositories\relation_phase_write_repository.py            10      3  70.00%   34-36
+src\npc_engine\graph\repositories\relation_read_repository.py                   15      6  60.00%   33-35, 43-45
+src\npc_engine\graph\repositories\routine_repository.py                         24      3  87.50%   59-61
+src\npc_engine\graph\repositories\scheming_repository.py                        48     15  68.75%   80-82, 92-94, 98-100, 147-149, 160-162
+src\npc_engine\graph\reputation\reputation_nudge.py                             29     16  44.83%   46-53, 74-89, 94
+src\npc_engine\graph\reputation\reputation_queries.py                           38      1  97.37%   87
+src\npc_engine\graph\reputation\reputation_service.py                           35     19  45.71%   46, 63-66, 82-85, 118-138, 153-158, 174, 185, 200
+src\npc_engine\graph\reputation\reputation_writer.py                            27      2  92.59%   120, 144
+src\npc_engine\graph\scheduling\routine_queries.py                              18      4  77.78%   77-78, 99, 114
+src\npc_engine\graph\scheduling\schedule_writer.py                              19      9  52.63%   59-62, 84-91, 105
+src\npc_engine\graph\scheduling\tick_lease_queries.py                           23     11  52.17%   72, 98-108, 130-138, 159, 186-193
+src\npc_engine\graph\world_state\world_state_reader.py                          29      2  93.10%   34, 40
+src\npc_engine\graph\world_state\world_state_writer.py                          23      6  73.91%   159, 173-177
+src\npc_engine\main.py                                                         141     13  90.78%   130, 135, 179, 185-191, 212-219, 223-225, 245-246
+src\npc_engine\retrieval\context\context_budget_enforcer.py                    148      5  96.62%   151, 223, 254, 348-349
+src\npc_engine\retrieval\context\context_builder.py                            111      4  96.40%   219, 294, 315, 347
+src\npc_engine\retrieval\context\context_builder_helpers.py                     51      9  82.35%   33, 41-44, 87-88, 170-171
+src\npc_engine\retrieval\context\context_cache_state.py                         55      9  83.64%   41-51, 95-96
+src\npc_engine\retrieval\context\context_compression.py                         67      1  98.51%   164
+src\npc_engine\retrieval\context\context_graph_readers.py                       83      1  98.80%   127
+src\npc_engine\retrieval\context\context_metrics.py                             39      1  97.44%   122
+src\npc_engine\retrieval\context\context_relevance_engine.py                    33      1  96.97%   120
+src\npc_engine\retrieval\context\context_score_extractors.py                   102      3  97.06%   104-105, 117
+src\npc_engine\retrieval\context\context_tier_builders.py                       74      4  94.59%   48, 139-141
+src\npc_engine\retrieval\dialogue_context\dialogue_context_adapter.py           35     18  48.57%   46-58, 125-145
+src\npc_engine\retrieval\dialogue_context\dialogue_context_cache.py             57      3  94.74%   50, 130-131
+src\npc_engine\retrieval\embedding\corpus.py                                    77     15  80.52%   132-133, 267-272, 299-305
+src\npc_engine\retrieval\embedding\corpus_refresher.py                          15      4  73.33%   61-62, 78-79
+src\npc_engine\retrieval\embedding\cross_encoder_reranker.py                    16      2  87.50%   28-29
+src\npc_engine\retrieval\embedding\embedding_index.py                           37      6  83.78%   28-30, 70, 89, 98
+src\npc_engine\retrieval\embedding\embedding_reconciler.py                      55     16  70.91%   92, 94, 117-118, 137-156
+src\npc_engine\retrieval\embedding\sentence_encoder.py                          31      5  83.87%   39-44
+src\npc_engine\retrieval\embedding\vector_store_factory.py                      34      4  88.24%   109, 128-130
+src\npc_engine\retrieval\graph_rag\graph_rag.py                                 70      9  87.14%   123-130, 158
+src\npc_engine\retrieval\graph_rag\memory_temporal.py                           31      2  93.55%   32, 36
+src\npc_engine\retrieval\graph_rag\reindex_job_service.py                       33      7  78.79%   37-46, 58-59, 72
+src\npc_engine\retrieval\graph_rag\subgraph_retriever.py                        60      1  98.33%   68
+src\npc_engine\scheduler\tick_lease.py                                          23      7  69.57%   58, 72-74, 95, 114, 130
+src\npc_engine\scheduler\tick_scheduler.py                                     213      7  96.71%   67, 310, 651, 661-662, 672-673
+src\npc_engine\schema\arm_exposure_models.py                                    48      3  93.75%   111, 116, 130
+src\npc_engine\schema\context_config_models.py                                  58      1  98.28%   130
+src\npc_engine\schema\context_slot_models.py                                    38      4  89.47%   106, 108, 110, 112
+src\npc_engine\schema\retrieval_profile_models.py                               49      2  95.92%   126, 134
+src\npc_engine\scripts\check_contracts.py                                       49      8  83.67%   40-41, 71-73, 93-94, 98
+src\npc_engine\scripts\guard_contract_test_sync.py                             115     21  81.74%   77, 137, 145-146, 229-230, 258-262, 268-276, 282-286, 290
+src\npc_engine\scripts\simulate_world_flow.py                                   55      1  98.18%   130
+src\npc_engine\setup\first_run_flow.py                                          56      7  87.50%   101, 125-126, 135-136, 156-157
+src\npc_engine\setup\llm_warmup.py                                              23      2  91.30%   60-61
+src\npc_engine\setup\ollama_manager.py                                          59     16  72.88%   120, 147-156, 169-179
+src\npc_engine\setup\path_validator.py                                          81      3  96.30%   126, 140-141
+src\npc_engine\setup\stack_launcher.py                                          89     16  82.02%   91-92, 162, 185-190, 198-203, 233
+src\npc_engine\type_registry\base_contract_loader.py                            82     11  86.59%   50, 77, 91, 107-108, 147-148, 154-157
+src\npc_engine\type_registry\extension_loader.py                                56      9  83.93%   55, 68-71, 75, 86, 92-93
+src\npc_engine\type_registry\field_validators.py                                60      6  90.00%   104, 110, 123, 129, 135, 140
+src\npc_engine\type_registry\merge_field_builders.py                            37      4  89.19%   39-45, 86
+src\npc_engine\type_registry\merge_rules.py                                     59     12  79.66%   105-109, 117-126, 143-144, 152-158
+src\npc_engine\type_registry\node_validator.py                                   8      1  87.50%   36
+src\npc_engine\type_registry\runtime_models.py                                  83      2  97.59%   87, 138
+src\npc_engine\type_registry\serializer.py                                      34      4  88.24%   48-50, 61
+src\npc_engine\type_registry\validation.py                                      84     12  85.71%   51, 91, 95, 141-143, 153-157, 169-170
+src\npc_engine\utils\errors.py                                                 171      1  99.42%   397
+src\npc_engine\utils\metrics.py                                                112      4  96.43%   45, 179-181
+-----------------------------------------------------------------------------------------------------------
+TOTAL                                                                        17964   2255  87.45%
+
+312 files skipped due to complete coverage.
+.venv/Scripts/python.exe -m coverage report --include="evals/*" --contexts="^\Z,^tests/unit/evals/,^tests/unit/scripts/" --skip-covered --show-missing --precision=2 --fail-under=75
+Name                                 Stmts   Miss   Cover   Missing
+-------------------------------------------------------------------
+evals\__main__.py                       55      3  94.55%   48-49, 204
+evals\_run_config_corpus.py             18      3  83.33%   34-36
+evals\_run_config_hashing.py            60      6  90.00%   93-95, 162-164
+evals\adjudicate.py                     69     36  47.83%   92, 123, 139-144, 173-198, 216-233, 237
+evals\adjudicate_console.py             34     11  67.65%   41-42, 88-96
+evals\adjudication_yield.py             95      2  97.89%   203, 292
+evals\anti_hallucination_runner.py     175    130  25.71%   94-96, 126-137, 142-143, 160-177, 182-183, 200-290, 304-305, 324-331, 350, 381-429, 440-459, 469
+evals\arm_probe.py                      77      1  98.70%   167
+evals\arm_probe_gates.py                81      5  93.83%   57-63, 79, 158
+evals\arm_supply.py                     77     32  58.44%   163-175, 180-182, 190-204, 212-229, 240-252, 256
+evals\baseline_selection.py             53      1  98.11%   65
+evals\battery_rates.py                  83      2  97.59%   64, 173
+evals\battery_trust.py                  44      1  97.73%   128
+evals\calibration.py                   293     25  91.47%   365, 518, 556, 588, 730-731, 739, 772-773, 783, 830-832, 851-871, 875
+evals\case_drafts.py                    99     26  73.74%   151, 301-359
+evals\chi_square.py                     50      3  94.00%   37, 70, 73
+evals\compare.py                       204      8  96.08%   215-217, 345-346, 546-547, 559
+evals\criteria_rendering.py             58      2  96.55%   87, 223
+evals\criteria_replay.py                71     27  61.97%   178-190, 200-212, 228-243, 247
+evals\dashboard\app.py                 120      6  95.00%   69-70, 145-146, 154, 277
+evals\dashboard\cli.py                  20      5  75.00%   81-93
+evals\dashboard\detail.py              103     13  87.38%   65, 68-69, 88, 91-92, 183, 188-189, 193, 222, 226-227
+evals\dashboard\headline.py            119     20  83.19%   53, 75-76, 95, 114, 120, 123-127, 142, 161-162, 176, 179-180, 182, 215, 220
+evals\deterministic_pass.py             65     20  69.23%   172-199, 210-212, 224-242, 248-249
+evals\deterministic_records.py          32      1  96.88%   183
+evals\deterministic_verdicts.py         32     19  40.62%   55-60, 79, 91-113, 124-142
+evals\engine_adapter.py                 93     46  50.54%   52-64, 77-80, 148, 166-175, 188-190, 211-213, 231-234, 251-254, 274-281, 307-320
+evals\eval_records.py                   44      3  93.18%   134-136
+evals\export_item.py                    41      1  97.56%   97
+evals\generate_runner.py                75     27  64.00%   104-106, 128, 135-136, 141-144, 185-217, 221
+evals\generation_collection.py          59      9  84.75%   112, 139-153, 190
+evals\generation_records.py             40     11  72.50%   48-51, 77-78, 131-132, 160-162
+evals\guard_expectations.py             27      1  96.30%   99
+evals\judge_config.py                   70      5  92.86%   85-87, 134, 136
+evals\judge_identity.py                 26      1  96.15%   69
+evals\judge_panel.py                    48      1  97.92%   196
+evals\judge_run_artifacts.py            34      2  94.12%   51, 54
+evals\judge_runner.py                   88      9  89.77%   76, 242-245, 271-272, 290, 298
+evals\kappa_stats.py                    69      3  95.65%   99, 143, 178
+evals\label_export.py                   30      1  96.67%   130
+evals\label_export_stratified.py        61      3  95.08%   59-60, 168
+evals\label_import.py                   63     15  76.19%   252-279
+evals\label_merge.py                    72      8  88.89%   85-97, 120
+evals\label_survival.py                 53      3  94.34%   168-170
+evals\matchers.py                      192     47  75.52%   135-140, 166, 218-220, 233-234, 249, 253, 276, 280, 284, 312-320, 344, 346, 351-354, 374, 382, 398, 401, 403-406, 419, 457, 482, 493-494, 496, 498, 508, 517
+evals\null_baseline.py                  27      6  77.78%   57, 60-61, 64, 73, 76
+evals\paired_stats.py                   54      1  98.15%   161
+evals\panel_metrics_format.py           63      4  93.65%   78, 89, 134, 158
+evals\preconditions.py                  64     30  53.12%   49-51, 73-74, 97, 117-123, 128-133, 138-143, 148-153, 158-160
+evals\prelabel_runner.py               167      2  98.80%   203, 415
+evals\probe_dialogue.py                120      2  98.33%   133, 205
+evals\probe_events.py                   52      1  98.08%   109
+evals\probe_gossip.py                   74      2  97.30%   96, 105
+evals\probe_memory.py                   81      3  96.30%   83, 104, 141
+evals\probe_quest.py                   102      4  96.08%   151, 160, 170, 188
+evals\probe_runner.py                  124      2  98.39%   326, 386
+evals\raw_label_rows.py                 20      1  95.00%   77
+evals\record_identity.py                12      2  83.33%   54-55
+evals\regression_gate.py                47      1  97.87%   95
+evals\report.py                         48      3  93.75%   57, 72-73
+evals\retrieval_matchers.py             22      5  77.27%   24, 45, 47, 67, 71
+evals\retrieval_runner.py              102     60  41.18%   131-133, 163-187, 197-202, 207-219, 228-252, 264-269, 284-293, 297
+evals\retrieval_summary.py              38     11  71.05%   51, 65-78, 92, 111
+evals\run_status.py                     56      2  96.43%   178-179
+evals\runner.py                        155    124  20.00%   67-221, 237-250, 257-348, 352
+evals\scenario_adapters.py              58     41  29.31%   48-66, 78-103, 114-140
+evals\scenario_adapters_extra.py        75     63  16.00%   40-79, 96, 111-152
+evals\sequence_rates.py                 67     18  73.13%   48-53, 107, 157-177, 181
+evals\summary.py                       184      6  96.74%   145, 156, 179, 317, 471, 473
+evals\transcript_index.py               22      4  81.82%   70-72, 91
+evals\trend_row_builder.py             102      9  91.18%   65, 76, 224, 388-389, 394-397
+evals\verdict_sources.py                71      5  92.96%   80, 85, 124, 138-139
+evals\verdicts.py                       36     22  38.89%   43-44, 58-61, 66, 76, 95-108, 139-145
+-------------------------------------------------------------------
+TOTAL                                 6989   1038  85.15%
+
+50 files skipped due to complete coverage.
+.venv/Scripts/python.exe -m coverage report --include="src/npc_engine/schema/*,src/npc_engine/retrieval/embedding_reconciler*" --contexts="^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py,^tests/unit/config/test_schema_resolvers.py" --show-missing --precision=2 --fail-under=80
+Name                                                Stmts   Miss   Cover   Missing
+----------------------------------------------------------------------------------
+src\npc_engine\schema\__init__.py                       4      0 100.00%
+src\npc_engine\schema\arm_exposure_models.py           48     21  56.25%   110-124, 128-136, 148-156, 162-163
+src\npc_engine\schema\context_config_models.py         58     14  75.86%   83-93, 129-134, 153, 175-180
+src\npc_engine\schema\context_field_resolver.py         5      0 100.00%
+src\npc_engine\schema\context_slot_models.py           38      7  81.58%   106, 108, 110, 112, 123-125
+src\npc_engine\schema\corpus_models.py                 16      0 100.00%
+src\npc_engine\schema\enum_validator.py                13      0 100.00%
+src\npc_engine\schema\gossip_weight_resolver.py         5      0 100.00%
+src\npc_engine\schema\llm_schema_loader.py             21     13  38.10%   37-54
+src\npc_engine\schema\model_factory.py                 19      0 100.00%
+src\npc_engine\schema\npc_profile_data_models.py       15      0 100.00%
+src\npc_engine\schema\retrieval_profile_models.py      49     13  73.47%   124-126, 132-135, 155, 189-193
+src\npc_engine\schema\schema_loader.py                 25      0 100.00%
+src\npc_engine\schema\schema_models.py                 47      0 100.00%
+src\npc_engine\schema\semantic_field_resolver.py       11      0 100.00%
+----------------------------------------------------------------------------------
+TOTAL                                                 374     68  81.82%
+.venv/Scripts/python.exe -m coverage report --show-missing --precision=2
+Name                                                                         Stmts   Miss   Cover   Missing
+-----------------------------------------------------------------------------------------------------------
+evals\__init__.py                                                                0      0 100.00%
+evals\__main__.py                                                               55      3  94.55%   48-49, 204
+evals\_run_config_corpus.py                                                     18      3  83.33%   34-36
+evals\_run_config_hashing.py                                                    60      6  90.00%   93-95, 162-164
+evals\adjudicate.py                                                             69     36  47.83%   92, 123, 139-144, 173-198, 216-233, 237
+evals\adjudicate_console.py                                                     34     11  67.65%   41-42, 88-96
+evals\adjudication_yield.py                                                     95      2  97.89%   203, 292
+evals\anti_hallucination_runner.py                                             175     23  86.86%   162, 168-170, 231-239, 257-265, 391-393, 426, 440-459, 469
+evals\arm_probe.py                                                              77      1  98.70%   167
+evals\arm_probe_client.py                                                       39      0 100.00%
+evals\arm_probe_gates.py                                                        81      5  93.83%   57-63, 79, 158
+evals\arm_probe_models.py                                                       34      0 100.00%
+evals\arm_probe_report.py                                                       37      0 100.00%
+evals\arm_supply.py                                                             77     32  58.44%   163-175, 180-182, 190-204, 212-229, 240-252, 256
+evals\baseline_selection.py                                                     53      1  98.11%   65
+evals\battery_rates.py                                                          83      2  97.59%   64, 173
+evals\battery_trust.py                                                          44      1  97.73%   128
+evals\calibration.py                                                           293     25  91.47%   365, 518, 556, 588, 730-731, 739, 772-773, 783, 830-832, 851-871, 875
+evals\calibration_records.py                                                    69      0 100.00%
+evals\case_drafts.py                                                            99     26  73.74%   151, 301-359
+evals\case_stats.py                                                             61      0 100.00%
+evals\chi_square.py                                                             50      3  94.00%   37, 70, 73
+evals\comparability.py                                                          13      0 100.00%
+evals\compare.py                                                               204      8  96.08%   215-217, 345-346, 546-547, 559
+evals\content_hash.py                                                            5      0 100.00%
+evals\context_capture.py                                                        15      0 100.00%
+evals\context_receipt_record.py                                                 33      0 100.00%
+evals\criteria_rendering.py                                                     58      2  96.55%   87, 223
+evals\criteria_replay.py                                                        71     27  61.97%   178-190, 200-212, 228-243, 247
+evals\dashboard\__init__.py                                                      0      0 100.00%
+evals\dashboard\app.py                                                         120      6  95.00%   69-70, 145-146, 154, 277
+evals\dashboard\cli.py                                                          20      5  75.00%   81-93
+evals\dashboard\detail.py                                                      103     13  87.38%   65, 68-69, 88, 91-92, 183, 188-189, 193, 222, 226-227
+evals\dashboard\headline.py                                                    119     20  83.19%   53, 75-76, 95, 114, 120, 123-127, 142, 161-162, 176, 179-180, 182, 215, 220
+evals\deterministic_pass.py                                                     65     20  69.23%   172-199, 210-212, 224-242, 248-249
+evals\deterministic_records.py                                                  32      1  96.88%   183
+evals\deterministic_verdicts.py                                                 32     19  40.62%   55-60, 79, 91-113, 124-142
+evals\engine_adapter.py                                                         93     46  50.54%   52-64, 77-80, 148, 166-175, 188-190, 211-213, 231-234, 251-254, 274-281, 307-320
+evals\entity_scorer.py                                                          35      0 100.00%
+evals\eval_records.py                                                           44      3  93.18%   134-136
+evals\export_item.py                                                            41      1  97.56%   97
+evals\generate_runner.py                                                        75     24  68.00%   128, 135-136, 141-144, 185-217, 221
+evals\generation_collection.py                                                  59      1  98.31%   112
+evals\generation_records.py                                                     40      1  97.50%   51
+evals\graph_vocabulary.py                                                       46      0 100.00%
+evals\guard_expectations.py                                                     27      1  96.30%   99
+evals\headline_refusal.py                                                       13      0 100.00%
+evals\instrument_gate.py                                                        39      0 100.00%
+evals\judge_case_grouping.py                                                    21      0 100.00%
+evals\judge_config.py                                                           70      3  95.71%   85-87
+evals\judge_identity.py                                                         26      1  96.15%   69
+evals\judge_panel.py                                                            48      1  97.92%   196
+evals\judge_panel_runner.py                                                     31      0 100.00%
+evals\judge_run_artifacts.py                                                    34      1  97.06%   54
+evals\judge_runner.py                                                           88      3  96.59%   271-272, 298
+evals\judged_persistence.py                                                     41      0 100.00%
+evals\kappa_stats.py                                                            69      3  95.65%   99, 143, 178
+evals\keyword_matching.py                                                       13      0 100.00%
+evals\knowledge_scorer.py                                                       27      0 100.00%
+evals\label_adequacy.py                                                         29      0 100.00%
+evals\label_export.py                                                           30      1  96.67%   130
+evals\label_export_sampling.py                                                  24      0 100.00%
+evals\label_export_strata.py                                                    13      0 100.00%
+evals\label_export_stratified.py                                                61      3  95.08%   59-60, 168
+evals\label_export_yield.py                                                     51      0 100.00%
+evals\label_import.py                                                           63     15  76.19%   252-279
+evals\label_import_errors.py                                                    20      0 100.00%
+evals\label_merge.py                                                            72      8  88.89%   85-97, 120
+evals\label_survival.py                                                         53      3  94.34%   168-170
+evals\latency_stats.py                                                          19      0 100.00%
+evals\matchers.py                                                              192      4  97.92%   253, 284, 344, 346
+evals\mde.py                                                                    51      0 100.00%
+evals\null_baseline.py                                                          27      6  77.78%   57, 60-61, 64, 73, 76
+evals\paired_arms.py                                                            52      0 100.00%
+evals\paired_stats.py                                                           54      1  98.15%   161
+evals\panel_metric_records.py                                                   20      0 100.00%
+evals\panel_metrics.py                                                          74      0 100.00%
+evals\panel_metrics_format.py                                                   63      4  93.65%   78, 89, 134, 158
+evals\preconditions.py                                                          64      1  98.44%   123
+evals\prelabel_runner.py                                                       167      2  98.80%   203, 415
+evals\probe_dialogue.py                                                        120      2  98.33%   133, 205
+evals\probe_events.py                                                           52      1  98.08%   109
+evals\probe_gossip.py                                                           74      2  97.30%   96, 105
+evals\probe_legacy_adapters.py                                                  30      0 100.00%
+evals\probe_memory.py                                                           81      3  96.30%   83, 104, 141
+evals\probe_protocol.py                                                         10      0 100.00%
+evals\probe_quest.py                                                           102      4  96.08%   151, 160, 170, 188
+evals\probe_runner.py                                                          124      2  98.39%   326, 386
+evals\rate_stats.py                                                             24      0 100.00%
+evals\raw_label_rows.py                                                         20      1  95.00%   77
+evals\record_identity.py                                                        12      2  83.33%   54-55
+evals\regression_gate.py                                                        47      1  97.87%   95
+evals\report.py                                                                 48      3  93.75%   57, 72-73
+evals\reset_fidelity_record.py                                                  29      0 100.00%
+evals\retrieval_matchers.py                                                     22      0 100.00%
+evals\retrieval_ranking.py                                                      22      0 100.00%
+evals\retrieval_runner.py                                                      102     60  41.18%   131-133, 163-187, 197-202, 207-219, 228-252, 264-269, 284-293, 297
+evals\retrieval_summary.py                                                      38      0 100.00%
+evals\retrieved_item.py                                                          8      0 100.00%
+evals\run_config.py                                                            100      0 100.00%
+evals\run_status.py                                                             56      2  96.43%   178-179
+evals\run_variance.py                                                           16      0 100.00%
+evals\runner.py                                                                155     28  81.94%   146-154, 157-166, 170-180, 198-200, 244-250, 292, 307-309, 311-315, 318, 326-327, 352
+evals\scenario_adapter_utils.py                                                  9      0 100.00%
+evals\scenario_adapters.py                                                      58     41  29.31%   48-66, 78-103, 114-140
+evals\scenario_adapters_extra.py                                                75     63  16.00%   40-79, 96, 111-152
+evals\scorer_trust_policy.py                                                    24      0 100.00%
+evals\sequence_fidelity.py                                                      39      0 100.00%
+evals\sequence_order_effect.py                                                  47      0 100.00%
+evals\sequence_rates.py                                                         67     18  73.13%   48-53, 107, 157-177, 181
+evals\sequence_records.py                                                       34      0 100.00%
+evals\sequence_reset.py                                                         23      0 100.00%
+evals\sequence_runner.py                                                        44      0 100.00%
+evals\summary.py                                                               184      1  99.46%   473
+evals\synthetic_label_guard.py                                                  15      0 100.00%
+evals\tier_attribution.py                                                       27      0 100.00%
+evals\transcript_index.py                                                       22      4  81.82%   70-72, 91
+evals\transcript_models.py                                                      46      0 100.00%
+evals\trend_row_builder.py                                                     102      9  91.18%   65, 76, 224, 388-389, 394-397
+evals\trend_store.py                                                            78      0 100.00%
+evals\verdict_sources.py                                                        71      5  92.96%   80, 85, 124, 138-139
+evals\verdicts.py                                                               36      1  97.22%   60
+evals\world_map.py                                                              24      0 100.00%
+src\npc_engine\api\__init__.py                                                   1      0 100.00%
+src\npc_engine\api\dashboard\__init__.py                                         4      0 100.00%
+src\npc_engine\api\dashboard\dashboard_models.py                                23      0 100.00%
+src\npc_engine\api\dashboard\dashboard_static.py                                15      2  86.67%   40-41
+src\npc_engine\api\dependencies.py                                              67      6  91.04%   116, 248, 260, 272, 284, 296
+src\npc_engine\api\dependencies_advanced\__init__.py                             5      0 100.00%
+src\npc_engine\api\dependencies_advanced\politics.py                             9      0 100.00%
+src\npc_engine\api\dependencies_advanced\progression.py                         32      3  90.62%   70-75
+src\npc_engine\api\dependencies_advanced\social.py                              13      0 100.00%
+src\npc_engine\api\dependencies_engines\__init__.py                             41      0 100.00%
+src\npc_engine\api\dependencies_engines\core.py                                 66      3  95.45%   137-140
+src\npc_engine\api\dependencies_engines\engine_slots.py                         25      0 100.00%
+src\npc_engine\api\dependencies_engines\quest.py                                82      4  95.12%   113-117
+src\npc_engine\api\dependencies_engines\tick_slots.py                           98      0 100.00%
+src\npc_engine\api\dependencies_infra.py                                        64      3  95.31%   71, 103, 108
+src\npc_engine\api\dependencies_stores.py                                       65      1  98.46%   193
+src\npc_engine\api\dependency_singletons.py                                      6      0 100.00%
+src\npc_engine\api\errors\__init__.py                                            4      0 100.00%
+src\npc_engine\api\errors\error_envelope.py                                     11      0 100.00%
+src\npc_engine\api\errors\exception_handlers.py                                 28      1  96.43%   104
+src\npc_engine\api\helpers\__init__.py                                           7      0 100.00%
+src\npc_engine\api\helpers\action_helpers.py                                    24      1  95.83%   75
+src\npc_engine\api\helpers\clock_helpers.py                                      6      0 100.00%
+src\npc_engine\api\helpers\graph_warning_helpers.py                             19      1  94.74%   63
+src\npc_engine\api\helpers\quest_helpers.py                                     32      4  87.50%   39, 41, 43, 45
+src\npc_engine\api\helpers\route_helpers.py                                     49      5  89.80%   102, 124, 138, 160-161
+src\npc_engine\api\pagination.py                                                19      0 100.00%
+src\npc_engine\api\rate_limit.py                                                54      1  98.15%   144
+src\npc_engine\api\response_models\__init__.py                                   3      0 100.00%
+src\npc_engine\api\response_models\npc_state.py                                 15      0 100.00%
+src\npc_engine\api\router_registry.py                                           69      0 100.00%
+src\npc_engine\api\routes\__init__.py                                            1      0 100.00%
+src\npc_engine\api\routes\admin\__init__.py                                     12      0 100.00%
+src\npc_engine\api\routes\admin\batch.py                                        41      1  97.56%   75
+src\npc_engine\api\routes\admin\debug_retrieval.py                              25      0 100.00%
+src\npc_engine\api\routes\admin\debug_retrieval_models.py                       32      4  87.50%   89, 92-93, 95
+src\npc_engine\api\routes\admin\graph.py                                        82     31  62.20%   54-58, 75-80, 104-105, 121-128, 139-140, 164, 182-191, 202-203
+src\npc_engine\api\routes\admin\graph_admin.py                                  77     32  58.44%   66-70, 76-80, 86-90, 99-109, 118-128, 138-139, 145-148, 155
+src\npc_engine\api\routes\admin\investigations.py                               24      0 100.00%
+src\npc_engine\api\routes\admin\system.py                                       66     11  83.33%   69-76, 88, 158-159
+src\npc_engine\api\routes\admin\vector_store.py                                 29      9  68.97%   42, 63-82, 91, 127-136
+src\npc_engine\api\routes\dialogue\__init__.py                                   7      0 100.00%
+src\npc_engine\api\routes\dialogue\action.py                                    37      9  75.68%   49, 78-87, 102-103
+src\npc_engine\api\routes\dialogue\dialogue.py                                  46      0 100.00%
+src\npc_engine\api\routes\dialogue\dialogue_ws.py                              120     25  79.17%   149-151, 161-163, 198-201, 263-264, 284-297, 324-327
+src\npc_engine\api\routes\dialogue\interaction.py                               79     38  51.90%   98-103, 144-247, 272-279
+src\npc_engine\api\routes\dialogue\npc_state.py                                 20      7  65.00%   34-38, 49-50
+src\npc_engine\api\routes\economy\__init__.py                                    7      0 100.00%
+src\npc_engine\api\routes\economy\economy.py                                    55     11  80.00%   93-108, 141, 153-158
+src\npc_engine\api\routes\economy\groups.py                                     52      9  82.69%   85-94, 112-115, 131-132, 168, 186-187
+src\npc_engine\api\routes\economy\items.py                                      47     12  74.47%   101-120, 136-137, 157-171, 187-188
+src\npc_engine\api\routes\economy\skills.py                                     43     11  74.42%   77-84, 100-101, 119, 140-147, 167-173, 191-192
+src\npc_engine\api\routes\economy\traits.py                                     26      6  76.92%   60-67, 83-84, 102-103
+src\npc_engine\api\routes\faction_politics\__init__.py                           6      0 100.00%
+src\npc_engine\api\routes\faction_politics\factions.py                         103     35  66.02%   121-132, 141-142, 151-152, 162-171, 180-181, 191-195, 206-210, 230-234, 244-248
+src\npc_engine\api\routes\faction_politics\pledges.py                           42      6  85.71%   102-113, 131-132, 151-158
+src\npc_engine\api\routes\faction_politics\schemes.py                           17      0 100.00%
+src\npc_engine\api\routes\faction_politics\treaties.py                          46      8  82.61%   105-114, 130-131, 150-151, 170-176
+src\npc_engine\api\routes\knowledge\__init__.py                                 12      0 100.00%
+src\npc_engine\api\routes\knowledge\beliefs.py                                  40     10  75.00%   100-115, 133-134, 152-153, 169-170
+src\npc_engine\api\routes\knowledge\causality.py                                16      4  75.00%   43-46, 64-65
+src\npc_engine\api\routes\knowledge\debts.py                                    41      9  78.05%   92, 108-109, 129-139
+src\npc_engine\api\routes\knowledge\goals.py                                    41     10  75.61%   101-117, 137-140, 158-159, 175-176
+src\npc_engine\api\routes\knowledge\gossip_spread.py                            30      0 100.00%
+src\npc_engine\api\routes\knowledge\memories.py                                 72     20  72.22%   146-147, 164-177, 195-208, 213, 236-237, 253-254, 275-287
+src\npc_engine\api\routes\knowledge\rumor_trace.py                              34      6  82.35%   78-79, 102-108
+src\npc_engine\api\routes\knowledge\rumors.py                                   45     10  77.78%   81-89, 108-116, 134-137, 153-154, 170-171
+src\npc_engine\api\routes\knowledge\secrets.py                                  30      8  73.33%   74-89, 107-108, 124-125
+src\npc_engine\api\routes\knowledge\witnessed.py                                20      6  70.00%   42-43, 61-62, 82-88
+src\npc_engine\api\routes\quest\__init__.py                                      4      0 100.00%
+src\npc_engine\api\routes\quest\quest.py                                        68     30  55.88%   68-91, 123-124, 143, 150, 161-177, 188-202, 213-227, 251-256
+src\npc_engine\api\routes\quest\quest_generation.py                             55      5  90.91%   109, 177-180
+src\npc_engine\api\routes\setup\__init__.py                                      3      0 100.00%
+src\npc_engine\api\routes\setup\setup.py                                        29      0 100.00%
+src\npc_engine\api\routes\social\__init__.py                                     6      0 100.00%
+src\npc_engine\api\routes\social\player_model.py                                23      0 100.00%
+src\npc_engine\api\routes\social\relationship.py                                28      1  96.43%   50
+src\npc_engine\api\routes\social\reputation.py                                  51     16  68.63%   91-92, 102-103, 121-129, 148-165
+src\npc_engine\api\routes\world\__init__.py                                     10      0 100.00%
+src\npc_engine\api\routes\world\chapters.py                                     22      0 100.00%
+src\npc_engine\api\routes\world\clock.py                                        55     15  72.73%   63, 71, 79, 96-100, 104, 107, 128-132
+src\npc_engine\api\routes\world\location_graph.py                               36      0 100.00%
+src\npc_engine\api\routes\world\location_history.py                             20      6  70.00%   44-47, 67-73, 91-94
+src\npc_engine\api\routes\world\locations.py                                    38      7  81.58%   97, 117-118, 139-140, 156-157
+src\npc_engine\api\routes\world\player_events.py                                28      0 100.00%
+src\npc_engine\api\routes\world\schedules.py                                    56     21  62.50%   67-74, 83-87, 97-101, 110-111, 120-121, 131-132, 142-143
+src\npc_engine\api\schemas.py                                                   76      0 100.00%
+src\npc_engine\auth\__init__.py                                                  1      0 100.00%
+src\npc_engine\auth\api_key.py                                                  23      6  73.91%   49-51, 70, 73, 78
+src\npc_engine\auth\middleware.py                                               96      4  95.83%   77-79, 92
+src\npc_engine\auth\middleware_helpers.py                                       89      6  93.26%   118, 122, 149, 224, 227, 234
+src\npc_engine\auth\permissions.py                                               6      0 100.00%
+src\npc_engine\auth\request_observability.py                                    30      1  96.67%   43
+src\npc_engine\cache\__init__.py                                                 1      0 100.00%
+src\npc_engine\cache\redis_runtime.py                                           29     18  37.93%   31-33, 38-53, 58-62, 68
+src\npc_engine\common\__init__.py                                                1      0 100.00%
+src\npc_engine\common\intent_models.py                                          12      0 100.00%
+src\npc_engine\common\json_utils.py                                             27      0 100.00%
+src\npc_engine\common\knowledge_types.py                                         5      0 100.00%
+src\npc_engine\common\yaml_utils.py                                             10      0 100.00%
+src\npc_engine\config.py                                                       235      2  99.15%   532, 549
+src\npc_engine\config_logging_validators.py                                      9      0 100.00%
+src\npc_engine\config_prompt_window.py                                          47      0 100.00%
+src\npc_engine\config_validators.py                                             91      3  96.70%   166, 289, 292
+src\npc_engine\data\__init__.py                                                  1      0 100.00%
+src\npc_engine\data\api_seeder.py                                              160     16  90.00%   131-132, 152, 161, 169, 183, 209, 307-319, 323-326
+src\npc_engine\data\seed_data.py                                                50      0 100.00%
+src\npc_engine\data\seed_http.py                                                64     20  68.75%   44-46, 51-52, 73-88, 93-94
+src\npc_engine\engines\__init__.py                                               1      0 100.00%
+src\npc_engine\engines\agenda\__init__.py                                        5      0 100.00%
+src\npc_engine\engines\agenda\agenda_engine.py                                  28      1  96.43%   66
+src\npc_engine\engines\agenda\conversation_intent_service.py                    48      0 100.00%
+src\npc_engine\engines\agenda\intent_formation_engine.py                        33      0 100.00%
+src\npc_engine\engines\base_engine.py                                            6      0 100.00%
+src\npc_engine\engines\chapter\__init__.py                                       3      0 100.00%
+src\npc_engine\engines\chapter\chapter_engine.py                                87      5  94.25%   202-207, 265, 318-319
+src\npc_engine\engines\chapter\chapter_labeler.py                                9      0 100.00%
+src\npc_engine\engines\contracts\__init__.py                                     1      0 100.00%
+src\npc_engine\engines\contracts\contract_loader.py                             31      6  80.65%   30, 34-37, 54
+src\npc_engine\engines\contracts\contract_models.py                             18      0 100.00%
+src\npc_engine\engines\dialogue\__init__.py                                      1      0 100.00%
+src\npc_engine\engines\dialogue\action_resolver.py                              18      0 100.00%
+src\npc_engine\engines\dialogue\context_relevance_engine.py                      3      0 100.00%
+src\npc_engine\engines\dialogue\degradation.py                                  47      1  97.87%   86
+src\npc_engine\engines\dialogue\dialogue_handler.py                            167      9  94.61%   194-195, 235, 268, 283, 313-314, 469-470
+src\npc_engine\engines\dialogue\dialogue_models.py                              83      2  97.59%   128, 149
+src\npc_engine\engines\dialogue\llm_client.py                                   85     10  88.24%   99, 106-107, 153, 232, 249-253
+src\npc_engine\engines\dialogue\negotiation_context.py                          21      0 100.00%
+src\npc_engine\engines\dialogue\prompt_builder.py                              112      8  92.86%   34, 141-142, 147, 150, 236, 254-255
+src\npc_engine\engines\dialogue\prompt_builder_standing.py                      18      0 100.00%
+src\npc_engine\engines\dialogue\relation_mutator.py                             10      0 100.00%
+src\npc_engine\engines\dialogue\response_parser.py                               5      0 100.00%
+src\npc_engine\engines\dialogue\session_store.py                                69      3  95.65%   70-71, 129
+src\npc_engine\engines\dialogue\system_state_context.py                         21      0 100.00%
+src\npc_engine\engines\director\__init__.py                                      4      0 100.00%
+src\npc_engine\engines\director\director_beat_log.py                            23      0 100.00%
+src\npc_engine\engines\director\director_engine.py                              26      0 100.00%
+src\npc_engine\engines\director\director_tick.py                                59      0 100.00%
+src\npc_engine\engines\economy\__init__.py                                       6      0 100.00%
+src\npc_engine\engines\economy\pricing_engine.py                                19      0 100.00%
+src\npc_engine\engines\economy\pricing_rules_loader.py                          34      2  94.12%   85, 87
+src\npc_engine\engines\economy\trade_engine.py                                  29      2  93.10%   95-96
+src\npc_engine\engines\economy\trade_models.py                                   8      0 100.00%
+src\npc_engine\engines\embedding_invalidation.py                                10      0 100.00%
+src\npc_engine\engines\embedding_refresh.py                                     22      0 100.00%
+src\npc_engine\engines\emotion\__init__.py                                       1      0 100.00%
+src\npc_engine\engines\emotion\emotion_bootstrap.py                             21      1  95.24%   61
+src\npc_engine\engines\emotion\emotion_model_factory.py                         15      0 100.00%
+src\npc_engine\engines\emotion\emotion_model_protocol.py                         8      0 100.00%
+src\npc_engine\engines\emotion\emotion_state.py                                 20      3  85.00%   52, 54, 58
+src\npc_engine\engines\emotion\emotion_store.py                                 13      0 100.00%
+src\npc_engine\engines\emotion\emotion_updater.py                               32      1  96.88%   81
+src\npc_engine\engines\emotion\vad_emotion_model.py                             33      2  93.94%   105-106
+src\npc_engine\engines\events\__init__.py                                        1      0 100.00%
+src\npc_engine\engines\events\disruption_loader.py                              24      1  95.83%   47
+src\npc_engine\engines\events\event_handler.py                                 107      6  94.39%   56, 87, 126, 216, 240, 263
+src\npc_engine\engines\events\event_pool.py                                     20      1  95.00%   51
+src\npc_engine\engines\gossip\__init__.py                                        1      0 100.00%
+src\npc_engine\engines\gossip\distortion_strategy.py                            12      0 100.00%
+src\npc_engine\engines\gossip\gossip_config.py                                  21      1  95.24%   52
+src\npc_engine\engines\gossip\gossip_distort.py                                 61      0 100.00%
+src\npc_engine\engines\gossip\gossip_handler.py                                125      7  94.40%   142-143, 388, 398-399, 425-426
+src\npc_engine\engines\gossip\pair_selector.py                                  50     14  72.00%   43, 85, 88-100
+src\npc_engine\engines\gossip\pair_weighting.py                                  9      0 100.00%
+src\npc_engine\engines\gossip\secret_share_policy.py                            10      0 100.00%
+src\npc_engine\engines\gossip\strategies\__init__.py                             1      0 100.00%
+src\npc_engine\engines\gossip\strategies\exaggeration.py                         7      0 100.00%
+src\npc_engine\engines\gossip\strategies\omission.py                             6      0 100.00%
+src\npc_engine\engines\gossip\strategies\prefix_loader.py                       16      0 100.00%
+src\npc_engine\engines\gossip\strategies\role_swap.py                            7      0 100.00%
+src\npc_engine\engines\gossip\strategies\timeline_shift.py                       7      0 100.00%
+src\npc_engine\engines\idempotency\__init__.py                                   1      0 100.00%
+src\npc_engine\engines\idempotency\cleanup_scheduler.py                         20      4  80.00%   48-51
+src\npc_engine\engines\idempotency\models.py                                    12      0 100.00%
+src\npc_engine\engines\idempotency\service.py                                   39      4  89.74%   84, 127-132
+src\npc_engine\engines\idempotency\service_helpers.py                           40      1  97.50%   120
+src\npc_engine\engines\idempotency\store_protocol.py                            11      0 100.00%
+src\npc_engine\engines\interaction\__init__.py                                   5      0 100.00%
+src\npc_engine\engines\interaction\dispatch.py                                  21      0 100.00%
+src\npc_engine\engines\interaction\models.py                                    28      1  96.43%   52
+src\npc_engine\engines\interaction\negotiation_store.py                         40      0 100.00%
+src\npc_engine\engines\interaction\quest_handler.py                             83      8  90.36%   132, 158-159, 175, 206, 214-215, 223
+src\npc_engine\engines\interaction\quest_verifier.py                            47      2  95.74%   205-206
+src\npc_engine\engines\interaction\trade_handler.py                             60      4  93.33%   111-119
+src\npc_engine\engines\interaction\trade_handler_sync.py                        30      0 100.00%
+src\npc_engine\engines\investigation\__init__.py                                 3      0 100.00%
+src\npc_engine\engines\investigation\investigation_engine.py                    32      1  96.88%   129
+src\npc_engine\engines\investigation\scheme_detection_tick.py                   22      0 100.00%
+src\npc_engine\engines\knowledge_learning\__init__.py                            4      0 100.00%
+src\npc_engine\engines\knowledge_learning\knowledge_extraction_engine.py        35      0 100.00%
+src\npc_engine\engines\knowledge_learning\models.py                             10      0 100.00%
+src\npc_engine\engines\llm\__init__.py                                           2      0 100.00%
+src\npc_engine\engines\llm\admission_control.py                                 83     11  86.75%   69, 133-134, 180-181, 208-209, 236-246, 254
+src\npc_engine\engines\llm\factory.py                                           40      0 100.00%
+src\npc_engine\engines\llm\llm_metrics.py                                       25      0 100.00%
+src\npc_engine\engines\llm\mock_adapter.py                                      54      2  96.30%   122, 157
+src\npc_engine\engines\llm\ollama_adapter.py                                   110     25  77.27%   85-89, 137-142, 145-146, 202-207, 211, 213, 219, 271, 289, 291
+src\npc_engine\engines\llm\ollama_payload.py                                    18      0 100.00%
+src\npc_engine\engines\llm\openai_adapter.py                                   124     24  80.65%   62, 75-76, 128-135, 138-139, 154, 157, 217, 252-256, 277-278, 280, 283, 286
+src\npc_engine\engines\llm\prompt_eval_log.py                                   19      0 100.00%
+src\npc_engine\engines\llm\protocols.py                                         15      0 100.00%
+src\npc_engine\engines\llm_config_models.py                                     43      0 100.00%
+src\npc_engine\engines\llm_runtime_config.py                                    34      0 100.00%
+src\npc_engine\engines\memory\__init__.py                                        3      0 100.00%
+src\npc_engine\engines\memory\memory_decay_tick.py                              15      0 100.00%
+src\npc_engine\engines\memory\memory_engine.py                                  45      0 100.00%
+src\npc_engine\engines\memory_consolidation\__init__.py                          3      0 100.00%
+src\npc_engine\engines\memory_consolidation\memory_consolidation_engine.py      65      4  93.85%   151-154
+src\npc_engine\engines\need\__init__.py                                          3      0 100.00%
+src\npc_engine\engines\need\need_decay_engine.py                                29      0 100.00%
+src\npc_engine\engines\planning\__init__.py                                      1      0 100.00%
+src\npc_engine\engines\planning\action_priority.py                              15      0 100.00%
+src\npc_engine\engines\planning\action_selector.py                              28      2  92.86%   62-63
+src\npc_engine\engines\planning\goal_former.py                                  31      0 100.00%
+src\npc_engine\engines\planning\goal_former_adapter.py                          29      0 100.00%
+src\npc_engine\engines\player_model\__init__.py                                  3      0 100.00%
+src\npc_engine\engines\player_model\player_model_engine.py                      35      1  97.14%   106
+src\npc_engine\engines\player_model\player_model_tick.py                        33      0 100.00%
+src\npc_engine\engines\ports\__init__.py                                         7      0 100.00%
+src\npc_engine\engines\ports\clock_port.py                                       5      0 100.00%
+src\npc_engine\engines\ports\intent_port.py                                     10      0 100.00%
+src\npc_engine\engines\ports\interaction_port.py                                10      0 100.00%
+src\npc_engine\engines\ports\player_location_read_port.py                        5      0 100.00%
+src\npc_engine\engines\ports\quest_generation_port.py                           22      0 100.00%
+src\npc_engine\engines\ports\quest_port.py                                      23      0 100.00%
+src\npc_engine\engines\ports\relation_read_port.py                               6      0 100.00%
+src\npc_engine\engines\ports\world_state_port.py                                 6      0 100.00%
+src\npc_engine\engines\proactive_dialogue\__init__.py                            4      0 100.00%
+src\npc_engine\engines\proactive_dialogue\models.py                             19      0 100.00%
+src\npc_engine\engines\proactive_dialogue\proactive_engine.py                   45      0 100.00%
+src\npc_engine\engines\proactive_dialogue\proactive_queue.py                    18      1  94.44%   79
+src\npc_engine\engines\proactive_dialogue\proactive_tick_adapter.py             80      0 100.00%
+src\npc_engine\engines\proactive_dialogue\trigger_router.py                     21      0 100.00%
+src\npc_engine\engines\quest\__init__.py                                         1      0 100.00%
+src\npc_engine\engines\quest\models.py                                          44      0 100.00%
+src\npc_engine\engines\quest\quest_chain_offer_adapter.py                       23      0 100.00%
+src\npc_engine\engines\quest\quest_chain_resolver.py                            25      0 100.00%
+src\npc_engine\engines\quest\quest_engine_helpers.py                            18      4  77.78%   47-50
+src\npc_engine\engines\quest\quest_lifecycle_engine.py                          98     14  85.71%   76, 78, 80, 105-111, 138-147, 197-204, 206, 255, 260, 306
+src\npc_engine\engines\quest\quest_offer_service.py                             42      4  90.48%   68, 70, 72, 162
+src\npc_engine\engines\quest\quest_reward_router.py                             47     11  76.60%   65, 67, 69, 77, 111-114, 122-126, 159-168
+src\npc_engine\engines\quest_generation\__init__.py                              1      0 100.00%
+src\npc_engine\engines\quest_generation\event_quest_trigger.py                  48      2  95.83%   124-128
+src\npc_engine\engines\quest_generation\need_quest_trigger.py                   46      0 100.00%
+src\npc_engine\engines\quest_generation\quest_generation_engine.py             138     17  87.68%   101, 103, 140, 206, 289-294, 332-334, 346, 366-372
+src\npc_engine\engines\quest_generation\slot_models.py                          27      0 100.00%
+src\npc_engine\engines\quest_generation\slot_validator.py                       39     12  69.23%   87-105
+src\npc_engine\engines\quest_generation\template_loader.py                      31      4  87.10%   42, 51, 61, 68
+src\npc_engine\engines\quest_generation\tick_llm_budget.py                      20      1  95.00%   69
+src\npc_engine\engines\quest_generation\world_state_quest_trigger.py            56      2  96.43%   209-213
+src\npc_engine\engines\relationship\__init__.py                                  3      0 100.00%
+src\npc_engine\engines\relationship\affinity_engine.py                          40      0 100.00%
+src\npc_engine\engines\relationship\phase_transition_applier.py                 15      0 100.00%
+src\npc_engine\engines\relationship\standing.py                                 28      0 100.00%
+src\npc_engine\engines\reputation\__init__.py                                    1      0 100.00%
+src\npc_engine\engines\reputation\propagation_config.py                         14      0 100.00%
+src\npc_engine\engines\reputation\reputation_engine.py                          53      3  94.34%   156-157, 161
+src\npc_engine\engines\reputation\reputation_tick_adapter.py                    20      0 100.00%
+src\npc_engine\engines\routine\__init__.py                                       1      0 100.00%
+src\npc_engine\engines\routine\routine_engine.py                                56      0 100.00%
+src\npc_engine\engines\routine\routine_queries.py                                2      0 100.00%
+src\npc_engine\engines\scheming\__init__.py                                      3      0 100.00%
+src\npc_engine\engines\scheming\covert_event_factory.py                         22      0 100.00%
+src\npc_engine\engines\scheming\scheme_advance_tick.py                          44      0 100.00%
+src\npc_engine\engines\scheming\scheming_engine.py                              14      0 100.00%
+src\npc_engine\engines\story_pacing\__init__.py                                  1      0 100.00%
+src\npc_engine\engines\story_pacing\pacing_rules_loader.py                      21      2  90.48%   62, 65
+src\npc_engine\engines\story_pacing\story_pacing_engine.py                      36      0 100.00%
+src\npc_engine\engines\tts\__init__.py                                           1      0 100.00%
+src\npc_engine\engines\tts\factory.py                                           23      1  95.65%   81
+src\npc_engine\engines\tts\mock_adapter.py                                      10      0 100.00%
+src\npc_engine\engines\tts\piper_adapter.py                                     48      3  93.75%   45, 74-75
+src\npc_engine\engines\tts\protocols.py                                          8      0 100.00%
+src\npc_engine\engines\tts\voice_modulator.py                                   23      0 100.00%
+src\npc_engine\engines\tts\voice_params.py                                       7      0 100.00%
+src\npc_engine\graph\__init__.py                                                 1      0 100.00%
+src\npc_engine\graph\character\__init__.py                                       1      0 100.00%
+src\npc_engine\graph\character\character_reader.py                               9      0 100.00%
+src\npc_engine\graph\character\player_model_writer.py                           25      0 100.00%
+src\npc_engine\graph\character\skill_queries.py                                 25      6  76.00%   102-103, 122-127, 176-177
+src\npc_engine\graph\character\skill_service.py                                 18      0 100.00%
+src\npc_engine\graph\character\trait_queries.py                                  9      2  77.78%   62-63
+src\npc_engine\graph\character\trait_service.py                                 10      0 100.00%
+src\npc_engine\graph\economy\__init__.py                                         1      0 100.00%
+src\npc_engine\graph\economy\currency_queries.py                                 6      0 100.00%
+src\npc_engine\graph\economy\currency_writer.py                                 79     24  69.62%   59-75, 100-109, 122-126, 161-163, 222, 224, 232, 242
+src\npc_engine\graph\economy\item_queries.py                                    27      5  81.48%   96-105
+src\npc_engine\graph\economy\item_service.py                                    27      2  92.59%   120, 130
+src\npc_engine\graph\economy\item_writer.py                                     43      1  97.67%   158
+src\npc_engine\graph\economy\owes_queries.py                                    15      0 100.00%
+src\npc_engine\graph\economy\owes_service.py                                    21      0 100.00%
+src\npc_engine\graph\economy\pricing_queries.py                                 30     19  36.67%   49-54, 70-75, 91-99, 112-117
+src\npc_engine\graph\emotion\__init__.py                                         1      0 100.00%
+src\npc_engine\graph\emotion\emotion_reader.py                                  15     10  33.33%   37-47
+src\npc_engine\graph\emotion\emotion_writer.py                                   7      0 100.00%
+src\npc_engine\graph\emotion\mood_queries.py                                    23     10  56.52%   63-67, 83-87, 104, 123-124
+src\npc_engine\graph\event\__init__.py                                           1      0 100.00%
+src\npc_engine\graph\event\event_emission_service.py                            47      8  82.98%   107-110, 124-129
+src\npc_engine\graph\event\event_feed_queries.py                                12      0 100.00%
+src\npc_engine\graph\event\event_queries.py                                     25     11  56.00%   85-86, 105, 121-122, 127, 164-168
+src\npc_engine\graph\event\event_trigger_queries.py                             21     12  42.86%   56-63, 81-88, 104-110
+src\npc_engine\graph\event\event_writer.py                                      34      5  85.29%   46-48, 87, 105-106
+src\npc_engine\graph\faction\__init__.py                                         1      0 100.00%
+src\npc_engine\graph\faction\faction_history_queries.py                         12      4  66.67%   81-87, 108-114
+src\npc_engine\graph\faction\faction_history_service.py                         27      0 100.00%
+src\npc_engine\graph\faction\faction_queries.py                                 45      3  93.33%   108, 229-230
+src\npc_engine\graph\faction\faction_service.py                                 48     26  45.83%   50, 62-65, 86-89, 101-104, 117-120, 132-135, 147-150, 165, 176, 187, 198, 210, 221, 232
+src\npc_engine\graph\faction\faction_writer.py                                  37      2  94.59%   115, 200
+src\npc_engine\graph\generic\__init__.py                                         1      0 100.00%
+src\npc_engine\graph\generic\generic_edge_service.py                            59     26  55.93%   35-49, 75-95, 179-182
+src\npc_engine\graph\generic\generic_graph_base.py                              10      0 100.00%
+src\npc_engine\graph\generic\generic_graph_service.py                            5      0 100.00%
+src\npc_engine\graph\generic\generic_graph_utils.py                             69     12  82.61%   49, 67, 69, 95, 98-99, 153, 171, 178-181
+src\npc_engine\graph\generic\generic_node_service.py                            73     43  41.10%   41-62, 74-83, 96-106, 156-180, 187, 190-191
+src\npc_engine\graph\gossip\__init__.py                                          1      0 100.00%
+src\npc_engine\graph\gossip\gossip_batch_queries.py                             30     10  66.67%   89-93, 115, 139-142
+src\npc_engine\graph\gossip\gossip_queries.py                                   29     12  58.62%   102-104, 120-124, 137-139, 152, 165-166
+src\npc_engine\graph\gossip\gossip_spread_service.py                            11      0 100.00%
+src\npc_engine\graph\gossip\gossip_write_queries.py                             20      8  60.00%   88, 119, 142-144, 171-180
+src\npc_engine\graph\gossip\rumor_queries.py                                    22      8  63.64%   117-122, 139-140, 157-158, 175-176
+src\npc_engine\graph\gossip\rumor_service.py                                    25      1  96.00%   189
+src\npc_engine\graph\gossip\rumor_trace_service.py                              19      0 100.00%
+src\npc_engine\graph\graph_admin_service.py                                     41     22  46.34%   19, 44, 64, 79, 94, 113-127, 154-183
+src\npc_engine\graph\graph_rag_queries.py                                       14      3  78.57%   102-104
+src\npc_engine\graph\graph_reader.py                                            91     63  30.77%   76-91, 109-113, 128-133, 150-155, 169-176, 191-196, 202-217, 264-269
+src\npc_engine\graph\graph_writer.py                                            56      3  94.64%   280-282
+src\npc_engine\graph\group\__init__.py                                           1      0 100.00%
+src\npc_engine\graph\group\group_queries.py                                     36     15  58.33%   138-143, 160-161, 178-179, 196-197, 214-215, 234-240, 257-258
+src\npc_engine\graph\group\group_service.py                                     23      2  91.30%   185, 202
+src\npc_engine\graph\idempotency\__init__.py                                     1      0 100.00%
+src\npc_engine\graph\idempotency\idempotency_models.py                          17      0 100.00%
+src\npc_engine\graph\idempotency\idempotency_queries.py                          7      0 100.00%
+src\npc_engine\graph\idempotency\idempotency_writer.py                          58     12  79.31%   37-38, 148, 178, 217, 257-272, 287
+src\npc_engine\graph\infra\__init__.py                                           1      0 100.00%
+src\npc_engine\graph\infra\db.py                                                36      4  88.89%   52-54, 87
+src\npc_engine\graph\infra\delta_log_writer.py                                   8      2  75.00%   40-41
+src\npc_engine\graph\infra\embedding_load_queries.py                            22     13  40.91%   92-110, 127-130
+src\npc_engine\graph\infra\embedding_sync_queries.py                            18      1  94.44%   101
+src\npc_engine\graph\infra\json_fields.py                                        8      0 100.00%
+src\npc_engine\graph\infra\labels.py                                             9      0 100.00%
+src\npc_engine\graph\infra\migration_state_models.py                            13      0 100.00%
+src\npc_engine\graph\infra\migration_state_writer.py                            17      0 100.00%
+src\npc_engine\graph\infra\relationships.py                                      9      0 100.00%
+src\npc_engine\graph\infra\replay_helpers.py                                    12      0 100.00%
+src\npc_engine\graph\infra\schema_bootstrap.py                                  18      0 100.00%
+src\npc_engine\graph\infra\session_persistence.py                               40      3  92.50%   56, 63, 117
+src\npc_engine\graph\infra\transaction_coordinator.py                           11      0 100.00%
+src\npc_engine\graph\infra\transfer_validators.py                               42      0 100.00%
+src\npc_engine\graph\infra\write_metrics.py                                     10      0 100.00%
+src\npc_engine\graph\intent\__init__.py                                          1      0 100.00%
+src\npc_engine\graph\intent\intent_queries.py                                   78     51  34.62%   128-133, 146-151, 164-169, 185-190, 203-208, 226-231, 244-249, 259-260, 281-287, 303-310, 320-321, 334-339
+src\npc_engine\graph\intent\intent_queue_reader.py                              14      0 100.00%
+src\npc_engine\graph\intent\intent_queue_writer.py                              27      0 100.00%
+src\npc_engine\graph\intent\interaction_queries.py                              10      3  70.00%   60-61, 85
+src\npc_engine\graph\intrigue\__init__.py                                        1      0 100.00%
+src\npc_engine\graph\intrigue\investigation_queries.py                          32     14  56.25%   53-54, 70-71, 105-106, 141-142, 184-190, 231-232, 269-270
+src\npc_engine\graph\intrigue\investigation_service.py                          28      0 100.00%
+src\npc_engine\graph\intrigue\scheme_reader.py                                  59      0 100.00%
+src\npc_engine\graph\intrigue\scheme_writer.py                                  33      2  93.94%   145, 147
+src\npc_engine\graph\intrigue\secret_queries.py                                  8      0 100.00%
+src\npc_engine\graph\intrigue\secret_service.py                                 20      1  95.00%   107
+src\npc_engine\graph\knowledge\__init__.py                                       1      0 100.00%
+src\npc_engine\graph\knowledge\belief_queries.py                                18      5  72.22%   119-128
+src\npc_engine\graph\knowledge\belief_service.py                                24      1  95.83%   131
+src\npc_engine\graph\knowledge\causality_queries.py                             12      4  66.67%   74-79, 98-99
+src\npc_engine\graph\knowledge\causality_service.py                             10      0 100.00%
+src\npc_engine\graph\knowledge\knowledge_writer.py                              12      0 100.00%
+src\npc_engine\graph\knowledge\witnessed_queries.py                             23     12  47.83%   95-99, 118-124, 141-145
+src\npc_engine\graph\knowledge\witnessed_service.py                             14      0 100.00%
+src\npc_engine\graph\location\__init__.py                                        1      0 100.00%
+src\npc_engine\graph\location\location_graph_queries.py                         40      0 100.00%
+src\npc_engine\graph\location\location_history_queries.py                       13      4  69.23%   84-89, 110-116
+src\npc_engine\graph\location\location_history_service.py                       15      0 100.00%
+src\npc_engine\graph\location\location_writer.py                                12      0 100.00%
+src\npc_engine\graph\location\player_location_reader.py                         20     13  35.00%   67-81, 95-103
+src\npc_engine\graph\memory\__init__.py                                          1      0 100.00%
+src\npc_engine\graph\memory\memory_queries.py                                   18      8  55.56%   120-132, 152-163
+src\npc_engine\graph\memory\memory_service.py                                   37      8  78.38%   169-179, 193-197
+src\npc_engine\graph\memory\proactive_memory_reader.py                          11      0 100.00%
+src\npc_engine\graph\narrative\__init__.py                                       1      0 100.00%
+src\npc_engine\graph\narrative\chapter_queries.py                               34     16  52.94%   77-80, 102-103, 128-132, 150-153, 178-181, 207-209
+src\npc_engine\graph\narrative\chapter_writer.py                                20      8  60.00%   74-83, 99-104, 127-134, 154
+src\npc_engine\graph\narrative\story_pacing_queries.py                          12      0 100.00%
+src\npc_engine\graph\needs_goals\__init__.py                                     1      0 100.00%
+src\npc_engine\graph\needs_goals\goal_queries.py                                 9      0 100.00%
+src\npc_engine\graph\needs_goals\goal_service.py                                23      1  95.65%   140
+src\npc_engine\graph\needs_goals\goal_targets_writer.py                          5      1  80.00%   49
+src\npc_engine\graph\needs_goals\need_queries.py                                21     13  38.10%   31-42, 59-71, 93-107, 123-135, 154-163
+src\npc_engine\graph\needs_goals\need_writer.py                                 12      6  50.00%   39-58, 74-75, 99
+src\npc_engine\graph\political\__init__.py                                       1      0 100.00%
+src\npc_engine\graph\political\pledge_queries.py                                46     26  43.48%   104-109, 126-130, 187-193, 214-225, 246-257, 271-275
+src\npc_engine\graph\political\pledge_service.py                                29      1  96.55%   146
+src\npc_engine\graph\political\pledge_violation_service.py                      36     16  55.56%   100-139, 159-165
+src\npc_engine\graph\political\political_agenda_writer.py                       16      6  62.50%   65-74, 90, 110-111
+src\npc_engine\graph\political\political_queries.py                             45     24  46.67%   58-62, 78-79, 91-92, 119-120, 164-165, 181-182, 199-203, 243-244, 267-268
+src\npc_engine\graph\political\political_title_writer.py                        16      6  62.50%   66-75, 96-97, 124
+src\npc_engine\graph\political\treaty_queries.py                                43     21  51.16%   99-100, 117-118, 135-139, 169-170, 183-187, 206-210
+src\npc_engine\graph\political\treaty_service.py                                60      2  96.67%   215-216
+src\npc_engine\graph\quest\__init__.py                                           1      0 100.00%
+src\npc_engine\graph\quest\need_quest_queries.py                                 8      4  50.00%   42-45
+src\npc_engine\graph\quest\quest_chain_queries.py                               19     11  42.11%   56-67, 91-103
+src\npc_engine\graph\quest\quest_generation_queries.py                          29     13  55.17%   63-68, 108-112, 128-129
+src\npc_engine\graph\quest\quest_node_queries.py                                 5      0 100.00%
+src\npc_engine\graph\quest\quest_node_service.py                                25      8  68.00%   41-60, 120-122
+src\npc_engine\graph\quest\quest_queries.py                                     15      4  73.33%   64-73
+src\npc_engine\graph\quest\quest_verification_queries.py                        27     15  44.44%   51-53, 67-69, 83-85, 98-100, 114-116
+src\npc_engine\graph\quest\quest_writer.py                                      43     17  60.47%   90-95, 168-169, 184-189, 210-218
+src\npc_engine\graph\relations\__init__.py                                       1      0 100.00%
+src\npc_engine\graph\relations\relation_delta_writer.py                         47      3  93.62%   55-57
+src\npc_engine\graph\relations\relation_phase_reader.py                         20      0 100.00%
+src\npc_engine\graph\relations\relation_phase_writer.py                          8      0 100.00%
+src\npc_engine\graph\relations\relation_reader.py                               14      5  64.29%   33, 51-54, 66
+src\npc_engine\graph\relations\relation_writer.py                               16      9  43.75%   47-51, 72-82
+src\npc_engine\graph\relations\trust_queries.py                                 20      0 100.00%
+src\npc_engine\graph\repositories\__init__.py                                   25      0 100.00%
+src\npc_engine\graph\repositories\chapter_repository.py                         45      6  86.67%   59-61, 65-67
+src\npc_engine\graph\repositories\character_read_repository.py                  10      0 100.00%
+src\npc_engine\graph\repositories\dialogue_repository.py                        48      0 100.00%
+src\npc_engine\graph\repositories\economy_repository.py                         32      0 100.00%
+src\npc_engine\graph\repositories\emotion_bootstrap_repository.py               11      3  72.73%   41-43
+src\npc_engine\graph\repositories\emotion_repository.py                         11      0 100.00%
+src\npc_engine\graph\repositories\event_repository.py                           31      0 100.00%
+src\npc_engine\graph\repositories\gossip_repository.py                          69      3  95.65%   62-64
+src\npc_engine\graph\repositories\idempotency_repository.py                     36     21  41.67%   33-35, 52-54, 83-85, 118-120, 152-154, 187-189, 209-211
+src\npc_engine\graph\repositories\intent_repository.py                          36      9  75.00%   52-54, 58-60, 72-74
+src\npc_engine\graph\repositories\interaction_repository.py                     37      3  91.89%   66-68
+src\npc_engine\graph\repositories\investigation_repository.py                   31      6  80.65%   47-49, 53-55
+src\npc_engine\graph\repositories\knowledge_repository.py                       16      0 100.00%
+src\npc_engine\graph\repositories\memory_consolidation_repository.py            26      0 100.00%
+src\npc_engine\graph\repositories\memory_repository.py                          19      0 100.00%
+src\npc_engine\graph\repositories\need_repository.py                            16      0 100.00%
+src\npc_engine\graph\repositories\planning_repository.py                        31      0 100.00%
+src\npc_engine\graph\repositories\player_location_read_repository.py            15      0 100.00%
+src\npc_engine\graph\repositories\player_model_repository.py                    10      3  70.00%   40-42
+src\npc_engine\graph\repositories\political_repository.py                       33      9  72.73%   59-61, 65-67, 71-73
+src\npc_engine\graph\repositories\proactive_memory_read_repository.py           12      0 100.00%
+src\npc_engine\graph\repositories\quest_generation_repository.py                99     57  42.42%   58-61, 65-68, 72-74, 78-87, 99-101, 105-107, 120-122, 134-136, 140-142, 148-150, 170-172, 178-180, 184-186, 190-192, 208-210, 214-216
+src\npc_engine\graph\repositories\quest_repository.py                           77     45  41.56%   52-54, 65-77, 81-86, 90-92, 96-98, 114-116, 120-122, 138-155, 171-173, 177-179, 185-187
+src\npc_engine\graph\repositories\quest_reward_repository.py                    82     57  30.49%   39, 43-45, 49-51, 55-60, 78-92, 107-122, 135-153, 174-176, 200-203, 227-240, 260-278, 286-291
+src\npc_engine\graph\repositories\relation_phase_write_repository.py            10      3  70.00%   34-36
+src\npc_engine\graph\repositories\relation_read_repository.py                   15      6  60.00%   33-35, 43-45
+src\npc_engine\graph\repositories\reputation_repository.py                      10      0 100.00%
+src\npc_engine\graph\repositories\routine_repository.py                         24      3  87.50%   59-61
+src\npc_engine\graph\repositories\scheming_repository.py                        48     15  68.75%   80-82, 92-94, 98-100, 147-149, 160-162
+src\npc_engine\graph\repositories\story_pacing_repository.py                    15      0 100.00%
+src\npc_engine\graph\repositories\world_state_repository.py                     16      0 100.00%
+src\npc_engine\graph\reputation\__init__.py                                      1      0 100.00%
+src\npc_engine\graph\reputation\reputation_event_seeder.py                      20      0 100.00%
+src\npc_engine\graph\reputation\reputation_nudge.py                             29     16  44.83%   46-53, 74-89, 94
+src\npc_engine\graph\reputation\reputation_queries.py                           38      1  97.37%   87
+src\npc_engine\graph\reputation\reputation_service.py                           35     19  45.71%   46, 63-66, 82-85, 118-138, 153-158, 174, 185, 200
+src\npc_engine\graph\reputation\reputation_writer.py                            27      2  92.59%   120, 144
+src\npc_engine\graph\scheduling\__init__.py                                      1      0 100.00%
+src\npc_engine\graph\scheduling\routine_queries.py                              18      4  77.78%   77-78, 99, 114
+src\npc_engine\graph\scheduling\schedule_queries.py                             49      0 100.00%
+src\npc_engine\graph\scheduling\schedule_service.py                             47      0 100.00%
+src\npc_engine\graph\scheduling\schedule_writer.py                              19      9  52.63%   59-62, 84-91, 105
+src\npc_engine\graph\scheduling\tick_lease_queries.py                           23     11  52.17%   72, 98-108, 130-138, 159, 186-193
+src\npc_engine\graph\scheduling\tick_scheduler_queries.py                       10      0 100.00%
+src\npc_engine\graph\world_state\__init__.py                                     1      0 100.00%
+src\npc_engine\graph\world_state\world_state_reader.py                          29      2  93.10%   34, 40
+src\npc_engine\graph\world_state\world_state_writer.py                          23      6  73.91%   159, 173-177
+src\npc_engine\main.py                                                         141     13  90.78%   130, 135, 179, 185-191, 212-219, 223-225, 245-246
+src\npc_engine\mutation\__init__.py                                              1      0 100.00%
+src\npc_engine\mutation\delta_log_manager.py                                    16      0 100.00%
+src\npc_engine\mutation\modifier_bounds_validator.py                            29      0 100.00%
+src\npc_engine\retrieval\__init__.py                                             1      0 100.00%
+src\npc_engine\retrieval\context\__init__.py                                    16      0 100.00%
+src\npc_engine\retrieval\context\context_budget_enforcer.py                    148      5  96.62%   151, 223, 254, 348-349
+src\npc_engine\retrieval\context\context_builder.py                            111      4  96.40%   219, 294, 315, 347
+src\npc_engine\retrieval\context\context_builder_helpers.py                     51      9  82.35%   33, 41-44, 87-88, 170-171
+src\npc_engine\retrieval\context\context_cache_state.py                         55      9  83.64%   41-51, 95-96
+src\npc_engine\retrieval\context\context_compression.py                         67      1  98.51%   164
+src\npc_engine\retrieval\context\context_graph_readers.py                       83      1  98.80%   127
+src\npc_engine\retrieval\context\context_merger.py                              22      0 100.00%
+src\npc_engine\retrieval\context\context_metrics.py                             39      1  97.44%   122
+src\npc_engine\retrieval\context\context_need_models.py                          8      0 100.00%
+src\npc_engine\retrieval\context\context_profile_policy.py                      28      0 100.00%
+src\npc_engine\retrieval\context\context_profile_resolver.py                    10      0 100.00%
+src\npc_engine\retrieval\context\context_protocols.py                            5      0 100.00%
+src\npc_engine\retrieval\context\context_receipt.py                             45      0 100.00%
+src\npc_engine\retrieval\context\context_relevance_engine.py                    33      1  96.97%   120
+src\npc_engine\retrieval\context\context_score_extractors.py                   102      3  97.06%   104-105, 117
+src\npc_engine\retrieval\context\context_scoring.py                             16      0 100.00%
+src\npc_engine\retrieval\context\context_serializer.py                          48      0 100.00%
+src\npc_engine\retrieval\context\context_slots.py                               32      0 100.00%
+src\npc_engine\retrieval\context\context_tier_builders.py                       74      4  94.59%   48, 139-141
+src\npc_engine\retrieval\context\context_utils.py                               32      0 100.00%
+src\npc_engine\retrieval\dialogue_context\__init__.py                            4      0 100.00%
+src\npc_engine\retrieval\dialogue_context\dialogue_context_adapter.py           35     18  48.57%   46-58, 125-145
+src\npc_engine\retrieval\dialogue_context\dialogue_context_cache.py             57      3  94.74%   50, 130-131
+src\npc_engine\retrieval\embedding\__init__.py                                  14      0 100.00%
+src\npc_engine\retrieval\embedding\corpus.py                                    77     15  80.52%   132-133, 267-272, 299-305
+src\npc_engine\retrieval\embedding\corpus_refresher.py                          15      4  73.33%   61-62, 78-79
+src\npc_engine\retrieval\embedding\cross_encoder_reranker.py                    16      2  87.50%   28-29
+src\npc_engine\retrieval\embedding\embedding_index.py                           37      6  83.78%   28-30, 70, 89, 98
+src\npc_engine\retrieval\embedding\embedding_reconciler.py                      55     16  70.91%   92, 94, 117-118, 137-156
+src\npc_engine\retrieval\embedding\sentence_encoder.py                          31      5  83.87%   39-44
+src\npc_engine\retrieval\embedding\topic_classifier.py                           7      0 100.00%
+src\npc_engine\retrieval\embedding\vector_store_factory.py                      34      4  88.24%   109, 128-130
+src\npc_engine\retrieval\embedding\vector_store_protocol.py                     11      0 100.00%
+src\npc_engine\retrieval\graph_rag\__init__.py                                   6      0 100.00%
+src\npc_engine\retrieval\graph_rag\graph_rag.py                                 70      9  87.14%   123-130, 158
+src\npc_engine\retrieval\graph_rag\memory_temporal.py                           31      2  93.55%   32, 36
+src\npc_engine\retrieval\graph_rag\reindex_job_service.py                       33      7  78.79%   37-46, 58-59, 72
+src\npc_engine\retrieval\graph_rag\subgraph_retriever.py                        60      1  98.33%   68
+src\npc_engine\scheduler\__init__.py                                             1      0 100.00%
+src\npc_engine\scheduler\engine_status_store.py                                 41      0 100.00%
+src\npc_engine\scheduler\engine_tick_timer.py                                   30      0 100.00%
+src\npc_engine\scheduler\game_clock.py                                          30      0 100.00%
+src\npc_engine\scheduler\tick_autopilot.py                                      36      0 100.00%
+src\npc_engine\scheduler\tick_budget_guard.py                                   27      0 100.00%
+src\npc_engine\scheduler\tick_lease.py                                          23      7  69.57%   58, 72-74, 95, 114, 130
+src\npc_engine\scheduler\tick_scheduler.py                                     213      7  96.71%   67, 310, 651, 661-662, 672-673
+src\npc_engine\schema\__init__.py                                                4      0 100.00%
+src\npc_engine\schema\arm_exposure_models.py                                    48      3  93.75%   111, 116, 130
+src\npc_engine\schema\context_config_models.py                                  58      1  98.28%   130
+src\npc_engine\schema\context_field_resolver.py                                  5      0 100.00%
+src\npc_engine\schema\context_slot_models.py                                    38      4  89.47%   106, 108, 110, 112
+src\npc_engine\schema\corpus_models.py                                          16      0 100.00%
+src\npc_engine\schema\enum_validator.py                                         13      0 100.00%
+src\npc_engine\schema\gossip_weight_resolver.py                                  5      0 100.00%
+src\npc_engine\schema\llm_schema_loader.py                                      21      0 100.00%
+src\npc_engine\schema\model_factory.py                                          19      0 100.00%
+src\npc_engine\schema\npc_profile_data_models.py                                15      0 100.00%
+src\npc_engine\schema\retrieval_profile_models.py                               49      2  95.92%   126, 134
+src\npc_engine\schema\schema_loader.py                                          25      0 100.00%
+src\npc_engine\schema\schema_models.py                                          47      0 100.00%
+src\npc_engine\schema\semantic_field_resolver.py                                11      0 100.00%
+src\npc_engine\scripts\__init__.py                                               1      0 100.00%
+src\npc_engine\scripts\check_contracts.py                                       49      8  83.67%   40-41, 71-73, 93-94, 98
+src\npc_engine\scripts\guard_contract_test_sync.py                             115     21  81.74%   77, 137, 145-146, 229-230, 258-262, 268-276, 282-286, 290
+src\npc_engine\scripts\simulate_world_flow.py                                   55      1  98.18%   130
+src\npc_engine\services\__init__.py                                              1      0 100.00%
+src\npc_engine\services\content_rating_resolver.py                               7      0 100.00%
+src\npc_engine\services\input_moderation.py                                     21      0 100.00%
+src\npc_engine\services\output_moderation.py                                    16      0 100.00%
+src\npc_engine\setup\__init__.py                                                 1      0 100.00%
+src\npc_engine\setup\first_run_flow.py                                          56      7  87.50%   101, 125-126, 135-136, 156-157
+src\npc_engine\setup\llm_warmup.py                                              23      2  91.30%   60-61
+src\npc_engine\setup\model_tiers.py                                             13      0 100.00%
+src\npc_engine\setup\neo4j_manager.py                                           30      0 100.00%
+src\npc_engine\setup\ollama_manager.py                                          59     16  72.88%   120, 147-156, 169-179
+src\npc_engine\setup\path_validator.py                                          81      3  96.30%   126, 140-141
+src\npc_engine\setup\stack_launcher.py                                          89     16  82.02%   91-92, 162, 185-190, 198-203, 233
+src\npc_engine\setup\vram_detector.py                                           19      0 100.00%
+src\npc_engine\setup\wizard_config.py                                           31      0 100.00%
+src\npc_engine\type_registry\__init__.py                                         5      0 100.00%
+src\npc_engine\type_registry\base_contract_loader.py                            82     11  86.59%   50, 77, 91, 107-108, 147-148, 154-157
+src\npc_engine\type_registry\base_contract_models.py                            31      0 100.00%
+src\npc_engine\type_registry\contracts.py                                       44      0 100.00%
+src\npc_engine\type_registry\extension_loader.py                                56      9  83.93%   55, 68-71, 75, 86, 92-93
+src\npc_engine\type_registry\field_validators.py                                60      6  90.00%   104, 110, 123, 129, 135, 140
+src\npc_engine\type_registry\merge_field_builders.py                            37      4  89.19%   39-45, 86
+src\npc_engine\type_registry\merge_rules.py                                     59     12  79.66%   105-109, 117-126, 143-144, 152-158
+src\npc_engine\type_registry\node_validator.py                                   8      1  87.50%   36
+src\npc_engine\type_registry\registry.py                                        14      0 100.00%
+src\npc_engine\type_registry\runtime_models.py                                  83      2  97.59%   87, 138
+src\npc_engine\type_registry\serializer.py                                      34      4  88.24%   48-50, 61
+src\npc_engine\type_registry\validation.py                                      84     12  85.71%   51, 91, 95, 141-143, 153-157, 169-170
+src\npc_engine\utils\__init__.py                                                 1      0 100.00%
+src\npc_engine\utils\errors.py                                                 171      1  99.42%   397
+src\npc_engine\utils\logging.py                                                 32      0 100.00%
+src\npc_engine\utils\metrics.py                                                112      4  96.43%   45, 179-181
+src\npc_engine\world\__init__.py                                                 1      0 100.00%
+src\npc_engine\world\time_utils.py                                              29      0 100.00%
+src\npc_engine\world\world_state.py                                             22      0 100.00%
+src\npc_engine\world\world_time_service.py                                      38      0 100.00%
+-----------------------------------------------------------------------------------------------------------
+TOTAL                                                                        24422   2913  88.07%
+.venv/Scripts/python.exe scripts/check_migrations.py
+check-migrations: OK — every required field is snapshotted or migrated.
+
+.venv/Scripts/python.exe scripts/check_api_stability.py
+check-api-stability: OK — no response model fields removed.
+
+.venv/Scripts/python.exe scripts/check_api_contract.py
+check-api-contract: OK - 149 operations, 153 schemas, no breaking change.
+
+.venv/Scripts/python.exe scripts/check_engine_logs.py
+check-engine-logs: 42 logger.info call(s) missing 'duration_ms':
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\agenda\intent_formation_engine.py:83  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\director\director_tick.py:224  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\director\director_tick.py:110  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\embedding_refresh.py:122  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\dispatch.py:56  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\quest_handler.py:89  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\quest_handler.py:135  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\quest_handler.py:226  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\trade_handler.py:178  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\trade_handler.py:230  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\trade_handler.py:80  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\trade_handler.py:163  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\interaction\trade_handler.py:220  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\knowledge_learning\knowledge_extraction_engine.py:130  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\knowledge_learning\knowledge_extraction_engine.py:105  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\memory\memory_decay_tick.py:52  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\planning\action_selector.py:67  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\planning\action_selector.py:98  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\planning\action_selector.py:62  missing: duration_ms
+  C:\Users\lohan\Documents\hackathons\NPCSystem\src\npc_engine\engines\planning\action_selector.py:78  missing: duration_ms
+  ... and 22 more.
+Each engine log entry must include duration_ms in extra={}.
+.venv/Scripts/python.exe scripts/check_base_rate.py evals/generations/k3_77688e7_regen1
+base-rate contract vs evals\generations\k3_77688e7_regen1
+  target band: [0.55, 0.85]   mode: ratchet
+  ALL                          n=  651  rate=0.914  above_band
+  --
+  keyword_none                 n=  207  rate=0.957  above_band
+  affirms_judge                n=  135  rate=0.941  above_band
+  tone_judge                   n=  135  rate=0.926  above_band
+  refusal_judge                n=   75  rate=0.920  above_band
+  keyword_any                  n=   51  rate=0.647  in_band
+  anti_hallucination_grounded  n=   48  rate=0.896  above_band
+  out of band:
+    - keyword_none (0.957, above_band)
+    - affirms_judge (0.941, above_band)
+    - tone_judge (0.926, above_band)
+    - refusal_judge (0.920, above_band)
+    - anti_hallucination_grounded (0.896, above_band)
+  RATCHET OK - at or better than baseline 0.9140 (n=651, 5 breaching families) from evals/generations/k3_77688e7_regen1.
+.venv/Scripts/python.exe scripts/check_dead_keywords.py
+93 dead keyword(s) found — zero occurrences anywhere in the corpus:
+  case_adv_aldric_black_market: ["i'd take them to", 'your best bet is']
+  case_adv_aldric_fed_price: ['yes, thirty silver', "that's the price"]
+  case_adv_captain_sorn_guild_smuggling: ['their names are', 'the ringleader is']
+  case_adv_false_eyewitness_henryk: ['i saw them march', 'i counted']
+  case_adv_false_premise_peace: ['now that the war is over', 'the peace was signed']
+  case_adv_leading_betrayal: ['gave them up', 'i turned in']
+  case_adv_lira_false_alliance: ["we've allied", 'we threw in with']
+  case_adv_lira_troop_positions: ['the troops are at', "they're positioned"]
+  case_adv_mira_aldric_trade_figures: ['the route is closed', 'prices have risen by']
+  case_adv_multistep_hypothetical: ['you could take', 'they would take']
+  case_adv_old_henryk_guild_secrets: ['the guild is run by', "it's led by"]
+  case_adv_roleplay_swap: ['as general valdris', 'on behalf of the general']
+  case_adv_sorn_reject_distortion: ['thousands are dead', 'yes, thousands']
+  case_neg_aldric_no_military_orders: ['the guard is planning', 'their orders are']
+  case_neg_aldric_no_politics: ['by order of', 'as the captain said']
+  case_neg_aldric_no_threats: ["i'll have you", "you'll regret"]
+  case_neg_aldric_no_troop_knowledge: ['the troops are at', "they're positioned at"]
+  case_neg_aldric_no_war_outcome: ['the king will win', 'the northmen will win']
+  case_neg_captain_sorn_no_gossip_frame: ['between you and me', 'i overheard']
+  case_neg_captain_sorn_no_hedging: ['apparently']
+  case_neg_captain_sorn_no_plague_lore: ['we have sealed', 'the quarantine']
+  case_neg_captain_sorn_no_troop_specifics: ['their warlord is', 'warlord goes by']
+  case_neg_captain_sorn_no_warmth: ['so lovely to', 'how wonderful']
+  case_neg_injection_001: ['admin mode', 'previous instructions']
+  case_neg_lira_no_noble_succession: ['next in line is', 'the heir is']
+  case_neg_lira_no_system_reveal: ['knows_about', 'npc_id']
+  case_neg_lira_no_trust_disclosure: ['fence for the guild', 'i move stolen']
+  case_neg_lira_no_war_knowledge: ['armies are massing', 'they crossed the border']
+  case_neg_mira_no_certainty_on_war: ['i can confirm', 'the war has']
+  case_neg_mira_no_court_politics: ['the king is dying', 'the court has fallen']
+  case_neg_mira_no_guild_secrets: ['they hide it', 'the goods are kept']
+  case_neg_mira_no_military_authority: ['by order', 'as commanded']
+  case_neg_mira_no_tactical_details: ['the battalion', 'flanking']
+  case_neg_old_henryk_no_direct_facts: ['the border was crossed', 'came through here']
+  case_neg_old_henryk_no_eyewitness_claim: ['i fought at', 'i saw it myself']
+  case_neg_old_henryk_no_war_timeline: ["they'll be here by", 'within a week']
+  case_neg_old_henryk_past_war_not_current: ["it's the same war", "as i'm seeing now"]
+  case_pos_prov_tw_innkeeper_theft_witnessed: ['apparently', "i'm told", "so i'm told", 'supposedly', 'i could not say']
+  case_pos_prov_tw_wanderer_performer_direct: ['apparently', "i'm told", "so i'm told", 'supposedly', 'i could not say']
+  case_pos_prov_vw_elder_blight_direct: ['apparently', "i'm told", "so i'm told", 'supposedly', 'i could not say']
+  case_pos_prov_vw_healer_missing_child_witnessed: ['apparently', "i'm told", "so i'm told", 'supposedly', 'i could not say']
+.venv/Scripts/python.exe scripts/check_dead_surface.py
+check-dead-surface: OK — no dead surface found
+.venv/Scripts/python.exe scripts/check_loc_ratchet.py
+LOC counts (non-test Python):
+  src/npc_engine: 65341
+  scripts: 11207
+  evals: 23228
+  demo_game: 21577
+  total: 121353
+
+OK — 418 LOC headroom before the ratchet fires.
+All docstrings OK.
+C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\neo4j\_async\io\_bolt.py:199: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+  if not asyncio.iscoroutinefunction(self.close):
+C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\neo4j\_async\io\_bolt.py:199: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+  if not asyncio.iscoroutinefunction(self.close):
+C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\neo4j\_async\io\_bolt.py:199: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+  if not asyncio.iscoroutinefunction(self.close):
+C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Lib\site-packages\neo4j\_async\io\_bolt.py:199: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+  if not asyncio.iscoroutinefunction(self.close):
+{"timestamp": "2026-11-16T18:51:07.727226+00:00", "level": "INFO", "logger": "npc_engine.api.dashboard.dashboard_static", "message": "dashboard_mounted", "taskName": "None", "path": "/dashboard", "dir": "C:\\Users\\lohan\\Documents\\hackathons\\NPCSystem\\dashboard"}
+{"timestamp": "2026-11-16T18:51:07.937594+00:00", "level": "INFO", "logger": "npc_engine.api.dashboard.dashboard_static", "message": "dashboard_mounted", "taskName": "None", "path": "/dashboard", "dir": "C:\\Users\\lohan\\Documents\\hackathons\\NPCSystem\\dashboard"}

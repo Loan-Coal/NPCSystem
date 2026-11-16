@@ -1,0 +1,11 @@
+{
+ "_command": "import probe",
+ "skipped": {
+  "pip-audit": "not installed in .venv; no ephemeral runner (uvx/pipx) on PATH, and pyproject.toml must not change",
+  "deptry": "not installed in .venv; no ephemeral runner (uvx/pipx) on PATH, and pyproject.toml must not change",
+  "radon": "not installed in .venv; no ephemeral runner (uvx/pipx) on PATH, and pyproject.toml must not change",
+  "xenon": "not installed in .venv; no ephemeral runner (uvx/pipx) on PATH, and pyproject.toml must not change",
+  "bandit": "not installed in .venv; no ephemeral runner (uvx/pipx) on PATH, and pyproject.toml must not change",
+  "tests_never_failed_in_git_history": "not cheaply derivable: no CI history is stored in the repo"
+ }
+}

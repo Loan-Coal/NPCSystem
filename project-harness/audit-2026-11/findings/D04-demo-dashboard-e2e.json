@@ -1,0 +1,157 @@
+{
+  "agent": "D04-demo-dashboard-e2e",
+  "dimension": "D04",
+  "shard": "demo-dashboard-e2e",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests: measurements/integration.json shows integration_allowed=false (eval stack containers running); live integration behavior could not be verified.",
+    "Hard 800-line gate for demo_game/client.py (1901 lines) and game_window.py (925 lines): make_check.txt shows check-rules passes with 108 grandfathered violations and no R001-HARD entry for these files; it is unclear whether they are per-file grandfathered at their current counts or whether the hard limit applies to demo_game/. The soft-limit advisory flag does not appear for them either, suggesting they may predate per-file tracking.",
+    "9 e2e orphan scenarios in measurements/reference_orphans.json: scenario_active_conditions.py, scenario_gossip_chain.py, scenario_grief_persistence.py, scenario_murder_mystery.py, scenario_narrative_chapter.py, scenario_retrieval_quality.py, scenario_social_needs.py, scenario_succession_crisis.py, scenario_tavern_secret.py. The reference-graph tool detects Python import edges; pytest discovers these files directly by filename pattern, so the orphan flag is a false positive. None could be verified as truly dead without running 'pytest --collect-only e2e/scenarios/'.",
+    "bandit, deptry, radon, xenon, pip-audit: not installed in .venv; measurements/skipped.json confirms they were skipped. No security scan or dependency vulnerability data for dashboard/js/."
+  ],
+  "findings": [
+    {
+      "id": "D04-demo-dashboard-e2e-001",
+      "dimension": "D04",
+      "title": "50 demo_game/tests test-quality violations: 40 NO_ASSERTION, 8 EXISTENCE_ONLY, 2 CONSTANT_EQ_LITERAL — Rule 5 must-fix",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt#check-test-quality demo_game/tests: 50 issue(s) found",
+        "demo_game/tests/ui/test_emotion_panel.py:97",
+        "demo_game/tests/ui/test_emotion_panel.py:111",
+        "demo_game/tests/core/test_sev37_demo_hygiene.py:32",
+        "demo_game/tests/core/test_sev37_demo_hygiene.py:121",
+        "demo_game/tests/core/test_branch_node.py:117"
+      ],
+      "action": "add-test",
+      "proposal": "Replace each NO_ASSERTION 'does_not_crash' test body with a real assertion (e.g. verify the return value, check a mock was called with expected args, or assert state changed). Replace EXISTENCE_ONLY hasattr() checks with assertions on the actual value. Replace CONSTANT_EQ_LITERAL assertions with ones that compare a computed result. The make check output names all 50 exact test locations; work through them in order. The '# quality-ok:' waiver was removed by T12.1.",
+      "loc_delta_estimate": 50,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-demo-dashboard-e2e-002",
+      "dimension": "D04",
+      "title": "demo_game/client.py is 1901 lines — 2.4× the 800-line hard limit",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/largest.json#largest_nontest_files[10]: demo_game/client.py 1901 lines",
+        "demo_game/client.py:1-60",
+        "demo_game/client.py:946-1900"
+      ],
+      "action": "split",
+      "proposal": "EngineClient has 65 methods across 8 distinct domains. Extract domain sub-clients into demo_game/client/: dialogue.py (post_dialogue, ws_url), graph.py (get_node, upsert_node, get_graph_nodes, get_edges, patch_node, delete_edge), quest.py (post_quest_*, get_quest*), economy.py (post_trade, get_item_price, get_items_for_character), social.py (post_pledge, break_pledge, create_treaty, break_treaty, get_faction_*), npc.py (get_npc_state, get_npc_emotion, get_npc_reputation, adjust_npc_reputation, get_beliefs, get_goals, get_memories, etc.), world.py (get_world_state, put_world_state, advance_clock, get_clock_state), and a thin facade in demo_game/client.py that re-exports them for backwards compatibility. Keep EngineClientError and _raise_for_status in a shared base. Each resulting file will be under 300 lines.",
+      "loc_delta_estimate": -100,
+      "challenges_rule": null,
+      "needs_decision": "Should the split use composition (EngineClient holds sub-clients) or inheritance? Composition is cleaner but requires callers to change their import paths — confirm which is preferred before splitting."
+    },
+    {
+      "id": "D04-demo-dashboard-e2e-003",
+      "dimension": "D04",
+      "title": "demo_game/ui/layout/game_window.py is 925 lines — over the 800-line hard limit",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/largest.json#largest_nontest_files[17]: demo_game/ui/layout/game_window.py 925 lines",
+        "measurements/largest.json#longest_functions: __init__ at line 111, 205 lines; _handle_event at line 426, 57 lines depth 11; _handle_key at line 491, 27 lines depth 5"
+      ],
+      "action": "split",
+      "proposal": "GameWindow.__init__ is 205 lines of wiring-up 17+ pollers and panels; extract that into a _build_pollers(client) and _build_panels(client) factory pair. Move _handle_event and _handle_key into a GameWindowEventRouter class (they carry no state of their own beyond panel refs). The __init__ already noted the GraphPoller was extracted for this reason; apply the same pattern to the remaining factories. Target: game_window.py stays under 500 lines as the compositor; the two new files each stay under 300.",
+      "loc_delta_estimate": -50,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-demo-dashboard-e2e-004",
+      "dimension": "D04",
+      "title": "17 pollers share identical threading boilerplate (~400 LOC) with no BasePoller abstraction — Rule 4 threshold exceeded",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "demo_game/pollers/__init__.py:1-28",
+        "demo_game/pollers/emotion_poller.py:51-85",
+        "demo_game/pollers/gold_poller.py:36-67",
+        "demo_game/pollers/world_state_poller.py:36-80",
+        "measurements/loc.json#by_top_level.demo_game: 18082 code_loc"
+      ],
+      "action": "merge",
+      "proposal": "Create demo_game/pollers/base.py with a BasePoller abstract class holding the common skeleton: __init__(client, interval_s), _lock, _stop_event, _thread, start(), stop(), _run() (calls _poll_once() every interval_s), and abstract _poll_once(). Each of the 17 concrete pollers inherits BasePoller and implements only _poll_once() plus any extra __init__ args (npc_id, pair_npc_id, event_limit, etc.). This removes approximately 25 lines of duplicated threading machinery from each of the 17 pollers. The graph_panel/poller.py has a different signature (renders to pygame Surface) and can stay separate.",
+      "loc_delta_estimate": -400,
+      "challenges_rule": "npc-coding-principles Rule 4: The rule says abstract at 2+ implementors. 17 pollers qualify easily. The existing code has no protocol — this is a gap, not a waiver.",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-demo-dashboard-e2e-005",
+      "dimension": "D04",
+      "title": "demo_game/ root directory has 21 loose files — 1.75× the 12-file heap threshold",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#heaps.demo_game: 21 files_directly_inside",
+        "demo_game/client.py",
+        "demo_game/game_controller.py",
+        "demo_game/game_end_checker.py",
+        "demo_game/dialogue.py",
+        "demo_game/dialogue_ws.py",
+        "demo_game/intent_ui.py",
+        "demo_game/knowledge_sidebar_fetcher.py",
+        "demo_game/quest_trade_controller.py",
+        "demo_game/restore_guard.py",
+        "demo_game/snapshot.py"
+      ],
+      "action": "move",
+      "proposal": "Group the 21 root-level files into logical subdirectories. Suggested structure: demo_game/client/ (client.py split as per D04-002), demo_game/core/ (game_controller.py, game_end_checker.py, quest_trade_controller.py, restore_guard.py, snapshot.py, world_objectives.py), demo_game/input/ (dialogue.py, dialogue_ws.py, intent_ui.py), demo_game/util/ (constants.py, encoding_utils.py, derived_fields.py, audio_player.py, knowledge_sidebar_fetcher.py). Keep config.py, __init__.py, __main__.py, quickstart.py at root. This takes the root count from 21 to ~6.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Which of arc_choice.py, audio_player.py, world_objectives.py belong in core/ vs input/ — confirm before moving, as tests import from their current paths."
+    },
+    {
+      "id": "D04-demo-dashboard-e2e-006",
+      "dimension": "D04",
+      "title": "e2e/scenarios/ has 41 flat files — 3.4× the heap threshold, with no domain grouping",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#heaps.e2e/scenarios: 41 files_directly_inside",
+        "e2e/scenarios/scenario_beliefs.py",
+        "e2e/scenarios/scenario_beliefs_edge.py",
+        "e2e/scenarios/scenario_debts.py",
+        "e2e/scenarios/scenario_debts_edge.py",
+        "e2e/scenarios/scenario_demo.py",
+        "e2e/scenarios/scenario_demo_video.py",
+        "e2e/scenarios/scenario_demo_game_judge.py"
+      ],
+      "action": "move",
+      "proposal": "Organise e2e/scenarios/ into subdirectories by domain: memory/ (scenario_memory_*.py, scenario_memory_consolidation.py), dialogue/ (scenario_demo.py, scenario_demo_video.py, scenario_demo_game_judge.py, scenario_llm_judge.py, scenario_voice_from_graph.py), economy/ (scenario_economy.py, scenario_debts*.py, scenario_items*.py), social/ (scenario_beliefs*.py, scenario_goals*.py, scenario_secrets*.py, scenario_social_needs.py, scenario_reputation_drift.py, scenario_dialogue_reputation.py), world/ (scenario_time_passage.py, scenario_daily_life.py, scenario_story_pacing.py, scenario_active_conditions.py, scenario_factional_rumor.py, scenario_war_breaks_out.py, scenario_territorial_war.py, scenario_mood_contagion.py), narrative/ (scenario_narrative_chapter.py, scenario_quest_generation.py, scenario_murder_mystery.py, scenario_succession_crisis.py, scenario_tavern_secret.py, scenario_gossip_chain.py, scenario_grief_persistence.py), qa/ (scenario_retrieval_quality.py, scenario_yaml_evals.py). Update pytest ini testpaths accordingly.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Pytest marker references (e.g. make scenario-demo) use the full file path; confirm Makefile targets are updated when paths change."
+    },
+    {
+      "id": "D04-demo-dashboard-e2e-007",
+      "dimension": "D04",
+      "title": "Two directories both called 'dashboard' serve different purposes with no distinction at repo root",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt#Makefile lines 838-849: targets 'dashboard' and 'eval-dashboard'",
+        "dashboard/index.html:3",
+        "measurements/loc.json#by_top_level.dashboard: 747 code_loc"
+      ],
+      "action": "rename",
+      "proposal": "Rename dashboard/ to designer-dashboard/ (or ui-dashboard/) and update the mount path in src/npc_engine/api/dashboard/dashboard_static.py from DASHBOARD_MOUNT_PATH='/dashboard' to '/designer-dashboard'. This clearly distinguishes the Phase 12 game-designer web UI from the eval developer dashboard in evals/dashboard/. Update the Makefile 'dashboard' target echo message, the docs/overview.md pointer, and any .env.example reference. The rename is a pure filesystem + two-line config change.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should the served URL also change from /dashboard to /designer-dashboard? That is a public-interface change — confirm with the owner before touching the mount path."
+    }
+  ]
+}

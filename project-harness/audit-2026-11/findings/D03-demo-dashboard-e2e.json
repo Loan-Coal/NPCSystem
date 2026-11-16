@@ -1,0 +1,220 @@
+{
+  "agent": "D03-demo-dashboard-e2e",
+  "dimension": "D03",
+  "shard": "demo-dashboard-e2e",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests: skipped — eval stack containers running at measurement time (measurements/index.json#integration)",
+    "Whether 9 orphaned e2e scenarios (scenario_active_conditions.py, scenario_gossip_chain.py, scenario_grief_persistence.py, scenario_murder_mystery.py, scenario_narrative_chapter.py, scenario_retrieval_quality.py, scenario_social_needs.py, scenario_succession_crisis.py, scenario_tavern_secret.py) are exercised in CI — reference_orphans.json tracks Python imports only, not pytest collection via test discovery or Makefile targets",
+    "dashboard/ serving mechanism: no tracked code references dashboard/index.html so the serving path cannot be traced without running the server"
+  ],
+  "findings": [
+    {
+      "id": "D03-demo-dashboard-e2e-001",
+      "dimension": "D03",
+      "title": "demo_game/client.py is 1901 lines — largest in scope, escapes the 800-line gate",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "demo_game/client.py",
+        "measurements/largest.json#largest_nontest_files[10]"
+      ],
+      "action": "split",
+      "proposal": "Split client.py into focused sub-modules: client_dialogue.py (post_dialogue, WS calls), client_graph.py (node/edge reads and writes), client_world.py (clock, locations, world-state reads). Keep a thin client.py that imports EngineClient from the new modules for backwards compat; delete the wrapper once callers are updated.",
+      "loc_delta_estimate": -300,
+      "challenges_rule": "npc-code-style R001: the 800-line hard limit currently only gates src/npc_engine/ — demo_game/client.py at 1901 lines is not checked despite being equally hard to change; the gate should cover demo_game/",
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-002",
+      "dimension": "D03",
+      "title": "demo_game/ui/layout/game_window.py:__init__ is 205 lines — 5x the 40-line limit",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "demo_game/ui/layout/game_window.py:111-315",
+        "measurements/largest.json#longest_functions[3]"
+      ],
+      "action": "split",
+      "proposal": "Extract the __init__ body into three private helpers: _setup_layout() (panel sizing arithmetic), _setup_panels() (font + panel construction), _start_pollers() (all poller.start() calls). __init__ assigns self fields then calls each helper, staying under 40 lines.",
+      "loc_delta_estimate": -80,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-003",
+      "dimension": "D03",
+      "title": "256 mypy type errors grandfathered in demo_game — ratchet frozen, never decreasing",
+      "severity": "P1",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        ".mypy_baseline_demo",
+        "measurements/make_check.txt#mypy-demo-ratchet"
+      ],
+      "action": "add-gate",
+      "proposal": "Reduce the demo_game mypy baseline in passes of ~50 errors each. Target Any returns and missing return annotations first (cheapest fixes). After each pass, lower the ratchet ceiling in .mypy_baseline_demo and verify make check still passes. Freeze at 0.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-004",
+      "dimension": "D03",
+      "title": "demo_game/seeds/seed.py:seed_all is 257 lines with complexity 24 — ordered dependency list encoded as monolith",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "demo_game/seeds/seed.py:128",
+        "measurements/largest.json#most_complex_functions[3]",
+        "measurements/largest.json#longest_functions[2]"
+      ],
+      "action": "split",
+      "proposal": "Promote the 20 numbered dependency sections inside seed_all into private helpers: _seed_locations(), _seed_factions(), _seed_characters(), _seed_relations(), _seed_quests(), _seed_needs(). The H2 NPCs already use _seed_h2_npcs(); apply the same pattern to all sections. seed_all calls each helper in order and tallies the results.",
+      "loc_delta_estimate": -30,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-005",
+      "dimension": "D03",
+      "title": "40 no-assertion tests in demo_game/tests/ — only fail on exception, not on wrong output",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt#check-test-quality[demo_game/tests NO_ASSERTION]"
+      ],
+      "action": "add-test",
+      "proposal": "For each draw 'does not crash' test, add one assertion on observable output: assert the return value, check a surface pixel differs from the background color, or assert a mock was called with the expected arguments. For existence-only hasattr() assertions, assert the actual value (e.g. assert DEMO_MAX_MESSAGE_CHARS == 500).",
+      "loc_delta_estimate": 50,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-006",
+      "dimension": "D03",
+      "title": "e2e scenario_demo_video.py and scenario_demo.py contain the two longest functions in the codebase: 285 and 273 lines",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "e2e/scenarios/scenario_demo_video.py:79",
+        "e2e/scenarios/scenario_demo.py:70",
+        "measurements/largest.json#longest_functions[0-1]"
+      ],
+      "action": "split",
+      "proposal": "Extract each narrative act into a private helper, e.g. _setup_world(client), _act1_seed_event(client, n), _act2_mira_dialogue(client, n), _act3_gareth_dialogue(client, n). The test function calls each in order, staying under 50 lines. Each helper receives the shared http_client and Narrator.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "npc-code-style: the 40-line function limit applies awkwardly to linear E2E scenario scripts that describe a sequential story arc — decomposing them adds indirection without reducing cognitive load; the rule should carve out an exemption for e2e/scenarios/**",
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-007",
+      "dimension": "D03",
+      "title": "demo_game/ui/layout/right_panel.py:draw dispatches 20 tabs via a 20-branch elif chain",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "demo_game/ui/layout/right_panel.py:538-595",
+        "measurements/largest.json#deepest_nesting[0]"
+      ],
+      "action": "simplify",
+      "proposal": "Replace the elif chain with a dict mapping RightPanel enum values to their panel's draw method, built once in __init__: self._drawers = {RightPanel.KNOWLEDGE: self._sidebar.draw, RightPanel.PLAYER_STATUS: self._quest_panel.draw, ...}. draw() becomes: self._drawers[self._active](screen, content_rect). Adding a tab is then one dict entry.",
+      "loc_delta_estimate": -25,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-008",
+      "dimension": "D03",
+      "title": "seeds/ at repo root duplicates the concept of demo_game/seeds/ — two parallel seeding mechanisms",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "seeds/",
+        "demo_game/seeds/",
+        "measurements/loc.json#by_top_level.seeds",
+        "project-harness/audit-2026-11/inventory/MAP.md#Top-level folders"
+      ],
+      "action": "decide",
+      "proposal": "If seeds/worlds/ is superseded by demo_game/seeds/, delete seeds/ entirely and recover 966 non-test LOC. If seeds/ is a standalone HTTP seeder for a different deployment target (e.g. the tavern and village eval worlds), document that explicitly in seeds/README.md and add a Makefile target that calls it.",
+      "loc_delta_estimate": -966,
+      "challenges_rule": null,
+      "needs_decision": "Are seeds/worlds/seed_tavern_world.py and seed_village_world.py the active seeders for those worlds, or have they been superseded by demo_game/seeds/ and evals/fixtures? If superseded, delete seeds/."
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-009",
+      "dimension": "D03",
+      "title": "demo_game/scenarios/ has 0% test coverage (278 statements) — no tests exercise it",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/coverage_by_tree.json#demo_game/scenarios",
+        "demo_game/scenarios/"
+      ],
+      "action": "decide",
+      "proposal": "Either add smoke tests that import and dry-run each scenario with --dry-run mode, or delete demo_game/scenarios/ if it is superseded by demo_game/runners/ (the main scripted runner) and e2e/scenarios/ (the pytest suite). Both run_tavern_intrigue.py and run_village_crisis.py have 0% coverage.",
+      "loc_delta_estimate": -278,
+      "challenges_rule": null,
+      "needs_decision": "Is demo_game/scenarios/ (run_tavern_intrigue.py, run_village_crisis.py) the preferred way to run scripted demos, or is it superseded by demo_game/runners/ and e2e/? If superseded, delete it."
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-010",
+      "dimension": "D03",
+      "title": "demo_game top-level has 21 direct files — above the heap threshold (12), mixed concerns",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#heaps.demo_game",
+        "demo_game/"
+      ],
+      "action": "split",
+      "proposal": "Group demo_game top-level files into sub-packages: demo_game/state/ (snapshot.py, restore_guard.py, arc_choice.py, world_objectives.py), demo_game/net/ (client.py, dialogue_ws.py, dialogue.py), demo_game/input/ (intent_ui.py, encoding_utils.py). Immovable files: __init__.py, __main__.py, config.py, constants.py, game_controller.py, game_end_checker.py, quickstart.py, audio_player.py.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-011",
+      "dimension": "D03",
+      "title": "demo_game/ui/panels/inspect_panel.py:_build_rows complexity 38 — highest in demo_game scope",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "demo_game/ui/panels/inspect_panel.py:140",
+        "measurements/largest.json#most_complex_functions[0]"
+      ],
+      "action": "simplify",
+      "proposal": "Extract each data section into a private method: _character_rows(), _faction_rows(), _item_rows(), _event_rows(), _goal_rows(), _belief_rows(), _relation_rows(). _build_rows calls each in order and concatenates. Each helper is 5-15 lines and independently testable.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-demo-dashboard-e2e-012",
+      "dimension": "D03",
+      "title": "dashboard/ serving mechanism is undocumented — no tracked code references index.html",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "measurements/reference_orphans.json#by_top_level.dashboard",
+        "dashboard/index.html"
+      ],
+      "action": "document",
+      "proposal": "Add a comment in dashboard/index.html (or a dashboard/README.md) stating who serves it, which port to target, and which API key to use. Add or document the existing Makefile target. Cross-reference in docs/overview.md so a new engineer can find it.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

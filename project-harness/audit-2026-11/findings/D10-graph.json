@@ -1,0 +1,130 @@
+{
+  "agent": "D10-graph",
+  "dimension": "D10",
+  "shard": "graph",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests: measurements/integration.json says integration_allowed=false (eval containers running); could not verify graph constraint enforcement under concurrent writes",
+    "Actual tick rate and SchedulerState array size in a live deployment — no live Neo4j available to query"
+  ],
+  "findings": [
+    {
+      "id": "D10-graph-001",
+      "dimension": "D10",
+      "title": "write_session_turns does DELETE then CREATE in two separate auto-commit transactions — dialogue history permanently lost on crash or Neo4j drop between them",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/infra/session_persistence.py:87-98",
+        "src/npc_engine/engines/dialogue/session_store.py:175-189"
+      ],
+      "action": "rewrite",
+      "proposal": "Wrap both session.run calls in write_session_turns inside a single run_in_tx(session, _work) call where _work(tx) issues _CYPHER_DELETE_PAIR_TURNS then _CYPHER_CREATE_TURNS against the same AsyncTransaction. This makes the replace atomic: Neo4j will roll back the DELETE if the CREATE fails, so turns are either fully replaced or fully preserved.",
+      "loc_delta_estimate": 5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D10-graph-002",
+      "dimension": "D10",
+      "title": "SchedulerState.gossip_ticks and event_ticks arrays grow without bound — IN-list check is O(N) and will degrade tick throughput as tick count grows",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/scheduling/tick_scheduler_queries.py:19-27",
+        "src/npc_engine/scheduler/tick_scheduler.py:403-410"
+      ],
+      "action": "rewrite",
+      "proposal": "Replace the growing integer list with a single scalar per engine on the SchedulerState node. Change _CYPHER_TICK_DONE to: MERGE (s:SchedulerState {id: $scheduler_id}) RETURN coalesce(s[$key], -1) >= $tick_id AS done. Change _CYPHER_MARK_TICK_DONE to: MERGE (s:SchedulerState {id: $scheduler_id}) SET s[$key] = $tick_id. O(1) always; correct since tick_id is monotonically increasing so any tick at or below the stored value was already run.",
+      "loc_delta_estimate": -4,
+      "challenges_rule": null,
+      "needs_decision": "Does any restart path require knowing the full history (not just the last-done value) for correctness? For example, if the game clock can be reset to an earlier tick via admin, the single-value approach would not suppress re-running already-done gossip ticks below the stored value. If clock reset is a valid operation, a bounded sliding window should be used instead."
+    },
+    {
+      "id": "D10-graph-003",
+      "dimension": "D10",
+      "title": "graph/graph_reader.py has no callers anywhere in the codebase — 91 LOC of dead graph-read code",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/graph_reader.py",
+        "measurements/make_check.txt"
+      ],
+      "action": "delete",
+      "proposal": "Delete src/npc_engine/graph/graph_reader.py. A grep for get_character_with_relations, get_events_for_npc, get_location_context, get_npc_location_id, get_npc_player_edge, get_known_event_ids, and _to_native returns no matches anywhere in src/, tests/, scripts/, evals/, or demo_game/. The 30.77% coverage (28 of 91 statements) is entirely import and constant lines. Run make check after deletion to confirm no breakage.",
+      "loc_delta_estimate": -91,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D10-graph-004",
+      "dimension": "D10",
+      "title": "TickLease nodes are created but never deleted when distributed_lease_enabled=True — one node per (engine, tick_id) with no cleanup path",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/graph/scheduling/tick_lease_queries.py:19-39",
+        "src/npc_engine/scheduler/tick_lease.py:52-58"
+      ],
+      "action": "add-gate",
+      "proposal": "Add an async cleanup_old_leases(session, retain_above_tick_id) function to tick_lease_queries.py that runs MATCH (l:TickLease {scheduler_id: $scheduler_id}) WHERE l.tick_id < $retain_above_tick_id DETACH DELETE l. Wire it into TickLeaseRepository.ensure_constraints or add a periodic cleanup call in the lifespan (similar to IdempotencyCleanupScheduler). Call it on each advance() finalize once tick_id is committed, retaining e.g. the last 10000 ticks.",
+      "loc_delta_estimate": 20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D10-graph-005",
+      "dimension": "D10",
+      "title": "Quest reward, quest, and generation graph repositories at 30-42% coverage — silent write-path failures (missing rewards, lost quests) go undetected",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt"
+      ],
+      "action": "add-test",
+      "proposal": "Add unit tests covering the uncovered statements in quest_reward_repository.py (lines 78-92, 107-122, 135-153, 174-176, 200-203, 227-240, 260-278, 286-291), quest_repository.py (lines 52-54, 65-77, 81-86, 90-92, 96-98, 114-116, 120-122, 138-155), and quest_generation_repository.py (lines 58-61, 65-68, 72-74, 78-87, 99-101, 105-107, 120-122, 134-136, 140-142) using the existing AsyncMock session pattern already used in the test suite. Priority: quest_reward_repository first (30.49% — reward distribution is player-visible).",
+      "loc_delta_estimate": 120,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D10-graph-006",
+      "dimension": "D10",
+      "title": "TickScheduler._lock held for entire advance() including LLM calls — HTTP /v1/clock/advance blocks indefinitely",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:623",
+        "src/npc_engine/scheduler/tick_scheduler.py:629-641"
+      ],
+      "action": "document",
+      "proposal": "Document the contention behavior in the advance() docstring: callers acquire an exclusive lock for the full tick duration; with LLM-heavy engines a tick can take 10-30 seconds, during which HTTP /v1/clock/advance will block. If the demo game needs non-blocking clock advances from HTTP while autopilot is running, the caller can wrap with asyncio.wait_for or the route can return 409 Conflict when the lock is not immediately available. No engine logic change needed unless the demo game hits this in practice.",
+      "loc_delta_estimate": 5,
+      "challenges_rule": null,
+      "needs_decision": "Should advance() support a lock_timeout_seconds parameter that raises an error rather than blocking indefinitely? This would let the HTTP route return 429/409 instead of timing out silently."
+    },
+    {
+      "id": "D10-graph-007",
+      "dimension": "D10",
+      "title": "Unused variable mutation_distance in rumor_service.py:41 — silent dead assignment, vulture-confirmed",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/gossip/rumor_service.py:41",
+        "measurements/vulture.txt"
+      ],
+      "action": "simplify",
+      "proposal": "Remove the unused mutation_distance variable assignment at rumor_service.py:41. If the value is needed in future, it should be introduced when it has a consumer.",
+      "loc_delta_estimate": -1,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

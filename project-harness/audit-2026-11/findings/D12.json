@@ -1,0 +1,125 @@
+{
+ "agent": "D12",
+ "dimension": "D12",
+ "shard": "all",
+ "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+ "could_not_check": [
+  "Whether ROADMAP.md or DECISIONS.md still cite review-2026-08/, review-fixes/, or roadmap-review/ as live task inputs \u2014 BLIND rule prevents reading those files; cannot confirm those directories are truly orphaned",
+  "Accuracy of route counts, engine counts, and schema counts inside docs/ENGINES.md, docs/API.md, docs/ARCHITECTURE.md, docs/DATA_MODELS.md against current code \u2014 checking all 24 doc files would exceed scope and none of these have a measured gate",
+  "CONTRIBUTING.md claims exactly three integration tests are known-failing; integration tests were skipped (measurements/index.json: 'skipped: eval stack containers are running'), so the count cannot be verified",
+  "Whether make check-readme-paths (gate cited in README.md:129) would catch the docs/overview.md misdescription finding \u2014 the gate checks link validity, not description accuracy"
+ ],
+ "findings": [
+  {
+   "id": "D12-001",
+   "dimension": "D12",
+   "title": "`make help` exits 2 (no such target) but CLAUDE.md's Orientation table directs users to run it",
+   "severity": "P1",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "project-harness/CLAUDE.md:25",
+    "measurements/make_help.txt"
+   ],
+   "action": "rewrite",
+   "proposal": "In project-harness/CLAUDE.md line 25, replace the pointer '`Makefile` (`make help`)' with '`Makefile` (scan for lines matching `^[a-z].*:`, or run `make harness-status` for the gated subset)'. The `help` target has never existed; `TARGET_COUNT: 136` was extracted by the runner via grep, not make.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D12-002",
+   "dimension": "D12",
+   "title": "docs/overview.md is advertised as 'Repo layout, stack, and where things live' but covers only the documentation layer",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "README.md:124",
+    "project-harness/CLAUDE.md:29",
+    "docs/overview.md"
+   ],
+   "action": "document",
+   "proposal": "Add a 'Top-level repo layout' section to docs/overview.md mapping every top-level folder to one sentence: src/ (package), evals/ (eval harness), e2e/ (scenario tests), scripts/ (dev tooling), prompts/ (versioned LLM prompt YAML), demo_game/ (reference game client), project-harness/ (working memory). The file's title is 'Documentation Overview' \u2014 it correctly covers the docs/ and project-harness/ layers but nothing else. Until this section exists, README.md:124 and CLAUDE.md:29 have a false description.",
+   "loc_delta_estimate": 15,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D12-003",
+   "dimension": "D12",
+   "title": "npc-documentation SKILL.md layer enum lists 6 of 18 layers \u2014 12 layers produce no valid docstring option",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    ".claude/skills/npc-documentation/SKILL.md:21",
+    "scripts/check_layers.py:28-49"
+   ],
+   "action": "rewrite",
+   "proposal": "Replace the Layer field in npc-documentation SKILL.md with the full list from scripts/check_layers.py: api | auth | data | engines | scheduler | services | cache | retrieval | graph | mutation | world | config | common | type_registry | schema | utils | observability | setup. Any module in auth/, scheduler/, cache/, mutation/, world/, common/, type_registry/, schema/, utils/, observability/, or setup/ cannot currently write a conforming docstring.",
+   "loc_delta_estimate": 2,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D12-004",
+   "dimension": "D12",
+   "title": "docs/ has 24 files but docs/overview.md indexes only 7 \u2014 INTEGRATION.md and 16 others are undiscoverable",
+   "severity": "P2",
+   "effort": "M",
+   "confidence": "medium",
+   "evidence": [
+    "docs/overview.md",
+    "docs/INTEGRATION.md",
+    "docs/ENGINE_EVAL_COVERAGE.md",
+    "docs/DEMO_SCRIPT.md"
+   ],
+   "action": "document",
+   "proposal": "Extend docs/overview.md with a second table (or fold into existing tables) for the 17 non-indexed docs \u2014 at minimum INTEGRATION.md, DEMO_SCRIPT.md, ENGINE_EVAL_COVERAGE.md, EVAL_METHODOLOGY.md, and SCORER_TRUST_POLICY.md, since these are referenced from CLAUDE.md or README.md but absent from the overview. Policy-only docs (STATISTICS_POLICY.md, SEQUENCE_STATS_POLICY.md, CASE_SET_POLICY.md, REGRESSION_POLICY.md) could alternatively be listed in a brief 'policy docs' row rather than individually.",
+   "loc_delta_estimate": 20,
+   "challenges_rule": null,
+   "needs_decision": "Should all 24 docs/ files be indexed in overview.md, or is it intentional that eval/policy docs are undocumented there? Owner decides scope; proposal above is the minimum useful change."
+  },
+  {
+   "id": "D12-005",
+   "dimension": "D12",
+   "title": "CHANGELOG.md references `project/` path prefix (stale \u2014 directory is now `project-harness/`)",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "CHANGELOG.md:57",
+    "CHANGELOG.md:60",
+    "CHANGELOG.md:61",
+    "CHANGELOG.md:65",
+    "CHANGELOG.md:66",
+    "CHANGELOG.md:67"
+   ],
+   "action": "rewrite",
+   "proposal": "In CHANGELOG.md lines 57-67, replace every occurrence of 'project/' with 'project-harness/' (six occurrences: project/proposals/archive/, project/STATUS.md, project/PATTERNS.md \u00d72, project/proposals/WRITE_PATH_CONVERGENCE_P0.md, project/proposals/refactor.md). These are historical entries \u2014 a changelog records what happened \u2014 but the current paths are correct and a reader following them today should not get a 404.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D12-006",
+   "dimension": "D12",
+   "title": "docs/overview.md labels `proposals/` as 'Active design proposals awaiting decision' \u2014 contents are historical XML plan files",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "docs/overview.md:43",
+    "project-harness/README.md:46",
+    "measurements/reference_orphans.json"
+   ],
+   "action": "rewrite",
+   "proposal": "In docs/overview.md, change the proposals/ row description from 'Active design proposals awaiting decision' to 'Historical PROJECT_PLAN_v1.*.xml files; proposals/archive/ holds the phases 0\u201313 roadmap cited by ROADMAP.md'. The directory is correctly described in project-harness/README.md:46 \u2014 docs/overview.md should match.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  }
+ ],
+ "blind_violation": true
+}

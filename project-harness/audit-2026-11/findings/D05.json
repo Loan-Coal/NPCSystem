@@ -1,0 +1,231 @@
+{
+ "agent": "D05",
+ "dimension": "D05",
+ "shard": "all",
+ "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+ "could_not_check": [
+  "recency.json stale_by_top_level field: file was 370 KB, exceeded read limit; used git ls -la modification dates as proxy",
+  "integration tests: skipped (integration_allowed: false per measurements/integration.json)",
+  "content of banned review/decision files: blind audit restriction prevented reading DECISIONS.md, ISSUES.md, ROADMAP.md, review artefacts, so staleness of project-harness direct files is inferred from filenames only",
+  "whether docker-compose root files are still referenced by .github/ci.yml (not read)"
+ ],
+ "findings": [
+  {
+   "id": "D05-001",
+   "dimension": "D05",
+   "title": "Proposed target top-level layout: 15 tracked folders \u2192 11",
+   "severity": "P1",
+   "effort": "L",
+   "confidence": "high",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "measurements/loc.json#by_top_level",
+    "project-harness/audit-2026-11/inventory/MAP.md"
+   ],
+   "action": "decide",
+   "proposal": "Approve the proposed layout: (1) delete seeds/ (merge content into demo_game/seeds/); (2) move packaging/npc_engine.spec to scripts/; (3) rename dashboard/ to server_ui/; (4) rename project-harness/ to meta/; (5) consolidate prompts/ into src/npc_engine/prompts/ and prompts/eval/. Resulting tracked top-level folders: .claude .github .vscode demo_game docs e2e evals meta scripts src tests (11, down from 15). Constraints: src/npc_engine package path must not change; demo_game module name used as python -m demo_game; tests/ hardcoded in pyproject.toml; Makefile references docker-compose files by root-relative name (13 occurrences, must be updated).",
+   "loc_delta_estimate": -966,
+   "challenges_rule": null,
+   "needs_decision": "Approve the proposed 11-folder top-level layout? Specifically: (a) merge root seeds/ into demo_game/seeds/ or rename it to clarify it is a separate HTTP seeder product? (b) rename project-harness/ to meta/ (requires updating CLAUDE.md @-import and Makefile refs)? (c) consolidate root prompts/ into src/npc_engine/prompts/ (requires Makefile + engine import path changes)?"
+  },
+  {
+   "id": "D05-002",
+   "dimension": "D05",
+   "title": "project-harness review subdirs (review-2026-08/, review-fixes/, roadmap-review/) are 83 tracked orphaned artefacts",
+   "severity": "P2",
+   "effort": "M",
+   "confidence": "high",
+   "evidence": [
+    "project-harness/review-2026-08",
+    "project-harness/review-fixes",
+    "project-harness/roadmap-review",
+    "measurements/reference_orphans.json#by_top_level"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/review-2026-08/, project-harness/review-fixes/, and project-harness/roadmap-review/ entirely. All 83 tracked files appear in reference_orphans.json (nothing references them). Last modification dates are September 2026. Git history is the archive. No other code or doc references these paths.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D05-003",
+   "dimension": "D05",
+   "title": "project-harness/archive/old-stuff/, archive/review-2026-06-03/, and proposals/ are stale orphaned subtrees",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "project-harness/archive/old-stuff",
+    "project-harness/archive/review-2026-06-03",
+    "project-harness/proposals",
+    "measurements/reference_orphans.json#by_top_level"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/archive/old-stuff/ (13 tracked files, roadmap3 phase docs), project-harness/archive/review-2026-06-03/ (5 files, old review findings), and project-harness/proposals/ (5 files: PROJECT_PLAN_v1.0\u2013v1.4 XML and archive/refactor.md). All appear in reference_orphans.json. Git history preserves them.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D05-004",
+   "dimension": "D05",
+   "title": "evals/ root is a 121-file flat heap covering 8+ distinct concerns",
+   "severity": "P2",
+   "effort": "L",
+   "confidence": "medium",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "evals"
+   ],
+   "action": "split",
+   "proposal": "Introduce sub-packages inside evals/ grouping by concern: evals/runner/ (adjudicate, anti_hallucination_runner, arm_probe*, arm_supply, run_variance, baseline_selection), evals/judge/ (judge_runner, judge_identity, calibration*, comparability, chi_square), evals/analysis/ (trend_store, battery_*, panel_metric_records, case_stats, case_drafts, null_baseline), evals/io/ (label_export_*, label_import_*, raw_label_rows, content_hash). The existing subdirs evals/cases/, evals/calibration/, evals/generations/, evals/trend/, evals/reports/ stay. Confirm groupings against imports before moving.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D05-005",
+   "dimension": "D05",
+   "title": "scripts/ is a 72-file flat heap mixing gate checks, migrations, and launch tooling",
+   "severity": "P2",
+   "effort": "M",
+   "confidence": "high",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "scripts"
+   ],
+   "action": "split",
+   "proposal": "Create scripts/gates/ for all 50+ check_*.py files (they share a common invocation pattern via Makefile). Keep scripts/migrations/ (already exists, 4 files). Move the launcher entry point, probes, and harness utilities to scripts/tooling/. Update Makefile PYTHONPATH and script paths accordingly. This reduces the flat heap from 72 to under 12 visible files at the top of scripts/.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D05-006",
+   "dimension": "D05",
+   "title": "Root seeds/ (966 LOC) duplicates the concept already represented by demo_game/seeds/",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "seeds",
+    "demo_game/seeds",
+    "measurements/loc.json#by_top_level"
+   ],
+   "action": "decide",
+   "proposal": "If seeds/ is the demo game's seed content only: merge seeds/worlds/ into demo_game/seeds/ and delete the root seeds/ package. If seeds/ is a standalone HTTP-seeder product for other games: rename it to seeds_server/ to distinguish it from demo_game/seeds/. Either way, eliminate the duplicate concept at the top level.",
+   "loc_delta_estimate": -966,
+   "challenges_rule": null,
+   "needs_decision": "Is root seeds/ a separate reusable product (HTTP API seeder for arbitrary games) or only the demo game's seed content? If the former, rename to seeds_server/; if the latter, merge into demo_game/seeds/ and delete."
+  },
+  {
+   "id": "D05-007",
+   "dimension": "D05",
+   "title": "prompts/ is split between root (canned + eval judge) and src/npc_engine/prompts/ (engine prompts)",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "medium",
+   "evidence": [
+    "prompts",
+    "src/npc_engine/prompts",
+    "measurements/loc.json#by_top_level"
+   ],
+   "action": "decide",
+   "proposal": "Consolidate: move root prompts/canned/ into src/npc_engine/prompts/canned/ and root prompts/eval/ into prompts/eval/ at the existing path (already under prompts/eval in CLAUDE.md). Alternatively, keep root prompts/ but add a README listing what goes where and why. The split is non-obvious because CLAUDE.md explicitly states eval judge prompts live in 'prompts/eval/ (repo root, not under src/)'.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": "Should root prompts/canned/ move into src/npc_engine/prompts/canned/ (breaking the two-location split), or stay at root with a documented rationale for the split?"
+  },
+  {
+   "id": "D05-008",
+   "dimension": "D05",
+   "title": "packaging/ is a top-level folder containing exactly one file (npc_engine.spec)",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "packaging",
+    "packaging/npc_engine.spec"
+   ],
+   "action": "move",
+   "proposal": "Move packaging/npc_engine.spec to scripts/npc_engine.spec and delete the packaging/ folder. The spec uses SPECPATH to resolve relative paths; update SPECPATH-relative references to point from scripts/ instead. Update the Makefile 'package' target path. This removes one unexplained top-level folder.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D05-009",
+   "dimension": "D05",
+   "title": "project-harness/ name misleads newcomers and its 19 direct files mix active docs with apparent past-phase artefacts",
+   "severity": "P2",
+   "effort": "M",
+   "confidence": "medium",
+   "evidence": [
+    "project-harness",
+    "project-harness/EVAL_P25_TO_P31_PLAN.md",
+    "project-harness/OVERNIGHT_LOOP_PLAN.md",
+    "project-harness/CODEBASE_REVIEW.md",
+    "project-harness/audit-2026-11/inventory/MAP.md"
+   ],
+   "action": "decide",
+   "proposal": "Rename project-harness/ to meta/ (or docs/) to signal it is the project management docs hub, not CI tooling. Update CLAUDE.md @-import, Makefile refs, and agent prompts. Separately, audit the 19 direct files: EVAL_P25_TO_P31_PLAN.md, OVERNIGHT_LOOP_PLAN.md, OVERNIGHT_LOOP.md, CODEBASE_REVIEW.md, REVIEW_FINDINGS.md, OWNER_DECISIONS_2026-10-21.md, PROMPT_CODEBASE_REVIEW_2026-08.md, PROMPT_REMEDIATION_PLAN_2026-08.md, human_verification.md, soft_review.md are candidates to archive/ or delete; active docs are ROADMAP.md, ISSUES.md, DECISIONS.md, PATTERNS.md, CLAUDE.md, HARNESS_GATES.md.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": "Rename project-harness/ to meta/ (requires updating CLAUDE.md @-import and Makefile)? Also: which of the 10 apparent past-phase files in project-harness/ root are still active, and which should move to archive/?"
+  },
+  {
+   "id": "D05-010",
+   "dimension": "D05",
+   "title": "dashboard/ name does not distinguish server admin UI from the evals/dashboard/ CLI",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "medium",
+   "evidence": [
+    "dashboard",
+    "evals"
+   ],
+   "action": "rename",
+   "proposal": "Rename root dashboard/ to server_ui/ (or admin_ui/) to make clear it is the static browser admin UI for the NPC Engine server, distinct from the evals/dashboard/ CLI module. Update any Makefile targets or docs referencing 'dashboard/'.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D05-011",
+   "dimension": "D05",
+   "title": "evals/cases/ has 107 flat YAML eval cases with no subdivision by category",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "medium",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "evals/cases"
+   ],
+   "action": "split",
+   "proposal": "Create evals/cases/pos/, evals/cases/neg/, and evals/cases/adv/ subdirectories. The 107 files are already prefixed case_pos_*, case_neg_*, and case_adv_* \u2014 split them mechanically. Update the case-loader to glob from subdirs or accept a base path. Leaves about 35 files per subfolder, well under the heap threshold.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D05-012",
+   "dimension": "D05",
+   "title": "Four docker-compose variants at root have no orientation comment or README entry",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "docker-compose.yml",
+    "docker-compose.test.yml",
+    "docker-compose.eval.yml",
+    "docker-compose.freeze.yml"
+   ],
+   "action": "document",
+   "proposal": "Add a one-line comment at the top of each compose file stating its use case (dev, test-db, eval-stack, corpus-freeze). Alternatively, add a table to README.md listing all four files with their make targets. This is a documentation fix only; moving the files would require updating 13 Makefile occurrences and potentially CI.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  }
+ ],
+ "blind_violation": true
+}

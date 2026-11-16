@@ -1,0 +1,1915 @@
+{
+ "_command": "python ast over git ls-files *.py",
+ "largest_nontest_files": [
+  {
+   "file": "project-harness/DECISIONS.md",
+   "lines": 10889,
+   "test": false
+  },
+  {
+   "file": "project-harness/CODEBASE_REVIEW.md",
+   "lines": 6859,
+   "test": false
+  },
+  {
+   "file": "evals/fixtures/eval_world_baseline.json",
+   "lines": 5643,
+   "test": false
+  },
+  {
+   "file": "scripts/api_contract_baseline.json",
+   "lines": 5280,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/ISSUES_RESOLVED.md",
+   "lines": 4377,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/ROADMAP_pre-remediation_2026-08-28.md",
+   "lines": 4114,
+   "test": false
+  },
+  {
+   "file": "project-harness/ISSUES.md",
+   "lines": 3438,
+   "test": false
+  },
+  {
+   "file": "evals/reports/20260825T231028Z.md",
+   "lines": 2503,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/ROADMAP_T-programme_2026-10-21.md",
+   "lines": 2500,
+   "test": false
+  },
+  {
+   "file": "evals/generations/baseline/verdicts.json",
+   "lines": 1980,
+   "test": false
+  },
+  {
+   "file": "demo_game/client.py",
+   "lines": 1901,
+   "test": false
+  },
+  {
+   "file": "project-harness/ROADMAP.md",
+   "lines": 1671,
+   "test": false
+  },
+  {
+   "file": "evals/calibration/label_order_k3_77688e7_regen1.order.txt",
+   "lines": 975,
+   "test": false
+  },
+  {
+   "file": "project-harness/roadmap-review/gate-baseline.txt",
+   "lines": 969,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/old-stuff/IMPLEMENTATION_TRACKER.md",
+   "lines": 945,
+   "test": false
+  },
+  {
+   "file": "project-harness/roadmap-review/R4.md",
+   "lines": 942,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/2026-06-18-shipped-programs/expansion/ENGINE_GAPS.md",
+   "lines": 938,
+   "test": false
+  },
+  {
+   "file": "demo_game/ui/layout/game_window.py",
+   "lines": 925,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/STATUS_history_through_2026-05-28.md",
+   "lines": 917,
+   "test": false
+  },
+  {
+   "file": "evals/calibration.py",
+   "lines": 875,
+   "test": false
+  },
+  {
+   "file": "scripts/expand_loop.sh",
+   "lines": 867,
+   "test": false
+  },
+  {
+   "file": "project-harness/human_verification.md",
+   "lines": 862,
+   "test": false
+  },
+  {
+   "file": "project-harness/roadmap-review/R3.md",
+   "lines": 854,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/2026-06-18-shipped-programs/expansion/DEMO_EXPANSIONS.md",
+   "lines": 806,
+   "test": false
+  },
+  {
+   "file": "docs/ARCHITECTURE.md",
+   "lines": 775,
+   "test": false
+  },
+  {
+   "file": "docs/DATA_MODELS.md",
+   "lines": 774,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/old-stuff/ROADMAP.md",
+   "lines": 772,
+   "test": false
+  },
+  {
+   "file": "project-harness/REVIEW_2026-10-21.md",
+   "lines": 735,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/ROADMAP_remediation-2026-08_2026-09-03.md",
+   "lines": 734,
+   "test": false
+  },
+  {
+   "file": "demo_game/runners/run_scenes.py",
+   "lines": 711,
+   "test": false
+  },
+  {
+   "file": "src/npc_engine/scheduler/tick_scheduler.py",
+   "lines": 688,
+   "test": false
+  },
+  {
+   "file": "demo_game/seeds/seed_domain.py",
+   "lines": 651,
+   "test": false
+  },
+  {
+   "file": "project-harness/review-2026-08/evidence/CR-L03.md",
+   "lines": 649,
+   "test": false
+  },
+  {
+   "file": "seeds/worlds/seed_village_world.py",
+   "lines": 643,
+   "test": false
+  },
+  {
+   "file": "demo_game/runners/run.py",
+   "lines": 636,
+   "test": false
+  },
+  {
+   "file": "project-harness/review-fixes/evidence/L12.md",
+   "lines": 624,
+   "test": false
+  },
+  {
+   "file": "evals/summary.py",
+   "lines": 622,
+   "test": false
+  },
+  {
+   "file": "demo_game/ui/layout/right_panel.py",
+   "lines": 618,
+   "test": false
+  },
+  {
+   "file": "project-harness/review-2026-08/evidence/CR-L05.md",
+   "lines": 601,
+   "test": false
+  },
+  {
+   "file": "project-harness/roadmap-review/R1.md",
+   "lines": 590,
+   "test": false
+  },
+  {
+   "file": "demo_game/seeds/seed_world_data.py",
+   "lines": 584,
+   "test": false
+  },
+  {
+   "file": "src/npc_engine/retrieval/context/context_budget_enforcer.py",
+   "lines": 577,
+   "test": false
+  },
+  {
+   "file": "src/npc_engine/config.py",
+   "lines": 562,
+   "test": false
+  },
+  {
+   "file": "evals/compare.py",
+   "lines": 559,
+   "test": false
+  },
+  {
+   "file": "demo_game/game_controller.py",
+   "lines": 556,
+   "test": false
+  },
+  {
+   "file": "evals/generations/baseline/verdicts_ah.json",
+   "lines": 546,
+   "test": false
+  },
+  {
+   "file": "evals/matchers.py",
+   "lines": 544,
+   "test": false
+  },
+  {
+   "file": "project-harness/proposals/archive/ROADMAP_through_phase13_2026-06-03.md",
+   "lines": 542,
+   "test": false
+  },
+  {
+   "file": "demo_game/ui/layout/left_panel.py",
+   "lines": 517,
+   "test": false
+  },
+  {
+   "file": "docs/API.md",
+   "lines": 513,
+   "test": false
+  },
+  {
+   "file": "project-harness/EVAL_P25_TO_P31_PLAN.md",
+   "lines": 511,
+   "test": false
+  },
+  {
+   "file": "project-harness/archive/HUMAN_TASKS_eval-program_2026-08-28.md",
+   "lines": 510,
+   "test": false
+  },
+  {
+   "file": "demo_game/game_end_checker.py",
+   "lines": 505,
+   "test": false
+  },
+  {
+   "file": "project-harness/review-fixes/evidence/L9.md",
+   "lines": 501,
+   "test": false
+  },
+  {
+   "file": "scripts/check_test_quality.py",
+   "lines": 491,
+   "test": false
+  },
+  {
+   "file": "demo_game/seeds/seed_npc_data.py",
+   "lines": 488,
+   "test": false
+  },
+  {
+   "file": "demo_game/ui/widgets/widgets.py",
+   "lines": 487,
+   "test": false
+  },
+  {
+   "file": "project-harness/review-2026-08/evidence/CR-L11.md",
+   "lines": 477,
+   "test": false
+  },
+  {
+   "file": "project-harness/review-2026-08/evidence/CR-L09.md",
+   "lines": 472,
+   "test": false
+  },
+  {
+   "file": "scripts/check_dead_surface.py",
+   "lines": 471,
+   "test": false
+  }
+ ],
+ "files_over_400_nontest": 83,
+ "files_over_800_nontest": 24,
+ "longest_functions": [
+  {
+   "file": "e2e/scenarios/scenario_demo_video.py",
+   "name": "test_demo_video_scenario",
+   "line": 79,
+   "length": 285,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/scenario_demo.py",
+   "name": "test_demo_phase3_story",
+   "line": 70,
+   "length": 273,
+   "complexity": 21,
+   "depth": 2
+  },
+  {
+   "file": "demo_game/seeds/seed.py",
+   "name": "seed_all",
+   "line": 128,
+   "length": 257,
+   "complexity": 24,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/ui/layout/game_window.py",
+   "name": "__init__",
+   "line": 111,
+   "length": 205,
+   "complexity": 7,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/scenario_retrieval_quality.py",
+   "name": "test_retrieval_quality_phase6",
+   "line": 45,
+   "length": 198,
+   "complexity": 4,
+   "depth": 2
+  },
+  {
+   "file": "evals/runner.py",
+   "name": "_run_case",
+   "line": 66,
+   "length": 163,
+   "complexity": 16,
+   "depth": 4
+  },
+  {
+   "file": "tests/unit/harness/test_roadmap_cursor.py",
+   "name": "test_real_roadmap_fence_state_tripwire",
+   "line": 245,
+   "length": 148,
+   "complexity": 16,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/main.py",
+   "name": "lifespan",
+   "line": 106,
+   "length": 142,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/api/routes/dialogue/interaction.py",
+   "name": "post_interaction",
+   "line": 114,
+   "length": 139,
+   "complexity": 13,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/scheduler/tick_scheduler.py",
+   "name": "__init__",
+   "line": 83,
+   "length": 139,
+   "complexity": 2,
+   "depth": 0
+  },
+  {
+   "file": "seeds/worlds/seed_village_world.py",
+   "name": "seed_all",
+   "line": 473,
+   "length": 135,
+   "complexity": 12,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_daily_life.py",
+   "name": "test_daily_life_schedule_queries",
+   "line": 84,
+   "length": 134,
+   "complexity": 1,
+   "depth": 1
+  },
+  {
+   "file": "evals/run_config.py",
+   "name": "resolve_run_config",
+   "line": 317,
+   "length": 134,
+   "complexity": 11,
+   "depth": 0
+  },
+  {
+   "file": "tests/unit/retrieval/test_context_metrics_observability_v14.py",
+   "name": "test_context_builder_emits_tier_item_and_token_metrics",
+   "line": 49,
+   "length": 123,
+   "complexity": 1,
+   "depth": 0
+  },
+  {
+   "file": "tests/unit/retrieval/test_context_builder.py",
+   "name": "_patch_graph_calls",
+   "line": 53,
+   "length": 113,
+   "complexity": 2,
+   "depth": 0
+  },
+  {
+   "file": "e2e/scenarios/scenario_murder_mystery.py",
+   "name": "test_murder_mystery_full_scenario",
+   "line": 21,
+   "length": 108,
+   "complexity": 2,
+   "depth": 1
+  },
+  {
+   "file": "scripts/check_test_quality.py",
+   "name": "_scan_fn",
+   "line": 279,
+   "length": 108,
+   "complexity": 29,
+   "depth": 3
+  },
+  {
+   "file": "tests/unit/engines/test_player_relation_context.py",
+   "name": "_patch_graph_calls",
+   "line": 58,
+   "length": 106,
+   "complexity": 1,
+   "depth": 0
+  },
+  {
+   "file": "e2e/scenarios/scenario_daily_life.py",
+   "name": "test_daily_life_disruption",
+   "line": 220,
+   "length": 105,
+   "complexity": 5,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/scenario_llm_judge.py",
+   "name": "test_memory_consolidation_coherence",
+   "line": 46,
+   "length": 105,
+   "complexity": 4,
+   "depth": 2
+  },
+  {
+   "file": "evals/anti_hallucination_runner.py",
+   "name": "_classify_case",
+   "line": 186,
+   "length": 105,
+   "complexity": 11,
+   "depth": 4
+  },
+  {
+   "file": "e2e/scenarios/scenario_economy.py",
+   "name": "test_economy_trade",
+   "line": 28,
+   "length": 101,
+   "complexity": 3,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_memory_edge.py",
+   "name": "test_memory_edge_cases",
+   "line": 35,
+   "length": 101,
+   "complexity": 3,
+   "depth": 1
+  },
+  {
+   "file": "seeds/worlds/seed_tavern_world.py",
+   "name": "seed_all",
+   "line": 338,
+   "length": 97,
+   "complexity": 10,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/engines/gossip/gossip_distort.py",
+   "name": "gossip_distort",
+   "line": 148,
+   "length": 96,
+   "complexity": 8,
+   "depth": 1
+  },
+  {
+   "file": "evals/runner.py",
+   "name": "main",
+   "line": 256,
+   "length": 93,
+   "complexity": 21,
+   "depth": 4
+  },
+  {
+   "file": "e2e/scripts/reset_fidelity_markdown.py",
+   "name": "render",
+   "line": 51,
+   "length": 92,
+   "complexity": 2,
+   "depth": 0
+  },
+  {
+   "file": "evals/summary.py",
+   "name": "summarize",
+   "line": 192,
+   "length": 92,
+   "complexity": 27,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/engines/gossip/gossip_handler.py",
+   "name": "_build_write_params",
+   "line": 196,
+   "length": 90,
+   "complexity": 4,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/engines/gossip/gossip_handler.py",
+   "name": "_run_side_effects",
+   "line": 287,
+   "length": 90,
+   "complexity": 7,
+   "depth": 3
+  },
+  {
+   "file": "e2e/scenarios/scenario_items_edge.py",
+   "name": "test_items_edge_cases",
+   "line": 34,
+   "length": 88,
+   "complexity": 2,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_goals_edge.py",
+   "name": "test_goals_edge_cases",
+   "line": 34,
+   "length": 87,
+   "complexity": 3,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/engines/events/event_handler.py",
+   "name": "run_tick",
+   "line": 170,
+   "length": 87,
+   "complexity": 6,
+   "depth": 2
+  },
+  {
+   "file": "evals/dashboard/app.py",
+   "name": "make_app",
+   "line": 207,
+   "length": 86,
+   "complexity": 9,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/engines/gossip/pair_selector.py",
+   "name": "select_pairs",
+   "line": 46,
+   "length": 85,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "tests/integration/test_revived_engines_do_work.py",
+   "name": "test_routine_and_need_decay_do_work",
+   "line": 143,
+   "length": 85,
+   "complexity": 6,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/ui/panels/branch_panel.py",
+   "name": "_render_frame",
+   "line": 263,
+   "length": 84,
+   "complexity": 5,
+   "depth": 1
+  },
+  {
+   "file": "demo_game/ui/widgets/knowledge_sidebar.py",
+   "name": "_draw_row",
+   "line": 228,
+   "length": 81,
+   "complexity": 16,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/scenario_debts_edge.py",
+   "name": "test_debts_edge_cases",
+   "line": 35,
+   "length": 81,
+   "complexity": 6,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/scenario_goals.py",
+   "name": "run",
+   "line": 59,
+   "length": 81,
+   "complexity": 3,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/engines/memory_consolidation/memory_consolidation_engine.py",
+   "name": "consolidate",
+   "line": 92,
+   "length": 81,
+   "complexity": 14,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/game_end_checker.py",
+   "name": "evaluate_game_end",
+   "line": 393,
+   "length": 80,
+   "complexity": 7,
+   "depth": 0
+  },
+  {
+   "file": "evals/label_import.py",
+   "name": "_build_parser",
+   "line": 152,
+   "length": 80,
+   "complexity": 1,
+   "depth": 0
+  },
+  {
+   "file": "e2e/scenarios/scenario_beliefs.py",
+   "name": "run",
+   "line": 58,
+   "length": 78,
+   "complexity": 4,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/seeds/seed_domain.py",
+   "name": "_seed_h2_npcs",
+   "line": 143,
+   "length": 77,
+   "complexity": 14,
+   "depth": 3
+  },
+  {
+   "file": "e2e/scenarios/scenario_secrets_edge.py",
+   "name": "test_secrets_edge_cases",
+   "line": 34,
+   "length": 77,
+   "complexity": 4,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/engines/interaction/quest_handler.py",
+   "name": "handle_claim_completion",
+   "line": 99,
+   "length": 77,
+   "complexity": 11,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/graph/graph_writer.py",
+   "name": "apply_currency_transfer",
+   "line": 146,
+   "length": 77,
+   "complexity": 2,
+   "depth": 1
+  },
+  {
+   "file": "tests/integration/test_engine_census_does_work.py",
+   "name": "test_engine_census_working_set",
+   "line": 242,
+   "length": 77,
+   "complexity": 11,
+   "depth": 3
+  },
+  {
+   "file": "e2e/scenarios/scenario_factional_rumor.py",
+   "name": "test_factional_rumor",
+   "line": 38,
+   "length": 76,
+   "complexity": 4,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/engines/quest_generation/quest_generation_engine.py",
+   "name": "generate",
+   "line": 112,
+   "length": 75,
+   "complexity": 5,
+   "depth": 1
+  },
+  {
+   "file": "demo_game/ui/panels/emotion_panel.py",
+   "name": "_draw_pair_section",
+   "line": 193,
+   "length": 74,
+   "complexity": 3,
+   "depth": 1
+  },
+  {
+   "file": "demo_game/ui/panels/trade_panel.py",
+   "name": "_draw_card",
+   "line": 125,
+   "length": 74,
+   "complexity": 12,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/retrieval/context/context_budget_enforcer.py",
+   "name": "enforce_context_budget",
+   "line": 42,
+   "length": 74,
+   "complexity": 11,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_beliefs_edge.py",
+   "name": "test_beliefs_edge_cases",
+   "line": 33,
+   "length": 73,
+   "complexity": 4,
+   "depth": 1
+  },
+  {
+   "file": "evals/report.py",
+   "name": "write_report",
+   "line": 21,
+   "length": 73,
+   "complexity": 13,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/engines/dialogue/dialogue_handler.py",
+   "name": "handle",
+   "line": 197,
+   "length": 73,
+   "complexity": 6,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_yaml_evals.py",
+   "name": "test_eval_case",
+   "line": 121,
+   "length": 72,
+   "complexity": 15,
+   "depth": 3
+  },
+  {
+   "file": "evals/label_import.py",
+   "name": "import_labels",
+   "line": 73,
+   "length": 72,
+   "complexity": 4,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/scripts/guard_contract_test_sync.py",
+   "name": "evaluate_contract_test_sync",
+   "line": 181,
+   "length": 72,
+   "complexity": 12,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/tests/scenarios/test_quickstart.py",
+   "name": "_make_mock_client",
+   "line": 31,
+   "length": 71,
+   "complexity": 23,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_demo_game_judge.py",
+   "name": "test_planted_rumor_propagates_to_mira_dialogue",
+   "line": 410,
+   "length": 71,
+   "complexity": 2,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_memory_recall_e2e.py",
+   "name": "run",
+   "line": 65,
+   "length": 71,
+   "complexity": 3,
+   "depth": 3
+  },
+  {
+   "file": "e2e/scripts/faction_setup.py",
+   "name": "run",
+   "line": 93,
+   "length": 71,
+   "complexity": 16,
+   "depth": 2
+  },
+  {
+   "file": "evals/generate_runner.py",
+   "name": "main",
+   "line": 147,
+   "length": 71,
+   "complexity": 4,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/engines/quest/quest_offer_service.py",
+   "name": "offer_quest",
+   "line": 131,
+   "length": 71,
+   "complexity": 4,
+   "depth": 1
+  },
+  {
+   "file": "evals/case_drafts.py",
+   "name": "main",
+   "line": 290,
+   "length": 70,
+   "complexity": 5,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/engines/llm/ollama_adapter.py",
+   "name": "stream",
+   "line": 222,
+   "length": 70,
+   "complexity": 10,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/engines/quest_generation/need_quest_trigger.py",
+   "name": "_process_need",
+   "line": 95,
+   "length": 70,
+   "complexity": 6,
+   "depth": 1
+  },
+  {
+   "file": "e2e/scenarios/scenario_items.py",
+   "name": "run",
+   "line": 61,
+   "length": 69,
+   "complexity": 3,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/engines/quest_generation/world_state_quest_trigger.py",
+   "name": "_generate_for_epoch",
+   "line": 127,
+   "length": 69,
+   "complexity": 6,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/graph/economy/item_writer.py",
+   "name": "execute_item_transfer_in_tx",
+   "line": 33,
+   "length": 69,
+   "complexity": 6,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/graph/political/pledge_violation_service.py",
+   "name": "check_pledge_violations",
+   "line": 73,
+   "length": 69,
+   "complexity": 4,
+   "depth": 2
+  },
+  {
+   "file": "evals/deterministic_pass.py",
+   "name": "score_transcript",
+   "line": 91,
+   "length": 68,
+   "complexity": 4,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/api/routes/dialogue/action.py",
+   "name": "report_action",
+   "line": 37,
+   "length": 68,
+   "complexity": 7,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/graph/infra/transfer_validators.py",
+   "name": "build_currency_transfer_command",
+   "line": 50,
+   "length": 68,
+   "complexity": 5,
+   "depth": 1
+  },
+  {
+   "file": "tests/unit/api/test_ws_connection_slot_release.py",
+   "name": "test_sequential_connections_do_not_exhaust_slots",
+   "line": 51,
+   "length": 68,
+   "complexity": 4,
+   "depth": 3
+  },
+  {
+   "file": "evals/anti_hallucination_runner.py",
+   "name": "run",
+   "line": 363,
+   "length": 67,
+   "complexity": 11,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/engines/llm/ollama_adapter.py",
+   "name": "generate_structured",
+   "line": 154,
+   "length": 67,
+   "complexity": 8,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/engines/quest/quest_reward_router.py",
+   "name": "apply_rewards",
+   "line": 83,
+   "length": 67,
+   "complexity": 8,
+   "depth": 2
+  }
+ ],
+ "functions_over_40_lines": 303,
+ "most_complex_functions": [
+  {
+   "file": "demo_game/ui/panels/inspect_panel.py",
+   "name": "_build_rows",
+   "line": 140,
+   "length": 65,
+   "complexity": 38,
+   "depth": 2
+  },
+  {
+   "file": "scripts/check_test_quality.py",
+   "name": "_scan_fn",
+   "line": 279,
+   "length": 108,
+   "complexity": 29,
+   "depth": 3
+  },
+  {
+   "file": "evals/summary.py",
+   "name": "summarize",
+   "line": 192,
+   "length": 92,
+   "complexity": 27,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/seeds/seed.py",
+   "name": "seed_all",
+   "line": 128,
+   "length": 257,
+   "complexity": 24,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/tests/scenarios/test_quickstart.py",
+   "name": "_make_mock_client",
+   "line": 31,
+   "length": 71,
+   "complexity": 23,
+   "depth": 1
+  },
+  {
+   "file": "demo_game/tests/scenarios/test_quickstart.py",
+   "name": "request_side_effect",
+   "line": 66,
+   "length": 26,
+   "complexity": 23,
+   "depth": 1
+  },
+  {
+   "file": "demo_game/ui/panels/actions_panel.py",
+   "name": "handle_event",
+   "line": 117,
+   "length": 30,
+   "complexity": 23,
+   "depth": 11
+  },
+  {
+   "file": "scripts/check_harness_honesty.py",
+   "name": "main",
+   "line": 75,
+   "length": 45,
+   "complexity": 22,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/ui/layout/game_window.py",
+   "name": "_handle_event",
+   "line": 426,
+   "length": 57,
+   "complexity": 21,
+   "depth": 11
+  },
+  {
+   "file": "demo_game/ui/layout/right_panel.py",
+   "name": "draw",
+   "line": 538,
+   "length": 55,
+   "complexity": 21,
+   "depth": 20
+  },
+  {
+   "file": "e2e/scenarios/scenario_demo.py",
+   "name": "test_demo_phase3_story",
+   "line": 70,
+   "length": 273,
+   "complexity": 21,
+   "depth": 2
+  },
+  {
+   "file": "evals/runner.py",
+   "name": "main",
+   "line": 256,
+   "length": 93,
+   "complexity": 21,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/game_controller.py",
+   "name": "poll_token_queue",
+   "line": 280,
+   "length": 62,
+   "complexity": 20,
+   "depth": 4
+  },
+  {
+   "file": "scripts/check_test_quality.py",
+   "name": "_not_called_lineno",
+   "line": 214,
+   "length": 31,
+   "complexity": 20,
+   "depth": 3
+  },
+  {
+   "file": "scripts/check_dead_surface.py",
+   "name": "_scan_glob_call_dirs",
+   "line": 176,
+   "length": 40,
+   "complexity": 18,
+   "depth": 5
+  },
+  {
+   "file": "demo_game/ui/widgets/knowledge_sidebar.py",
+   "name": "_draw_row",
+   "line": 228,
+   "length": 81,
+   "complexity": 16,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scripts/faction_setup.py",
+   "name": "run",
+   "line": 93,
+   "length": 71,
+   "complexity": 16,
+   "depth": 2
+  },
+  {
+   "file": "evals/runner.py",
+   "name": "_run_case",
+   "line": 66,
+   "length": 163,
+   "complexity": 16,
+   "depth": 4
+  },
+  {
+   "file": "tests/unit/harness/test_roadmap_cursor.py",
+   "name": "test_real_roadmap_fence_state_tripwire",
+   "line": 245,
+   "length": 148,
+   "complexity": 16,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/scenario_yaml_evals.py",
+   "name": "test_eval_case",
+   "line": 121,
+   "length": 72,
+   "complexity": 15,
+   "depth": 3
+  },
+  {
+   "file": "scripts/check_migrations.py",
+   "name": "_declared_pairs",
+   "line": 64,
+   "length": 20,
+   "complexity": 15,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/engines/dialogue/prompt_builder.py",
+   "name": "_build_knowledge_gaps",
+   "line": 190,
+   "length": 48,
+   "complexity": 15,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/retrieval/context/context_tier_builders.py",
+   "name": "_build_tier_a_extended",
+   "line": 78,
+   "length": 39,
+   "complexity": 15,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/scheduler/tick_scheduler.py",
+   "name": "_run_tick_body",
+   "line": 436,
+   "length": 34,
+   "complexity": 15,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/seeds/seed_domain.py",
+   "name": "_seed_h2_npcs",
+   "line": 143,
+   "length": 77,
+   "complexity": 14,
+   "depth": 3
+  },
+  {
+   "file": "evals/dashboard/detail.py",
+   "name": "_compute_kappa_parts",
+   "line": 203,
+   "length": 26,
+   "complexity": 14,
+   "depth": 2
+  },
+  {
+   "file": "scripts/check_dead_surface.py",
+   "name": "_scan_glob_param_functions",
+   "line": 138,
+   "length": 25,
+   "complexity": 14,
+   "depth": 3
+  },
+  {
+   "file": "scripts/check_layers.py",
+   "name": "find_violations_in_file",
+   "line": 77,
+   "length": 51,
+   "complexity": 14,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/engines/memory_consolidation/memory_consolidation_engine.py",
+   "name": "consolidate",
+   "line": 92,
+   "length": 81,
+   "complexity": 14,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/ui/layout/game_window.py",
+   "name": "_handle_key",
+   "line": 491,
+   "length": 27,
+   "complexity": 13,
+   "depth": 5
+  },
+  {
+   "file": "evals/arm_probe_gates.py",
+   "name": "_pairing_verdict",
+   "line": 174,
+   "length": 35,
+   "complexity": 13,
+   "depth": 1
+  },
+  {
+   "file": "evals/report.py",
+   "name": "write_report",
+   "line": 21,
+   "length": 73,
+   "complexity": 13,
+   "depth": 3
+  },
+  {
+   "file": "scripts/_roadmap_cursor_core.py",
+   "name": "verify",
+   "line": 313,
+   "length": 27,
+   "complexity": 13,
+   "depth": 3
+  },
+  {
+   "file": "scripts/check_api_stability.py",
+   "name": "_extract_model_fields",
+   "line": 48,
+   "length": 27,
+   "complexity": 13,
+   "depth": 2
+  },
+  {
+   "file": "scripts/check_rules.py",
+   "name": "_collect",
+   "line": 253,
+   "length": 38,
+   "complexity": 13,
+   "depth": 3
+  },
+  {
+   "file": "scripts/check_test_quality.py",
+   "name": "_patch_aliases",
+   "line": 130,
+   "length": 16,
+   "complexity": 13,
+   "depth": 3
+  },
+  {
+   "file": "scripts/check_test_quality.py",
+   "name": "_asserts_called",
+   "line": 158,
+   "length": 25,
+   "complexity": 13,
+   "depth": 2
+  },
+  {
+   "file": "scripts/roadmap_cursor.py",
+   "name": "_dispatch",
+   "line": 171,
+   "length": 38,
+   "complexity": 13,
+   "depth": 2
+  },
+  {
+   "file": "src/npc_engine/api/routes/dialogue/interaction.py",
+   "name": "post_interaction",
+   "line": 114,
+   "length": 139,
+   "complexity": 13,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/engines/interaction/quest_handler.py",
+   "name": "handle_give_item_as_quest_claim",
+   "line": 178,
+   "length": 60,
+   "complexity": 13,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/graph/repositories/quest_generation_repository.py",
+   "name": "get_giver_context",
+   "line": 76,
+   "length": 20,
+   "complexity": 13,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/retrieval/context/context_cache_state.py",
+   "name": "_resolve_npc_context_with_cache",
+   "line": 79,
+   "length": 32,
+   "complexity": 13,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/ui/panels/quest_panel.py",
+   "name": "handle_event",
+   "line": 90,
+   "length": 13,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/ui/panels/trade_panel.py",
+   "name": "_draw_card",
+   "line": 125,
+   "length": 74,
+   "complexity": 12,
+   "depth": 3
+  },
+  {
+   "file": "evals/dashboard/headline.py",
+   "name": "_compute_kappas",
+   "line": 42,
+   "length": 20,
+   "complexity": 12,
+   "depth": 2
+  },
+  {
+   "file": "evals/scenario_adapters_extra.py",
+   "name": "make_time_passage",
+   "line": 99,
+   "length": 54,
+   "complexity": 12,
+   "depth": 2
+  },
+  {
+   "file": "scripts/api_contract_extractor.py",
+   "name": "build_contract",
+   "line": 185,
+   "length": 34,
+   "complexity": 12,
+   "depth": 3
+  },
+  {
+   "file": "scripts/docstring_audit.py",
+   "name": "_check_file",
+   "line": 82,
+   "length": 29,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "scripts/migrations/migrate_faction_strings.py",
+   "name": "run_migration",
+   "line": 54,
+   "length": 58,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "seeds/worlds/seed_village_world.py",
+   "name": "seed_all",
+   "line": 473,
+   "length": 135,
+   "complexity": 12,
+   "depth": 1
+  },
+  {
+   "file": "src/npc_engine/engines/gossip/pair_selector.py",
+   "name": "select_pairs",
+   "line": 46,
+   "length": 85,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/graph/political/treaty_service.py",
+   "name": "check_treaty_conditions_mechanical",
+   "line": 191,
+   "length": 47,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/main.py",
+   "name": "lifespan",
+   "line": 106,
+   "length": 142,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/scripts/guard_contract_test_sync.py",
+   "name": "evaluate_contract_test_sync",
+   "line": 181,
+   "length": 72,
+   "complexity": 12,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/game_controller.py",
+   "name": "poll_response_queue",
+   "line": 465,
+   "length": 29,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "demo_game/ui/panels/branch_panel.py",
+   "name": "_handle_event",
+   "line": 161,
+   "length": 53,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "demo_game/ui/panels/quest_panel.py",
+   "name": "_draw_card",
+   "line": 113,
+   "length": 61,
+   "complexity": 11,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/ui/panels/world_panel.py",
+   "name": "_draw_objective_section",
+   "line": 154,
+   "length": 52,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "demo_game/workers/action_workers.py",
+   "name": "bribe_worker",
+   "line": 100,
+   "length": 43,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "demo_game/workers/action_workers.py",
+   "name": "inspect_worker",
+   "line": 202,
+   "length": 50,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/conftest.py",
+   "name": "step",
+   "line": 132,
+   "length": 35,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "e2e/scenarios/scenario_demo_video.py",
+   "name": "test_demo_video_scenario",
+   "line": 79,
+   "length": 285,
+   "complexity": 11,
+   "depth": 2
+  },
+  {
+   "file": "evals/anti_hallucination_runner.py",
+   "name": "_classify_case",
+   "line": 186,
+   "length": 105,
+   "complexity": 11,
+   "depth": 4
+  },
+  {
+   "file": "evals/anti_hallucination_runner.py",
+   "name": "run",
+   "line": 363,
+   "length": 67,
+   "complexity": 11,
+   "depth": 4
+  },
+  {
+   "file": "evals/panel_metrics.py",
+   "name": "_repeat_flips",
+   "line": 119,
+   "length": 34,
+   "complexity": 11,
+   "depth": 3
+  },
+  {
+   "file": "evals/run_config.py",
+   "name": "resolve_run_config",
+   "line": 317,
+   "length": 134,
+   "complexity": 11,
+   "depth": 0
+  },
+  {
+   "file": "src/npc_engine/engines/interaction/quest_handler.py",
+   "name": "handle_claim_completion",
+   "line": 99,
+   "length": 77,
+   "complexity": 11,
+   "depth": 3
+  },
+  {
+   "file": "src/npc_engine/retrieval/context/context_budget_enforcer.py",
+   "name": "enforce_context_budget",
+   "line": 42,
+   "length": 74,
+   "complexity": 11,
+   "depth": 1
+  },
+  {
+   "file": "tests/integration/test_engine_census_does_work.py",
+   "name": "test_engine_census_working_set",
+   "line": 242,
+   "length": 77,
+   "complexity": 11,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/restore_guard.py",
+   "name": "_describe_clock_changes",
+   "line": 161,
+   "length": 20,
+   "complexity": 10,
+   "depth": 3
+  },
+  {
+   "file": "demo_game/tests/seeds/test_quest_chain_seed.py",
+   "name": "test_seed_all_creates_patrol_unlocks_captain_report_edge",
+   "line": 50,
+   "length": 26,
+   "complexity": 10,
+   "depth": 0
+  },
+  {
+   "file": "demo_game/ui/panels/inventory_panel.py",
+   "name": "handle_event",
+   "line": 97,
+   "length": 17,
+   "complexity": 10,
+   "depth": 3
+  },
+  {
+   "file": "evals/adjudicate_console.py",
+   "name": "_format_row_prompt",
+   "line": 31,
+   "length": 32,
+   "complexity": 10,
+   "depth": 1
+  },
+  {
+   "file": "evals/arm_probe_gates.py",
+   "name": "_judge_corpus",
+   "line": 123,
+   "length": 25,
+   "complexity": 10,
+   "depth": 2
+  },
+  {
+   "file": "evals/calibration.py",
+   "name": "cohens_kappa",
+   "line": 350,
+   "length": 21,
+   "complexity": 10,
+   "depth": 1
+  },
+  {
+   "file": "evals/calibration.py",
+   "name": "pre_label_kappa",
+   "line": 373,
+   "length": 20,
+   "complexity": 10,
+   "depth": 1
+  },
+  {
+   "file": "evals/paired_stats.py",
+   "name": "paired_compare",
+   "line": 169,
+   "length": 60,
+   "complexity": 10,
+   "depth": 3
+  },
+  {
+   "file": "evals/probe_dialogue.py",
+   "name": "_entity_and_knowledge_rates",
+   "line": 170,
+   "length": 16,
+   "complexity": 10,
+   "depth": 0
+  },
+  {
+   "file": "evals/scenario_adapters_extra.py",
+   "name": "_run",
+   "line": 125,
+   "length": 26,
+   "complexity": 10,
+   "depth": 2
+  },
+  {
+   "file": "scripts/check_rules.py",
+   "name": "_compare_r001",
+   "line": 219,
+   "length": 32,
+   "complexity": 10,
+   "depth": 3
+  }
+ ],
+ "deepest_nesting": [
+  {
+   "file": "demo_game/ui/layout/right_panel.py",
+   "name": "draw",
+   "line": 538,
+   "length": 55,
+   "complexity": 21,
+   "depth": 20
+  },
+  {
+   "file": "demo_game/ui/layout/game_window.py",
+   "name": "_handle_event",
+   "line": 426,
+   "length": 57,
+   "complexity": 21,
+   "depth": 11
+  },
+  {
+   "file": "demo_game/ui/panels/actions_panel.py",
+   "name": "handle_event",
+   "line": 117,
+   "length": 30,
+   "complexity": 23,
+   "depth": 11
+  },
+  {
+   "file": "e2e/scenarios/scenario_narrative_chapter.py",
+   "name": "run_scenario",
+   "line": 51,
+   "length": 48,
+   "complexity": 7,
+   "depth": 6
+  },
+  {
+   "file": "demo_game/pollers/treaty_poller.py",
+   "name": "_poll_once",
+   "line": 94,
+   "length": 22,
+   "complexity": 9,
+   "depth": 5
+  },
+  {
+   "file": "demo_game/ui/layout/game_window.py",
+   "name": "_handle_key",
+   "line": 491,
+   "length": 27,
+   "complexity": 13,
+   "depth": 5
+  },
+  {
+   "file": "demo_game/ui/layout/right_panel.py",
+   "name": "handle_scroll",
+   "line": 513,
+   "length": 12,
+   "complexity": 6,
+   "depth": 5
+  },
+  {
+   "file": "e2e/scenarios/scenario_mood_contagion.py",
+   "name": "run_scenario",
+   "line": 69,
+   "length": 47,
+   "complexity": 5,
+   "depth": 5
+  },
+  {
+   "file": "evals/summary.py",
+   "name": "_bucket_expectation",
+   "line": 306,
+   "length": 24,
+   "complexity": 8,
+   "depth": 5
+  },
+  {
+   "file": "scripts/check_dead_surface.py",
+   "name": "_scan_glob_call_dirs",
+   "line": 176,
+   "length": 40,
+   "complexity": 18,
+   "depth": 5
+  },
+  {
+   "file": "scripts/check_dip_threshold.py",
+   "name": "_parse_classes",
+   "line": 48,
+   "length": 23,
+   "complexity": 8,
+   "depth": 5
+  },
+  {
+   "file": "tests/unit/retrieval/test_context_slot_contract.py",
+   "name": "_producer_keys",
+   "line": 63,
+   "length": 18,
+   "complexity": 9,
+   "depth": 5
+  },
+  {
+   "file": "tests/unit/test_ports_t9_2.py",
+   "name": "test_no_private_graph_type_imported_by_ports",
+   "line": 86,
+   "length": 24,
+   "complexity": 10,
+   "depth": 5
+  },
+  {
+   "file": "demo_game/dialogue_ws.py",
+   "name": "_recv_loop",
+   "line": 77,
+   "length": 26,
+   "complexity": 6,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/game_controller.py",
+   "name": "poll_token_queue",
+   "line": 280,
+   "length": 62,
+   "complexity": 20,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/graph_panel/renderer.py",
+   "name": "_draw_edges",
+   "line": 169,
+   "length": 33,
+   "complexity": 7,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/pollers/world_state_poller.py",
+   "name": "_poll_once",
+   "line": 97,
+   "length": 24,
+   "complexity": 5,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/quest_trade_controller.py",
+   "name": "_rival_already_accepted",
+   "line": 59,
+   "length": 8,
+   "complexity": 5,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/runners/run_scenes.py",
+   "name": "execute",
+   "line": 222,
+   "length": 42,
+   "complexity": 8,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/ui/panels/branch_panel.py",
+   "name": "show",
+   "line": 95,
+   "length": 51,
+   "complexity": 8,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/ui/panels/quest_panel.py",
+   "name": "handle_event",
+   "line": 90,
+   "length": 13,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "demo_game/ui/widgets/widgets.py",
+   "name": "handle_event",
+   "line": 117,
+   "length": 22,
+   "complexity": 8,
+   "depth": 4
+  },
+  {
+   "file": "evals/anti_hallucination_runner.py",
+   "name": "_classify_case",
+   "line": 186,
+   "length": 105,
+   "complexity": 11,
+   "depth": 4
+  },
+  {
+   "file": "evals/anti_hallucination_runner.py",
+   "name": "run",
+   "line": 363,
+   "length": 67,
+   "complexity": 11,
+   "depth": 4
+  },
+  {
+   "file": "evals/compare.py",
+   "name": "_detect_evasion",
+   "line": 318,
+   "length": 37,
+   "complexity": 9,
+   "depth": 4
+  },
+  {
+   "file": "evals/judge_panel.py",
+   "name": "pairwise_agreement",
+   "line": 173,
+   "length": 30,
+   "complexity": 7,
+   "depth": 4
+  },
+  {
+   "file": "evals/runner.py",
+   "name": "_run_case",
+   "line": 66,
+   "length": 163,
+   "complexity": 16,
+   "depth": 4
+  },
+  {
+   "file": "evals/runner.py",
+   "name": "main",
+   "line": 256,
+   "length": 93,
+   "complexity": 21,
+   "depth": 4
+  },
+  {
+   "file": "scripts/check_conservation.py",
+   "name": "_check_identity_1",
+   "line": 87,
+   "length": 36,
+   "complexity": 6,
+   "depth": 4
+  },
+  {
+   "file": "scripts/check_dead_surface.py",
+   "name": "_collect_settings_fields",
+   "line": 87,
+   "length": 17,
+   "complexity": 9,
+   "depth": 4
+  },
+  {
+   "file": "scripts/check_layers.py",
+   "name": "find_violations_in_file",
+   "line": 77,
+   "length": 51,
+   "complexity": 14,
+   "depth": 4
+  },
+  {
+   "file": "scripts/check_migrations.py",
+   "name": "_declared_pairs",
+   "line": 64,
+   "length": 20,
+   "complexity": 15,
+   "depth": 4
+  },
+  {
+   "file": "scripts/check_rules.py",
+   "name": "_raw_exception_classes",
+   "line": 121,
+   "length": 25,
+   "complexity": 8,
+   "depth": 4
+  },
+  {
+   "file": "scripts/docstring_audit.py",
+   "name": "_check_file",
+   "line": 82,
+   "length": 29,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "scripts/migrations/add_social_schema.py",
+   "name": "_apply",
+   "line": 34,
+   "length": 13,
+   "complexity": 3,
+   "depth": 4
+  },
+  {
+   "file": "scripts/migrations/add_strategy_schema.py",
+   "name": "_apply",
+   "line": 38,
+   "length": 13,
+   "complexity": 3,
+   "depth": 4
+  },
+  {
+   "file": "scripts/migrations/migrate_faction_strings.py",
+   "name": "run_migration",
+   "line": 54,
+   "length": 58,
+   "complexity": 12,
+   "depth": 4
+  },
+  {
+   "file": "scripts/worktree_guard.py",
+   "name": "changed_worktrees",
+   "line": 54,
+   "length": 20,
+   "complexity": 5,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/api/routes/dialogue/interaction.py",
+   "name": "post_interaction",
+   "line": 114,
+   "length": 139,
+   "complexity": 13,
+   "depth": 4
+  },
+  {
+   "file": "src/npc_engine/engines/dialogue/degradation.py",
+   "name": "_load_canned_text",
+   "line": 45,
+   "length": 15,
+   "complexity": 5,
+   "depth": 4
+  }
+ ],
+ "function_count": 12072
+}

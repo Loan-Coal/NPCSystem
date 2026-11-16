@@ -1,0 +1,256 @@
+{
+ "agent": "D06",
+ "dimension": "D06",
+ "shard": "all",
+ "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+ "could_not_check": [
+  "Content of CODEBASE_REVIEW.md, REVIEW_2026-10-21.md, DECISIONS.md, ROADMAP.md, ISSUES.md, archive/** \u2014 blind rule prohibits reading; file sizes and reader presence checked via wc -l and grep only.",
+  "Whether ROADMAP_*.md archive files are referenced from ROADMAP.md \u2014 cannot verify without reading ROADMAP.md.",
+  "Whether archive/2026-06-18-shipped-programs/ has readers in banned files \u2014 only scripts/Makefile/.claude checked.",
+  "Wall-clock contribution of each individual check: target to overall 483s `make check` \u2014 not measured per-target.",
+  "Integration tests \u2014 skipped (eval containers running per measurements/index.json)."
+ ],
+ "findings": [
+  {
+   "id": "D06-001",
+   "dimension": "D06",
+   "title": "CODEBASE_REVIEW.md (6,859 lines) has no reader in scripts/, Makefile, or .claude/",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "project-harness/CODEBASE_REVIEW.md",
+    "measurements/loc.json#project-harness.docs_loc"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/CODEBASE_REVIEW.md. No script, Makefile target, or .claude command references it; grep over scripts/ Makefile .claude/ found zero hits. Git history preserves it.",
+   "loc_delta_estimate": -6859,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-002",
+   "dimension": "D06",
+   "title": "review-fixes/ and REVIEW_FINDINGS.md are explicitly retired (DEC-328) but still tracked",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    ".claude/commands/expand-parallel.md:20-21",
+    "measurements/reference_orphans.json#project-harness"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/review-fixes/ (28 files: FIX-SEV-01..15, INDEX.md, README.md, evidence/) and project-harness/REVIEW_FINDINGS.md. expand-parallel.md:21 states that harness is retired (DEC-328); 15 of the 28 files are confirmed reference orphans.",
+   "loc_delta_estimate": -1500,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-003",
+   "dimension": "D06",
+   "title": "review-2026-08/ folder (21 files, 7,257 lines) has 13 of 16 evidence files as confirmed orphans",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "measurements/reference_orphans.json#project-harness",
+    "project-harness/review-2026-08/"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/review-2026-08/ entirely. 13 of 16 CR-L*.md evidence files are confirmed reference orphans; the main docs (FINDINGS.md, FIX_PLANS.md, TRIAGE.md, README.md) have no reader in scripts/, Makefile, or .claude/ per grep. Git history preserves all content.",
+   "loc_delta_estimate": -7257,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-004",
+   "dimension": "D06",
+   "title": "REVIEW_2026-10-21.md (735 lines) and OWNER_DECISIONS_2026-10-21.md (113 lines) have no reader",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "project-harness/REVIEW_2026-10-21.md",
+    "project-harness/OWNER_DECISIONS_2026-10-21.md"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/REVIEW_2026-10-21.md and project-harness/OWNER_DECISIONS_2026-10-21.md. Neither is referenced by any script, Makefile target, or .claude command. These are point-in-time review snapshots with no ongoing reader.",
+   "loc_delta_estimate": -848,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-005",
+   "dimension": "D06",
+   "title": "Four stale planning docs with no readers: SKILLS_QUEUE, UNREAL_DEFERRED, EVAL_P25_TO_P31_PLAN, OVERNIGHT_LOOP_PLAN",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "project-harness/SKILLS_QUEUE.md",
+    "project-harness/UNREAL_DEFERRED.md",
+    "project-harness/EVAL_P25_TO_P31_PLAN.md",
+    "project-harness/OVERNIGHT_LOOP_PLAN.md"
+   ],
+   "action": "delete",
+   "proposal": "Delete SKILLS_QUEUE.md (246 lines), UNREAL_DEFERRED.md (119 lines), EVAL_P25_TO_P31_PLAN.md (511 lines), and OVERNIGHT_LOOP_PLAN.md (384 lines). None is referenced by scripts/, Makefile, or .claude/ per grep. Any live intent should live in ROADMAP.md's queue fence.",
+   "loc_delta_estimate": -1260,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-006",
+   "dimension": "D06",
+   "title": "archive/old-stuff/ (11 files, confirmed orphans) and HUMAN_TASKS_eval-program_2026-08-28.md should be deleted",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "measurements/reference_orphans.json#project-harness",
+    "project-harness/archive/HUMAN_TASKS_eval-program_2026-08-28.md"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/archive/old-stuff/ (all 11 files are confirmed reference orphans, including ROADMAP.md 772 lines, IMPLEMENTATION_TRACKER.md 945 lines, roadmap3/ subtree) and project-harness/archive/HUMAN_TASKS_eval-program_2026-08-28.md (510 lines, confirmed orphan). archive/ISSUES_RESOLVED.md and archive/ROADMAP_*.md files are excluded \u2014 they have live readers.",
+   "loc_delta_estimate": -2800,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-007",
+   "dimension": "D06",
+   "title": "roadmap-review/gate-baseline.txt (969 lines) has no reader; R2.md\u2013R5.md are confirmed orphans",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "measurements/reference_orphans.json#project-harness",
+    "measurements/baselines.json#project-harness/roadmap-review/gate-baseline.txt",
+    "project-harness/roadmap-review/"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/roadmap-review/gate-baseline.txt (969 lines) and R2.md, R3.md, R4.md, R5.md (confirmed orphans). gate-baseline.txt is listed in baselines.json (measured) but has zero readers in scripts/, Makefile, or .claude/. Keep R1.md, R6.md, FINDINGS.md, REVIEW_SPEC.md which are not in the orphan list.",
+   "loc_delta_estimate": -1150,
+   "challenges_rule": null,
+   "needs_decision": "Should the entire roadmap-review/ folder be deleted? R1.md, R6.md, FINDINGS.md, REVIEW_SPEC.md are not in the orphan list \u2014 they may be referenced from ROADMAP.md or DECISIONS.md which the blind rule prevents reading."
+  },
+  {
+   "id": "D06-008",
+   "dimension": "D06",
+   "title": "proposals/ contains 3 superseded XML plan versions (v1.0, v1.2, v1.3) and a proposals/archive/ subdir",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "measurements/reference_orphans.json#project-harness",
+    "project-harness/proposals/"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/proposals/PROJECT_PLAN_v1.0.xml, v1.2.xml, v1.3.xml (v1.3 confirmed orphan; v1.0 and v1.2 are superseded by v1.3 and v1.4), and project-harness/proposals/archive/ (3 files, confirmed orphans). Keep v1.4.xml if it is the current plan.",
+   "loc_delta_estimate": -800,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-009",
+   "dimension": "D06",
+   "title": "HARNESS_GATES.md has numbers stale by 85+ days; harness-status was built to replace it",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "Makefile:50-54",
+    "project-harness/HARNESS_GATES.md"
+   ],
+   "action": "delete",
+   "proposal": "Delete project-harness/HARNESS_GATES.md. Makefile:52 records it as stale ('57 today' vs live 118, '256 today' vs live 0, 85 days untouched) and states that harness-status was built precisely to remove documents like it. `make harness-status` is the live replacement.",
+   "loc_delta_estimate": -103,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-010",
+   "dimension": "D06",
+   "title": "project-harness doc LOC (57,374) exceeds product src code LOC (54,066) \u2014 legibility gap before feature push",
+   "severity": "P2",
+   "effort": "M",
+   "confidence": "high",
+   "evidence": [
+    "measurements/loc.json#project-harness.docs_loc",
+    "measurements/loc.json#src.code_loc"
+   ],
+   "action": "delete",
+   "proposal": "Execute findings D06-001 through D06-009. Together they remove ~21,000 doc lines, restoring harness docs to ~36K \u2014 well below the 54K product code. No new abstraction needed; the work is deletion only.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-011",
+   "dimension": "D06",
+   "title": "check-cited-reports in check: polices harness docs citing eval reports; not a product defect catcher",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "Makefile:367-371",
+    "Makefile:477"
+   ],
+   "action": "simplify",
+   "proposal": "Remove check-cited-reports from the check: target. It fails only when a project-harness document cites an eval report that is not committed \u2014 harness bookkeeping, not product correctness. Run it manually before citing a new report. The 1 currently cited report passes, so check: would not change today.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": "CLAUDE.md programme infrastructure: check-cited-reports in check: adds wall time to every CI run to police harness-internal citation consistency rather than product defects.",
+   "needs_decision": null
+  },
+  {
+   "id": "D06-012",
+   "dimension": "D06",
+   "title": "Programme Rules 8 and 9 are ungated, undetectable, and in one case redundant with check-loc-ratchet",
+   "severity": "P2",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "project-harness/CLAUDE.md"
+   ],
+   "action": "decide",
+   "proposal": "Remove Rule 8 ('prefer deterministic over model') and Rule 9 ('net-negative phases') from CLAUDE.md's nine programme rules. Rule 8 is engineering judgment with no machine-detectable pattern. Rule 9 is redundant: check-loc-ratchet already enforces the same net-negative direction on the same four directories. Both are marked 'No gate \u2014 enforced by review only', meaning they fire only when an agent reads this list during a session.",
+   "loc_delta_estimate": -20,
+   "challenges_rule": "CLAUDE.md programme rules 8 and 9: Rule 8 (prefer deterministic over model) cannot be detected mechanically; Rule 9 (net-negative phases) duplicates check-loc-ratchet's enforcement direction. Both have no gate and require an agent to read the doc to 'enforce' them \u2014 the preferred alternative per DEC-249 is a gate, and if no gate is feasible, the rule is not enforceable.",
+   "needs_decision": "Drop Rules 8 and 9 from the nine programme rules? This reduces the ungated set to Rules 2 and 7, which name the 'delete first' and 'one concept per path' principles that do require taste."
+  },
+  {
+   "id": "D06-013",
+   "dimension": "D06",
+   "title": "CI workflow comment says '19 targets' but check: has 27 targets \u2014 stale inline doc",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    ".github/workflows/ci.yml:33",
+    "Makefile:477"
+   ],
+   "action": "document",
+   "proposal": "Update .github/workflows/ci.yml line 33 comment from '19 targets' to '27 targets'. The check: target on Makefile:477 lists 27 prerequisites; the comment last updated when the count was 19.",
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "needs_decision": null
+  },
+  {
+   "id": "D06-014",
+   "dimension": "D06",
+   "title": "136 Makefile targets, no `make help` target \u2014 `make help` exits 2",
+   "severity": "P3",
+   "effort": "S",
+   "confidence": "high",
+   "evidence": [
+    "measurements/make_help.txt#help_target_exists=False",
+    "measurements/make_help.txt#TARGET_COUNT=136"
+   ],
+   "action": "document",
+   "proposal": "Add a `help` target to the Makefile that lists the developer-facing targets (run, test, lint, check, eval, demo) with one-line descriptions. 136 targets without a discoverable entry point fails the legibility bar for a new engineer. Targets already have # comments in the Makefile \u2014 a help target can grep them.",
+   "loc_delta_estimate": 15,
+   "challenges_rule": null,
+   "needs_decision": null
+  }
+ ],
+ "blind_violation": true
+}
