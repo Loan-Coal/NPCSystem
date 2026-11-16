@@ -1,0 +1,39 @@
+id	stage	shard	prompt	depends-on	timeout_min
+S0-freeze	0	-	@runner	-	5
+S1-measure	1	-	@runner	S0-freeze	240
+S2-inventory	2	repo	prompts/S2-inventory.md	S1-measure	60
+D05	3	repo	prompts/D05.md	S2-inventory	60
+D06	3	.claude;project-harness;Makefile;scripts;.github	prompts/D06.md	S2-inventory	60
+D01	3	repo	prompts/D01.md	S2-inventory	60
+D14	3	pyproject.toml;Dockerfile;docker-compose*.yml;packaging;demo_game/requirements.txt	prompts/D14.md	S1-measure	60
+D13	3	repo	prompts/D13.md	S2-inventory	60
+D12	3	docs;README.md;CLAUDE.md;CONTRIBUTING.md;CHANGELOG.md;project-harness/*.md;.claude/skills	prompts/D12.md	S2-inventory	60
+D09	3	src/npc_engine/api;docs/API.md;docs/API_STABILITY.md;docs/INTEGRATION.md;contracts	prompts/D09.md	S2-inventory	60
+D02	3	repo	prompts/D02.md	S2-inventory	60
+D08	3	evals;prompts/eval;docs/EVAL_METHODOLOGY.md;docs/SCORER_TRUST_POLICY.md	prompts/D08.md	S2-inventory	60
+D10-tick	3	src/npc_engine/engines;src/npc_engine/scheduler;src/npc_engine/services;src/npc_engine/cache;src/npc_engine/main.py	prompts/D10.md	S2-inventory	60
+D10-graph	3	src/npc_engine/graph;src/npc_engine/mutation;src/npc_engine/world;src/npc_engine/retrieval;src/npc_engine/api	prompts/D10.md	S2-inventory	60
+D11	3	src/npc_engine/engines;src/npc_engine/prompts;prompts	prompts/D11.md	S2-inventory	60
+D07-a	3	tests/unit/engines;tests/unit/graph;tests/unit/retrieval;tests/unit/api;tests/unit/conformance	prompts/D07.md	S2-inventory	60
+D07-b	3	tests (everything outside D07-a);demo_game/tests;e2e;evals tests;conftest.py	prompts/D07.md	S2-inventory	60
+D15	3	src/npc_engine/retrieval;src/npc_engine/graph;src/npc_engine/engines/dialogue;src/npc_engine/prompts;src/npc_engine/config.py	prompts/D15.md	S2-inventory	60
+D03-src-engines	3	src/npc_engine/engines;src/npc_engine/scheduler;src/npc_engine/services;src/npc_engine/cache	prompts/D03.md	S2-inventory	60
+D03-src-graph	3	src/npc_engine/graph;src/npc_engine/mutation;src/npc_engine/world	prompts/D03.md	S2-inventory	60
+D03-src-api	3	src/npc_engine/api;src/npc_engine/auth;src/npc_engine/data;src/npc_engine/retrieval;src/npc_engine/main.py;src/npc_engine/config.py;src/npc_engine/config	prompts/D03.md	S2-inventory	60
+D03-src-core	3	src/npc_engine/type_registry;src/npc_engine/schema;src/npc_engine/common;src/npc_engine/utils;src/npc_engine/setup;src/npc_engine/observability;src/npc_engine/prompts;src/npc_engine/scripts;src/npc_engine/config_*.py	prompts/D03.md	S2-inventory	60
+D03-evals	3	evals;prompts/eval	prompts/D03.md	S2-inventory	60
+D03-demo-dashboard-e2e	3	demo_game;dashboard;e2e	prompts/D03.md	S2-inventory	60
+D03-scripts-packaging-root	3	scripts;packaging;seeds;ROOT-FILES	prompts/D03.md	S2-inventory	60
+D03-tests	3	tests;conftest.py	prompts/D03.md	S2-inventory	60
+D04-src-engines	3	src/npc_engine/engines;src/npc_engine/scheduler;src/npc_engine/services;src/npc_engine/cache	prompts/D04.md	S2-inventory	60
+D04-src-graph	3	src/npc_engine/graph;src/npc_engine/mutation;src/npc_engine/world	prompts/D04.md	S2-inventory	60
+D04-src-api	3	src/npc_engine/api;src/npc_engine/auth;src/npc_engine/data;src/npc_engine/retrieval;src/npc_engine/main.py;src/npc_engine/config.py;src/npc_engine/config	prompts/D04.md	S2-inventory	60
+D04-src-core	3	src/npc_engine/type_registry;src/npc_engine/schema;src/npc_engine/common;src/npc_engine/utils;src/npc_engine/setup;src/npc_engine/observability;src/npc_engine/prompts;src/npc_engine/scripts;src/npc_engine/config_*.py	prompts/D04.md	S2-inventory	60
+D04-evals	3	evals;prompts/eval	prompts/D04.md	S2-inventory	60
+D04-demo-dashboard-e2e	3	demo_game;dashboard;e2e	prompts/D04.md	S2-inventory	60
+D04-scripts-packaging-root	3	scripts;packaging;seeds;ROOT-FILES	prompts/D04.md	S2-inventory	60
+D04-tests	3	tests;conftest.py	prompts/D04.md	S2-inventory	60
+C1-falsifier	4	all findings	prompts/C1.md	stage:3	90
+C2-reconciler	4	all findings	prompts/C2.md	stage:3	90
+S5-report	5	all	prompts/S5-report.md	stage:4	90
+S6-roadmap	6	roadmap	prompts/S6-roadmap.md	S5-report	90
