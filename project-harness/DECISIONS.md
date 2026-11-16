@@ -10870,3 +10870,20 @@ The harness cuts run before the shrink, because they shrink what every later ses
 **Rejected.** *Full C2*: a long, judgement-heavy session. *Drop C2*.
 
 **Owner notes.** None. Recommended option chosen.
+
+## DEC-328: Retire `/full-review`, `/fix-next` and `/fix-parallel` in favour of the audit-2026-11 runner
+**Date:** 2026-11-16 · **Status:** ✅ ACCEPTED (owner, audit-2026-11 setup session)
+
+**Context.** The three commands drove the 2026-08 remediation programme: `/full-review` produced `REVIEW_FINDINGS.md` and `review-fixes/`, and `/fix-next` and `/fix-parallel` consumed them. The loop (`scripts/expand_loop.sh`) now drains `ROADMAP.md`; the review→fix pipeline has had no consumer since T-programme began.
+
+**Decision.**
+- Delete `.claude/commands/full-review.md`, `fix-next.md` and `fix-parallel.md`.
+- Their replacement is `project-harness/audit-2026-11/` (unattended multi-night audit, then an owner-decisions file, then `--stage roadmap`). It lives outside the Rule 1 LOC ratchet.
+- Artefacts those commands consumed (`review-fixes/`, `REVIEW_FINDINGS.md`, `review-2026-08/`, `roadmap-review/`) are left in place. They are audit input, not part of this change.
+- Live references in `expand-parallel.md` and `project-harness/README.md` were reworded. Archived and historical files are untouched.
+
+**Overlap with an open task (not edited, by rule).** `ROADMAP.md` T22.5 still lists `fix-next.md`, `fix-parallel.md` and `full-review.md` for deletion and uses `ls ... .claude/commands/fix-next.md` as its RED anchor. After this decision those three paths are already gone, so that anchor cannot "succeed today" and the delete step is a no-op for them. T22.5's other work (`continue.md`, the archive moves, the CLAUDE.md line 140 fix) is unaffected. The T22.5 session should treat the three deletions as already done; amend the task only through an owner-answered audit decision.
+
+**Rejected.** *Keep them dormant*: three commands with no input, which a future agent would try to run.
+
+**Owner notes.** Chosen by the owner in the audit-2026-11 brief.

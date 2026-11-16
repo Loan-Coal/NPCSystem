@@ -1,5 +1,5 @@
 ---
-description: Build several independent NPC-engine expansions truly in parallel across isolated worktrees, then integrate serially. The expansion analog of /fix-parallel — fresh and clean, never touches the review harness.
+description: Build several independent NPC-engine expansions truly in parallel across isolated worktrees, then integrate serially. Fresh and clean, never touches the review harness.
 argument-hint: "[EXP-NN EXP-NN ...]  (optional; defaults to the largest conflict-free, dependency-satisfied batch from EXPANSION_INDEX.md)"
 ---
 
@@ -18,8 +18,8 @@ why a wide parallel fan-out is safe here: independent expansions rarely share a 
 `project-harness/ISSUES.md`, `project-harness/DECISIONS.md`.
 
 **This command is for expansion only.** Never read or write `project-harness/review-fixes/`,
-`REVIEW_FINDINGS.md`, or the archived review evidence — that harness is reserved for `/fix-next`
-and `/fix-parallel` when a future review runs.
+`REVIEW_FINDINGS.md`, or the archived review evidence — that harness is retired (DEC-328); the
+`audit-2026-11` run replaced it.
 
 ## 1. Select the candidate set
 Read `project-harness/expansion/EXPANSION_INDEX.md` — **including the "Carry-forward notes" block at
@@ -35,7 +35,7 @@ the top** (that block is your cheap context; read it before anything else).
   - is an **L/XL** item not yet decomposed into a shippable first slice (parallel workers build
     *first slices*, not whole multi-session engines).
 - Aim for a batch of **5–8** items (this skill is built for a wide fan-out). If fewer than 5 survive,
-  take what's clean — but if only 0–1 survive, say so and tell the user to run `/fix-next`-style
+  take what's clean — but if only 0–1 survive, say so and tell the user to run `/expand-next`
   single-item iteration against the index instead. STOP.
 
 ## 2. Build the conflict graph (this is the whole point — do it carefully)

@@ -33,7 +33,7 @@ Closed records — **do not work from these**, they are superseded by `ROADMAP.m
 | File / folder | Closed | What it is |
 |---|---|---|
 | `REVIEW_FINDINGS.md` + `review-fixes/` | 2026-09-08 | The **2026-09-07** full review (68 findings) and its backlog. Has its own README. `ROADMAP.md` still reads `FIX-SEV-07.md` and `evidence/L13.md` as live task input. |
-| `CODEBASE_REVIEW.md` + `review-2026-08/` | 2026-08-28 | The **2026-08** strategic review (118 canonical findings). Has its own README. `CODEBASE_REVIEW.md` is 580 KB of raw synthesis — `/fix-next` and `/fix-parallel` explicitly tell you not to read it. |
+| `CODEBASE_REVIEW.md` + `review-2026-08/` | 2026-08-28 | The **2026-08** strategic review (118 canonical findings). Has its own README. `CODEBASE_REVIEW.md` is 580 KB of raw synthesis — do not read it whole. (`/full-review`, `/fix-next` and `/fix-parallel` that consumed these were retired in DEC-328.) |
 | `roadmap-review/` | live audit trail | The 2026-09-08 adversarial review **of `ROADMAP.md` itself** — 6 lenses, 77 findings. `FINDINGS.md` holds the finding→task mapping; `R1.md`–`R6.md` are the lenses. Leave as-is. |
 | `EVAL_P25_TO_P31_PLAN.md` | superseded | The eval programme P25–P31. Kept in place: `docs/ENGINE_EVAL_COVERAGE.md:27,133` cites it by path. |
 | `OVERNIGHT_LOOP_PLAN.md` | superseded by `OVERNIGHT_LOOP.md` | The Windows port brief. Kept in place: `DECISIONS.md:2159` cites it as the full port brief. |
