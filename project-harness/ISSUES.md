@@ -3436,3 +3436,19 @@ Remove `.mypy_baseline_demo` and the `type-demo` ratchet target when the count r
 **Description:** `game_window.py` grew to 925 lines after DEC-032 declared the size problem resolved. The file mixes model wiring, pygame event handling, view routing, and rendering — clear SRP violation. The R001 baseline entry at 925 lines must be deleted once the file is split, not merely re-baselined. DEC-074 records the waiver history and the corrected path.
 **Why deferred:** T13.2 (the census pass) is expected to cut oath and treaty controls inside `game_window.py`. Splitting before the census splits code that may be deleted — wasted work. The drive-to-zero mypy task (ISSUE-375) also belongs after the split.
 **To fix:** After T13.2 completes — split `game_window.py` by responsibility into focused modules (e.g. `game_window_model.py`, `game_window_events.py`, `game_window_render.py`, thin `game_window.py` coordinator). Delete — do not re-baseline — the `R001|demo_game/ui/layout/game_window.py:925` entry from `scripts/rules_baseline.txt`. Check that any other `demo_game/` module over 800 lines is also addressed.
+
+## ISSUE-378: Scheduler-level dedup misses engine crash mid-write (partial-write gap)
+**Found:** 2026-11-17, during audit-2026-11 (D-012, DEC-339)
+**Severity:** P2 (annoying)
+**Where:** `src/npc_engine/scheduler/tick_scheduler.py` — the dedup added by T33.1
+**Description:** T33.1's `(tick, engine)` scheduler-level dedup records the pair with `IdempotencyService`
+only *after* an engine finishes its writes. If an engine crashes mid-write (after committing some graph
+mutations but before `IdempotencyService` records the pair), a retry of that tick range re-applies the
+entire engine from the start. The existing committed writes are then applied a second time, potentially
+producing duplicate gossip events, duplicate emotion decays, or corrupted relation deltas.
+**Why deferred:** T33.1's dedup covers the common retry case (clean re-run after a transient failure).
+Covering the partial-write case requires either (a) per-write idempotency keys embedded in each graph
+mutation, or (b) a two-phase commit pattern for tick engine writes — a substantially larger change that
+warrants its own design decision.
+**To fix:** Design and implement per-write idempotency or a two-phase commit for tick engine writes;
+ensure that partial-write recovery during a tick retry applies only the missing mutations.

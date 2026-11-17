@@ -10887,3 +10887,410 @@ The harness cuts run before the shrink, because they shrink what every later ses
 **Rejected.** *Keep them dormant*: three commands with no input, which a future agent would try to run.
 
 **Owner notes.** Chosen by the owner in the audit-2026-11 brief.
+
+---
+
+## DEC-329: 11-folder layout approved; management-docs folder is `planning/` (formerly `project-harness/`)
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** The repo has 15+ top-level folders. D05 proposes collapsing to 11 (`.claude .github .vscode demo_game docs e2e evals planning scripts src tests`), renaming `dashboard/` to `server_ui/`, and moving `packaging/` contents to `scripts/`. `seeds/` exists at root alongside `demo_game/seeds/`. `prompts/canned/` is demo fixture data. D05-001–010. `project-harness/` reads as CI tooling ("harness") and misleads engineers; D-002 proposes renaming it. D-001, D-002.
+
+**Decision.**
+- Approve the 11-folder target. The management-docs folder is named `planning/` (not `meta/`, `project/`, or `workflow/`).
+- Rename `dashboard/` → `server_ui/`. Move `packaging/` spec file into `scripts/`. Move `prompts/canned/` to `demo_game/fixtures/`.
+- Absorb root `seeds/` into `demo_game/seeds/` (see DEC-343 for the specific merge).
+- Renaming `project-harness/` → `planning/` requires editing frozen-path files (`expand_loop.sh`, `loop.config.sh`); it is owner work, run while the loop is stopped (see O10).
+
+**Rejected.** *Option 2 (keep seeds/ at root)*: adds a source of confusion for newcomers. *Option 3 (defer layout)*: delay grows the alias debt. *`meta/` or `project/`*: owner chose `planning/`.
+
+**Owner notes.** The management-docs slot is explicitly `planning/`, not `meta/`. Approved: file-deletion (the moves, renames and merges this layout requires).
+
+---
+
+## DEC-330: Admin routes bind to a separate internal port
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `GET /v1/admin/protected` uses a documentation-only convention. No network-layer firewall, no IP allowlist, no separate server binding. A misconfigured reverse proxy exposes all admin routes. D01-004 (P1). D-003.
+
+**Decision.**
+- Bind admin routes to a separate internal port (e.g. 8081) that the reverse proxy does not expose.
+- Routes on the admin port are authenticated but only reachable on the internal network.
+
+**Rejected.** *Option 1 (X-Admin-Token)*: a secret in-band without eliminating the misconfigured-proxy class. *Option 3 (CIDR guard)*: acceptable fallback if two-port binding is too operationally complex, but not chosen here.
+
+**Owner notes.** None. Option 2 chosen.
+
+---
+
+## DEC-331: CORS disabled — API is server-to-server only
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** CORS is not configured. If a browser-based studio admin UI fetches the API directly, all cross-origin requests will be blocked. D01-006 (P1). D-004.
+
+**Decision.**
+- Add `CORS_ENABLED=false` to `Settings` and document the constraint: the API is server-to-server only.
+- Revisit only if `server_ui/` is ever served from a different origin.
+
+**Rejected.** *Option 2 (CORSMiddleware with CORS_ORIGINS env var)*: premature; `server_ui/` is currently same-origin or file-served. *Option 3 (wildcard CORS)*: not acceptable for an authenticated API.
+
+**Owner notes.** None. Option 1 chosen.
+
+---
+
+## DEC-332: LLM factory and distortion registry use import-time self-registration
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** All three LLM backends register inside `factory.py`; `distortion_strategy.STRATEGY_REGISTRY` is a hardcoded dict. CLAUDE.md's OCP claim ("new backends arrive as new files") is false for both. D02-002, D02-003 (P1). D-005.
+
+**Decision.**
+- Implement import-time self-registration for both the LLM backend factory and the distortion strategy registry.
+- Each new type imports and calls `register()` once at import time; `factory.py` becomes a pure dispatcher.
+- CLAUDE.md's OCP claim becomes accurate.
+
+**Rejected.** *Option 2 (update docs, keep hardcoded dicts)*: recommended default, overridden by owner. *Option 3 (factory only)*: inconsistent.
+
+**Owner notes.** Option 1 (overrides the default).
+
+---
+
+## DEC-333: `EngineRegistry` dataclass collapses `TickScheduler.__init__`; engines self-register
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `TickScheduler.__init__` is 139 lines with 24+ Optional kwargs, violating the 40-line hard limit. Adding a new tick engine costs 5+ file edits. DEC-042 waivers file size; it does not waive the 40-line function limit. D02-001, D02-005, D02-006 (P1). D-006.
+
+**Decision.**
+- Refactor `TickScheduler.__init__` to accept a single `EngineRegistry` dataclass.
+- Each engine type self-registers via `EngineRegistry.register()` called at module import.
+- 5-file cost per new engine drops to 1-file cost.
+
+**Rejected.** *Option 2 (code-gen helper, ratify 5-file pattern)*: does not fix the 40-line violation. *Option 3 (kwargs dict, 3-file edit)*: partial fix.
+
+**Owner notes.** None. Option 1 chosen.
+
+---
+
+## DEC-334: Per-engine prompt hashes replace the monolithic `npc_engine_hash`
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** All evals share one `npc_engine_hash` computed from the entire `prompts/` tree; any prompt change orphans every eval run, even if only one engine's prompt changed. D02-004 (P2). D-007.
+
+**Decision.**
+- Compute one hash per engine subdirectory (`engines.dialogue_hash`, `engines.gossip_hash`, etc.).
+- Each eval case is stamped with its relevant engine's hash.
+- Phase out the monolithic hash.
+
+**Rejected.** *Option 2 (keep monolithic, document behaviour)*: orphaning grows with every new engine. *Option 3 (hash_scope field per case)*: more complex without additional benefit.
+
+**Owner notes.** None. Option 1 chosen.
+
+---
+
+## DEC-335: 40-line rule counts AST statements; no orchestrator exemption
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** Several orchestrator functions are 50–80 physical lines but mostly docstrings, comments and blank lines. D03-src-engines-007 (P2) challenges the 40-line limit for orchestrators. D-008.
+
+**Decision.**
+- The 40-line limit counts **statements** (AST), not physical lines. Docstrings, comments and blank lines do not count; a statement spanning several lines counts once.
+- No exemption class is added. `check_function_length.py` and the CLAUDE.md wording are updated to reflect statement counting.
+- "Prefer the simpler, more legible version" remains a code-review heuristic (ungated).
+
+**Rejected.** *Option 1 (orchestrator exemption, 80-line cap)*: a named, gated exemption. *Option 3 (raise universal limit to 60)*: inflates the limit globally.
+
+**Owner notes.** None. Rule stays 40 with statement counting.
+
+---
+
+## DEC-336: Judged eval layer repaired with simplified ground-truth corpus; T17.3 amended
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11) · **Amends:** T17.3 scope (see ROADMAP.md T17.3 amendment note)
+
+**Context.** Calibration/kappa/adjudication machinery (~2,500 LOC) exists for the judged layer, but judge calibration is below trust threshold. D08-004 (P2) proposes deletion; T17.1–T17.3 plan repair. D-009.
+
+**Decision.**
+- Repair, do not delete the judged layer.
+- Ground truth is the existing `evals/calibration/labels_v1.jsonl` (393 owner labels + 354 Opus labels). Opus labels count as ground truth; each record keeps its `labeller` field.
+- One human-readable ground-truth file per judge (record id, player message, NPC output, criteria, label, labeller, note), editable by hand.
+- One `make` target that re-runs the current judges over every ground-truth record and prints per-judge agreement and kappa.
+- Delete the import/prelabel/adjudication/stratification machinery and artefacts that the single editable file makes redundant (`raw_labels*`, `*.bak`, `label_order*`, `coverage_gaps`, superseded label prompts and their make targets) where nothing else reads them.
+- Judges must not run on the Opus model (the labeller of the Opus labels).
+- T17.3 is amended: no new labelling batch is needed; the phase-last ratchet update is preserved.
+
+**Rejected.** *Option 2 (delete judged layer)*: recommended default, overridden by owner. *Option 3 (freeze without deletion)*: creates dead code.
+
+**Owner notes.** Option 1 (overrides the default). Simplified ground truth; no new labelling pipeline.
+
+---
+
+## DEC-337: `OkEnvelope` `{"ok": bool, "data": T | null, "error": str | null}` enforced universally
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** Three inconsistent response patterns exist across endpoints: `{"ok": true, "data": {...}}`, `{"result": {...}}`, and flat objects. D09-003 (P1). D-010.
+
+**Decision.**
+- Enforce `OkEnvelope` universally: audit all routes, wrap any bare responses, update tests and SDK.
+- `docs/API.md` documents the canonical shape.
+
+**Rejected.** *Option 2 (GET-only exemption)*: inconsistency for clients. *Option 3 (JSON:API or RFC 7807)*: larger migration.
+
+**Owner notes.** None. Option 1 chosen. Pre-approved: public-interface.
+
+---
+
+## DEC-338: `contracts/openapi.json` committed; `make generate-openapi` regenerates; CI fails on drift
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11) · **Agrees with:** DEC-254
+
+**Context.** No `contracts/openapi.json` is checked in; studios must run the server to introspect the API. D09-004 (P1). T26.2 implements `contracts/openapi_v1.json` via the type-contract gate (DEC-324). D-011.
+
+**Decision.**
+- Generate `contracts/openapi.json` via `make generate-openapi` and commit it alongside `openapi_v1.json`.
+- A CI step regenerates and fails if the committed file differs from generated. CI change is owner work (see O12).
+
+**Rejected.** *Option 2 (startup-only)*: requires running server for studio onboarding. *Option 3 (hand-authored spec)*: diverges from implementation.
+
+**Owner notes.** None. Option 1 chosen. Approved: CI config change (owner work O12).
+
+---
+
+## DEC-339: Scheduler-level `(tick, engine)` dedup covers all 14 tick engines
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** 14 non-interval tick engines have no replay dedup; a retried tick job may apply effects twice (double gossip, double emotion decay). D10-tick-002, D10-tick-003 (P1). ISSUE-165. D-012.
+
+**Decision.**
+- After each engine finishes a tick, record the `(tick, engine)` pair with the existing `IdempotencyService`.
+- When a tick range is retried, skip pairs already recorded.
+- One place, all 14 engines covered without per-engine audit or MERGE rewrites.
+- ISSUE-378 is logged for the case this does not cover: an engine crashing mid-write before the pair is recorded.
+- Resolves ISSUE-165.
+
+**Rejected.** *Option 1 (per-engine audit + idempotency)*: more work, same result. *Option 2 (MERGE rewrites for idempotency)*: not applicable to all engines.
+
+**Owner notes.** Neither option as written; scheduler-level dedup chosen.
+
+---
+
+## DEC-340: Quest slot-fill keeps LLM calls; D11-004 rejected
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** The quest slot-fill engine fires up to 3 LLM calls per NPC per quest evaluation cycle. D11-004 argues for a deterministic graph-predicate scorer per Programme Rule 8. D-013.
+
+**Decision.**
+- Keep LLM slot-fill as-is. Quests are meant to be chosen by the LLM from graph facts, not bounded by pre-written rules.
+- D11-004 is rejected; no task is created.
+
+**Rejected.** *Option 1 (deterministic scorer)*: would remove LLM agency from quest slot decisions. *Option 2 (caching layer)*: deferred if needed.
+
+**Owner notes.** Option 3 chosen.
+
+---
+
+## DEC-341: Pure-passthrough `_svc` forwarding wrappers deleted; transforming ones kept
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** ~30 `_svc` methods across 15+ graph service files are single-line forwarding wrappers. Rule 7. The pattern has no PATTERNS.md entry, suggesting accidental boilerplate. D04-src-graph-005 (P2). D-014.
+
+**Decision.**
+- Keep wrappers that transform arguments (legitimate narrowing pattern).
+- Delete pure pass-throughs (`def _svc_foo(self, ...): return self._svc.foo(...)`).
+- Document the `_svc` narrowing pattern in `PATTERNS.md` for the kept ones.
+
+**Rejected.** *Option 1 (keep all, document)*: documents accidental boilerplate. *Option 2 (delete all)*: loses legitimate narrowing.
+
+**Owner notes.** None. Option 3 chosen. Pre-approved: public-interface.
+
+---
+
+## DEC-342: `NodePayloadValidator` raises `UnknownNodeTypeError` on unrecognised types
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `NodePayloadValidator.validate()` returns `None` on unknown node types (silent passthrough). Malformed payloads for unrecognised types reach the graph write layer without validation. D04-src-core-006 (P2). D-015.
+
+**Decision.**
+- Raise `UnknownNodeTypeError` from `utils/errors.py` for unrecognised node types.
+- Studios register node types in `game_schema.yaml` first; unknown types are errors, not extensibility mechanisms.
+
+**Rejected.** *Option 1 (intentional, add warning log)*: documents a latent bug. *Option 3 (strict= flag)*: adds config for a scenario that should always raise.
+
+**Owner notes.** None. Option 2 chosen.
+
+---
+
+## DEC-343: Root `seeds/` merged into `demo_game/seeds/worlds/`; make targets repointed
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `seeds/` at the repo root holds tavern and village world seeders used by `make seed-tavern-world` / `seed-village-world`. It coexists with `demo_game/seeds/` without explanation. D05-006 (P2). D-016.
+
+**Decision.**
+- Merge root `seeds/` into `demo_game/seeds/worlds/`.
+- Repoint `make seed-tavern-world`, `seed-village-world`, all tests, e2e scenarios, quickstart, and demo to `demo_game/seeds/`.
+- Delete duplicate world fixtures defined elsewhere.
+- After the merge, `demo_game/seeds/` is the single source for all seed data.
+
+**Rejected.** *Option 1 (keep at root, rename server_seeds/)*: root ambiguity persists. *Option 2 (delete as stale copy)*: root seeds/ is not stale.
+
+**Owner notes.** None. Option 3 chosen. Approved: file-deletion (root seeds/ after move).
+
+---
+
+## DEC-344: `LICENSE` file added — proprietary, all rights reserved
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** No `LICENSE` file exists. Studios integrating the middleware cannot confirm IP provenance. D14-001 (P1). D-017.
+
+**Decision.**
+- Add `LICENSE` reading: `Copyright (c) 2026 Lohann Colle. All rights reserved.`
+- Add SPDX `license = {text = "LicenseRef-Proprietary"}` to `pyproject.toml`.
+- The project is private; no commercial licence text needed.
+
+**Rejected.** *Option 2 (open-source)*: not chosen. *Option 3 (placeholder pending legal)*: owner has decided the proprietary text directly.
+
+**Owner notes.** None. Proprietary, all rights reserved.
+
+---
+
+## DEC-345: Adopt `uv`; commit `uv.lock`; `uv` replaces pip/venv everywhere coherent
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `pyproject.toml` uses floating version ranges; no lock file exists. Reproducibility depends on pip's resolver selecting the same versions. D14-002 (P2). D-018.
+
+**Decision.**
+- Adopt `uv` and commit `uv.lock`.
+- `uv` replaces pip, venv creation and version pinning everywhere coherent: Makefile, Dockerfile, docs, README.
+- CI uses `uv sync --frozen` (CI change is owner work; see O11).
+- Use `uvx` for one-off tools (`pip-audit`, `deptry`) instead of adding them as dependencies.
+- Note: `uv` is a new dependency — it was not already present.
+
+**Rejected.** *Option 2 (pip-compile)*: `uv` is simpler and faster. *Option 3 (exact pins in pyproject.toml)*: no tool-enforced reproducibility.
+
+**Owner notes.** None. Option 1 chosen. Approved: new-dependency (uv), CI config change (owner work O11).
+
+---
+
+## DEC-346: Drop Programme Rules 8 and 9 from CLAUDE.md; Rule 8 moves to PATTERNS.md
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** Rule 9 ("net-negative phases") is redundant with the gated `check-loc-ratchet`. Rule 8 ("prefer deterministic over model") has no gate and fires only when an agent reads the list during a session — per DEC-249, not enforcement. D06-012 (P2). D-019.
+
+**Decision.**
+- Remove Rules 8 and 9 from CLAUDE.md's "Programme rules" list.
+- Add Rule 8's substance to `PATTERNS.md` as a code-review heuristic: "prefer deterministic over model; a model call is a budget item, not a default."
+- The programme rules shrink from nine to seven.
+
+**Rejected.** *Option 2 (keep Rule 9, drop Rule 8 only)*: Rule 9 is redundant. *Option 3 (gate both)*: Rule 9's gate already exists; gating Rule 8 adds tooling for a heuristic.
+
+**Owner notes.** None. Option 1 chosen.
+
+---
+
+## DEC-347: Integration tests use transaction-rollback fixture for isolation
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** All integration tests share the live Neo4j; running them during eval generation risks corrupting snapshots. CLAUDE.md's memory notes this risk. D07-b-006 (P2). D-020.
+
+**Decision.**
+- Add a session-level pytest fixture that snapshots and restores Neo4j DB state via transaction rollback (or full dump/restore).
+- Tests run against a consistent baseline; the eval generation corpus is not at risk from integration test pollution.
+
+**Rejected.** *Option 1 (separate Neo4j on port 7688)*: operational overhead for one container. *Option 3 (Makefile warning only)*: not enforcement.
+
+**Owner notes.** None. Option 2 chosen.
+
+---
+
+## DEC-348: Surviving API routes; dual dialogue transports ratified as transport adapters
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `POST /v1/dialogue` and `WS /v1/ws/dialogue` both call `DialogueHandler.handle()`. Rule 7 (one path per concept). Many routes may have no real consumers outside tests. D09-011 (P2). D-021.
+
+**Decision.**
+- Keep a route only if a real consumer calls it: `demo_game` runtime code (including seeders) or `server_ui/` (dashboard), plus `/health`, `/readiness` and `GET /setup/*`.
+- Dashboard routes reuse game routes where data is the same (one route per concept, Rule 7). A dashboard-only route for an operator function lives on the internal admin port (DEC-330).
+- Delete every other route with its tests; repoint `quickstart`, `make hello` and e2e scenarios.
+- Both dialogue transports survive: REST for studio backends, WS for in-game streaming. This is intentional transport duality, not duplicate domain concepts — Rule 7 does not apply to transport adapters.
+
+**Rejected.** *Delete REST endpoint*: constrains studio integration patterns. *Delete WS endpoint*: breaks in-game token streaming.
+
+**Owner notes.** None. Approved: public-interface (route removal).
+
+---
+
+## DEC-349: Per-case `judge_prompt` strings in eval case YAML are fixture data; exempt from prompt-placement rule
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** 43 eval case YAML files contain inline `judge_prompt` strings passed verbatim to the LLM judge. CLAUDE.md requires all prompt strings to live in `prompts/`. D08-005 (P2). D-022.
+
+**Decision.**
+- Per-case evaluation criteria are fixture data, not runtime prompts. They are exempt from the prompt-placement rule.
+- `prompts/` continues to hold all runtime LLM prompts (versioned, hashed, tracked for behaviour changes).
+- This entry is the authoritative exemption; no code change is required.
+
+**Rejected.** *Option 1 (move to prompts/eval/criteria/)*: confuses runtime and eval content in one directory. *Option 3 (hybrid length rule)*: arbitrary line threshold.
+
+**Owner notes.** None. Option 2 chosen.
+
+---
+
+## DEC-350: `dependency_singletons.py` dissolved; callers inline `FastAPI Depends()`
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `dependency_singletons.py` has 20+ live callers and cannot be deleted without a migration. It is a module-level mutable state bag that creates hidden coupling. D04-src-api-002, D03-src-api-005. D-023.
+
+**Decision.**
+- Keep `api/__init__.py` re-exports (idiomatic Python, not hidden coupling).
+- Dissolve `dependency_singletons.py` by inlining `FastAPI Depends()` at each of its 20+ call sites.
+- No module-level mutable state bag remains.
+
+**Rejected.** *Option 1 (keep both indefinitely)*: `dependency_singletons` is module-level state, not a re-export. *Option 2 (mark as T-phase blocker)*: unnecessary blocking.
+
+**Owner notes.** None. Option 3 chosen.
+
+---
+
+## DEC-351: Eval report deletion sequence: T22.5 → T22.2 → T30.1
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** 779 committed eval report JSON files + 14 `.bak` files add ~15,000 lines. `check-cited-reports` in `make check` currently passes by counting these files; deleting them before removing the gate would red the build. D08-002 (P2). D-024.
+
+**Decision.**
+- Execute the mandatory sequence:
+  1. T22.5 archives `CODEBASE_REVIEW.md` (the file holding the citations).
+  2. T22.2 merges `check-cited-reports` into `check-ledger-ids`, removing the per-file check.
+  3. T30.1 deletes the eval report files and `.bak` files.
+- T30.1 is sequenced after T22 in ROADMAP.md, so the loop enforces the order.
+
+**Rejected.** *Option 2 (remove check-cited-reports immediately)*: T22.2 already implements step 2. *Option 3 (keep reports permanently)*: 15,000 lines of orphaned data.
+
+**Owner notes.** None. Option 1 chosen. Approved: file-deletion.
+
+---
+
+## DEC-352: Distortion YAML and quest template paths are `Settings`-driven
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** `prompts/distortion/distortion.yaml` has a hardcoded path in `prefix_loader.py:32`; `prompts/dialogue/quest_templates/` has hardcoded paths in `quest.py:138–139`. Moving these files atomically as part of the layout cleanup would require simultaneous loader updates. D11-006, D11-007. D-025.
+
+**Decision.**
+- Replace hardcoded paths with `Settings.distortion_yaml_path` and `Settings.quest_template_dir`.
+- After that, the files can be moved freely in a separate layout commit without code changes.
+
+**Rejected.** *Option 1 (move + update loaders atomically)*: a large commit that cannot be verified incrementally. *Option 3 (leave in prompts/ forever)*: blocks future layout flexibility.
+
+**Owner notes.** None. Option 2 chosen.
+
+---
+
+## DEC-353: One README per top-level folder with `check-folder-readmes` gate
+**Date:** 2026-11-17 · **Status:** ✅ ACCEPTED (owner, audit-2026-11)
+
+**Context.** There are no per-folder README files. Per-folder docs that list files go stale quickly (the reason CLAUDE.md points to sources instead of copying them, DEC-249). D-026 proposes short READMEs (≤30 lines: purpose, what belongs, what does not, entry points, where to read more; no file listings).
+
+**Decision.**
+- One `README.md` per top-level folder (≤30 lines each).
+- None inside `src/npc_engine/` packages or test folders that mirror `src/` (those use `__init__.py` docstrings).
+- A `check-folder-readmes` gate verifies every top-level folder has one and each is under the line cap.
+- Root `CLAUDE.md` names the convention.
+- Written after the DEC-329 layout moves so each README is written once for the final layout.
+
+**Rejected.** *Option 2 (every folder and subfolder)*: stale file listings inside packages. *Option 3 (nested CLAUDE.md files)*: read only by models, not humans.
+
+**Owner notes.** Default option 1 chosen.

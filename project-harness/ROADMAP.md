@@ -46,7 +46,11 @@ from `wc -l` of the files each task deletes or touches:
 | T17 | Judge repair, loop half | −340 | 104,953 | yes |
 | T19 | Prompt parts | −320 | 104,633 | yes |
 | T29 | Latency | −265 | 104,368 | yes |
-| **Programme** | | **≈ −17,306** | **≈ 104,368** | |
+| T30 | Audit-2026-11 cleanup | ~−2,350 | ~102,018 | yes |
+| T31 | Code quality | ~−160 | ~101,858 | yes |
+| T32 | API hardening | ~−130 | ~101,728 | yes |
+| T33 | Infrastructure | ~−60 | ~101,668 | yes |
+| **Programme** | | **≈ −20,006** | **≈ 101,668** | |
 
 T27 is unused, because its ledger-truth tasks live in T26 (DEC-323). T25 has the thinnest margin.
 Its first task is a pure deletion (about −270), so its four fixes share about 270 LOC. A fix that needs
@@ -60,7 +64,7 @@ more pulls a deletion from the T28 pool forward into its own commit, rather than
 
 - **Flagged tasks:** **0** tasks in the fence are flagged. Every task inside the fence is loop work.
   Work that needs a person sits outside the fence, under "Owner work".
-- **Fence size:** **45** tasks in 10 phases (T21, T22, T23, T24, T25, T26, T28, T17, T19, T29), counted 2026-10-21.
+- **Fence size:** **70** tasks in 14 phases (T21, T22, T23, T24, T25, T26, T28, T17, T19, T29, T30, T31, T32, T33), counted 2026-11-17.
   Nothing tests this number. Recount it whenever you move the fence.
 - **Night 1 runs the bootstrap alone:** `bash scripts/expand_loop.sh --max-phases 1`. The task-session
   frozen-path check (T21.4) takes effect only when the driver next starts, so phase T21 must finish
@@ -1341,36 +1345,22 @@ Done when: `grep -c "== 7\|== 45" tests/unit/evals/test_label_adequacy.py` is 0,
 and `make check` is green.
 LOC: 0 non-test.
 
-- [ ] **T17.3** Author failure-designed cases, generate them on the stack, and export the labelling batch
-Files:
-- new case YAML under the eval case directory, the same place existing judged cases live;
-- a new `evals/generations/<new_gen_id>/`;
-- a new `evals/label_batches/<new_gen_id>/`;
-- `project-harness/ISSUES.md`.
+- [ ] **T17.3** Update LOC baseline — phase last
+*Amended by DEC-336 (audit-2026-11): no new labelling batch needed. Ground truth is the existing
+`evals/calibration/labels_v1.jsonl`; T30.2 (deletion) and T31.4 (rebuild) handle the calibration
+machinery. The phase-last ratchet update is preserved.*
+Files: `scripts/loc_baseline.txt`.
 
-Spec: DEC-302 and DEC-322. Labels are short of the minority floor by 18 (tone), 17 (affirms) and 25
-(commits) (review §5.1), and failures sit in only 3-5 clusters per scorer.
-1. **Author.** Write cases built to elicit each failure: a tone mismatch, a false affirmation, a
-   non-commitment. Spread them over 10 or more new clusters per scorer, with at least 2× each shortfall,
-   so the owner can reject weak ones.
-2. **Generate.** Rebuild with `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`.
-   Generate into a **new** generation dir, never `k3_73e6c36` (DEC-316).
-3. **Export.**
-   `make label-export-stratified TRANSCRIPT=evals/generations/<id>/outputs.jsonl OUT_DIR=evals/label_batches/<id>`.
-   Never use the default `evals/calibration/...` path, which is frozen.
-4. **Hand over.** Write the batch path into the "Owner work" section of this file, on the labelling line.
+Spec: DEC-336. The existing `evals/calibration/labels_v1.jsonl` (393 owner labels + 354 Opus labels)
+is the ground truth. No new labelling batch is required at this phase boundary.
 
 This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
-RED anchor: `ls evals/label_batches/` fails today.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
 Validation:
-- the export command;
-- for each of `tone_judge`, `affirms_judge` and `commits_judge`, the batch dir holds 2× that scorer's
-  shortfall in items;
+- `python scripts/check_loc_ratchet.py --update`;
 - `make check`.
 
 Done when:
-- `evals/label_batches/<id>/{tone_judge,affirms_judge,commits_judge}/` exist, with at least 36, 34 and 50 items;
-- the Owner-work labelling line names `<id>`;
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
@@ -1630,6 +1620,523 @@ Done when:
 
 LOC: 0 non-test. Phase T29 total ≈ −265.
 
+---
+
+# SPRINT 21 — Audit-2026-11 deletion wave
+
+**Self-contained goal:** demolish bodies from D08, D04, D09, D05, D14; leave the layout and harness
+in the shape DEC-329 through DEC-351 specify. Runs after T22 (which retires `check-cited-reports`).
+
+### Phase T30
+
+Deletions first. T30.1 must come after T22.5 and T22.2 (which retire the citations check).
+
+- [ ] **T30.1** Delete committed eval report JSON files and `.bak` artefacts
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-351
+Files: every file matching `evals/*/reports/*.json` and `evals/**/*.bak` (use `git ls-files evals/`).
+Spec: DEC-351. 779 committed eval report JSON files and 14 `.bak` files are dead artefacts now that
+`check-cited-reports` is retired in T22.2. D08-002.
+RED anchor: `git ls-files evals/ | grep -E '\.bak$|/reports/.*\.json$'` prints files today and must print nothing.
+Validation:
+- the grep;
+- `make check`.
+
+Done when:
+- the grep prints nothing;
+- `make check` is green.
+
+LOC: 0 non-test (JSON/bak, not counted by the .py ratchet).
+
+- [ ] **T30.2** Delete eval calibration import, prelabel, adjudication, and stratification machinery
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-336
+Files: Python modules in `evals/calibration/` that implement import, prelabel, adjudication or stratification;
+their `Makefile` targets; tests for the same. Do **not** delete `evals/calibration/labels_v1.jsonl`.
+Spec: DEC-336. The single editable ground-truth file (`labels_v1.jsonl`) makes these modules redundant. D08-004.
+Delete: import machinery, prelabel modules, adjudication scripts, stratification helpers, `raw_labels*`,
+`label_order*`, `coverage_gaps` artefacts, superseded label prompts not used by surviving make targets.
+RED anchor: `python -c "import sys; sys.path.insert(0,'evals'); from calibration import prelabel"` succeeds today
+and must raise ImportError after.
+Validation:
+- the import test;
+- `git ls-files evals/calibration/ | grep -v labels_v1.jsonl` lists fewer files than before (record count in commit body);
+- `evals/calibration/labels_v1.jsonl` still exists;
+- `make check`.
+
+Done when:
+- `python -c "import sys; sys.path.insert(0,'evals'); from calibration import prelabel"` raises ImportError;
+- `evals/calibration/labels_v1.jsonl` exists and is unmodified;
+- `make check` is green.
+
+LOC: about −2,000 non-test (evals).
+
+- [ ] **T30.3** Delete pure-passthrough `_svc` forwarding wrappers in graph service layer
+Pre-approved: public-interface · owner 2026-11-17 · DEC-341
+Files: graph service files under `src/npc_engine/graph/`; tests that call deleted wrappers;
+`project-harness/PATTERNS.md` (add _svc narrowing-pattern note).
+Spec: DEC-341. ~30 `_svc` methods are single-line forwarding wrappers. D04-src-graph-005. Delete each.
+Where callers exist outside `graph/`, point them at the underlying method. Add a one-line `_svc` narrowing-pattern
+note to `PATTERNS.md`. Keep wrappers that transform arguments.
+RED anchor: `grep -rn "return self\._svc\." src/npc_engine/graph/ | grep -v "transform\|convert\|map"` prints lines
+today and must print nothing.
+Validation:
+- the grep;
+- `pytest tests/unit/graph -q`;
+- `make check`.
+
+Done when:
+- the grep prints nothing;
+- `make check` is green.
+
+LOC: about −250 non-test (src).
+
+- [ ] **T30.4** Delete unused API routes; update quickstart, `make hello`, and e2e scenarios
+Pre-approved: public-interface · owner 2026-11-17 · DEC-348
+Files: `src/npc_engine/api/routes/` (deleted route files and their tests); `docs/QUICKSTART.md`;
+e2e scenario files; `Makefile` (`make hello`).
+Spec: DEC-348. Keep only routes with a real consumer in `demo_game/` runtime or `server_ui/`, plus
+`/health`, `/readiness`, `GET /setup/*`. Transport duality for dialogue is preserved. D09-011.
+Repoint `quickstart` and `make hello` to a surviving route.
+RED anchor: `git ls-files src/npc_engine/api/routes/` today lists more files than the surviving set; a
+deleted file must be absent from `git ls-files` after.
+Validation:
+- `git ls-files src/npc_engine/api/routes/` (deleted files are gone);
+- `make hello` exits 0;
+- `pytest tests/unit/api -q`;
+- `make check`.
+
+Done when:
+- each deleted route file is absent from `git ls-files`;
+- `make hello` reaches a live route;
+- `make check` is green.
+
+LOC: about −300 non-test (src).
+
+- [ ] **T30.5** Rename `dashboard/` → `server_ui/`; merge root `seeds/` → `demo_game/seeds/worlds/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329, DEC-343
+Files: `dashboard/` (rename to `server_ui/`); root `seeds/` (move contents to `demo_game/seeds/worlds/`,
+delete root dir); `Makefile` targets `seed-tavern-world`, `seed-village-world`; e2e scenarios; `docs/overview.md`.
+Spec: DEC-329 and DEC-343. `dashboard/` is misleading (it is the server-side UI). Root `seeds/` duplicates
+the demo_game seeder location. D05-002, D05-006. Repoint all references; delete root `seeds/` after move;
+update `docs/overview.md`. `demo_game/seeds/` becomes the single source for all seed data.
+RED anchor: `git ls-files dashboard/ seeds/` prints paths today and must print nothing (after rename + move).
+Validation:
+- `git ls-files dashboard/ seeds/` prints nothing;
+- `git ls-files server_ui/` prints files;
+- `make seed-tavern-world` exits 0;
+- `make check`.
+
+Done when:
+- `git ls-files dashboard/` prints nothing, `git ls-files server_ui/` prints files;
+- `git ls-files seeds/` prints nothing (root dir removed);
+- `make check` is green.
+
+LOC: approximately 0 net non-test (Python files move from out-of-scope root to in-scope demo_game/).
+
+- [ ] **T30.6** Drop CLAUDE.md Programme Rules 8 and 9; add heuristic to PATTERNS.md; update LOC baseline
+*Phase last.*
+Pre-approved: (no code-approved class — CLAUDE.md and PATTERNS.md are docs)
+Files: `project-harness/CLAUDE.md` (remove Rules 8 and 9 from Programme rules list);
+`project-harness/PATTERNS.md` (add Rule 8 heuristic); `scripts/loc_baseline.txt`.
+Spec: DEC-346. Rule 9 is redundant with `check-loc-ratchet`. Rule 8 has no gate (DEC-249). D06-012.
+Programme rules shrink from nine to seven. Add to PATTERNS.md: "prefer deterministic over model; a model
+call is a budget item, not a default."
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `grep -c "Rule 8\|Rule 9" project-harness/CLAUDE.md` returns > 0 today and must return 0 after.
+Validation:
+- the grep;
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- the grep returns 0 for the Programme rules section;
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T30 total ≈ −2,350.
+
+---
+
+# SPRINT 22 — Code quality: registries, type safety, 40-line correctness
+
+**Self-contained goal:** self-registration for LLM and distortion backends; TickScheduler __init__ within
+limits; per-engine prompt hashes; judged eval ground-truth layer rebuilt; 40-line gate counts AST
+statements; per-folder README gate.
+
+### Phase T31
+
+- [ ] **T31.1** LLM backend factory and distortion strategy registry use import-time self-registration
+Files: `src/npc_engine/engines/llm/factory.py` and backend modules; distortion strategy modules;
+`src/npc_engine/engines/distortion/distortion_strategy.py`; tests.
+Spec: DEC-332. All three LLM backends register inside `factory.py`; `STRATEGY_REGISTRY` is a hardcoded
+dict. D02-002, D02-003. Add `register()` in each backend/strategy module; make `factory.py` a pure
+dispatcher.
+RED anchor: a new test fails today: adding a stub backend by just defining and importing it (without
+editing `factory.py`) does not make it available.
+Validation:
+- the targeted pytest;
+- `make check`.
+
+Done when:
+- the test passes;
+- `make check` is green.
+
+LOC: about −100 non-test (src).
+
+- [ ] **T31.2** `EngineRegistry` dataclass collapses `TickScheduler.__init__`; engines self-register
+Files: `src/npc_engine/scheduler/tick_scheduler.py`; a new `src/npc_engine/scheduler/engine_registry.py`;
+engine modules (add self-registration); tests.
+Spec: DEC-333. `TickScheduler.__init__` is 139 physical lines with 24+ Optional kwargs. D02-001, D02-005,
+D02-006. Introduce `EngineRegistry`; each engine type calls `EngineRegistry.register()` at import time;
+`__init__` accepts one `EngineRegistry` argument. DEC-042 waivers file size; it does not waive the
+40-line function limit.
+RED anchor: `python -c "from npc_engine.scheduler.tick_scheduler import TickScheduler; import ast, inspect; src=inspect.getsource(TickScheduler.__init__); stmts=len([n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.stmt)]); assert stmts < 40, stmts"` fails today.
+Validation:
+- the import-and-length check;
+- `pytest tests/unit/scheduler -q`;
+- `make check`.
+
+Done when:
+- `TickScheduler.__init__` has ≤40 AST statements;
+- `make check` is green.
+
+LOC: about −200 non-test (src).
+
+- [ ] **T31.3** Per-engine prompt hashes replace the monolithic `npc_engine_hash`
+Files: `src/npc_engine/` prompt-hash utilities; eval runner or generation scripts that stamp
+`npc_engine_hash`; eval schema (if new fields are needed); tests.
+Spec: DEC-334. One monolithic hash orphans all evals on any prompt change. D02-004. Compute one hash
+per engine subdirectory (`engines.dialogue_hash`, `engines.gossip_hash`, etc.); stamp each eval case
+with its relevant hash. Keep the monolithic hash for backwards compat only until all callers migrate;
+then delete it.
+RED anchor: a test fails today: loading an eval case generated under `dialogue_hash=X` with a changed
+dialogue prompt gives a stale-hash warning on that case but not on gossip cases.
+Validation:
+- the targeted pytest;
+- `make check`.
+
+Done when:
+- the test passes;
+- `make check` is green.
+
+LOC: about −50 non-test (evals, removes monolithic hash uses).
+
+- [ ] **T31.4** Rebuild judged eval ground-truth layer: single file per judge + `make check-judge-agreement`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-336
+Files: `evals/calibration/` (new ground-truth YAML per judge; delete any superseded label prompts or
+make targets T30.2 missed); `Makefile` (new `check-judge-agreement` target); tests.
+Spec: DEC-336. Ground truth is `labels_v1.jsonl` (393 owner + 354 Opus labels; each record keeps
+`labeller` field). Write one human-readable file per judge (record id, player message, NPC output,
+criteria, label, labeller, note). Write `make check-judge-agreement` that re-runs the current judges
+over every ground-truth record and prints per-judge agreement and kappa. Judges must not run on the
+Opus model. D08-004.
+RED anchor: `make check-judge-agreement` does not exist today.
+Validation:
+- `make check-judge-agreement` exits 0 and prints kappa numbers;
+- `make check`.
+
+Done when:
+- `make check-judge-agreement` exits 0 and prints per-judge kappa;
+- one ground-truth file per judge exists in `evals/calibration/`;
+- `make check` is green.
+
+LOC: about +100 non-test (evals, new target + files).
+
+- [ ] **T31.5** Update 40-line gate to count AST statements; fix CLAUDE.md wording; fix `NodePayloadValidator`
+Files: `scripts/check_function_length.py`; `project-harness/CLAUDE.md` (update the 40-line rule description);
+`src/npc_engine/graph/validation/node_payload_validator.py`; `src/npc_engine/utils/errors.py`; tests.
+Spec: DEC-335 and DEC-342. (1) Several orchestrator functions are 50–80 physical lines but mostly
+docstrings. D03-src-engines-007. Switch `check_function_length.py` from physical-line to AST-statement
+counting; update CLAUDE.md. (2) `NodePayloadValidator.validate()` returns `None` for unknown node types.
+D04-src-core-006. Raise `UnknownNodeTypeError` from `utils/errors.py` instead.
+RED anchor:
+- a test fails today: a function that is 15 AST statements but 42 physical lines (lots of docstring) does
+  not trigger the 40-line gate;
+- a test fails today: `NodePayloadValidator.validate()` with an unrecognised type name returns `None` instead of raising.
+Validation:
+- both targeted pytest tests;
+- `make check`.
+
+Done when:
+- both tests pass;
+- `make check` is green.
+
+LOC: about +10 non-test (src, UnknownNodeTypeError raise path).
+
+- [ ] **T31.6** Per-folder `README.md` for every top-level folder; `check-folder-readmes` gate
+Files: one `README.md` per top-level folder (not inside `src/npc_engine/` packages or test dirs);
+`scripts/check_folder_readmes.py` (new); `Makefile` (new `check-folder-readmes` target, add to `check`);
+`project-harness/CLAUDE.md` (name the convention). Write READMEs for the layout DEC-329/T30.5 established.
+Spec: DEC-353. No per-folder navigation docs exist. Each README ≤30 lines: purpose, what belongs, what
+does not, entry points, where to read more. No file listings. Gate verifies presence and line cap.
+RED anchor: `make check-folder-readmes` does not exist today.
+Validation:
+- `make check-folder-readmes` exits 0;
+- `make check`.
+
+Done when:
+- every top-level folder has a `README.md` ≤30 lines;
+- `make check-folder-readmes` exits 0;
+- `make check` is green.
+
+LOC: about +80 non-test (new scripts/check_folder_readmes.py).
+
+- [ ] **T31.7** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T31 total ≈ −160.
+
+---
+
+# SPRINT 23 — API hardening: auth, response shape, and type contract
+
+**Self-contained goal:** admin routes on a separate internal port; CORS disabled explicitly; every
+response through OkEnvelope; openapi.json committed; dependency_singletons.py dissolved; Settings-driven
+YAML paths.
+
+### Phase T32
+
+- [ ] **T32.1** Bind admin routes to a separate internal port
+Files: `src/npc_engine/api/` (admin router binding); `src/npc_engine/config/settings.py`
+(new `ADMIN_PORT` setting, default 8081); `docs/API.md`; tests.
+Spec: DEC-330. Admin routes share the main port; a misconfigured proxy exposes them. D01-004.
+Create a second `FastAPI` app bound to `ADMIN_PORT`; mount admin routes there only. The reverse proxy
+must not expose `ADMIN_PORT`.
+RED anchor: a test fails today: starting the app binds admin routes reachable on the main port.
+Validation:
+- the targeted pytest;
+- `make check`.
+
+Done when:
+- admin routes are reachable only on `ADMIN_PORT` in test;
+- the test passes;
+- `make check` is green.
+
+LOC: about +50 non-test (src).
+
+- [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
+Files: `src/npc_engine/config/settings.py`; `src/npc_engine/api/app.py` (conditional CORSMiddleware);
+`docs/API.md`.
+Spec: DEC-331. CORS is not configured. D01-006. Add `CORS_ENABLED=false`; add conditional
+`CORSMiddleware` only when `CORS_ENABLED=true`. Document: "API is server-to-server only."
+RED anchor: `grep -n "CORS_ENABLED" src/npc_engine/config/settings.py` prints nothing today.
+Validation:
+- the grep finds the setting;
+- `make check`.
+
+Done when:
+- `Settings.CORS_ENABLED` exists with default `false`;
+- `docs/API.md` names the constraint;
+- `make check` is green.
+
+LOC: about +20 non-test (src).
+
+- [ ] **T32.3** Enforce `OkEnvelope` on all routes; update tests and SDK
+Pre-approved: public-interface · owner 2026-11-17 · DEC-337
+Files: `src/npc_engine/api/routes/` (wrap bare responses; delete inconsistent custom response wrappers);
+`src/npc_engine/common/response.py` or wherever `OkEnvelope` lives; `docs/API.md`; tests.
+Spec: DEC-337. Three inconsistent response patterns exist. D09-003. Audit all routes, delete inconsistent
+custom response wrappers, replace with `OkEnvelope`. Add canonical shape to `docs/API.md`.
+RED anchor: a test fails today: calling a route that returns a bare object (not wrapped in `OkEnvelope`)
+must fail an `OkEnvelope` schema assertion.
+Validation:
+- `pytest tests/unit/api -q`;
+- `make check`.
+
+Done when:
+- every route returns `{"ok": bool, "data": T | null, "error": str | null}`;
+- the test passes;
+- `make check` is green.
+
+LOC: about −80 non-test (src, delete inconsistent response code, replace with envelope).
+
+- [ ] **T32.4** Generate and commit `contracts/openapi.json`; add `make generate-openapi` target
+Files: `contracts/openapi.json` (generated, committed); `Makefile` (`generate-openapi` target); tests
+(verify file exists and parses as valid JSON).
+Spec: DEC-338. No `contracts/openapi.json` is checked in. D09-004. Generate via FastAPI's `openapi()`
+method; commit the output. Coexists with `contracts/openapi_v1.json` (DEC-324, T26.2).
+RED anchor: `git ls-files contracts/openapi.json` prints nothing today.
+Validation:
+- `make generate-openapi` exits 0 and writes `contracts/openapi.json`;
+- `python -c "import json; json.load(open('contracts/openapi.json'))"` exits 0;
+- `make check`.
+
+Done when:
+- `git ls-files contracts/openapi.json` prints the path;
+- the file parses as valid JSON;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T32.5** Dissolve `dependency_singletons.py`; inline `FastAPI Depends()` at each call site
+Pre-approved: public-interface · owner 2026-11-17 · DEC-350
+Files: `src/npc_engine/api/dependency_singletons.py` (delete after callers updated);
+every caller in `src/npc_engine/api/`; tests.
+Spec: DEC-350. `dependency_singletons.py` is a module-level mutable state bag with 20+ live callers.
+D04-src-api-002. Replace each call with an inline `FastAPI Depends()`. Delete the file.
+RED anchor: `git ls-files src/npc_engine/api/dependency_singletons.py` prints a path today and must
+print nothing.
+Validation:
+- the `git ls-files` check;
+- `pytest tests/unit/api -q`;
+- `make check`.
+
+Done when:
+- `git ls-files src/npc_engine/api/dependency_singletons.py` prints nothing;
+- `make check` is green.
+
+LOC: about −150 non-test (src).
+
+- [ ] **T32.6** Settings-driven paths for distortion YAML and quest template dir
+Files: `src/npc_engine/config/settings.py`; `src/npc_engine/engines/distortion/prefix_loader.py` :32;
+`src/npc_engine/engines/dialogue/quest.py` :138–139; tests.
+Spec: DEC-352. `prefix_loader.py:32` and `quest.py:138–139` have hardcoded paths. D11-006, D11-007.
+Add `Settings.distortion_yaml_path` and `Settings.quest_template_dir`; replace hardcoded paths with
+settings lookups. The files themselves can then be moved freely in a separate layout commit.
+RED anchor: `grep -n "prompts/distortion/distortion.yaml" src/npc_engine/engines/distortion/prefix_loader.py`
+prints a line today and must print nothing after.
+Validation:
+- the grep;
+- `pytest tests/unit/engines -q`;
+- `make check`.
+
+Done when:
+- both greps print nothing;
+- the settings fields exist;
+- `make check` is green.
+
+LOC: about +30 non-test (src).
+
+- [ ] **T32.7** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T32 total ≈ −130.
+
+---
+
+# SPRINT 24 — Infrastructure: dedup, test isolation, uv lock, and licensing
+
+**Self-contained goal:** scheduler-level tick/engine dedup; transaction-rollback test fixture; uv
+replaces pip/venv everywhere coherent; LICENSE file and SPDX identifier added.
+
+### Phase T33
+
+- [ ] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`; resolve ISSUE-165
+Files: `src/npc_engine/scheduler/tick_scheduler.py` or the dispatcher that runs engines;
+`src/npc_engine/services/idempotency_service.py`; `project-harness/ISSUES.md`;
+`project-harness/archive/ISSUES_RESOLVED.md`; tests.
+Spec: DEC-339. 14 non-interval tick engines have no dedup; a retried range may apply effects twice.
+D10-tick-002, D10-tick-003. Resolves ISSUE-165. After each engine finishes a tick, record
+`(tick, engine)` with `IdempotencyService`. On retry, skip already-recorded pairs. Note: ISSUE-378
+tracks the gap (engine crash before the pair is recorded); do not over-engineer for it here.
+RED anchor: a test fails today: retrying a tick range must skip engines whose `(tick, engine)` pair
+is already recorded.
+Validation:
+- the targeted pytest;
+- `make check`.
+
+Done when:
+- the test passes;
+- all 14 non-interval engines are covered by the dedup;
+- ISSUE-165 is marked `[FIXED]` and moved to `project-harness/archive/ISSUES_RESOLVED.md`;
+- `make check` is green.
+
+LOC: about +80 non-test (src).
+
+- [ ] **T33.2** Transaction-rollback fixture for integration test isolation
+Files: `tests/conftest.py` or a new `tests/integration/conftest.py`; existing integration test
+fixtures; docs update if any.
+Spec: DEC-347. Integration tests share the live Neo4j; running them during eval generation risks
+corrupting snapshots. D07-b-006. Add a session-level fixture that snapshots and restores Neo4j DB
+state via transaction rollback (or dump/restore). Tests run against a consistent baseline.
+RED anchor: a test fails today: two integration tests back-to-back against a mutated DB state produce
+different results without the fixture.
+Validation:
+- the targeted pytest (two integration tests with the fixture show consistent DB state);
+- `make check`.
+
+Done when:
+- the fixture exists and test passes;
+- `make check` is green.
+
+LOC: about +80 non-test (tests, excluded from ratchet).
+
+- [ ] **T33.3** Adopt `uv`; commit `uv.lock`; replace pip/venv everywhere coherent; delete old setup scripts
+Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
+Files: `uv.lock` (new, committed); `Makefile` (replace pip/venv calls; delete old venv-setup targets);
+`Dockerfile` (replace pip install); `docs/` developer setup docs; `README.md` or `.env.example`
+install instructions; any `scripts/setup*.sh` or `scripts/install*.sh` that uv supersedes (delete them).
+Spec: DEC-345. No lock file; reproducibility depends on pip's resolver. D14-002. Run `uv lock`; commit
+`uv.lock`; replace pip/venv in Makefile and Dockerfile; use `uvx` for one-off tools. Delete old
+venv/pip setup scripts that uv replaces. CI change (`uv sync --frozen`) is owner work O11.
+RED anchor: `git ls-files uv.lock` prints nothing today.
+Validation:
+- `uv sync --frozen` exits 0;
+- `make check`.
+
+Done when:
+- `git ls-files uv.lock` prints the path;
+- Makefile and Dockerfile no longer reference bare `pip install` for the main venv;
+- `make check` is green.
+
+LOC: about −100 non-test (scripts, deleted setup scripts outweigh uv additions).
+
+- [ ] **T33.4** Add `LICENSE` file; add SPDX identifier to `pyproject.toml`
+Files: `LICENSE` (new); `pyproject.toml`.
+Spec: DEC-344. No `LICENSE` file exists; studios cannot confirm IP provenance. D14-001.
+Write: `Copyright (c) 2026 Lohann Colle. All rights reserved.`
+Add to `pyproject.toml`: `license = {text = "LicenseRef-Proprietary"}`.
+RED anchor: `git ls-files LICENSE` prints nothing today.
+Validation:
+- `git ls-files LICENSE` prints `LICENSE`;
+- `python -c "import tomllib; d=tomllib.load(open('pyproject.toml','rb')); print(d['project']['license'])"` prints the SPDX text;
+- `make check`.
+
+Done when:
+- `LICENSE` is committed with the specified text;
+- `pyproject.toml` has the SPDX `license` field;
+- `make check` is green.
+
+LOC: 0 non-test (new file, not Python).
+
+- [ ] **T33.5** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T33 total ≈ −60.
+
 <!-- LOOP:QUEUE end -->
 
 ---
@@ -1645,10 +2152,24 @@ Each item names the date it is due and what it unblocks.
 | O3 | **Each morning:** review the night's commits, then fast-forward `remediation-2026-08` from the loop branch by hand. If preflight refuses because of an `UNVERIFIED` tick, read it, then restart with `--ack`. | daily | the next night |
 | O4 | **T17.1 detailing:** done by the roadmap builder on 2026-10-21 (DEC-322). Review the spec. | 2026-10-27 | — |
 | O5 | **DemoGame repo:** repoint `Scripts/check_contract_sync.py` at this repo's `contracts/openapi_v1.json`, and drop the hand copy (DEC-298, DEC-324). | within 7 days of T26.2 | the Unreal contract pillar |
-| O6 | **Labelling pass:** label the batch T17.3 exports at `evals/label_batches/<id>/`. You need ≥25 minority labels per scorer, in ≥10 clusters (+18 tone, +17 affirms, +25 commits). T17.3 writes `<id>` here. | within 14 days of T17.3 | T18.1 |
+| O6 | **Judged layer review:** T30.2 deletes the calibration machinery; T31.4 rebuilds the ground-truth layer from `evals/calibration/labels_v1.jsonl` (DEC-336). Review the kappa numbers that `make check-judge-agreement` outputs. Verify judges are not running on the Opus model. | within 14 days of T31.4 | T18.1 (if kappa is acceptable) |
 | O7 | **T18.1 relabel and freeze, T18.2 re-baseline and sign-off:** write these as a follow-up roadmap once O6 lands. They accept or reject real kappa numbers; affirms (0.530) would be RESTRICTED and commits (0.308) HIDDEN (`docs/SCORER_TRUST_POLICY.md:22-24`). | after O6 | T20.2, the quest slot-fill deletion |
 | O8 | **T19.1 tie-break:** decide what wins when Rule 16 (standing) and Rule 2 (reputation) disagree (ISSUE-327). This is a product-behaviour call. T19.5 keeps `derive_standing` meanwhile. | before T18.2 | the prompt revision's last part |
 | O9 | **T20.2:** re-baseline the judged evals against the new prompt and publish the delta. | after O7 | — |
+| O10 | **Rename `project-harness/` → `planning/`** (DEC-329). Do while the loop is stopped. Edit `scripts/expand_loop.sh` and `scripts/loop.config.sh` (frozen paths — DEC-316) to reference `planning/` instead. Update every other reference (`Makefile`, CI, `CLAUDE.md`). | after T30.6 | layout legibility goal |
+| O11 | **CI: use `uv sync --frozen`** (DEC-345). After T33.3 commits `uv.lock`, update the CI workflow to run `uv sync --frozen` instead of `pip install`. | after T33.3 | reproducible CI |
+| O12 | **CI: add `contracts/openapi.json` drift check** (DEC-338). After T32.4 commits the initial `openapi.json`, add a CI step that regenerates and fails if the committed file differs. | after T32.4 | studio onboarding guarantee |
+| O13 | **Dashboard route audit** (DEC-348). After T30.4 (unused route deletion), confirm that no route needed by `server_ui/` was accidentally deleted. If yes, add a dashboard-only route to the admin port per DEC-330. | after T30.4 | dashboard completeness |
+
+### Waiting on owner (audit-2026-11)
+
+All 26 D-nnn entries in `OWNER_DECISIONS_2026-11.md` have non-blank answers. No undecided items remain.
+Items producing no task (covered above):
+- **D-002** (rename `project-harness/`): assigned to O10 — requires editing frozen-path files while the loop is stopped.
+- **D-011** (CI drift check): CI change assigned to O12.
+- **D-013** (quest slot-fill LLM calls): owner explicitly rejected D11-004; deferred to if quest performance degrades. See "Parked".
+- **D-018** (uv CI): CI change assigned to O11.
+- **D-022** (per-case judge_prompt exemption): documentation only; DEC-349 is the authoritative exemption, no code change required.
 
 ### Parked
 
