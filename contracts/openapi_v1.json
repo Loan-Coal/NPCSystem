@@ -2350,6 +2350,30 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HealthData": {
+        "description": "Body returned by GET /health.",
+        "properties": {
+          "contract_version": {
+            "title": "Contract Version",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "contract_version"
+        ],
+        "title": "HealthData",
+        "type": "object"
+      },
       "IncrementXpRequest": {
         "description": "Request body for adding XP to a character skill.",
         "properties": {
@@ -2836,6 +2860,35 @@
           "data"
         ],
         "title": "OkEnvelope[GoalsPayload]",
+        "type": "object"
+      },
+      "OkEnvelope_HealthData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/HealthData"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[HealthData]",
         "type": "object"
       },
       "OkEnvelope_InvestigationPayload_": {
@@ -4993,7 +5046,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                  "$ref": "#/components/schemas/OkEnvelope_HealthData_"
                 }
               }
             },

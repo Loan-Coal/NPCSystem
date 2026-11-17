@@ -18,6 +18,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from npc_engine.api.contract_version_middleware import ContractVersionMiddleware
 from npc_engine.api.errors import register_exception_handlers
 from npc_engine.api.rate_limit import RateLimitMiddleware
 from npc_engine.api.router_registry import register_routers
@@ -262,9 +263,11 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
 
     # Middleware is applied in reverse registration order (last added = outermost).
-    # RateLimitMiddleware is added first so it runs AFTER auth (inner layer).
-    # ApiKeyMiddleware is added second so it runs FIRST (outer layer), rejecting
+    # ContractVersionMiddleware is added first so it runs on every response (innermost).
+    # RateLimitMiddleware is added second so it runs AFTER auth.
+    # ApiKeyMiddleware is added last so it runs FIRST (outermost), rejecting
     # unauthenticated requests before they consume a rate-limit token.
+    app.add_middleware(ContractVersionMiddleware)
     app.add_middleware(RateLimitMiddleware, settings=settings)
     app.add_middleware(
         ApiKeyMiddleware,

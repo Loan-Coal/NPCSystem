@@ -22,6 +22,12 @@ than against a number someone wrote down (R4.6).
 
 ---
 
+## Contract versioning
+
+Every response carries an `X-Contract-Version` header and `GET /health` returns `contract_version` in its body (DEC-300, DEC-324). Additive changes (new fields, new routes) are free and do not bump the version. Removing, renaming, or retyping any field or route bumps `CONTRACT_VERSION` in `config.py` and requires a `DECISIONS.md` entry.
+
+---
+
 ## Authentication
 
 Every route except `/health` and `/readiness` requires a Bearer token:

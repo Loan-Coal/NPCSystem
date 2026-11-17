@@ -1239,7 +1239,7 @@ Done when:
 
 LOC: about +40 non-test. ✅ AUTO (T26.3, 2026-11-17)
 
-- [ ] **T26.4** Serve `contract_version` (DEC-300, DEC-324)
+- [x] **T26.4** Serve `contract_version` (DEC-300, DEC-324)
 Pre-approved: public-interface · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/api/routes/admin/system.py` :54, the app middleware module, `src/npc_engine/config.py`,
 `contracts/openapi_v1.json`, `docs/API.md`, and tests.
@@ -1259,7 +1259,7 @@ Validation:
 
 Done when: the test passes, `contracts/openapi_v1.json` shows `contract_version` in the health schema, and
 `make check` is green.
-LOC: about +20 non-test.
+LOC: about +20 non-test. ✅ AUTO (T26.4, 2026-11-17)
 
 - [ ] **T26.5** Re-measure DEC-273 on the stack, with the raw output committed
 Files: `planning/DECISIONS.md` (DEC-273) and a new `planning/evidence/T26.5_dec273.txt`.

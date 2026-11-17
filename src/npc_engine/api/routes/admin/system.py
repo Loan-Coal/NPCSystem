@@ -20,7 +20,7 @@ from npc_engine.api.dashboard import DashboardConfigView
 from npc_engine.api.dependencies import get_db_session, get_game_schema, get_tick_scheduler, get_type_registry
 from npc_engine.api.dependency_singletons import _llm_adapters_to_close
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.config import Settings, get_settings
+from npc_engine.config import CONTRACT_VERSION, Settings, get_settings
 from npc_engine.graph.event.event_feed_queries import get_recent_event_feed
 from npc_engine.scheduler.engine_status_store import EngineStatusRecord
 from npc_engine.scheduler.tick_scheduler import TickScheduler
@@ -30,6 +30,16 @@ from npc_engine.type_registry.serializer import serialize_registry_snapshot
 from npc_engine.utils.metrics import get_metrics_registry
 
 _DEFAULT_EVENT_LIMIT = 20
+
+
+class HealthData(BaseModel):
+    """Body returned by GET /health."""
+
+    status: str
+    version: str
+    contract_version: int
+
+    model_config = ConfigDict(frozen=True)
 
 
 class EventFeedRow(BaseModel):
@@ -51,7 +61,7 @@ admin_router = APIRouter()
 v1_router = APIRouter(prefix="/system")
 
 
-@router.get("/health", response_model=OkEnvelope[dict[str, Any]])
+@router.get("/health", response_model=OkEnvelope[HealthData])
 async def health() -> dict[str, Any]:
     """Return process liveness and the running build identifier.
 
@@ -60,7 +70,7 @@ async def health() -> dict[str, Any]:
     on GET /readiness. `version` is the baked build SHA (L9-05): if it does not
     match the source you expect, the container is stale (rebuild with --build).
     """
-    return ok_response({"status": "ok", "version": get_settings().BUILD_SHA})
+    return ok_response({"status": "ok", "version": get_settings().BUILD_SHA, "contract_version": CONTRACT_VERSION})
 
 
 @router.get("/readiness", response_model=OkEnvelope[dict[str, Any]])
