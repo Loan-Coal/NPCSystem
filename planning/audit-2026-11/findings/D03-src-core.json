@@ -1,0 +1,170 @@
+{
+  "agent": "D03-src-core",
+  "dimension": "D03",
+  "shard": "src-core",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration test behavior: measurements/integration.json reports integration_allowed: false (eval stack containers active); could not verify runtime registry building or YAML loader error paths under live conditions.",
+    "setup/ filesystem operations (vram_detector, neo4j_manager, stack_launcher, neo4j_manager): these involve subprocess calls and system-level operations not exercisable in a read-only audit."
+  ],
+  "findings": [
+    {
+      "id": "D03-src-core-001",
+      "dimension": "D03",
+      "title": "base_contract_loader scans base_nodes/ twice — load_base_node_types and load_base_node_labels duplicate the full scan loop",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/type_registry/base_contract_loader.py:41-52",
+        "src/npc_engine/type_registry/base_contract_loader.py:55-79",
+        "src/npc_engine/type_registry/registry.py:48-54"
+      ],
+      "action": "merge",
+      "proposal": "Replace the two public functions with a single load_base_node_definitions() that returns a dataclass/NamedTuple with both maps (node_types and node_labels). The 34 base_nodes/*.yaml files are read and validated once. Update build_type_registry in registry.py to call load_base_node_definitions() once and unpack both results.",
+      "loc_delta_estimate": -30,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-core-002",
+      "dimension": "D03",
+      "title": "Three identical path-resolution functions in config_validators.py differ only in error message",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config_validators.py:113-133",
+        "src/npc_engine/config_validators.py:148-168",
+        "src/npc_engine/config_validators.py:274-294"
+      ],
+      "action": "merge",
+      "proposal": "Extract private helper _resolve_config_path(value: str, project_root: Path, field_name: str) -> str that strips, raises ValueError(f'{field_name} cannot be empty'), then resolves absolute-or-relative. Replace check_game_schema_path, check_llm_config_path, and check_package_data_path bodies with single-line delegating calls to this helper.",
+      "loc_delta_estimate": -25,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-core-003",
+      "dimension": "D03",
+      "title": "Identical YAML→RegistryValidationError try/except block duplicated in base_contract_loader and extension_loader",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/type_registry/base_contract_loader.py:151-158",
+        "src/npc_engine/type_registry/extension_loader.py:83-89"
+      ],
+      "action": "merge",
+      "proposal": "Add load_yaml_mapping_for_registry(path: Path, source: str, root_message: str) -> dict[str, object] to common/yaml_utils.py that wraps load_yaml_mapping with the two-block try/except translating OSError/UnicodeError and ValueError/yaml.YAMLError into RegistryValidationError. Delete _load_yaml from base_contract_loader.py and simplify _load_one_extension in extension_loader.py to a single call.",
+      "loc_delta_estimate": -12,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-core-004",
+      "dimension": "D03",
+      "title": "config.py is 562 lines; ~100 lines are measurement-rationale comments that belong in DECISIONS.md",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/config.py:136-183",
+        "src/npc_engine/config.py:188-212",
+        "measurements/make_check.txt#R001-SOFT"
+      ],
+      "action": "simplify",
+      "proposal": "Trim each field's inline comment to 1-3 lines (what it does, the shipped default, and the env-override instruction). Move the measurement-rationale paragraphs (e.g. OLLAMA_CONTEXT_LENGTH: 25 lines explaining 2026-08-26/27 measurement sessions; OLLAMA_KEEP_ALIVE: 20 lines of timing data) to a 'Shipped config defaults' section in DECISIONS.md. This gets the file under the 400-line advisory without losing any decision history.",
+      "loc_delta_estimate": -100,
+      "challenges_rule": null,
+      "needs_decision": "Move multi-paragraph measurement-rationale comments from config.py inline fields to DECISIONS.md? They explain why specific numeric values were chosen on specific dates; they are decision records, not operational documentation, and would not need to stay in source."
+    },
+    {
+      "id": "D03-src-core-005",
+      "dimension": "D03",
+      "title": "check_contracts.py calls load_engine_contracts() twice on the same directory",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scripts/check_contracts.py:39-41",
+        "src/npc_engine/scripts/check_contracts.py:69-73"
+      ],
+      "action": "simplify",
+      "proposal": "Change _check_test_paths_exist signature to accept an already-loaded contracts list instead of a contracts_dir. Remove the duplicate load_engine_contracts call inside _check_test_paths_exist. The except ContractValidationError: return [] guard in the inner function becomes unreachable and can be deleted.",
+      "loc_delta_estimate": -8,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-core-006",
+      "dimension": "D03",
+      "title": "_merge_core_types and _merge_custom_node_types in merge_rules.py are structurally identical",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/type_registry/merge_rules.py:59-95",
+        "src/npc_engine/type_registry/merge_rules.py:98-133"
+      ],
+      "action": "merge",
+      "proposal": "Both functions follow the same 2-phase pattern (iterate base_schema entries calling a field builder + validate_extension_field_count, then iterate extensions with the same logic). Extract a private generic _merge_typed_node_fields(base_entries, extensions, build_fn, source_accessor) -> MappingProxyType. The two callers each pass their builder and accessor. _merge_custom_node_types adds the collision guard which stays local.",
+      "loc_delta_estimate": -35,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-core-007",
+      "dimension": "D03",
+      "title": "Module docstring 6-field format generates disproportionate boilerplate on small utility files",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/common/knowledge_types.py:1-11",
+        "src/npc_engine/common/yaml_utils.py:1-9",
+        "src/npc_engine/config_logging_validators.py:1-9"
+      ],
+      "action": "simplify",
+      "proposal": "Slim the required module docstring to three fields: Layer, Purpose, Does NOT. 'Module:' repeats the filename (always visible). 'Dependencies:' and 'Dependencies injected: None' repeat the import list three lines below. knowledge_types.py has 9 docstring lines vs 11 code lines (45% overhead); yaml_utils.py 9 vs 30 (30%). Keeping Layer + Purpose + Does NOT preserves the high-value constraints while removing the clerical fields.",
+      "loc_delta_estimate": -45,
+      "challenges_rule": "npc-documentation: the prescribed 6-field module docstring format costs up to 45% of a small file in boilerplate. 'Module:' duplicates the filename; 'Dependencies:' and 'Dependencies injected: None' duplicate the import block. The constraint record (Does NOT, Layer) is worth keeping; the metadata fields are not.",
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-core-008",
+      "dimension": "D03",
+      "title": "Mandatory docstrings on 3-5 line validators in config_validators.py exceed the functions they describe",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/config_validators.py:188-203",
+        "src/npc_engine/config_validators.py:206-220",
+        "src/npc_engine/config_validators.py:240-254"
+      ],
+      "action": "simplify",
+      "proposal": "For check_redis_url, check_redis_connect_timeout, check_embedding_reconcile_interval, check_currency_transfer_limit, and similar 3-line validators: drop the multi-line Args/Returns/Raises docstring where the error message already states the invariant. A one-line docstring ('Ensure X is positive.') is sufficient. Saves ~8 lines per function × 5 functions = 40 lines.",
+      "loc_delta_estimate": -40,
+      "challenges_rule": "npc-documentation: mandatory docstrings on every public function regardless of length. For ≤5-line validators whose name states the invariant and whose ValueError states the constraint, the 8-line docstring is 2-3× the function body. Propose: functions ≤5 lines matching 'check_' or 'validate_' prefix may use a one-line docstring.",
+      "needs_decision": null
+    },
+    {
+      "id": "D03-src-core-009",
+      "dimension": "D03",
+      "title": "src/npc_engine/observability/ contains only unvalidated config artifacts with no live reader in CI",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/observability/",
+        "measurements/reference_orphans.json#src"
+      ],
+      "action": "decide",
+      "proposal": "Three files (README.md, staging_alert_rules.yaml, staging_dashboard.json) are stored in src/ but have no CI validation, no test, and no Python import path. README.md is a reference orphan. As the engine evolves, Prometheus metric names change and these rules/dashboard silently drift. Either: (a) add a syntax-check gate (yamllint on the alert rules) or (b) move these to an ops/ folder outside src/ where monitoring infrastructure belongs.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should observability/ config artifacts (staging_alert_rules.yaml, staging_dashboard.json) be validated in CI, or moved to ops/ outside src/? Currently no gate checks them and they will silently drift as metric names change."
+    }
+  ]
+}

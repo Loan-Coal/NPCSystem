@@ -1,0 +1,160 @@
+{
+  "agent": "D04-evals",
+  "dimension": "D04",
+  "shard": "evals",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests skipped: measurements/integration.json shows 'skipped: eval stack containers are running'",
+    "Exact line counts for evals/calibration/stratified_batches_negadv/ batch files — estimated from the .log output showing ~24 lines per batch",
+    "Whether the negadv labels in labels_v1.jsonl are sufficient without raw_labels_negadv.jsonl for any re-import scenario — labels are confirmed present but re-import provenance is not traced"
+  ],
+  "findings": [
+    {
+      "id": "D04-evals-001",
+      "dimension": "D04",
+      "title": "evals/ has 121 direct files — the largest heap in the repo by far",
+      "severity": "P2",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#heaps",
+        "evals/__init__.py"
+      ],
+      "action": "decide",
+      "proposal": "Decide whether to group the 118 Python files into subdirectories (evals/runners/ for runner.py + generate_runner.py + judge_runner.py + probe_runner.py + sequence_runner.py + anti_hallucination_runner.py; evals/labels/ for label_*.py; evals/stats/ for chi_square.py + kappa_stats.py + rate_stats.py + paired_stats.py + sequence_fidelity.py). Keeping evals/ flat is also acceptable if the owner decides the harness is a single conceptual unit, but that decision should be explicit.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should evals/ be organized into functional subdirectories to meet the legibility bar ('no folder is a heap of loose files'), or is the flat layout acceptable for a standalone harness?"
+    },
+    {
+      "id": "D04-evals-002",
+      "dimension": "D04",
+      "title": "evals/calibration.py is 875 lines — the sole R001 hard violation in evals (grandfathered)",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/largest.json#files_over_800_nontest",
+        "scripts/evals_baseline.txt:4",
+        "evals/calibration.py:11-16"
+      ],
+      "action": "split",
+      "proposal": "Extract bootstrap internals (BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, CI_* constants, cohens_kappa, pre_label_kappa, and the _bootstrap_ci/_seeded_bootstrap_ci helpers — approximately 300 lines) into a new evals/bootstrap.py. The file's own docstring names exactly this split: 'Future work: extract bootstrap internals into evals/bootstrap.py if the file grows further.' Remove the R001 entry from scripts/evals_baseline.txt once the split is done.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-evals-003",
+      "dimension": "D04",
+      "title": "evals/runner.py::_run_case is 163 lines / complexity 16 / depth 4; ::main is 93 lines / complexity 21",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/largest.json#longest_functions",
+        "measurements/largest.json#most_complex_functions",
+        "evals/runner.py:66-228",
+        "evals/runner.py:256-348",
+        "scripts/evals_baseline.txt:60-61"
+      ],
+      "action": "simplify",
+      "proposal": "In _run_case, extract the per-expectation scoring block (the inner loop body where matchers are called and verdicts accumulated) into score_one_expectation(expectation, response, context) → ScoredExpectation. In main, extract the CLI argument resolution and case-loading logic into _load_cases(args) → list[Case]. Both functions become below 50 lines and the depth-4 nesting disappears. Remove the two R006 entries from scripts/evals_baseline.txt once done.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-evals-004",
+      "dimension": "D04",
+      "title": "evals/summary.py::summarize is 92 lines / complexity 27 — highest complexity ratio in evals",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/largest.json#most_complex_functions",
+        "evals/summary.py:192-283",
+        "scripts/evals_baseline.txt:69"
+      ],
+      "action": "simplify",
+      "proposal": "Extract the per-scorer accumulation loop (which walks expectations and aggregates pass/fail counts by scorer kind) into _accumulate_scorer_stats(results) → dict[str, ScorerStats]. Extract the expectation-kind sub-loop into _bucket_expectation(exp, verdict) → BucketKey. This reduces summarize below 40 lines, removes the complexity-27 path, and makes each helper independently testable.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-evals-005",
+      "dimension": "D04",
+      "title": "13 negadv calibration intermediate files are tracked in git after the labeling run completed",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "measurements/reference_orphans.json#evals",
+        "evals/calibration/labels_v1.jsonl",
+        "evals/calibration/stratified_batches_negadv/affirms_judge/batch_003.json",
+        "evals/calibration/raw_labels_negadv.jsonl"
+      ],
+      "action": "decide",
+      "proposal": "Confirm that the negadv labels are safely represented in labels_v1.jsonl (python -c \"import json; lines=open('evals/calibration/labels_v1.jsonl').readlines(); print(sum(1 for l in lines if 'neg' in l or 'adv' in l))\"). Given 630 of 747 records in labels_v1.jsonl match neg/adv case_ids, this is confirmed. Delete: evals/calibration/stratified_batches_negadv/ (11 JSON files), evals/calibration/raw_labels_negadv.jsonl, evals/calibration/raw_labels_negadv.log. Add evals/calibration/raw_labels_negadv*.* to .gitignore so a future negadv re-run does not re-commit them.",
+      "loc_delta_estimate": -650,
+      "challenges_rule": null,
+      "needs_decision": "Are the negadv intermediate artifacts (stratified_batches_negadv/, raw_labels_negadv.jsonl) needed for auditability of the negadv calibration expansion, or can they be deleted now that labels_v1.jsonl holds the final verdicts?"
+    },
+    {
+      "id": "D04-evals-006",
+      "dimension": "D04",
+      "title": "label_order_k3_77688e7_regen1.* files (975+N lines) are pipeline output artifacts committed in git",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/reference_orphans.json#evals",
+        "measurements/largest.json#files_over_400_nontest",
+        "evals/calibration/label_order_k3_77688e7_regen1.order.txt",
+        "tests/unit/scripts/test_run_eval_harness.py:286-307"
+      ],
+      "action": "delete",
+      "proposal": "Delete evals/calibration/label_order_k3_77688e7_regen1.order.txt and evals/calibration/label_order_k3_77688e7_regen1.coverage_gaps.txt. The test at tests/unit/scripts/test_run_eval_harness.py:286 confirms these are pipeline outputs (the test exempts them from the clean-tree precondition precisely because they're generated artifacts). The labeling run they tracked is complete. Add 'evals/calibration/label_order_*.txt' to .gitignore to prevent future runs from committing new copies.",
+      "loc_delta_estimate": -1025,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-evals-007",
+      "dimension": "D04",
+      "title": "evals/calibration/p04_grounded_responses.json is an orphan 77-line data artifact",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "measurements/reference_orphans.json#evals",
+        "evals/calibration/p04_grounded_responses.json"
+      ],
+      "action": "decide",
+      "proposal": "Run grep -rn 'p04_grounded_responses' --include='*.py' to confirm no code reads this file. If nothing references it, delete it. The file contains 77 lines of NPC dialogue samples from phase 4 that are not part of the current calibration pipeline.",
+      "loc_delta_estimate": -77,
+      "challenges_rule": null,
+      "needs_decision": "Is p04_grounded_responses.json a source of truth for any pipeline or test, or is it a one-off inspection artifact from phase 4 that can be deleted?"
+    },
+    {
+      "id": "D04-evals-008",
+      "dimension": "D04",
+      "title": "evals_baseline.txt holds 38 grandfathered R006 violations with no gate preventing growth",
+      "severity": "P3",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "scripts/evals_baseline.txt",
+        "project-harness/audit-2026-11/measurements/make_check.txt:52-53",
+        "evals/runner.py:66",
+        "evals/summary.py:192"
+      ],
+      "action": "add-gate",
+      "proposal": "Extend check_rules.py --evals to treat R001 (file > 800 lines) and R006 (function > 40 lines) as HARD failures for files NOT in evals_baseline.txt, the same way the src/ gate already works. This prevents the existing 59 grandfathered violations from becoming 70+ as the harness grows. The gate does not require fixing the existing violations — only stops new ones from being silently grandfathered. As a first step, delete the R001 entry for calibration.py from evals_baseline.txt after the split in D04-evals-002.",
+      "loc_delta_estimate": 50,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "agent": "D04-tests",
+  "dimension": "D04",
+  "shard": "tests",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests: measurements/integration.json reports integration_allowed=false (eval stack containers running); could not verify integration test behaviour against live Neo4j.",
+    "dependencies_engines/ lru_cache completeness: spot-checked stores and advanced; engine singletons (get_event_quest_trigger, get_interaction_graph_repo, get_memory_engine, get_need_quest_trigger, get_tick_budget_guard) not fully verified for lru_cache status."
+  ],
+  "findings": [
+    {
+      "id": "D04-tests-001",
+      "dimension": "D04",
+      "title": "test_ports_collapse_t9b/t9c are permanently green: guard for a deletion that happened",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/test_ports_collapse_t9b.py:31-37",
+        "tests/unit/test_ports_collapse_t9c.py:31-37",
+        "src/npc_engine/engines/ports/"
+      ],
+      "action": "delete",
+      "proposal": "Delete tests/unit/test_ports_collapse_t9b.py and tests/unit/test_ports_collapse_t9c.py. Both files assert that 16 T9 port files are absent; those files were removed in T9. The tests pass unconditionally and cannot fail. Running pytest against both confirmed 2 passed. The T9 collapse is recorded in git history; keeping guard tests that cannot fail adds noise to the suite and trains engineers to ignore the Rule 5 signal.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-tests-002",
+      "dimension": "D04",
+      "title": "Three more permanently-green file-absence assertions across two conformance test files",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/test_ports_t9_2.py:29-35",
+        "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py:57-67",
+        "src/npc_engine/engines/ports/quest_generation_port.py",
+        "src/npc_engine/engines/events/"
+      ],
+      "action": "simplify",
+      "proposal": "Delete three permanently-green test functions: test_quest_generation_god_port_removed() from tests/unit/test_ports_t9_2.py:29 (uses hasattr to verify QuestGenerationGraphPort is absent from quest_generation_port.py — class is gone, file still exists, cannot fail); test_awareness_seeder_no_inline_cypher_run() and test_location_scoper_no_inline_cypher_run() from test_sev04_events_faction_quest_graph_queries.py:57,64 (assert awareness_seeder.py and location_scoper.py are absent from events/ — both files are deleted, permanently true). Leave the remaining live tests in those files.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-tests-003",
+      "dimension": "D04",
+      "title": "conftest._clear_all() is missing 7 lru_cached singletons added since the advanced-module split",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/conftest.py:64-88",
+        "src/npc_engine/api/dependencies_stores.py:83-84",
+        "src/npc_engine/api/dependencies_stores.py:141-142",
+        "src/npc_engine/api/dependencies_advanced/politics.py:20-21",
+        "src/npc_engine/api/dependencies_advanced/progression.py:32-33",
+        "src/npc_engine/api/dependencies_advanced/progression.py:60-61",
+        "src/npc_engine/api/dependencies_advanced/social.py:22-23",
+        "src/npc_engine/api/dependencies_advanced/social.py:39-40",
+        "tests/unit/api/test_investigations_route.py:35"
+      ],
+      "action": "simplify",
+      "proposal": "Add 7 missing lru_cached singletons to conftest._clear_all(): get_knowledge_extraction_engine and get_engine_status_store (from dependencies_stores), get_agenda_engine (politics), get_chapter_engine and get_investigation_engine (progression), get_need_decay_engine and get_negotiation_store (social). Import them from npc_engine.api.dependency_singletons. Each needs one import line and one .cache_clear() call in _clear_all(). Root cause: dependency_singletons.py was split into sub-modules and conftest was not updated when the advanced package was added.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-tests-004",
+      "dimension": "D04",
+      "title": "check_test_quality.py gate misses permanently-green file-absence assertions",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt#check-test-quality",
+        "scripts/check_test_quality.py",
+        "tests/unit/test_ports_collapse_t9b.py:33",
+        "tests/unit/test_ports_collapse_t9c.py:33",
+        "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py:59"
+      ],
+      "action": "add-gate",
+      "proposal": "Extend scripts/check_test_quality.py with a DEAD_ABSENCE_GUARD violation type that flags patterns of the form 'assert not <src_path>.exists()' or 'if <src_path>.exists(): ... assert False' in test files, where the path resolves under src/ or engines/. These patterns are the file-absence equivalent of hasattr() existence checks: they pass permanently once a deletion is complete and cannot fail without recreating the deleted file. The check_test_quality gate currently detects hasattr() and iscoroutinefunction() but not .exists()-based absence guards; all 5 findings from D04-tests-001 and D04-tests-002 slipped through.",
+      "loc_delta_estimate": 30,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-tests-005",
+      "dimension": "D04",
+      "title": "Six evals test files are loose at tests/unit/ root instead of tests/unit/evals/",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/test_eval_records.py",
+        "tests/unit/test_generate_runner.py",
+        "tests/unit/test_judge_runner.py",
+        "tests/unit/test_preconditions.py",
+        "tests/unit/test_runner_player_node.py",
+        "tests/unit/test_verdicts.py",
+        "tests/unit/evals/"
+      ],
+      "action": "move",
+      "proposal": "Move the 6 evals test files from tests/unit/ into tests/unit/evals/: test_eval_records.py, test_generate_runner.py, test_judge_runner.py, test_preconditions.py, test_runner_player_node.py, test_verdicts.py. All 6 test the evals/ subsystem; tests/unit/evals/ already holds 115 files for the same subsystem. No import changes are needed. After moving, tests/unit/ top-level holds only the two T9 guard files proposed for deletion (D04-tests-001) and test_ports_t9_2.py, which is about ports and belongs at that level.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-tests-006",
+      "dimension": "D04",
+      "title": "test_no_wildcard_imports() in test_architecture_conformance duplicates ruff F403 on src/",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "tests/unit/conformance/test_architecture_conformance.py:44-51",
+        "measurements/make_check.txt#ruff",
+        "pyproject.toml"
+      ],
+      "action": "simplify",
+      "proposal": "Delete test_no_wildcard_imports() from tests/unit/conformance/test_architecture_conformance.py:44-51. Ruff's default F-category rules enforce F403 on src/ as part of make check, which runs before the test suite; the test adds no coverage beyond what the linter already enforces. Confirm F403 is not suppressed in pyproject.toml before deleting (run 'ruff rule F403' and check the select/ignore list); if F403 is disabled, keep the test and document why ruff does not cover it.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Is ruff F403 (wildcard-import) active on src/? Run 'ruff rule F403' and check pyproject.toml select/ignore before deleting."
+    },
+    {
+      "id": "D04-tests-007",
+      "dimension": "D04",
+      "title": "Two conformance tests pin implementation text rather than testing behaviour",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/conformance/test_architecture_conformance.py:96-104",
+        "tests/unit/conformance/test_architecture_conformance.py:106-123"
+      ],
+      "action": "simplify",
+      "proposal": "Replace test_dialogue_stream_path_includes_emotion_state_in_context_builder_call() (line 96) with a behavioural test: import and call dialogue_handler.stream() with a mocked context builder and assert the emotion_state kwarg is present in call_args. This is immune to variable renames and argument reordering. For test_gossip_and_event_handlers_use_shared_safe_invalidation_helper() (line 106), the function-name string check is acceptable if import-based verification requires complex fixtures; in that case document why the string approach is intentional rather than incidental.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Does a behavioural replacement for the dialogue emotion-state test require integration fixtures that belong under tests/integration/ rather than tests/unit/conformance/?"
+    }
+  ]
+}

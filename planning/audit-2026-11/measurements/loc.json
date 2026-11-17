@@ -1,0 +1,83 @@
+{
+ "_command": "python: git ls-files + non-blank line count",
+ "by_top_level": {
+  "(root files)": {
+   "config_loc": 366,
+   "files": 12,
+   "docs_loc": 237,
+   "test_loc": 9
+  },
+  ".claude": {
+   "docs_loc": 608,
+   "files": 9,
+   "config_loc": 128
+  },
+  ".github": {
+   "config_loc": 173,
+   "files": 1
+  },
+  ".vscode": {
+   "config_loc": 12,
+   "files": 1
+  },
+  "dashboard": {
+   "code_loc": 747,
+   "files": 10
+  },
+  "demo_game": {
+   "code_loc": 18082,
+   "files": 194,
+   "config_loc": 8,
+   "test_loc": 12629
+  },
+  "docs": {
+   "docs_loc": 4545,
+   "files": 24
+  },
+  "e2e": {
+   "test_loc": 6121,
+   "files": 50
+  },
+  "evals": {
+   "code_loc": 19415,
+   "files": 274,
+   "docs_loc": 1908,
+   "config_loc": 17431
+  },
+  "project-harness": {
+   "docs_loc": 57374,
+   "files": 135,
+   "config_loc": 941
+  },
+  "prompts": {
+   "config_loc": 41,
+   "files": 5
+  },
+  "scripts": {
+   "code_loc": 10552,
+   "files": 79,
+   "config_loc": 5876
+  },
+  "seeds": {
+   "code_loc": 966,
+   "files": 4
+  },
+  "src": {
+   "config_loc": 1891,
+   "files": 701,
+   "code_loc": 54066,
+   "docs_loc": 24
+  },
+  "tests": {
+   "test_loc": 71463,
+   "files": 627
+  }
+ },
+ "rule1_nontest_py_loc": {
+  "demo_game": 18082,
+  "evals": 19321,
+  "scripts": 9202,
+  "src/npc_engine": 53739
+ },
+ "rule1_total": 100344
+}

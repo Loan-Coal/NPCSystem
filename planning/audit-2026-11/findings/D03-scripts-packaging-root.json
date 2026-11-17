@@ -1,0 +1,171 @@
+{
+  "agent": "D03-scripts-packaging-root",
+  "dimension": "D03",
+  "shard": "scripts-packaging-root",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "integration tests: measurements/index.json shows integration was skipped (eval stack containers were running during the measurement pass)",
+    "whether the four orphaned migration scripts have ever been executed against any Neo4j instance — no migration log table or applied-migrations record is visible in source",
+    "reference_orphans.json false-positive: scripts/api_contract_models.py is listed as orphaned but is imported via bare module name (from api_contract_models import ...) by api_contract_differ.py, api_contract_extractor.py, and check_api_contract.py; the orphan scanner did not resolve bare imports"
+  ],
+  "findings": [
+    {
+      "id": "D03-scripts-packaging-root-001",
+      "dimension": "D03",
+      "title": "scripts/ is an unorganised heap of 72 files with only one subfolder, failing the legibility bar",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#heaps",
+        "scripts/"
+      ],
+      "action": "move",
+      "proposal": "Create functional subdirectories inside scripts/: ci-checks/ (all check_*.py + their *.txt/*.json baselines), loop/ (expand_loop.sh, loop_compat.sh, loop.config.sh, loop_clock.py, loop_gates.py, roadmap_cursor.py, _roadmap_cursor_core.py, worktree_guard.py), probes/ (probe_*.py, mutation_probe.py, hedge_responder_probe.py, demo_run_live.py, seed_reproduction_probe.py, bench_nfr.py). The launcher (launcher.py) stays at scripts/ root as it is the PyInstaller entry point. Update all Makefile targets and .claude/commands references after moving.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-scripts-packaging-root-002",
+      "dimension": "D03",
+      "title": "check_test_quality.py:_scan_fn is 108 lines and complexity 29, making the test-quality gate brittle to extend",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "scripts/check_test_quality.py:279-387",
+        "measurements/largest.json#most_complex_functions"
+      ],
+      "action": "split",
+      "proposal": "Extract each numbered pattern block (1-8) into its own private function: _check_bare_exception_raises, _check_self_referential_sum, _check_vacuous_mock_not_called, _check_parametrize_no_sut_call, _check_existence_only_assertion, _check_constant_eq_literal, _check_no_assertion. _scan_fn becomes a ~15-line dispatcher calling each helper. Each helper is independently testable, and adding a new pattern does not require reading 100 lines of existing pattern code.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-scripts-packaging-root-003",
+      "dimension": "D03",
+      "title": "Four migration scripts in scripts/migrations/ are unreferenced from any Makefile target and listed as reference orphans",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/reference_orphans.json#scripts",
+        "scripts/migrations/add_investigation_schema.py",
+        "scripts/migrations/add_phase7_schema.py",
+        "scripts/migrations/add_social_schema.py",
+        "scripts/migrations/add_strategy_schema.py"
+      ],
+      "action": "decide",
+      "proposal": "For each of the four orphaned migration scripts: if the migration has been applied to all target graphs, delete it (git history is the archive). If not yet applied but the feature is still planned, wire it to a named make target (e.g. make migrate-investigation) and document it in DECISIONS.md. If the feature was dropped, delete immediately.",
+      "loc_delta_estimate": -300,
+      "challenges_rule": null,
+      "needs_decision": "Have these four schema migrations (add_investigation_schema, add_phase7_schema, add_social_schema, add_strategy_schema) been applied to the test/dev/prod graphs? If yes, delete them. If no, is the feature still planned? The absence of any make target means they cannot be run reproducibly."
+    },
+    {
+      "id": "D03-scripts-packaging-root-004",
+      "dimension": "D03",
+      "title": "check_dead_surface.py:_scan_glob_call_dirs nests 5 control-flow levels deep, violating the 3-depth rule",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "scripts/check_dead_surface.py:176-215",
+        "measurements/largest.json#deepest_nesting"
+      ],
+      "action": "simplify",
+      "proposal": "Extract the assignment-collection loop (lines 188-195: 'for node in ast.walk > if isinstance Assign > for target in targets > if isinstance Name > if comp is not None') into a private helper _collect_ast_simple_assignments(tree) -> dict[str, str]. The function then calls it once and uses the result dict, reducing the top-level nesting from 5 to 3.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-scripts-packaging-root-005",
+      "dimension": "D03",
+      "title": "Root seeds/ directory and demo_game/seeds/ carry the same concept name but seed different things via different mechanisms",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "seeds/",
+        "project-harness/audit-2026-11/inventory/MAP.md",
+        "measurements/loc.json#by_top_level.seeds"
+      ],
+      "action": "decide",
+      "proposal": "Rename root seeds/ to eval-worlds/ (or worlds/) to signal these are HTTP-API seed scripts for the eval harness, entirely distinct from demo_game/seeds/ (which seeds the demo scenario via internal calls). Update all callers (make seed-village-world, make seed-tavern-world, documentation). Alternatively, fold root seeds/worlds/ into evals/ as evals/worlds/ — that is where the village and tavern world cases live anyway.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should root seeds/ be renamed (eval-worlds/ or worlds/) or moved (into evals/ or demo_game/)? The confusion with demo_game/seeds/ is real but the right destination depends on whether these worlds are eval-only or will serve future game scenarios."
+    },
+    {
+      "id": "D03-scripts-packaging-root-006",
+      "dimension": "D03",
+      "title": "seeds/worlds/seed_village_world.py:seed_all is 135 lines, more than 3x the 40-line function limit",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "seeds/worlds/seed_village_world.py:473-608",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "split",
+      "proposal": "Split seed_all into private sub-seeders that mirror the dependency order it documents in its docstring: _seed_locations, _seed_factions, _seed_characters, _seed_member_of_edges, _seed_inner_life, _seed_events, _seed_world_state, _seed_knows_about_edges, _seed_located_at_edges. seed_all becomes a ~20-line coordinator. Apply the same split to seed_tavern_world.py:seed_all (97 lines, complexity 10).",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-scripts-packaging-root-007",
+      "dimension": "D03",
+      "title": "packaging/ contains only one file (npc_engine.spec) — single-file directory adds navigation overhead",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "packaging/npc_engine.spec",
+        "project-harness/audit-2026-11/inventory/MAP.md"
+      ],
+      "action": "move",
+      "proposal": "Move npc_engine.spec to the repo root alongside Dockerfile and pyproject.toml, then delete the packaging/ directory. Update pyinstaller build command in Makefile (pyinstaller npc_engine.spec). Inside the spec, REPO_ROOT = Path(SPECPATH) already works from root (SPECPATH would then be the repo root, eliminating the .parent call). Update README and any CI references.",
+      "loc_delta_estimate": -1,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-scripts-packaging-root-008",
+      "dimension": "D03",
+      "title": "check_migrations.py:_declared_pairs nests 4 control-flow levels deep, violating the 3-depth rule",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "scripts/check_migrations.py:64-83",
+        "measurements/largest.json#most_complex_functions"
+      ],
+      "action": "simplify",
+      "proposal": "Extract the inner elts-inspection loop (lines 76-82: 'for item in elts > if not isinstance Tuple > a, b = elts > if isinstance Constant') into a private helper _extract_pair_from_elts(elts) -> tuple[str,str] | None. The outer walk then calls it, reducing nesting from 4 to 3.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-scripts-packaging-root-009",
+      "dimension": "D03",
+      "title": "Root has 21 tracked files (above the heap threshold of 12), driven by four docker-compose variants and three redundant-looking mypy baseline files",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/loose_files.json#root_tracked_file_count",
+        "measurements/loose_files.json#root_tracked_files",
+        "measurements/baselines.json#baseline_file_line_counts"
+      ],
+      "action": "decide",
+      "proposal": "Consolidate the three .mypy_baseline* files: move them into scripts/ or a new .ratchets/ directory with a README explaining their scope. For the four docker-compose files, consider whether docker-compose.freeze.yml and docker-compose.eval.yml could share a base compose file (both serve the eval stack). These changes reduce root noise without losing any functionality.",
+      "loc_delta_estimate": -2,
+      "challenges_rule": null,
+      "needs_decision": "Can the three .mypy_baseline* files move out of root (e.g. into scripts/ or .ratchets/) without breaking the mypy_ratchet.py script that reads them? If the paths are hardcoded in the scripts, this is a one-commit fix."
+    }
+  ]
+}

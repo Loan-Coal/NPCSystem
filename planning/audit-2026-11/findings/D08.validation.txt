@@ -1,0 +1,5 @@
+unresolved evidence:
+evals/reports/ (779 .md files, 5.7 MB measured by du -sh)
+measurements/loose_files.json#evals (121 direct files, threshold 12)
+measurements/loc.json#evals.code_loc (19415)
+evals/cases/case_pos_mem_aldric_first_contract.yaml:requires_world: demo

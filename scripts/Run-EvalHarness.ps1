@@ -5,7 +5,7 @@
     baseline -> record trend -> gate.
 
 .DESCRIPTION
-    Supersedes project-harness/scripts/run_eval_k3.ps1 (a self-declared TEMPORARY
+    Supersedes planning/scripts/run_eval_k3.ps1 (a self-declared TEMPORARY
     one-off with no preflight, no exit-code verdict, and no trend row). This
     script's exit code IS its verdict:
         0 = ran clean, no regression
@@ -20,7 +20,7 @@
 
     Preflight must fail loudly: every silently-worthless artifact in this
     project's history came from a precondition that was false and unchecked
-    (see project-harness/ROADMAP.md Program 3). Nothing is generated until
+    (see planning/ROADMAP.md Program 3). Nothing is generated until
     every precondition passes.
 
 .PARAMETER DryRun
@@ -75,7 +75,7 @@ $ErrorActionPreference = "Stop"
 
 # The repo root is the directory holding the Makefile this script shells out to.
 # It is NOT derivable by counting Split-Path calls: an earlier version used two,
-# correct while this script lived in project-harness/scripts/, and after the move
+# correct while this script lived in planning/scripts/, and after the move
 # to scripts/ it silently resolved to the PARENT of the repo. Every `make` then ran
 # where there is no Makefile -- and worse, `git status --porcelain` outside a work
 # tree returns nothing on stdout, so the clean-tree precondition read
@@ -199,7 +199,7 @@ Test-EnginePrecondition "eval worlds seeded (demo + village + tavern representat
 # (judged.jsonl, reports, logs) and those do not change the engine. Without this
 # exclusion EVAL-P22B.2 -- the no-op false-positive check, which runs this script
 # AFTER a regeneration has already written judged.jsonl -- could never pass its
-# own preflight; project-harness/Run-OvernightCombined.ps1 documents that dirtiness
+# own preflight; planning/Run-OvernightCombined.ps1 documents that dirtiness
 # as by-design.
 # evals/trend/ and the label_order_* files are written by steps 9 and 8 of
 # Run-OvernightCombined.ps1 respectively, immediately BEFORE that script runs this
@@ -213,7 +213,7 @@ $ArtifactPathPrefixes = @(
     "evals/reports/",
     "evals/trend/",
     "evals/calibration/label_order_",
-    "project-harness/overnight_logs/"
+    "planning/overnight_logs/"
 )
 
 Test-EnginePrecondition "inside a git work tree (so an empty status means clean, not 'no repo')" {

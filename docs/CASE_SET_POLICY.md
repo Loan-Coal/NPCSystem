@@ -85,7 +85,7 @@ The remaining ~200 dead-keyword entries from the EVAL-P19.3 work-list are not
 triaged here — most are, per that phase's own analysis, keywords that
 *should* have zero corpus hits (invented warlord names, banned system-leak
 strings, moderation terms). Full triage of the rest is tracked as
-[ISSUE-157](../project-harness/ISSUES.md).
+[ISSUE-157](../planning/ISSUES.md).
 
 ## Base-rate contract (EVAL-P25.3)
 

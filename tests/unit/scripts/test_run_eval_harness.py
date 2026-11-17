@@ -170,7 +170,7 @@ def test_clean_tree_precondition_ignores_harness_written_artifact_paths() -> Non
     (EVAL-P22B.2) can never run: by then step 7 has written the tracked
     judged.jsonl, which that script documents as dirty-by-design."""
     source = _SCRIPT.read_text(encoding="utf-8")
-    for artifact_dir in ("evals/generations/", "evals/reports/", "project-harness/overnight_logs/"):
+    for artifact_dir in ("evals/generations/", "evals/reports/", "planning/overnight_logs/"):
         assert artifact_dir in source, f"{artifact_dir} must be excluded from the clean-tree check"
 
 
@@ -298,7 +298,7 @@ def test_pipeline_written_artifacts_are_exempt_from_the_clean_tree_precondition(
     exempt = [
         "evals/generations/k3_abc1234_regen1/judged.jsonl",
         "evals/reports/report.md",
-        "project-harness/overnight_logs/phase1.log",
+        "planning/overnight_logs/phase1.log",
         "evals/trend/trend_v1.jsonl",
         "evals/calibration/label_order_k3_abc1234_regen1.order.txt",
         "evals/calibration/label_order_k3_abc1234_regen1.coverage_gaps.txt",

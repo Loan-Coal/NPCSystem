@@ -388,7 +388,7 @@ def _make_state_reads(client: Any) -> None:
 
     The client's httpx client is wrapped with RecordingClientWrapper, so each read lands
     in the transcript.  Re-reading one static graph value N times was not N-of-M evidence,
-    so each value is read once per phase (DEC-331).
+    so each value is read once per phase (DEC-357).
 
     Args:
         client: EngineClient whose _client is wrapped with RecordingClientWrapper.

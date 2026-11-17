@@ -1,0 +1,5 @@
+# command: C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Scripts\python.exe -m vulture src evals demo_game scripts --min-confidence 80 --exclude */tests/*,*/test_*
+# exit: 3
+# at: 2026-11-16 19:39:17
+
+src\npc_engine\graph\gossip\rumor_service.py:41: unused variable 'mutation_distance' (100% confidence)

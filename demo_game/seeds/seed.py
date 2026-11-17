@@ -10,7 +10,7 @@ Dependencies: demo_game.seeds.seed_builders, demo_game.seeds.seed_io,
               demo_game.seeds.seed_npc_data, demo_game.client (TYPE_CHECKING only)
 Used by: make demo-seed, demo_game/tests/test_seed.py
 
-See project-harness/DECISIONS.md DEC-020, DEC-021, DEC-022 for seeder conventions.
+See planning/DECISIONS.md DEC-020, DEC-021, DEC-022 for seeder conventions.
 """
 
 from __future__ import annotations

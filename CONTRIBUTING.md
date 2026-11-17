@@ -20,7 +20,7 @@ Note this leaves five tracked files dirty in your working copy — do not commit
 ## Setup
 
 ```bash
-# On Windows, BEFORE cloning. Some paths under project-harness/archive/ exceed the
+# On Windows, BEFORE cloning. Some paths under planning/archive/ exceed the
 # 260-character default; without this the checkout aborts with "fatal: unable to
 # checkout working tree" and silently leaves thousands of files missing.
 git config --global core.longpaths true
@@ -67,7 +67,7 @@ All tests must be green before merging. `make check` is the full list — run
 
 ## Before you commit
 
-Read `project-harness/CLAUDE.md` before writing any code — it is the authoritative rules file.
+Read `planning/CLAUDE.md` before writing any code — it is the authoritative rules file.
 Key points:
 
 - **Layer model**: dependencies point downward only. `scripts/check_layers.py` holds the
@@ -77,8 +77,8 @@ Key points:
   count. `make check-rules` enforces all three.
 - **Docstrings**: every public function and class requires a docstring. See CLAUDE.md § "Documentation" for the exact format.
 - **Prompts**: no prompt strings outside `prompts/`. Everything passed to an LLM lives in versioned YAML.
-- **Deferred work**: anything you notice but do not fix goes in `project-harness/ISSUES.md`.
-- **Non-obvious choices**: write a `project-harness/DECISIONS.md` entry and get approval before changing a public interface, adding a dependency, or modifying graph schema.
+- **Deferred work**: anything you notice but do not fix goes in `planning/ISSUES.md`.
+- **Non-obvious choices**: write a `planning/DECISIONS.md` entry and get approval before changing a public interface, adding a dependency, or modifying graph schema.
 
 ## Commit format
 
@@ -92,7 +92,7 @@ Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`
 
 ## Design changes
 
-Stop and write a `project-harness/DECISIONS.md` entry before:
+Stop and write a `planning/DECISIONS.md` entry before:
 - Changing a public interface that has callers outside its module
 - Adding a new dependency
 - Changing the schema of a graph node or edge

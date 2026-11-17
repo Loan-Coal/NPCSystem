@@ -1,0 +1,164 @@
+{
+  "agent": "D03-tests",
+  "dimension": "D03",
+  "shard": "tests",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests could not be run: measurements/index.json#integration says skipped because eval containers are running",
+    "skipped.json shows radon/xenon not installed, so cyclomatic complexity per rule was not independently re-measured; measurements/largest.json values used as-is"
+  ],
+  "findings": [
+    {
+      "id": "D03-tests-001",
+      "dimension": "D03",
+      "title": "_patch_graph_calls duplicated near-identically across 6 test modules",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/retrieval/test_context_builder.py:53-165",
+        "tests/unit/engines/test_player_relation_context.py:58-164",
+        "tests/unit/retrieval/test_context_receipt.py",
+        "tests/unit/retrieval/test_partial_cache_profile_isolation.py",
+        "tests/unit/retrieval/test_profile_tier_knobs.py",
+        "tests/unit/retrieval/test_rag_scope_safety.py"
+      ],
+      "action": "merge",
+      "proposal": "Extract _patch_graph_calls into a shared pytest fixture in tests/unit/retrieval/conftest.py (or tests/unit/conftest.py if engines tests also need it). Every caller that currently calls _patch_graph_calls(monkeypatch) instead requests the fixture by name. The fixture body is a single canonical copy; the five duplicate definitions are deleted. When a new graph reader is added, only one file changes.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-tests-002",
+      "dimension": "D03",
+      "title": "tests/conftest._clear_all() manually enumerates 23 singletons — silent-leak risk",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/conftest.py:64-88",
+        "tests/conftest.py:14-38"
+      ],
+      "action": "add-gate",
+      "proposal": "Add a gate (or extend check_rules.py) that asserts the set of lru_cache-decorated names exported from npc_engine.api.dependency_singletons equals the set of names called in _clear_all(). Alternatively, replace the manual list with a loop: iterate the module's attributes, check for a cache_clear method, and call it. Either approach means adding a singleton no longer silently skips the teardown.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-tests-003",
+      "dimension": "D03",
+      "title": "@pytest.mark.integration used in tests/unit/ but not registered — 32 warnings and wrong isolation",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/scripts/test_check_dead_surface.py:303",
+        "project-harness/audit-2026-11/measurements/make_check.txt"
+      ],
+      "action": "move",
+      "proposal": "Move TestLiveRepo (tests/unit/scripts/test_check_dead_surface.py:303-325) to tests/integration/, where it belongs — it performs live filesystem I/O, which the socket-blocking conftest in tests/unit/ is specifically designed to prevent. Register the pytest.mark.integration mark in pyproject.toml/pytest.ini to eliminate the 32 PytestUnknownMarkWarning lines from make check output.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-tests-004",
+      "dimension": "D03",
+      "title": "_skip_if_no_neo4j() helper duplicated in 13 integration test files",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/integration/test_belief_deception_flag_integration.py:25-30",
+        "tests/integration/test_director_tick_integration.py:34-39",
+        "tests/integration/test_eval_world_corpus_integration.py:63-68",
+        "tests/integration/test_faction_gossip_integration.py",
+        "tests/integration/test_faction_integration.py",
+        "tests/integration/test_gossip_event_selection_integration.py",
+        "tests/integration/test_is_active_reader_agreement_integration.py",
+        "tests/integration/test_memory_decay_tick_integration.py",
+        "tests/integration/test_player_model_tick_integration.py",
+        "tests/integration/test_relation_phase_transition_integration.py",
+        "tests/integration/test_reputation_integration.py",
+        "tests/integration/test_scheme_advance_tick_integration.py",
+        "tests/integration/test_scheme_detection_tick_integration.py"
+      ],
+      "action": "merge",
+      "proposal": "Define a session-scoped neo4j_credentials fixture in tests/integration/conftest.py that calls pytest.skip if the env vars are absent and returns (uri, user, password) otherwise. Each of the 13 files replaces its _skip_if_no_neo4j() definition with a request for that fixture. Delete the 13 local definitions.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-tests-005",
+      "dimension": "D03",
+      "title": "test_context_builder_emits_tier_item_and_token_metrics is 123 lines — violates 40-line function rule",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/retrieval/test_context_metrics_observability_v14.py:49-172",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "split",
+      "proposal": "Split the 123-line function into at least three tests: one per metric class (tier-item counters, token counters, and the aggregate assertion). Each test reuses the shared monkeypatched setup via a conftest fixture or pytest parametrize, keeping each function under 40 lines.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-tests-006",
+      "dimension": "D03",
+      "title": "_producer_keys() nesting depth 5 — project limit is 3",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/retrieval/test_context_slot_contract.py:63-80",
+        "measurements/largest.json#deepest_nesting"
+      ],
+      "action": "simplify",
+      "proposal": "Extract the innermost logic into a helper: def _extract_key_from_keyword(kw: ast.keyword) -> str | None. The outer loop in _producer_keys() calls this helper, reducing its nesting from 5 to 3. No behaviour change.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D03-tests-007",
+      "dimension": "D03",
+      "title": "_patch_graph_calls helper is 113+ lines because trivial async fakes are written out longhand",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/retrieval/test_context_builder.py:53-165",
+        "tests/unit/engines/test_player_relation_context.py:58-164",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "simplify",
+      "proposal": "Replace the ~15 trivial 'async def fake_x(...): return []' definitions with unittest.mock.AsyncMock(return_value=[]) calls inline in the monkeypatch.setattr statements. The three non-trivial fakes (world_reader, character_reader, assemble) keep their explicit definitions. This cuts the function from ~113 lines to under 40, making it compliant. Note: this is a prerequisite for fixing D03-tests-001; the consolidated fixture should use this pattern.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": "CLAUDE.md 40-line function limit: the existing length comes from fixture enumeration (complexity=2), not control-flow. AsyncMock eliminates the padding; the rule itself is not wrong, but the current code misapplies named-def where a mock object is both shorter and more explicit about intent.",
+      "needs_decision": null
+    },
+    {
+      "id": "D03-tests-008",
+      "dimension": "D03",
+      "title": "test_real_roadmap_fence_state_tripwire has a 95-line historical-narrative docstring",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "tests/unit/harness/test_roadmap_cursor.py:245-392",
+        "measurements/largest.json#longest_functions"
+      ],
+      "action": "document",
+      "proposal": "Trim the docstring to the current intent (what the test pins and why) — roughly 10 lines. Move the seven dated historical paragraphs (DEC-153, DEC-160, DEC-163, DEC-178, DEC-233, DEC-252) to DECISIONS.md, where audit history belongs. The test becomes 50 lines of active code plus a 10-line docstring, well inside limits.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

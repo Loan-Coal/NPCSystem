@@ -1,0 +1,6 @@
+{
+ "_command": "docker ps",
+ "ran": false,
+ "reason": "eval stack containers are running: a corpus freeze or generation may be in progress",
+ "integration_allowed": false
+}

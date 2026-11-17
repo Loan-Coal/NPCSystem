@@ -20,7 +20,7 @@ import judge_config
 import yaml
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_CLAUDE_MD = _REPO_ROOT / "project-harness" / "CLAUDE.md"
+_CLAUDE_MD = _REPO_ROOT / "planning" / "CLAUDE.md"
 _ENGINE_CONFIGS = sorted((_REPO_ROOT / "src" / "npc_engine" / "engines").glob("*/llm_config.yaml"))
 
 # Matches the Stack-table LLM row in CLAUDE.md, e.g. "| LLM | Ollama (`qwen2.5:7b`); ..."

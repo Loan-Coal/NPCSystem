@@ -1,0 +1,174 @@
+{
+  "agent": "D02",
+  "dimension": "D02",
+  "shard": "all",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests skipped: measurements/index.json reports 'skipped: eval stack containers are running'.",
+    "Emotion model extensibility (vad_emotion_model.py) not traced in full — 4 traces completed as instructed, emotion model is a 5th potential OCP violation not confirmed.",
+    "Prompt-hash impact on ComparabilityKey not traced to its full depth (run_config.py not read in detail); finding D02-004 confidence is medium for that reason."
+  ],
+  "findings": [
+    {
+      "id": "D02-001",
+      "dimension": "D02",
+      "title": "Adding a new tick engine requires 5 ceremony edits in existing files beyond the engine module itself",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:83-118",
+        "src/npc_engine/scheduler/tick_scheduler.py:316-340",
+        "src/npc_engine/scheduler/tick_scheduler.py:342-358",
+        "src/npc_engine/api/dependencies_engines/engine_slots.py:19-54",
+        "src/npc_engine/api/dependencies_engines/__init__.py:128-147",
+        "scripts/check_engine_census.py:45-78"
+      ],
+      "action": "simplify",
+      "proposal": "Replace the 20 explicit Optional engine kwargs in TickScheduler.__init__ with an ordered sequence of (name, engine) pairs injected at construction; derive _build_empty_response from that sequence; derive _ordered_tick_engines from it too. Remove CoreEngineSlots and AdvancedEngineSlots TypedDicts (they duplicate the sequence). Remove the TICK_DIRS frozenset from check_engine_census.py and derive it from the src/npc_engine/engines/ directory at run time. A new engine then requires: 1 new module file + 1 line in the composition root + 1 test file.",
+      "loc_delta_estimate": -120,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D02-002",
+      "dimension": "D02",
+      "title": "LLM factory's OCP-documented pattern (self-register at import) has zero implementations; every existing backend registers in factory.py",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/llm/factory.py:14",
+        "src/npc_engine/engines/llm/factory.py:92-123",
+        "src/npc_engine/engines/llm/factory.py:121-123"
+      ],
+      "action": "rewrite",
+      "proposal": "Move _build_ollama, _build_openai, _build_mock and their register_backend() calls into ollama_adapter.py, openai_adapter.py, mock_adapter.py respectively (each calls register_backend at module level). factory.py becomes a pure create_llm_client_for_engine dispatcher. engines/llm/__init__.py imports all three adapters to trigger registration. A new backend then needs 1 new adapter file + 1 import line in __init__.py — the documented pattern finally matches the implemented pattern.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D02-003",
+      "dimension": "D02",
+      "title": "distortion_strategy.STRATEGY_REGISTRY is a hardcoded dict; CLAUDE.md claim 'new distortion types arrive as new files' is false",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/gossip/distortion_strategy.py:16-18",
+        "src/npc_engine/engines/gossip/distortion_strategy.py:47-52"
+      ],
+      "action": "simplify",
+      "proposal": "Apply the same fix as D02-002: each strategy file (omission.py, exaggeration.py, role_swap.py, timeline_shift.py) calls STRATEGY_REGISTRY[key] = fn at module level. distortion_strategy.py imports all four strategy modules instead of their functions. A new distortion type = 1 new file + 1 import in a strategy __init__.py. The registry_keys() docstring ('a new strategy file is reachable without editing this module') will then be true instead of aspirational.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": "CLAUDE.md OCP rule: 'new distortion types arrive as new files'. False in the current implementation. The fix makes the rule true.",
+      "needs_decision": null
+    },
+    {
+      "id": "D02-004",
+      "dimension": "D02",
+      "title": "Any change to any runtime prompt YAML orphans all existing eval baselines due to a single monolithic dialogue_prompt_hash",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "evals/_run_config_hashing.py:148-170",
+        "src/npc_engine/prompts/"
+      ],
+      "action": "decide",
+      "proposal": "Replace the monolithic dialogue_prompt_hash (which hashes all 12 prompt YAMLs recursively) with per-engine prompt hashes keyed by engine name. A change to prompts/gossip/distortion.yaml only orphans gossip-related eval runs, not dialogue runs. This requires a RunConfig schema change and a migration strategy for the baselines key.",
+      "loc_delta_estimate": 40,
+      "challenges_rule": null,
+      "needs_decision": "Accept prompt-iteration cost as inherent (changing a prompt invalidates prior runs by design), OR switch to per-engine prompt hashes so only the affected engine's history is orphaned? The former is simpler; the latter materially lowers the cost of prompt experiments before the demo push."
+    },
+    {
+      "id": "D02-005",
+      "dimension": "D02",
+      "title": "_build_empty_response() hardcodes engine names as a 4th sync point; a new tick engine must be added to 4 separate lists",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:316-340",
+        "src/npc_engine/scheduler/tick_scheduler.py:342-358",
+        "src/npc_engine/scheduler/tick_scheduler.py:83-118"
+      ],
+      "action": "simplify",
+      "proposal": "Derive _build_empty_response from the same (name, engine) sequence used by _ordered_tick_engines: {name: [] for name, _ in self._ordered_tick_engines()} plus the two interval engines (gossip, event). There is then one source of truth for engine names; new engines propagate automatically to the response dict.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D02-006",
+      "dimension": "D02",
+      "title": "TickScheduler.__init__ has 20 explicit Optional engine kwargs; each new engine is a public-interface change to a 688-line file",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:83-118",
+        "measurements/largest.json"
+      ],
+      "action": "simplify",
+      "proposal": "Covered by D02-001 proposal. Replacing the 20 explicit kwargs with an injected sequence removes the need to widen the __init__ signature for every new engine. The DEC-042 waiver ('intentionally exceeds 300 lines for sequential orchestration') will also be easier to review once the constructor is no longer a list of 20 injected engines.",
+      "loc_delta_estimate": -80,
+      "challenges_rule": "DEC-042 exception documents the file size as intentional. The root cause is the 20-param constructor, not the advance() loop. Fixing the constructor addresses both the size and the extensibility problem without overriding the DEC.",
+      "needs_decision": null
+    },
+    {
+      "id": "D02-007",
+      "dimension": "D02",
+      "title": "check_engine_census.py:TICK_DIRS hardcodes 8 deleted engine directories; a new engine must edit this frozenset or the census gate fires immediately",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "scripts/check_engine_census.py:45-78",
+        "measurements/make_check.txt"
+      ],
+      "action": "simplify",
+      "proposal": "Replace the hardcoded TICK_DIRS frozenset with a directory scan of src/npc_engine/engines/ at run time, excluding INFRA_EXEMPT_DIRS and NON_TICK_DIRS. Keep INFRA_EXEMPT_DIRS and NON_TICK_DIRS as explicit lists (conscious opt-out). Remove the 8 deleted engine stubs (clique, currency, deception, mood, skill, faction_politics, treaty, plus any other Sprint-2/T3.2 deletions) from the frozenset — they serve no purpose there since those directories no longer exist.",
+      "loc_delta_estimate": -30,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D02-008",
+      "dimension": "D02",
+      "title": "New LLM backend with new credentials requires config.py + .env.example edits; check-dead-surface gate fires if the Settings field has no reader",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config.py:134-135",
+        "src/npc_engine/engines/llm/factory.py:108-118",
+        "measurements/make_check.txt"
+      ],
+      "action": "document",
+      "proposal": "This friction is load-bearing: credentials are inherently per-backend configuration that belongs in Settings, and the check-dead-surface gate is correct to enforce it. Document the pattern explicitly in factory.py's extension-point comment: 'If your backend needs new credentials, add a Settings field, wire a reader in your _build_* function, and add an example value in .env.example in the same PR — check-dead-surface will fail until all three are present.'",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D02-009",
+      "dimension": "D02",
+      "title": "Graph node/edge registry is YAML-discovered (true OCP), but adding a new node type still requires hand-writing all Cypher access code",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/type_registry/base_contract_loader.py:41-99",
+        "measurements/loose_files.json#heaps",
+        "src/npc_engine/graph/repositories"
+      ],
+      "action": "document",
+      "proposal": "The registry correctly captures the schema contract; the access layer (32 hand-written repositories) is intentionally not derived from it. The gap to document clearly: adding a node type requires 1 YAML (zero ceremony) PLUS hand-written Cypher queries for every graph operation the type needs. Consider adding a one-paragraph note to docs/overview.md under the type_registry section so contributors set the right expectation before starting.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

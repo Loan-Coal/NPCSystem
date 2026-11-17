@@ -1,0 +1,16 @@
+# command: C:\Users\lohan\Documents\hackathons\NPCSystem\.venv\Scripts\python.exe -m ruff check . --statistics --exit-zero
+# exit: 0
+# at: 2026-11-16 19:39:14
+
+358	F401	[ ] unused-import
+ 65	E402	[ ] module-import-not-at-top-of-file
+ 65	I002	[*] missing-required-import
+ 29	F841	[ ] unused-variable
+  7	F541	[*] f-string-missing-placeholders
+  4	E741	[ ] ambiguous-variable-name
+  2	F821	[ ] undefined-name
+  1	E401	[*] multiple-imports-on-one-line
+  1	F811	[*] redefined-while-unused
+Found 532 errors.
+[*] 334 fixable with the `--fix` option (29 hidden fixes can be enabled with the `--unsafe-fixes` option).
+warning: Support for Python 3.14 is in preview and may undergo breaking changes. Enable `preview` to remove this warning.

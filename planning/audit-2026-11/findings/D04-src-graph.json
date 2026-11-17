@@ -1,0 +1,126 @@
+{
+  "agent": "D04-src-graph",
+  "dimension": "D04",
+  "shard": "src/npc_engine/graph + mutation + world",
+  "could_not_check": [
+    "Integration test coverage: containers were not running during measurement; 1040 uncovered statements in graph/ cannot be triaged without a live Neo4j run",
+    "Whether _svc wrappers are a deliberate API-stability contract or accidental duplication — no DECISIONS entry found (blind audit; DECISIONS.md is a banned file)"
+  ],
+  "findings": [
+    {
+      "id": "D04-src-graph-001",
+      "dimension": "D04",
+      "title": "mutation/ package has exactly one non-test caller — Rule 4 violated",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/mutation/delta_log_manager.py",
+        "src/npc_engine/mutation/modifier_bounds_validator.py",
+        "src/npc_engine/mutation/__init__.py",
+        "src/npc_engine/graph/relations/relation_delta_writer.py"
+      ],
+      "action": "merge",
+      "proposal": "Move delta_log_manager.py and modifier_bounds_validator.py into src/npc_engine/graph/relations/; update the single import site in relation_delta_writer.py; delete mutation/__init__.py and the now-empty mutation/ package directory.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": "Rule 4 (DIP threshold): mutation/ is a separate package with 1 non-test caller, below the 2-implementor / 3-caller threshold that justifies an abstraction boundary",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-graph-002",
+      "dimension": "D04",
+      "title": "get_rumor_believers and its _svc wrapper have zero production callers — dead pair",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/gossip/rumor_service.py:175-189",
+        "src/npc_engine/graph/gossip/rumor_queries.py",
+        "tests/unit/engines/test_rumor_service.py"
+      ],
+      "action": "delete",
+      "proposal": "Delete get_rumor_believers_svc (rumor_service.py:175-189) and get_rumor_believers from rumor_queries.py. Update the unit test that imports get_rumor_believers_svc to remove the now-dead test case.",
+      "loc_delta_estimate": -30,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-graph-003",
+      "dimension": "D04",
+      "title": "mutation_distance parameter in create_rumor is accepted but never used — vulture-confirmed",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/gossip/rumor_service.py:41",
+        "measurements/vulture.txt"
+      ],
+      "action": "simplify",
+      "proposal": "Remove mutation_distance: int = 0 from the create_rumor signature (rumor_service.py:41) and strip it from the docstring. No caller passes it; the Cypher query hardcodes 0 for root rumors and derives child mutation_distance from the graph structure.",
+      "loc_delta_estimate": -2,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-graph-004",
+      "dimension": "D04",
+      "title": "Four _svc forwarding wrappers in rumor_service.py add no logic — Rule 7 duplicates",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/gossip/rumor_service.py:137-206",
+        "src/npc_engine/api/routes/knowledge/rumors.py",
+        "src/npc_engine/retrieval/context/context_graph_readers.py"
+      ],
+      "action": "delete",
+      "proposal": "Delete get_rumors_for_character_svc, get_rumor_tree_svc, get_rumors_about_event_svc, and get_rumor_believers_svc (covered by D04-src-graph-002) from rumor_service.py:137-206. Update callers in api/routes/knowledge/rumors.py and retrieval/context/context_graph_readers.py to import directly from rumor_queries.py.",
+      "loc_delta_estimate": -60,
+      "challenges_rule": "Rule 7: _svc wrapper and the underlying query function are two paths for the same concept with no distinguishing logic",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-graph-005",
+      "dimension": "D04",
+      "title": "Systemic _svc forwarding pattern spans 15+ graph service files with 30+ empty wrappers",
+      "severity": "P2",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/group/group_service.py",
+        "src/npc_engine/graph/character/skill_service.py",
+        "src/npc_engine/graph/character/trait_service.py",
+        "src/npc_engine/graph/economy/item_service.py",
+        "src/npc_engine/graph/political/pledge_service.py",
+        "src/npc_engine/graph/knowledge/belief_service.py",
+        "src/npc_engine/graph/knowledge/causality_service.py",
+        "src/npc_engine/graph/knowledge/witnessed_service.py",
+        "src/npc_engine/graph/location/location_history_service.py",
+        "src/npc_engine/graph/memory/memory_service.py"
+      ],
+      "action": "decide",
+      "proposal": "Audit every *_service.py in src/npc_engine/graph/ for functions whose body is a single await-and-return to the matching *_queries.py function. For each, delete the wrapper and update callers to import from *_queries.py directly. Estimated 30+ wrappers across 15+ files.",
+      "loc_delta_estimate": -200,
+      "challenges_rule": "Rule 7: each _svc wrapper is a second path for a concept that already exists in *_queries.py",
+      "needs_decision": "Is the _svc suffix a deliberate API-stability shim (decoupling callers from query internals, allowing future interceptors), or is it accidental duplication that grew organically? If intentional: document the contract and add logic (session lifecycle, logging, error mapping). If accidental: delete all no-op wrappers in one pass."
+    },
+    {
+      "id": "D04-src-graph-006",
+      "dimension": "D04",
+      "title": "migration_state_models.py and migration_state_writer.py live in src/ but are only called from scripts/",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/graph/infra/migration_state_models.py",
+        "src/npc_engine/graph/infra/migration_state_writer.py",
+        "scripts/migrations/_support.py"
+      ],
+      "action": "move",
+      "proposal": "Move migration_state_models.py and migration_state_writer.py from src/npc_engine/graph/infra/ to scripts/migrations/. Update the import in scripts/migrations/_support.py from npc_engine.graph.infra.* to a local relative import. Verify no other src/ callers exist before moving.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Should migration infrastructure models remain in the installed package (src/npc_engine/graph/infra/) for tooling access, or move to scripts/ where they are actually used? Moving breaks the package-import path but removes dead surface from the installed module."
+    }
+  ]
+}

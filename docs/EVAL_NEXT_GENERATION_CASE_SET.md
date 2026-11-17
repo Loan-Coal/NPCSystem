@@ -99,7 +99,7 @@ Measured directly against the real transcript: `tone_judge` 111 records across 3
 `affirms_judge` 132 across 37 (not 0 and 16 as claimed above). Both clear the 25-minority /
 10-cluster ceiling in the best case, same as `commits_judge`. ISSUE-285 (which restated this
 document's wrong conclusion) is closed with this correction — see `archive/ISSUES_RESOLVED.md`
-and `project-harness/DECISIONS.md` DEC-262 for the full numbers and the label-export tooling
+and `planning/DECISIONS.md` DEC-262 for the full numbers and the label-export tooling
 that now uses this document's declared case set
 (`evals/calibration/case_strata.yaml`).
 

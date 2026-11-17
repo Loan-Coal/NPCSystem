@@ -28,7 +28,7 @@ therefore an id followed immediately by a colon.
 
 Why "tracked when cited" rather than "all reports tracked" (DEC-241): `evals/reports/`
 holds 421 files totalling 4.7 MB, of which roughly 396 are near-identical 824-924 byte
-run stubs, and exactly ONE is cited as a source of record anywhere in project-harness/.
+run stubs, and exactly ONE is cited as a source of record anywhere in planning/.
 Committing all of them would bury the one artifact that matters in noise. Committing only
 what is cited fixes the actual harm -- a published number resting on a file that exists on
 one machine -- and scales, because a future citation reds this gate until the report it
@@ -44,7 +44,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-HARNESS_ROOT = REPO_ROOT / "project-harness"
+HARNESS_ROOT = REPO_ROOT / "planning"
 
 # Ledgers that DECLARE ids.
 _DECISION_FILES = ("DECISIONS.md", "archive/DECISIONS_history.md")
@@ -240,7 +240,7 @@ def main(root: Path | None = None) -> int:
     eval report is not committed.
 
     Args:
-        root: Directory holding the ledgers; defaults to project-harness/.
+        root: Directory holding the ledgers; defaults to planning/.
     Returns:
         0 when all checks pass, else 1.
     """

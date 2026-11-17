@@ -1,0 +1,170 @@
+{
+  "agent": "D15",
+  "dimension": "D15",
+  "shard": "all",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Individual Cypher query shapes (LIMIT presence, index coverage, cartesian products) for most graph readers — would require reading ~20 query files; only pair_selector and fetch_gossip_pairs verified.",
+    "Actual per-turn wall-clock latency breakdown — services not running (integration_allowed: false in measurements/index.json).",
+    "Cross-encoder reranking cost — profile.cross_encoder_enabled default not traced to production config.",
+    "LLM KV-cache hit rate for the static system prompt under Ollama — no runtime instrumentation accessible.",
+    "measurements/tests_unit.txt not present in measurements/ — could not check test-duration slow-test signals."
+  ],
+  "findings": [
+    {
+      "id": "D15-001",
+      "dimension": "D15",
+      "title": "Cold dialogue turn makes ~24 sequential Neo4j round-trips via a single AsyncSession",
+      "severity": "P1",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/context/context_graph_readers.py:146-159",
+        "src/npc_engine/retrieval/context/context_graph_readers.py:160-166",
+        "src/npc_engine/retrieval/context/context_graph_readers.py:167-186",
+        "src/npc_engine/retrieval/context/context_builder.py:290-316",
+        "src/npc_engine/retrieval/dialogue_context/dialogue_context_adapter.py:125-144"
+      ],
+      "action": "simplify",
+      "proposal": "Replace the 9 sequential awaits in `_fetch_npc_profile_data` (location_context, events, reputation, memories, owned_items, groups, rumors, traits, pledges) with a single combined Cypher query returning all nine result sets. Similarly batch `_fetch_beliefs_goals_data` (beliefs, goals, secrets, obligations) into one query. Target: reduce cold-path graph I/O from ~24 round-trips to ~8 without changing the data model.",
+      "loc_delta_estimate": -80,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D15-002",
+      "dimension": "D15",
+      "title": "Gossip pair_selector N+1: O(N) sequential graph reads per gossip tick for goal alignment",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/engines/gossip/pair_selector.py:81-89",
+        "src/npc_engine/graph/repositories/gossip_repository.py:52-56"
+      ],
+      "action": "simplify",
+      "proposal": "Replace the two sequential `for npc_id in unique_ids` loops in `select_pairs` (lines 81-89) with `asyncio.gather`: `goal_targets = dict(zip(unique_ids, await asyncio.gather(*[_fetch_goal_target_ids(repo, npc_id) for npc_id in unique_ids])))`. Each repo call opens its own session, so concurrent execution is safe. Apply the same pattern to `_fetch_known_node_ids`. This reduces gossip-tick graph I/O from O(2N) sequential to O(1) parallel wall-clock per gossip interval.",
+      "loc_delta_estimate": -5,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D15-003",
+      "dimension": "D15",
+      "title": "Static system prompt at 5,850 tokens = 48% of the 12,288-token context window",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config_prompt_window.py:40-58",
+        "src/npc_engine/prompts/dialogue/system_v1.yaml:1-330",
+        "measurements/make_check.txt#check-ceiling-baseline"
+      ],
+      "action": "decide",
+      "proposal": "Audit system_v1.yaml for rule overlap and verbosity. Rule 9 (FALSE PREMISE RESISTANCE, ECHO PROHIBITION, PRESENCE PRESUPPOSITION), Rule 10 (EPISTEMIC CERTAINTY), and Rule 12 (INJECTION RESISTANCE) together account for a large fraction of the 5,850 tokens and have partial overlap. Rewrite as a compressed instruction set, targeting < 4,000 tokens. Gate every change against the existing eval suite to detect regressions before shipping.",
+      "loc_delta_estimate": -100,
+      "challenges_rule": null,
+      "needs_decision": "Which system prompt rules can be shortened or merged without eval regression? The rule numbering in system_v1.yaml has a gap (rule 15 appears after rule 17), suggesting organic growth; a rewrite audit should also fix the ordering."
+    },
+    {
+      "id": "D15-004",
+      "dimension": "D15",
+      "title": "MY_ACCOUNT_i / HEARSAY_i lines duplicate distorted_summary text already in CONTEXT JSON",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/config_prompt_window.py:73-76",
+        "src/npc_engine/engines/dialogue/prompt_builder.py:1-80"
+      ],
+      "action": "decide",
+      "proposal": "Remove the inline MY_ACCOUNT_i / HEARSAY_i lines from the user-turn prompt. The model already receives `distorted_summary` and `knowledge_state` for every event inside the CONTEXT JSON block; the per-rule instruction in system_v1.yaml teaches it how to treat them. If eval shows the LLM ignores CONTEXT without the inline headers, add a compact single-line instruction instead of duplicating full text. `PROMPT_HEADER_RESERVE_TOKENS` can be reduced from 768 to ~250 once these lines are gone.",
+      "loc_delta_estimate": -30,
+      "challenges_rule": null,
+      "needs_decision": "Does removing MY_ACCOUNT_i / HEARSAY_i inline headers cause eval regression on hallucination or rumour-framing categories? Run a paired eval arm with and without them before deleting."
+    },
+    {
+      "id": "D15-005",
+      "dimension": "D15",
+      "title": "In-memory context caches have no size cap — unbounded process memory growth under load",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py:52-144",
+        "src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py:33-51"
+      ],
+      "action": "simplify",
+      "proposal": "Add a `maxsize` LRU cap to both sub-caches in `PartialDialogueContextCache`. Use `collections.OrderedDict` or a simple LRU wrapper: on `_set`, after inserting, if `len(store) > maxsize` pop the oldest entry. A reasonable default is `maxsize = 4 * N_NPCS` (e.g. 400 for a 100-NPC world). Every NPC write (tick mutation, dialogue relation delta) changes `npc_last_graph_updated_at`, leaving an orphaned key in the profile dict that is never proactively evicted.",
+      "loc_delta_estimate": 20,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D15-006",
+      "dimension": "D15",
+      "title": "`_fetch_top_unmet_need` loads all NPC needs into Python and filters in-process",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/context/context_graph_readers.py:62-91"
+      ],
+      "action": "simplify",
+      "proposal": "Push the threshold filter and sort into the Cypher query inside `get_needs_for_character`: add `WHERE n.level < $threshold ORDER BY n.level ASC LIMIT 1` so the query returns at most one row. Remove the Python-side filter loop in `_fetch_top_unmet_need`. The existing call site at line 78 passes no limit and gets all needs regardless of count.",
+      "loc_delta_estimate": -10,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D15-007",
+      "dimension": "D15",
+      "title": "Legacy `DialogueContextCache` kept for tests has a broken key (includes current_mood → near-100% miss)",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py:154-194",
+        "src/npc_engine/retrieval/context/context_cache_state.py:31-51"
+      ],
+      "action": "delete",
+      "proposal": "Delete `DialogueContextCache` from `dialogue_context_cache.py` and update the ~3-4 unit tests that import it to use `PartialDialogueContextCache` instead. The class docstring explicitly says 'retained for test backward-compatibility only'; its key includes `current_mood` making it effectively dead code (moods change every turn). The `_check_legacy_cache` branch in `context_cache_state.py` can also be deleted.",
+      "loc_delta_estimate": -60,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D15-008",
+      "dimension": "D15",
+      "title": "Tick engines run sequentially; independent per-NPC engines waste wall-clock time each tick",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:436-468",
+        "src/npc_engine/scheduler/tick_scheduler.py:342-369"
+      ],
+      "action": "simplify",
+      "proposal": "In `_run_tick_body`, gather the stateless per-NPC engines that do not depend on each other's output within the same tick: `need_decay`, `reputation`, `intent_formation`, `goal_formation`, `memory_decay`, `scheme_advance`. Keep engines with ordering dependencies (story_pacing → gossip/event → routine → chapter) sequential. Use `asyncio.gather(*[engine.run_tick(tick_id) for engine in independent_set])`. Each engine opens its own sessions so concurrent execution is safe.",
+      "loc_delta_estimate": -15,
+      "challenges_rule": null,
+      "needs_decision": "Which tick engines truly have no intra-tick ordering dependency? The scheduler owner must confirm before merging into a gather group."
+    },
+    {
+      "id": "D15-009",
+      "dimension": "D15",
+      "title": "`_fetch_base_graph_data` runs 3 independent sequential queries that could be a single Cypher call",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/retrieval/context/context_graph_readers.py:93-98"
+      ],
+      "action": "simplify",
+      "proposal": "Merge `get_character_with_relations`, `get_world_state`, and `get_known_event_ids_for_npc` into a single Cypher query that returns character node, world-state node, and known event ID collection in one round-trip. These three reads share the same session and are mutually independent. This is a small but reliable latency reduction on every turn, cached or not.",
+      "loc_delta_estimate": -20,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

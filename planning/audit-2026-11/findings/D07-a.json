@@ -1,0 +1,165 @@
+{
+  "agent": "D07-a",
+  "dimension": "D07",
+  "shard": "a",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration test coverage: measurements/integration.json shows integration tests were skipped (eval stack containers running); cannot verify which graph paths are covered by integration tests vs unit tests alone.",
+    "Mutation testing: could not run automated mutation tests due to the fence-write ban; relied on code reading and reasoning to assess test-failure sensitivity.",
+    "Demo game tests (demo_game/tests): outside scope, though make_check.txt shows 50 existing violations there."
+  ],
+  "findings": [
+    {
+      "id": "D07-a-001",
+      "dimension": "D07",
+      "title": "Rule 5 gate (check_test_quality.py) has three undetected bypass patterns used in 26 conformance tests",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:14",
+        "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:35",
+        "tests/unit/conformance/test_sev14_type_safety.py:18",
+        "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py:30-118",
+        "tests/unit/conformance/test_architecture_conformance.py:39-123",
+        "scripts/check_test_quality.py:43",
+        "measurements/make_check.txt#check-test-quality"
+      ],
+      "action": "add-gate",
+      "proposal": "Extend check_test_quality.py _EXISTENCE_ONLY_FUNCS to include 'isclass', and add two new pattern detectors: (1) a sole-assertion `assert X is not None` detector that flags tests whose only assertion is `is not None` or `is None`, and (2) a source-grep detector that flags tests containing both a `.read_text()` call and an `assert str in variable` where `variable` holds the read content. This brings ~26 conformance tests in-scope for the gate before T12.1 arrives and makes them red. Separately, fix or delete the flagged tests.",
+      "loc_delta_estimate": 40,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-a-002",
+      "dimension": "D07",
+      "title": "Three SEV-04 migration test files assert source-structure, not behaviour; check-layers already covers the constraint",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/conformance/test_sev04_gossip_graph_layer.py",
+        "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py",
+        "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:11-15",
+        "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:32-36",
+        "measurements/make_check.txt#check-layers"
+      ],
+      "action": "delete",
+      "proposal": "Delete tests/unit/conformance/test_sev04_gossip_graph_layer.py (3 tests asserting Cypher string contents) and tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py (13 tests: file-existence + read_text + assert str in text). In test_sev04_idempotency_graph_queries.py, delete the two existence-only tests (test_idempotency_store_importable_from_graph_layer and test_idempotency_models_importable_from_graph_layer); keep test_idempotency_queries_importable_from_graph_layer and test_engines_idempotency_has_no_raw_session_run (the AST scan). check-layers enforces the layer constraint durably; the gossip/events/idempotency migration is complete and cannot silently regress without being caught.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-a-003",
+      "dimension": "D07",
+      "title": "graph/graph_reader.py has no dedicated unit tests; 6 public functions at 30% coverage via incidental paths only",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt#graph-reader-coverage",
+        "src/npc_engine/graph/graph_reader.py",
+        "measurements/coverage_by_tree.json#src/npc_engine/graph"
+      ],
+      "action": "add-test",
+      "proposal": "Add tests/unit/graph/test_graph_reader.py with mock-session tests for all 6 functions: get_character_with_relations (happy path: record with relations; empty: record None), get_events_for_npc, get_location_context, get_npc_location_id, get_npc_player_edge, get_known_event_ids. Each needs a happy path and a no-result path. Use the _mock_session pattern already established in tests/unit/graph/test_quest_queries_phase6.py.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-a-004",
+      "dimension": "D07",
+      "title": "test_architecture_conformance.py has four source-text-grepping tests that assert string membership in production source files",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/conformance/test_architecture_conformance.py:75-124",
+        "tests/unit/conformance/test_architecture_conformance.py:36-72"
+      ],
+      "action": "delete",
+      "proposal": "Delete or rewrite four tests: test_gossip_pair_selector_query_requires_active_characters (asserts 'a.is_active = true' in read file text — not behaviour), test_awareness_seeder_query_requires_active_characters (same), test_dialogue_stream_path_includes_emotion_state_in_context_builder_call (asserts string in source), test_gossip_and_event_handlers_use_shared_safe_invalidation_helper (asserts function names in source). Also delete test_no_wildcard_imports (covered by ruff in make check) and test_all_python_files_have_module_docstring_contract (covered by scripts/docstring_audit.py). Keep test_engines_do_not_import_concrete_llm_adapters only if converted to an import test; otherwise it is also covered by check-layers.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-a-005",
+      "dimension": "D07",
+      "title": "test_sev15_type_gate.py runs mypy as a subprocess inside the unit test suite, duplicating make check",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "tests/unit/conformance/test_sev15_type_gate.py",
+        "measurements/make_check.txt#mypy-ratchet"
+      ],
+      "action": "delete",
+      "proposal": "Delete tests/unit/conformance/test_sev15_type_gate.py. The test runs `python -m mypy src/ --no-error-summary` as a subprocess; make check already does this via scripts/mypy_ratchet.py. Having it in the unit suite adds ~1s subprocess overhead per pytest run and duplicates the gate without adding coverage. The mypy ratchet already enforces 0 errors.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-a-006",
+      "dimension": "D07",
+      "title": "graph/ repository layer has 10+ files below 50% coverage with no integration tests running",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/graph/graph_reader.py",
+        "src/npc_engine/graph/intent/intent_queries.py",
+        "src/npc_engine/graph/repositories/quest_reward_repository.py",
+        "src/npc_engine/graph/repositories/idempotency_repository.py",
+        "src/npc_engine/graph/repositories/quest_repository.py",
+        "src/npc_engine/graph/generic/generic_node_service.py",
+        "measurements/index.json#integration",
+        "measurements/coverage_by_tree.json#src/npc_engine/graph"
+      ],
+      "action": "add-test",
+      "proposal": "For each of the six listed graph files, add mock-session unit tests targeting the uncovered query functions. Priority order: graph_reader.py (covered by D07-a-003), intent_queries.py (51 missed statements — covers NPC-intent read path used by dialogue), quest_reward_repository.py (57 missed — covers reward atomicity), quest_repository.py (45 missed). Integration tests were skipped this run so there is no live-DB safety net. Add mock-session tests for the top-10 missed functions by statement count.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Integration tests are skipped when eval containers are running (see measurements/integration.json). Owner should clarify whether integration tests ever run in CI; if not, the gap is permanent and unit mocks become the only test layer for these write paths."
+    },
+    {
+      "id": "D07-a-007",
+      "dimension": "D07",
+      "title": "auth/api_key.py: validate_bearer_token body and invalid_secret rejection path have no unit test coverage",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt#auth-api-key-coverage",
+        "src/npc_engine/auth/api_key.py:49-51",
+        "src/npc_engine/auth/api_key.py:78"
+      ],
+      "action": "add-test",
+      "proposal": "Add to tests/unit/api/test_auth_idempotency_middleware_v14.py or a new test_api_key_unit.py: (1) test that validate_bearer_token raises AuthError when the token does not match expected_secret, (2) test that resolve_scope_from_authorization raises AuthError when no key matches (covering line 78), (3) test that resolve_scope_from_authorization returns SCOPE_GRAPH_ADMIN when API_KEY_GRAPH_ADMIN matches (covering line 70), (4) test it returns SCOPE_GRAPH_WRITE when API_KEY_GRAPH_WRITE matches (line 73). These are auth rejection paths — the most security-critical branch to cover.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D07-a-008",
+      "dimension": "D07",
+      "title": "cache/redis_runtime.py at 38% coverage; connect() with Redis enabled and close() are untested",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_check.txt#cache-redis-coverage",
+        "src/npc_engine/cache/redis_runtime.py:35-62"
+      ],
+      "action": "add-test",
+      "proposal": "Add tests/unit/api/test_redis_runtime.py with three tests: (1) connect() with REDIS_ENABLED=False is a no-op (covered already), (2) connect() with REDIS_ENABLED=True and a patched redis.asyncio.Redis that raises to verify graceful degradation (logger.warning, _client=None), (3) close() when _client is set calls aclose() and sets _client=None. Use unittest.mock.patch('redis.asyncio.Redis') to avoid a live Redis dependency.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

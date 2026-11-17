@@ -158,7 +158,7 @@ def test_verify_flags_a_duplicate_task_id() -> None:
 
 
 def _real_roadmap_phases():
-    path = Path(__file__).resolve().parents[3] / "project-harness" / "ROADMAP.md"
+    path = Path(__file__).resolve().parents[3] / "planning" / "ROADMAP.md"
     with open(path, encoding="utf-8", newline="") as handle:
         lines = handle.read().splitlines(keepends=True)
     return parse_roadmap(lines), lines
@@ -193,9 +193,12 @@ EXPECTED_FLAGS: dict[str, list[str]] = {
 
 
 # The fence's current phase ids, in file order. Update deliberately.
-# Full change history archived at project-harness/archive/ROADMAP_T-programme_2026-10-21.md
-# and project-harness/archive/ROADMAP_M-programme_2026-09-08.md.
-_EXPECTED_PHASE_IDS: list[str] = ["T21", "T22", "T23", "T24", "T25", "T26", "T28", "T17", "T19", "T29"]
+# Full change history archived at planning/archive/ROADMAP_T-programme_2026-10-21.md
+# and planning/archive/ROADMAP_M-programme_2026-09-08.md.
+_EXPECTED_PHASE_IDS: list[str] = [
+    "T21", "T22", "T23", "T24", "T25", "T26", "T28", "T17", "T19", "T29",
+    "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37", "T38", "T39", "T40",
+]
 
 
 def test_real_roadmap_parses_and_verifies_clean() -> None:
@@ -243,7 +246,7 @@ def test_real_roadmap_line_endings_are_uniform() -> None:
     Uniformity was always the real invariant — CRLF was only which uniform state it
     happened to be in.
     """
-    raw = (Path(__file__).resolve().parents[3] / "project-harness" / "ROADMAP.md").read_bytes()
+    raw = (Path(__file__).resolve().parents[3] / "planning" / "ROADMAP.md").read_bytes()
     total_lf = raw.count(b"\n")
     crlf = raw.count(b"\r\n")
 

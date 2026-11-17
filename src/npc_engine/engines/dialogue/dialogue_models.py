@@ -202,7 +202,7 @@ class DialogueResponse(FrozenDialogueModel):
 
 # Grammar-only `required` lists. Constrained decoding forces exactly these, so a 7B model under
 # the full system prompt can no longer skip the deltas, mood or expression and leave defaults.
-# The Pydantic models stay lenient: DialogueResponse is the public contract (T25.11, DEC-330).
+# The Pydantic models stay lenient: DialogueResponse is the public contract (T25.11, DEC-356).
 _GRAMMAR_REQUIRED: dict[str, tuple[str, ...]] = {
     "RelationDeltas": ("trust", "fear", "affection"),
     "FacialExpressionModel": ("type", "intensity"),

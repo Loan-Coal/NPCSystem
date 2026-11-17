@@ -6,7 +6,7 @@ Purpose: Enforce the strict CLAUDE.md code rules as an executable, ratcheted gat
 Dependencies: stdlib only.
 Used by: `make check-rules`, `make check-evals-rules`, pre-commit, CI static-analysis.
 
-This scanner turns the prose rules in project-harness/CLAUDE.md into checks. It uses
+This scanner turns the prose rules in planning/CLAUDE.md into checks. It uses
 a *baseline ratchet*: existing (grandfathered) violations are recorded in
 scripts/rules_baseline.txt; the gate fails only when a NEW violation appears. Fixing
 a baselined violation is reported and can be persisted with --update-baseline, so the

@@ -7,7 +7,7 @@ Purpose: Print every gate and baseline the harness enforces, read live from the 
 Does NOT: run a gate, change a baseline, or fail on any value it reports.
 Dependencies: pathlib, re, sys
 Dependencies injected: None.
-Used by: make harness-status, project-harness/HARNESS_GATES.md
+Used by: make harness-status, planning/HARNESS_GATES.md
 """
 
 from __future__ import annotations

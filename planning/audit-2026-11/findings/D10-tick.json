@@ -1,0 +1,147 @@
+{
+  "agent": "D10-tick",
+  "dimension": "D10",
+  "shard": "tick",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration tests: integration_allowed=false (eval containers running)",
+    "Whether gossip/event engine writes use MERGE vs CREATE (would determine double-run severity for D10-tick-002); would require tracing gossip_handler internals which span multiple files"
+  ],
+  "findings": [
+    {
+      "id": "D10-tick-001",
+      "dimension": "D10",
+      "title": "SchedulerState.gossip_ticks and event_ticks lists grow unboundedly — O(n) scan on every interval tick",
+      "severity": "P1",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/scheduling/tick_scheduler_queries.py:19-26",
+        "src/npc_engine/scheduler/tick_scheduler.py:404-409"
+      ],
+      "action": "simplify",
+      "proposal": "Rewrite _CYPHER_MARK_TICK_DONE to retain only the last N tick IDs (e.g. 1000). Replace `completed + $tick_id` with a sliced tail: `(completed + $tick_id)[-1000..]`. Add the same cap in is_tick_done or accept a small false-positive rate after the window. This bounds the list at O(1) per tick instead of O(n) forever.",
+      "loc_delta_estimate": -3,
+      "challenges_rule": null,
+      "needs_decision": "What is the minimum dedup window needed? One per gossip_interval is sufficient (a tick ID more than one interval old cannot be re-presented by the same scheduler). Keeping 2× the gossip_interval is a safe floor."
+    },
+    {
+      "id": "D10-tick-002",
+      "dimension": "D10",
+      "title": "Distributed path: successful engine run + mark_done failure = silent result loss and double-run after TTL expiry",
+      "severity": "P1",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:304-311",
+        "src/npc_engine/scheduler/tick_scheduler.py:374-391"
+      ],
+      "action": "simplify",
+      "proposal": "In _run_distributed_engine_tick, append the row to the response dict before calling mark_done, not after. If mark_done fails, log a warning but do not raise RuntimeError — instead return (False, row) so the successful result is recorded. A later re-claim by another worker produces an idempotent duplicate rather than a silent loss. Remove the RuntimeError branch; treat mark_done failure as a warn-only event.",
+      "loc_delta_estimate": -8,
+      "challenges_rule": null,
+      "needs_decision": "Are gossip/event engine writes idempotent on the same tick_id? If MERGE is used throughout, the double-run on re-claim is harmless; if CREATE is used anywhere, it is not."
+    },
+    {
+      "id": "D10-tick-003",
+      "dimension": "D10",
+      "title": "14 non-gossip/event tick engines lack replay dedup: double-apply state changes when _persist_clock fails (ISSUE-165 open)",
+      "severity": "P1",
+      "effort": "L",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:496-502",
+        "src/npc_engine/scheduler/tick_scheduler.py:342-359",
+        "src/npc_engine/scheduler/tick_scheduler.py:461-468"
+      ],
+      "action": "decide",
+      "proposal": "Classify each of the 14 engines in _ordered_tick_engines() as idempotent or not. For non-idempotent engines (need_decay, reputation, intent_formation), add lightweight tick-done tracking analogous to gossip/event: check a key before running and mark it after. The alternative is to persist the clock before engine runs — which shifts the problem from replay to skip on early-persist failure.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Which of the 14 non-interval engines are safe to double-run on _persist_clock failure, and which corrupt state? Engines like need_decay (applies stat decay) and reputation (propagates 1-hop trust) are almost certainly not idempotent. This is ISSUE-165 open."
+    },
+    {
+      "id": "D10-tick-004",
+      "dimension": "D10",
+      "title": "_run_local_interval calls mark_tick_done even on engine failure, permanently suppressing retry for that tick ID",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:406-407"
+      ],
+      "action": "decide",
+      "proposal": "Either make this explicit by design (add a comment explaining the choice) or gate mark_tick_done on a successful row: `if row is not None: await self._mark_tick_done(...)`. The current behavior prevents retry storms on a persistently broken engine, but it also permanently silences transient failures. Logging a structured warning when suppressing a failed tick ID would at least make the suppression observable.",
+      "loc_delta_estimate": 5,
+      "challenges_rule": null,
+      "needs_decision": "Should a transiently-failing gossip/event engine tick be retried? If yes, gate mark_tick_done on success. If no, add a structured log and document it."
+    },
+    {
+      "id": "D10-tick-005",
+      "dimension": "D10",
+      "title": "RedisRuntime is connected at every startup but its client is never read anywhere — dead connection overhead",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/cache/redis_runtime.py",
+        "src/npc_engine/main.py:174",
+        "measurements/coverage_by_tree.json#src/npc_engine/cache"
+      ],
+      "action": "delete",
+      "proposal": "Remove the get_redis_runtime() calls from main.py lifespan (connect at line 174, close at line 235). Delete cache/redis_runtime.py. Delete cache/__init__.py if it is empty or only re-exports RedisRuntime. No code reads is_available or the client handle; there is nothing to rewire. When Redis caching is actually needed, add it then.",
+      "loc_delta_estimate": -100,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D10-tick-006",
+      "dimension": "D10",
+      "title": "mark_lease_failed leaves TickLease.status as 'claimed' rather than 'failed', making failed distributed ticks invisible in diagnostics",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/graph/scheduling/tick_lease_queries.py:51-57"
+      ],
+      "action": "simplify",
+      "proposal": "Add `l.status = 'failed'` to _CYPHER_MARK_FAILED before the lease_until_ms=0 line. Update is_lease_done to treat 'failed' as re-claimable (already handled since it only checks status='done'). This makes failed ticks visible via MATCH (l:TickLease {status:'failed'}) without changing claim or done semantics.",
+      "loc_delta_estimate": 2,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D10-tick-007",
+      "dimension": "D10",
+      "title": "_advance_ticks reads world_state once before the loop then immediately overwrites it on the first iteration — wasted Neo4j round-trip per advance call",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_scheduler.py:593-596"
+      ],
+      "action": "simplify",
+      "proposal": "Delete the pre-loop `world_state = await get_world_state(...)` at line 593. Initialize `world_state` to None and handle the None case in _run_tick_body, or move the initial read inside the loop where it already occurs on every iteration. The result is one fewer Neo4j query per advance() call.",
+      "loc_delta_estimate": -2,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D10-tick-008",
+      "dimension": "D10",
+      "title": "TickBudgetGuard._max_per_minute accessed as a private attribute from both TickAutopilot and TickScheduler, breaking encapsulation",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/scheduler/tick_autopilot.py:91",
+        "src/npc_engine/scheduler/tick_scheduler.py:558"
+      ],
+      "action": "simplify",
+      "proposal": "Add a `max_per_minute: int` read-only property to TickBudgetGuard. Replace both `self._budget_guard._max_per_minute` accesses with `self._budget_guard.max_per_minute`. This is a 3-line change that removes the private-access coupling.",
+      "loc_delta_estimate": 3,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

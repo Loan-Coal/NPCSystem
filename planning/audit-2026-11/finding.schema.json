@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audit-2026-11/finding.schema.json",
+  "title": "audit-2026-11 agent output",
+  "description": "One Stage 3 agent writes findings/<agent-id>.json shaped like this envelope. validate.py enforces the same rules by hand (no jsonschema dependency); keep the two in step.",
+  "type": "object",
+  "required": ["agent", "dimension", "shard", "findings", "could_not_check"],
+  "additionalProperties": false,
+  "properties": {
+    "agent": {"type": "string", "description": "Manifest id, e.g. D03-src-engines."},
+    "dimension": {"type": "string", "description": "D01..D15."},
+    "shard": {"type": "string"},
+    "generated_for_sha": {"type": "string"},
+    "could_not_check": {"type": "array", "items": {"type": "string"}},
+    "fence_violation": {"type": "boolean", "description": "Set by the runner, never by the agent."},
+    "blind_violation": {"type": "boolean", "description": "Set by the runner when a blind agent touched a banned file."},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}}
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "dimension", "title", "severity", "effort", "confidence", "evidence", "action", "proposal", "loc_delta_estimate", "challenges_rule", "needs_decision"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_+-]*-[0-9]{3}$", "description": "<agent-id>-NNN, unique."},
+        "dimension": {"type": "string", "pattern": "^D[0-9]{2}$"},
+        "title": {"type": "string", "minLength": 8, "maxLength": 160},
+        "severity": {"enum": ["P0", "P1", "P2", "P3"]},
+        "effort": {"enum": ["S", "M", "L"]},
+        "confidence": {"enum": ["high", "medium", "low"]},
+        "evidence": {
+          "type": "array", "minItems": 1,
+          "items": {"type": "string", "description": "file:line, file:line-line, a repo path, or measurements/<file>#<key>."}
+        },
+        "action": {"enum": ["delete", "merge", "move", "rename", "rewrite", "split", "simplify", "add-gate", "add-test", "document", "decide"]},
+        "proposal": {"type": "string", "minLength": 12, "description": "Concrete, imperative."},
+        "loc_delta_estimate": {"type": "integer", "description": "Signed, non-test LOC. Negative = removal."},
+        "challenges_rule": {"type": ["string", "null"]},
+        "needs_decision": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

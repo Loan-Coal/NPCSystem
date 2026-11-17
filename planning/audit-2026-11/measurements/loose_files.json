@@ -1,0 +1,162 @@
+{
+ "_command": "git ls-files; heap threshold 12 direct files",
+ "heap_threshold": 12,
+ "heaps": {
+  "evals": {
+   "files_directly_inside": 121,
+   "subfolders": 7
+  },
+  "tests/unit/engines": {
+   "files_directly_inside": 115,
+   "subfolders": 1
+  },
+  "tests/unit/evals": {
+   "files_directly_inside": 114,
+   "subfolders": 0
+  },
+  "evals/cases": {
+   "files_directly_inside": 107,
+   "subfolders": 1
+  },
+  "tests/unit/graph": {
+   "files_directly_inside": 80,
+   "subfolders": 0
+  },
+  "scripts": {
+   "files_directly_inside": 72,
+   "subfolders": 1
+  },
+  "src/npc_engine/type_registry/base_edges": {
+   "files_directly_inside": 58,
+   "subfolders": 0
+  },
+  "tests/unit/api": {
+   "files_directly_inside": 51,
+   "subfolders": 0
+  },
+  "tests/unit/retrieval": {
+   "files_directly_inside": 51,
+   "subfolders": 0
+  },
+  "tests/unit/conformance": {
+   "files_directly_inside": 45,
+   "subfolders": 0
+  },
+  "e2e/scenarios": {
+   "files_directly_inside": 41,
+   "subfolders": 0
+  },
+  "tests/unit/scripts": {
+   "files_directly_inside": 39,
+   "subfolders": 0
+  },
+  "src/npc_engine/type_registry/base_nodes": {
+   "files_directly_inside": 34,
+   "subfolders": 0
+  },
+  "src/npc_engine/graph/repositories": {
+   "files_directly_inside": 32,
+   "subfolders": 0
+  },
+  "tests/integration": {
+   "files_directly_inside": 28,
+   "subfolders": 1
+  },
+  "demo_game/tests/ui": {
+   "files_directly_inside": 27,
+   "subfolders": 0
+  },
+  "docs": {
+   "files_directly_inside": 24,
+   "subfolders": 0
+  },
+  "tests/unit/llm": {
+   "files_directly_inside": 23,
+   "subfolders": 0
+  },
+  ".": {
+   "files_directly_inside": 21,
+   "subfolders": 0
+  },
+  "demo_game": {
+   "files_directly_inside": 21,
+   "subfolders": 11
+  },
+  "demo_game/tests/core": {
+   "files_directly_inside": 21,
+   "subfolders": 0
+  },
+  "src/npc_engine/retrieval/context": {
+   "files_directly_inside": 21,
+   "subfolders": 0
+  },
+  "demo_game/tests/pollers": {
+   "files_directly_inside": 19,
+   "subfolders": 0
+  },
+  "demo_game/ui/panels": {
+   "files_directly_inside": 19,
+   "subfolders": 0
+  },
+  "project-harness": {
+   "files_directly_inside": 19,
+   "subfolders": 5
+  },
+  "demo_game/pollers": {
+   "files_directly_inside": 18,
+   "subfolders": 0
+  },
+  "project-harness/review-fixes": {
+   "files_directly_inside": 17,
+   "subfolders": 1
+  },
+  "project-harness/review-2026-08/evidence": {
+   "files_directly_inside": 16,
+   "subfolders": 0
+  },
+  "src/npc_engine/graph/infra": {
+   "files_directly_inside": 16,
+   "subfolders": 0
+  },
+  "src/npc_engine/schema": {
+   "files_directly_inside": 16,
+   "subfolders": 0
+  },
+  "tests/unit/config": {
+   "files_directly_inside": 16,
+   "subfolders": 0
+  },
+  "src/npc_engine/engines/dialogue": {
+   "files_directly_inside": 15,
+   "subfolders": 0
+  },
+  "src/npc_engine/type_registry": {
+   "files_directly_inside": 13,
+   "subfolders": 2
+  }
+ },
+ "root_tracked_files": [
+  ".dockerignore",
+  ".env.example",
+  ".gitattributes",
+  ".gitignore",
+  ".mypy_baseline",
+  ".mypy_baseline_demo",
+  ".mypy_evals_baseline",
+  ".pre-commit-config.yaml",
+  "CHANGELOG.md",
+  "CLAUDE.md",
+  "CONTRIBUTING.md",
+  "Dockerfile",
+  "Makefile",
+  "README.md",
+  "conftest.py",
+  "docker-compose.eval.yml",
+  "docker-compose.freeze.yml",
+  "docker-compose.test.yml",
+  "docker-compose.yml",
+  "mypy.ini",
+  "pyproject.toml"
+ ],
+ "root_tracked_file_count": 21
+}

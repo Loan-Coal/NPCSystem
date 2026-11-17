@@ -77,13 +77,13 @@ context small. Then read, in order:
    - **`Validation:`** — the exact commands;
    - **`Done when:`** — the finish line.
    A task may also carry a **`Pre-approved:`** line — see the halt table in step 2.
-2. `project-harness/CLAUDE.md` — the hard rules. Load-bearing here: file size **400 lines
+2. `planning/CLAUDE.md` — the hard rules. Load-bearing here: file size **400 lines
    advisory, 800 hard and unwaivable** (DEC-226; a grandfathered file may not grow) — do not
    split a file that is under 800 lines,
    40-line function limit, 3-level nesting limit, no prompt strings outside
    `src/npc_engine/prompts/`, no raw `dict` across a module boundary (Pydantic v2 only),
    no magic numbers/strings, no layer violations, module + public-function docstrings.
-3. `project-harness/DECISIONS.md` — only if the task block names a 🔶 decision.
+3. `planning/DECISIONS.md` — only if the task block names a 🔶 decision.
 4. The source files the task touches. **Never edit a file you have not read.**
 
 ## 2. Halt guards — check BEFORE writing anything
@@ -119,7 +119,7 @@ else, guessing at a human decision costs more than a skipped phase. **When in do
    boundary, swallowed exceptions, `print()` instead of structured logging.
 
 **Do not do any work outside `<TASK>`.** If you notice a problem elsewhere, append it to
-`project-harness/ISSUES.md` with the next free ID and carry on. Do not context-switch.
+`planning/ISSUES.md` with the next free ID and carry on. Do not context-switch.
 
 ## Live checks — when the task needs a running stack
 

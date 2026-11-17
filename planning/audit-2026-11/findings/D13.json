@@ -1,0 +1,208 @@
+{
+  "agent": "D13",
+  "dimension": "D13",
+  "shard": "all",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Integration test suite: measurements/integration.json shows status=skipped (eval stack containers were running during measurement).",
+    "End-to-end clone-to-demo path not executed: no Docker environment available during audit.",
+    "CI pipeline wall-clock duration not measured: no access to GitHub Actions run history.",
+    "QDRANT_URL in .env.example may be consumed by the vector store factory outside the Settings class — not confirmed dead."
+  ],
+  "findings": [
+    {
+      "id": "D13-001",
+      "dimension": "D13",
+      "title": "No `make help` target — CLAUDE.md sends engineers there to discover 136 targets",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "measurements/make_help.txt#help_target_exists",
+        "project-harness/CLAUDE.md"
+      ],
+      "action": "simplify",
+      "proposal": "Add a `help:` target to the Makefile that prints all targets with their adjacent `##` comments (standard awk pattern). The CLAUDE.md orientation table says 'Every make target, with its comment | Makefile (make help)' but `make help` exits 2 with 'No rule to make target'. The 136-target Makefile is effectively undiscoverable without it.",
+      "loc_delta_estimate": 15,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-002",
+      "dimension": "D13",
+      "title": "Root .env.example has 6 dead/removed settings that config.py silently ignores via extra='ignore'",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        ".env.example:22",
+        ".env.example:24",
+        ".env.example:25",
+        ".env.example:35",
+        ".env.example:55",
+        ".env.example:56",
+        "src/npc_engine/config.py:351"
+      ],
+      "action": "delete",
+      "proposal": "Delete lines 22 (LLM_CACHE_ENABLED), 24 (MISTRAL_API_URL), 25 (LLAMA_API_URL), 35 (EMBEDDING_REFRESH_ON_WRITE — renamed to VECTOR_STORE_INCREMENTAL_UPSERT in config.py), 55 (GOSSIP_DISTORTION_MAX), 56 (GOSSIP_PERSONALITY_FIELDS_ENABLED) from .env.example. Studio integrators copying this file will configure settings the engine silently ignores (config.py uses extra='ignore'). GOSSIP_DISTORTION_MAX=0.9 is especially misleading — it implies a live tuning knob.",
+      "loc_delta_estimate": -8,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-003",
+      "dimension": "D13",
+      "title": "src/npc_engine/.env.example tracked in git but its own header says 'NOT LOADED… Values here have no effect'",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/.env.example"
+      ],
+      "action": "delete",
+      "proposal": "Delete src/npc_engine/.env.example. Its own first line says 'NOT LOADED. The engine reads the REPOSITORY-ROOT .env… Values here have no effect. Kept only pending the deletion proposed in ISSUES.md; edit the root files instead.' It is tracked in git, duplicates the root .env.example including all 6 dead settings from D13-002, and surfaces in IDE file searches.",
+      "loc_delta_estimate": -82,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-004",
+      "dimension": "D13",
+      "title": "`docker-compose` (CLI v1) in Makefile boot-check and demo-stale and README while all other targets use `docker compose` (v2)",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "Makefile:83",
+        "Makefile:835",
+        "README.md:57"
+      ],
+      "action": "rewrite",
+      "proposal": "Replace `docker-compose` with `docker compose` in Makefile:83 (boot-check), Makefile:835 (demo-stale), and README.md:57 (Quick start). Docker Compose v1 was deprecated in 2023 and removed from most Linux distros; it is not installed in the GitHub Actions ubuntu-latest runner. All other Makefile targets already use the v2 subcommand.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-005",
+      "dimension": "D13",
+      "title": "pyproject.toml console_script `npc-engine` points at a FastAPI app object — running it raises TypeError",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "pyproject.toml:43",
+        "src/npc_engine/main.py"
+      ],
+      "action": "rewrite",
+      "proposal": "Either delete the entry point (the documented server start is `uvicorn npc_engine.main:app`, not a pip script; PyInstaller packaging/ does not use this entry point either) or replace it with a `def main(): uvicorn.run(...)` wrapper. Running `npc-engine` today calls app() with no ASGI scope/receive/send arguments and raises TypeError.",
+      "loc_delta_estimate": -1,
+      "challenges_rule": null,
+      "needs_decision": "Should `npc-engine` become a proper CLI entry point (add uvicorn wrapper) or be deleted? The packaging/ spec and README quick-start do not reference it."
+    },
+    {
+      "id": "D13-006",
+      "dimension": "D13",
+      "title": "7 CI jobs each install Python + torch from scratch with no pip cache — redundant download on every push",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        ".github/workflows/ci.yml",
+        "measurements/deps.json#installed_count"
+      ],
+      "action": "simplify",
+      "proposal": "Add `cache: pip` to the `actions/setup-python@v5` step in each of the 7 CI jobs (full-gate, demo-gate, integration-tests, v13-tests×3, v14-p4-gates, v14-p5-gates), or use a shared `actions/cache` step keyed on the hash of pyproject.toml. The CPU torch wheel alone is ~300 MB; all 95 transitive deps are re-downloaded and re-installed on every push.",
+      "loc_delta_estimate": 14,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-007",
+      "dimension": "D13",
+      "title": ".env.example covers only ~30 of ~95 configurable Settings fields — large config surface is undiscoverable",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "high",
+      "evidence": [
+        ".env.example",
+        "src/npc_engine/config.py:94-553"
+      ],
+      "action": "document",
+      "proposal": "Extend .env.example to list every Settings field with a one-line comment, grouped by domain (auth, LLM, embedding, dialogue, tick, ops). Fields currently absent: OPENAI_API_KEY, RATE_LIMIT_ENABLED, CONTENT_RATING, TTS_ENABLED, GRAPH_RAG_ENABLED, KNOWLEDGE_LEARNING_ENABLED, all scheme/intent/political tick-interval settings. Studio integrators currently must read config.py directly to discover what is tunable.",
+      "loc_delta_estimate": 70,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-008",
+      "dimension": "D13",
+      "title": "Windows clone prerequisite (git config --global core.longpaths true) must precede clone and produces a cryptic fatal error if skipped",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "README.md:46-50"
+      ],
+      "action": "document",
+      "proposal": "Add a `check-prereqs` section to `make install` that on Windows detects missing core.longpaths=true via `git config --get core.longpaths` and prints a clear remediation message. Alternatively, deleting the project-harness/archive/ subdirectories proposed in D13-011 may shorten the offending paths below 260 chars and eliminate the prerequisite entirely.",
+      "loc_delta_estimate": 10,
+      "challenges_rule": null,
+      "needs_decision": "Will deleting project-harness/archive/ (D13-011) eliminate all paths exceeding 260 chars and remove the Windows longpaths prerequisite?"
+    },
+    {
+      "id": "D13-009",
+      "dimension": "D13",
+      "title": "HEALTHCHECK command duplicated verbatim in Dockerfile and docker-compose.yml",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "Dockerfile:37",
+        "docker-compose.yml:96"
+      ],
+      "action": "simplify",
+      "proposal": "Remove the HEALTHCHECK instruction from the Dockerfile. The compose healthcheck runs in the development and CI context; the Dockerfile HEALTHCHECK only fires in bare `docker run` deployments (not the documented path). One copy eliminates the drift risk if the endpoint or port changes.",
+      "loc_delta_estimate": -4,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-010",
+      "dimension": "D13",
+      "title": "`types-PyYAML` declared as a runtime dependency — it is a mypy type stub never imported at runtime",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "pyproject.toml:15",
+        "measurements/deps.json#declared_runtime_never_imported_by_nontest_code"
+      ],
+      "action": "delete",
+      "proposal": "Move `types-PyYAML>=6.0.12,<7` from [project.dependencies] to [project.optional-dependencies.dev]. It is never imported at runtime (confirmed by measurements/deps.json). Keeping it in the main dependency set forces every `pip install npc-engine` by a studio to fetch a stub package.",
+      "loc_delta_estimate": -1,
+      "challenges_rule": null,
+      "needs_decision": null
+    },
+    {
+      "id": "D13-011",
+      "dimension": "D13",
+      "title": "project-harness/ contains ~44 unreferenced past-review artifacts making the management layer a legibility heap",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "measurements/reference_orphans.json#project-harness",
+        "project-harness/review-2026-08",
+        "project-harness/review-fixes",
+        "project-harness/roadmap-review",
+        "project-harness/proposals"
+      ],
+      "action": "delete",
+      "proposal": "Delete project-harness/review-2026-08/, project-harness/review-fixes/, project-harness/roadmap-review/, and project-harness/proposals/. The reference graph shows zero live referrers for all files in these subdirectories. Git history is the archive. A new engineer reading project-harness/ cannot distinguish current working documents from historical review artefacts.",
+      "loc_delta_estimate": 0,
+      "challenges_rule": null,
+      "needs_decision": "Confirm all actionable findings from review-2026-08/ and review-fixes/ are closed, logged in ISSUES.md, or recorded in DECISIONS.md before deleting."
+    }
+  ]
+}

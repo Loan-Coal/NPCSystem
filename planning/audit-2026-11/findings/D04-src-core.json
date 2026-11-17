@@ -1,0 +1,136 @@
+{
+  "agent": "D04-src-core",
+  "dimension": "D04",
+  "shard": "src-core",
+  "generated_for_sha": "8aca2d23285cc0eab003586a98bef5dee9c110d5",
+  "could_not_check": [
+    "Whether any external game_schema.yaml (outside the repo) declares `semantics` on extension fields — required to safely delete SemanticTag/ExtensionField.semantics (F005)",
+    "Whether make check-dead-surface already gates F001–F004; if so, severity is already enforced and urgency drops",
+    "src/npc_engine/observability/ for dead Prometheus rules or Grafana dashboard variables referencing removed metrics",
+    "src/npc_engine/scripts/manual_system_test_v14.ps1 for drift against current API surface (PowerShell, excluded from Python static analysis)"
+  ],
+  "findings": [
+    {
+      "id": "D04-src-core-001",
+      "dimension": "D04",
+      "title": "schema/model_factory.py::generate_runtime_models has zero production callers — duplicates type_registry/runtime_models.py",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/schema/model_factory.py",
+        "tests/unit/config/test_schema_resolvers.py",
+        "src/npc_engine/type_registry/runtime_models.py"
+      ],
+      "action": "delete",
+      "proposal": "Delete src/npc_engine/schema/model_factory.py and the 5 test functions in tests/unit/config/test_schema_resolvers.py that exclusively test it. The production Pydantic model generation is already handled by type_registry/runtime_models.py::build_runtime_models, which is called at startup via build_type_registry().",
+      "loc_delta_estimate": -60,
+      "challenges_rule": "Rule 3: dead surface with no production reader",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-core-002",
+      "dimension": "D04",
+      "title": "Dead semantic resolver chain: semantic_field_resolver, context_field_resolver, gossip_weight_resolver — zero production callers, concept superseded",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/schema/semantic_field_resolver.py",
+        "src/npc_engine/schema/context_field_resolver.py",
+        "src/npc_engine/schema/gossip_weight_resolver.py",
+        "src/npc_engine/engines/gossip/gossip_config.py"
+      ],
+      "action": "delete",
+      "proposal": "Delete all three files and their test coverage. The gossip-weight concept is served by engines/gossip/gossip_config.py::GossipWeightConfig (reads its own YAML directly); context field selection does not use resolve_context_fields in production. The chain: gossip_weight_resolver calls semantic_field_resolver, context_field_resolver calls semantic_field_resolver — none has a live non-test caller.",
+      "loc_delta_estimate": -47,
+      "challenges_rule": "Rule 3: dead surface; Rule 7: two paths for gossip-weight concept",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-core-003",
+      "dimension": "D04",
+      "title": "schema/enum_validator.py::build_enum_values and EnumValueSet have zero production callers",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/schema/enum_validator.py"
+      ],
+      "action": "delete",
+      "proposal": "Delete src/npc_engine/schema/enum_validator.py and all tests that exclusively exercise it. No production path reads EnumValueSet or calls build_enum_values.",
+      "loc_delta_estimate": -43,
+      "challenges_rule": "Rule 3: dead surface with no production reader",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-core-004",
+      "dimension": "D04",
+      "title": "schema/llm_config_models.py is a self-described deprecated re-export shim with zero callers",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/schema/llm_config_models.py"
+      ],
+      "action": "delete",
+      "proposal": "Delete src/npc_engine/schema/llm_config_models.py. The file's own module docstring reads 'Deprecated re-export shim'; grep finds zero imports of it outside itself.",
+      "loc_delta_estimate": -14,
+      "challenges_rule": "Rule 3: dead surface with no production reader",
+      "needs_decision": null
+    },
+    {
+      "id": "D04-src-core-005",
+      "dimension": "D04",
+      "title": "RuntimeFieldDefinition.semantics is populated at startup but never consumed by any production code",
+      "severity": "P2",
+      "effort": "S",
+      "confidence": "high",
+      "evidence": [
+        "src/npc_engine/type_registry/contracts.py",
+        "src/npc_engine/type_registry/merge_field_builders.py"
+      ],
+      "action": "simplify",
+      "proposal": "Remove `semantics: tuple[str, ...]` from RuntimeFieldDefinition in contracts.py and all `semantics=tuple(...)` assignments in merge_field_builders.py. If confirmed that no active game_schema.yaml declares semantics on extension fields, also remove SemanticTag Literal and the semantics field from ExtensionField in schema_models.py.",
+      "loc_delta_estimate": -8,
+      "challenges_rule": "Rule 3: data written but never read is functionally dead surface",
+      "needs_decision": "Confirm that no game_schema.yaml file in any active integration populates the `semantics` field on ExtensionField entries before removing it from the model (extra='forbid' would then reject such YAML at load time)."
+    },
+    {
+      "id": "D04-src-core-006",
+      "dimension": "D04",
+      "title": "Two live node-payload validation paths: node_validator.validate_node_write (Pydantic, passthrough) vs validation.validate_node_payload (field-by-field, raises)",
+      "severity": "P2",
+      "effort": "M",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/type_registry/node_validator.py",
+        "src/npc_engine/type_registry/validation.py",
+        "src/npc_engine/engines/events/event_handler.py:34",
+        "src/npc_engine/engines/quest/quest_engine_helpers.py:18",
+        "src/npc_engine/engines/scheming/scheme_advance_tick.py:27"
+      ],
+      "action": "decide",
+      "proposal": "Pick one validation path, migrate all callers to it, delete the other. Option A: keep validate_node_payload (uniform error semantics, always raises on unknown types), port the three engine callers to it, delete node_validator.py. Option B: keep validate_node_write (Pydantic runtime models), port generic_node_service and generic_edge_service callers up to it, delete validation.py's node path.",
+      "loc_delta_estimate": -30,
+      "challenges_rule": "Rule 7: one path per concept",
+      "needs_decision": "Which error contract should govern node payload validation — silent passthrough for unknown types (validate_node_write behaviour) or hard raise (validate_node_payload behaviour)? This determines which file to keep."
+    },
+    {
+      "id": "D04-src-core-007",
+      "dimension": "D04",
+      "title": "load_base_node_labels() re-globs and re-reads the same base_nodes/*.yaml files already read by load_base_node_types()",
+      "severity": "P3",
+      "effort": "S",
+      "confidence": "medium",
+      "evidence": [
+        "src/npc_engine/type_registry/base_contract_loader.py"
+      ],
+      "action": "merge",
+      "proposal": "Merge load_base_node_labels() into load_base_node_types(): within the existing glob+parse loop, also collect the label string and return a tuple (dict[str, NodeTypeContract], dict[str, str]). Eliminate the second pass. Callers (build_type_registry in registry.py) unpack the tuple.",
+      "loc_delta_estimate": -25,
+      "challenges_rule": null,
+      "needs_decision": null
+    }
+  ]
+}

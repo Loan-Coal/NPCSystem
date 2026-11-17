@@ -298,7 +298,7 @@ check-dip-threshold:
 	$(PYTHON) scripts/check_dip_threshold.py
 
 # roadmap-verify: grammar doctor for the overnight loop's ROADMAP queue fence.
-# Run after ANY hand edit to project-harness/ROADMAP.md — a marker that does not
+# Run after ANY hand edit to planning/ROADMAP.md — a marker that does not
 # parse back is invisible to the cursor, and its task gets implemented twice.
 roadmap-verify:
 	$(PYTHON) scripts/roadmap_cursor.py --verify
@@ -855,7 +855,7 @@ eval-world-reset:
 # restore-with-app-stopped: shared body of demo-restore and eval-world-reset.
 # The engine's tick autopilot writes :WorldState every TICK_INTERVAL_SECONDS (10s), so a
 # restore racing a running app used to leave the graph HALF-WIPED (ISSUE-188). The app is
-# stopped for the duration here, matching what project-harness/Run-OvernightCombined.ps1
+# stopped for the duration here, matching what planning/Run-OvernightCombined.ps1
 # already does; demo_game/restore_guard.py additionally refuses the restore if anything is
 # still writing, so neither path can corrupt the graph. `docker compose run app` starts its
 # own one-off container, so the restore works fine while the service is down. The app is

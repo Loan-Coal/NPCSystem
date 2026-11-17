@@ -1,0 +1,3411 @@
+{
+ "task_candidates": [
+  {
+   "id": "D01-001",
+   "severity": "P1",
+   "effort": "S",
+   "action": "add-gate",
+   "title": "No ASGI body-size cap: arbitrarily large POST bodies reach JSON parsing before Pydantic validation",
+   "proposal": "Add a LimitUploadSize Starlette middleware to create_app() in main.py with a configured ceiling (e.g. 64 KB for dialogue). Without it a caller can POST a multi-megabyte body and exhaust memory before any Pydantic validation runs. Also add max_length=50 to the explicit_node_ids Field in DialogueRequest, which is the only unbounded list field in that model.",
+   "evidence": [
+    "src/npc_engine/main.py:259-277",
+    "src/npc_engine/engines/dialogue/dialogue_models.py:54"
+   ],
+   "loc_delta_estimate": 10,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D01-002",
+   "severity": "P1",
+   "effort": "S",
+   "action": "add-gate",
+   "title": "RATE_LIMIT_ENABLED has no staging/prod validator gate unlike every other safety setting",
+   "proposal": "Add check_rate_limit_enabled(enabled, env) to config_validators.py that raises ValueError when enabled is False and env is not 'dev'; wire it into _validate_production_safety in config.py alongside the existing check_api_key_secret and check_idempotency_enforced calls. Pattern is identical to those two validators.",
+   "evidence": [
+    "src/npc_engine/config.py:293-295",
+    "src/npc_engine/config.py:410-417",
+    "src/npc_engine/config_validators.py"
+   ],
+   "loc_delta_estimate": 15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D01-003",
+   "severity": "P1",
+   "effort": "S",
+   "action": "simplify",
+   "title": "explicit_node_ids in DialogueRequest is an unbounded list with no input cap",
+   "proposal": "Change explicit_node_ids to Field(default_factory=tuple, max_length=50) in DialogueRequest. Each id is used in graph queries during context assembly; an unbounded list multiplies per-turn graph round-trips with no validator running before the tuple is iterated.",
+   "evidence": [
+    "src/npc_engine/engines/dialogue/dialogue_models.py:54"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D01-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Redis service has a 'ports: 6379:6379' stanza on an internal-only network; the mapping is inert but is a maintenance hazard",
+   "proposal": "Delete 'ports: - \"6379:6379\"' from the redis service in docker-compose.yml and add a comment mirroring the Neo4j explanation (line 44-48): port publishing is silently inert for a service on an internal:true network. The stanza currently looks like Redis is exposed to the host; a studio engineer wanting to debug Redis connectivity might 'fix' it by adding Redis to the public network, inadvertently exposing unauthenticated Redis on 0.0.0.0:6379.",
+   "evidence": [
+    "docker-compose.yml:63-66",
+    "docker-compose.test.yml:11-14"
+   ],
+   "loc_delta_estimate": -2,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Port mapping is inert; no host-side reader found in scripts, Makefile, CI or src/.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D01-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "learned_facts in DialogueGeneration has no per-item or tuple-size cap; LLM output can inject uncapped strings into NPC memory nodes",
+   "proposal": "Add max_length=200 to each learned_fact string and max_length=5 to the tuple in DialogueGeneration. The npc_response field is already capped at NPC_RESPONSE_MAX_CHARS (600), but learned_facts are uncapped strings authored by the LLM and stored as NPC memory/belief nodes. An adversarial player who steers the LLM can inject arbitrarily long text into the memory graph, affecting what other players see when NPCs recall these beliefs or propagate them as gossip.",
+   "evidence": [
+    "src/npc_engine/engines/dialogue/dialogue_models.py:118-133",
+    "src/npc_engine/engines/dialogue/prompt_builder.py:51-65"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D01-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "RATE_LIMIT_ENABLED, RATE_LIMIT_REQUESTS_PER_SECOND, RATE_LIMIT_BURST_SIZE absent from .env.example",
+   "proposal": "Add RATE_LIMIT_ENABLED=true, RATE_LIMIT_REQUESTS_PER_SECOND=50.0, and RATE_LIMIT_BURST_SIZE=100 to .env.example with a brief comment. Studio integrators have no documented example for configuring the rate limiter; every other safety setting has an example entry.",
+   "evidence": [
+    ".env.example"
+   ],
+   "loc_delta_estimate": 4,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "duplicates ISSUE-297",
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D02-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "check_engine_census.py:TICK_DIRS hardcodes 8 deleted engine directories; a new engine must edit this frozenset or the census gate fires immediately",
+   "proposal": "Replace the hardcoded TICK_DIRS frozenset with a directory scan of src/npc_engine/engines/ at run time, excluding INFRA_EXEMPT_DIRS and NON_TICK_DIRS. Keep INFRA_EXEMPT_DIRS and NON_TICK_DIRS as explicit lists (conscious opt-out). Remove the 8 deleted engine stubs (clique, currency, deception, mood, skill, faction_politics, treaty, plus any other Sprint-2/T3.2 deletions) from the frozenset â€” they serve no purpose there since those directories no longer exist.",
+   "evidence": [
+    "scripts/check_engine_census.py:45-78",
+    "measurements/make_check.txt"
+   ],
+   "loc_delta_estimate": -30,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D02-008",
+   "severity": "P2",
+   "effort": "S",
+   "action": "document",
+   "title": "New LLM backend with new credentials requires config.py + .env.example edits; check-dead-surface gate fires if the Settings field has no reader",
+   "proposal": "This friction is load-bearing: credentials are inherently per-backend configuration that belongs in Settings, and the check-dead-surface gate is correct to enforce it. Document the pattern explicitly in factory.py's extension-point comment: 'If your backend needs new credentials, add a Settings field, wire a reader in your _build_* function, and add an example value in .env.example in the same PR â€” check-dead-surface will fail until all three are present.'",
+   "evidence": [
+    "src/npc_engine/config.py:134-135",
+    "src/npc_engine/engines/llm/factory.py:108-118",
+    "measurements/make_check.txt"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D02-009",
+   "severity": "P2",
+   "effort": "M",
+   "action": "document",
+   "title": "Graph node/edge registry is YAML-discovered (true OCP), but adding a new node type still requires hand-writing all Cypher access code",
+   "proposal": "The registry correctly captures the schema contract; the access layer (32 hand-written repositories) is intentionally not derived from it. The gap to document clearly: adding a node type requires 1 YAML (zero ceremony) PLUS hand-written Cypher queries for every graph operation the type needs. Consider adding a one-paragraph note to docs/overview.md under the type_registry section so contributors set the right expectation before starting.",
+   "evidence": [
+    "src/npc_engine/type_registry/base_contract_loader.py:41-99",
+    "measurements/loose_files.json#heaps",
+    "src/npc_engine/graph/repositories"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-002",
+   "severity": "P1",
+   "effort": "M",
+   "action": "split",
+   "title": "demo_game/ui/layout/game_window.py:__init__ is 205 lines â€” 5x the 40-line limit",
+   "proposal": "Extract the __init__ body into three private helpers: _setup_layout() (panel sizing arithmetic), _setup_panels() (font + panel construction), _start_pollers() (all poller.start() calls). __init__ assigns self fields then calls each helper, staying under 40 lines.",
+   "evidence": [
+    "demo_game/ui/layout/game_window.py:111-315",
+    "measurements/largest.json#longest_functions[3]"
+   ],
+   "loc_delta_estimate": -80,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-003",
+   "severity": "P1",
+   "effort": "L",
+   "action": "add-gate",
+   "title": "256 mypy type errors grandfathered in demo_game â€” ratchet frozen, never decreasing",
+   "proposal": "Reduce the demo_game mypy baseline in passes of ~50 errors each. Target Any returns and missing return annotations first (cheapest fixes). After each pass, lower the ratchet ceiling in .mypy_baseline_demo and verify make check still passes. Freeze at 0.",
+   "evidence": [
+    ".mypy_baseline_demo",
+    "measurements/make_check.txt#mypy-demo-ratchet"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-004",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "demo_game/seeds/seed.py:seed_all is 257 lines with complexity 24 â€” ordered dependency list encoded as monolith",
+   "proposal": "Promote the 20 numbered dependency sections inside seed_all into private helpers: _seed_locations(), _seed_factions(), _seed_characters(), _seed_relations(), _seed_quests(), _seed_needs(). The H2 NPCs already use _seed_h2_npcs(); apply the same pattern to all sections. seed_all calls each helper in order and tallies the results.",
+   "evidence": [
+    "demo_game/seeds/seed.py:128",
+    "measurements/largest.json#most_complex_functions[3]",
+    "measurements/largest.json#longest_functions[2]"
+   ],
+   "loc_delta_estimate": -30,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-005",
+   "severity": "P2",
+   "effort": "M",
+   "action": "add-test",
+   "title": "40 no-assertion tests in demo_game/tests/ â€” only fail on exception, not on wrong output",
+   "proposal": "For each draw 'does not crash' test, add one assertion on observable output: assert the return value, check a surface pixel differs from the background color, or assert a mock was called with the expected arguments. For existence-only hasattr() assertions, assert the actual value (e.g. assert DEMO_MAX_MESSAGE_CHARS == 500).",
+   "evidence": [
+    "measurements/make_check.txt#check-test-quality[demo_game/tests NO_ASSERTION]"
+   ],
+   "loc_delta_estimate": 50,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "demo_game/ui/layout/right_panel.py:draw dispatches 20 tabs via a 20-branch elif chain",
+   "proposal": "Replace the elif chain with a dict mapping RightPanel enum values to their panel's draw method, built once in __init__: self._drawers = {RightPanel.KNOWLEDGE: self._sidebar.draw, RightPanel.PLAYER_STATUS: self._quest_panel.draw, ...}. draw() becomes: self._drawers[self._active](screen, content_rect). Adding a tab is then one dict entry.",
+   "evidence": [
+    "demo_game/ui/layout/right_panel.py:538-595",
+    "measurements/largest.json#deepest_nesting[0]"
+   ],
+   "loc_delta_estimate": -25,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-010",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "demo_game top-level has 21 direct files â€” above the heap threshold (12), mixed concerns",
+   "proposal": "Group demo_game top-level files into sub-packages: demo_game/state/ (snapshot.py, restore_guard.py, arc_choice.py, world_objectives.py), demo_game/net/ (client.py, dialogue_ws.py, dialogue.py), demo_game/input/ (intent_ui.py, encoding_utils.py). Immovable files: __init__.py, __main__.py, config.py, constants.py, game_controller.py, game_end_checker.py, quickstart.py, audio_player.py.",
+   "evidence": [
+    "measurements/loose_files.json#heaps.demo_game",
+    "demo_game/"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-011",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "demo_game/ui/panels/inspect_panel.py:_build_rows complexity 38 â€” highest in demo_game scope",
+   "proposal": "Extract each data section into a private method: _character_rows(), _faction_rows(), _item_rows(), _event_rows(), _goal_rows(), _belief_rows(), _relation_rows(). _build_rows calls each in order and concatenates. Each helper is 5-15 lines and independently testable.",
+   "evidence": [
+    "demo_game/ui/panels/inspect_panel.py:140",
+    "measurements/largest.json#most_complex_functions[0]"
+   ],
+   "loc_delta_estimate": -15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-demo-dashboard-e2e-012",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "dashboard/ serving mechanism is undocumented â€” no tracked code references index.html",
+   "proposal": "Add a comment in dashboard/index.html (or a dashboard/README.md) stating who serves it, which port to target, and which API key to use. Add or document the existing Makefile target. Cross-reference in docs/overview.md so a new engineer can find it.",
+   "evidence": [
+    "measurements/reference_orphans.json#by_top_level.dashboard",
+    "dashboard/index.html"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-evals-001",
+   "severity": "P1",
+   "effort": "M",
+   "action": "split",
+   "title": "evals/calibration.py is 875 lines, violating the 800-line hard limit",
+   "proposal": "Extract the bootstrap CI computation (cluster resampling loop, percentile helpers, Holm-Bonferroni correction) into evals/bootstrap_ci.py. Extract the KappaCI and ConfusionCounts data classes into evals/calibration_types.py. calibration.py imports both and houses only calibrate_scorer(), run_calibration(), and the CLI. The file's own module docstring already names bootstrap.py as the target. Update scripts/evals_baseline.txt R001 entry once calibration.py is under 800 lines.",
+   "evidence": [
+    "evals/calibration.py:1-875",
+    "scripts/evals_baseline.txt:4",
+    "measurements/largest.json#calibration.py"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "challenges DEC-226"
+   ],
+   "weakens_open_task": "T17.1"
+  },
+  {
+   "id": "D03-evals-002",
+   "severity": "P1",
+   "effort": "S",
+   "action": "split",
+   "title": "evals/runner._run_case is 163 lines at depth 4, mixing 5 distinct concerns",
+   "proposal": "Extract three helpers: _build_skip_result(case, detail) -> dict (the repeated skip-dict construction at lines 76-92 and 107-122); _send_dialogue(case, client, base_url) -> tuple[dict, str | None] (HTTP call + JSON parse at lines 124-139); _score_expectations(case, response_body, error) -> tuple[list[dict], bool] (expectation loop at lines 141-220). _run_case becomes a coordinator under 40 lines. Remove the R006 entry from scripts/evals_baseline.txt.",
+   "evidence": [
+    "evals/runner.py:66-228",
+    "measurements/largest.json#runner._run_case",
+    "scripts/evals_baseline.txt#R006-runner._run_case"
+   ],
+   "loc_delta_estimate": -15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "duplicates ISSUE-150"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-evals-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "evals/runner.main is 93 lines at depth 4, complexity 21",
+   "proposal": "Extract _print_case_result(case, result) (lines 303-321, the console echo loop) and _make_client(base_url, api_key) -> httpx.Client. main() then becomes arg-parse + health-check + loop + summary, under 50 lines. Remove the R006 entry from scripts/evals_baseline.txt.",
+   "evidence": [
+    "evals/runner.py:256-348",
+    "measurements/largest.json#runner.main",
+    "scripts/evals_baseline.txt#R006-runner.main"
+   ],
+   "loc_delta_estimate": -20,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "duplicates ISSUE-150"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-evals-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "evals/anti_hallucination_runner._classify_case is 105 lines at depth 4, mixing transport and scoring",
+   "proposal": "Extract _post_dialogue(case, client, base_url) -> tuple[str, str | None] returning (response_text, error) or raising on skip; extract _score_refusal_outcome(npc_id, response_text, client, base_url) -> tuple[bool, str] for the refusal/deception branch. _classify_case becomes a dispatcher that calls these helpers and builds the result dict.",
+   "evidence": [
+    "evals/anti_hallucination_runner.py:186-290",
+    "measurements/largest.json#anti_hallucination_runner._classify_case",
+    "scripts/evals_baseline.txt#R006-anti_hallucination_runner._classify_case"
+   ],
+   "loc_delta_estimate": -10,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-evals-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "evals/summary.summarize has complexity 27 from 15 repeated battery-rate null-guard constructions",
+   "proposal": "Extract _battery_fields(br: BatteryRate | None, prefix: str) -> dict that returns the n_cases/n_records/passes/pass_rate/ci_low/ci_high/battery_rate fields keyed by prefix. EvalSummary(**{...}) then receives six _battery_fields calls merged, cutting the constructor call from ~35 conditional lines to ~8. Remove the R006 entry from scripts/evals_baseline.txt.",
+   "evidence": [
+    "evals/summary.py:192-283",
+    "measurements/largest.json#summary.summarize",
+    "scripts/evals_baseline.txt#R006-summary.summarize"
+   ],
+   "loc_delta_estimate": -20,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-evals-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Orphaned labeling-run artifacts committed to git: order.txt (975 lines), raw_labels_negadv.jsonl, 16 batch JSONs",
+   "proposal": "Delete evals/calibration/label_order_k3_77688e7_regen1.order.txt, evals/calibration/label_order_k3_77688e7_regen1.coverage_gaps.txt, evals/calibration/raw_labels_negadv.jsonl, and all files under evals/calibration/stratified_batches_negadv/. These are intermediate artifacts from a specific labeling run (77688e7, negadv batch, dated 2026-08-31 and 2026-09-06). No Python file imports or references them (confirmed by grep). Git history preserves them.",
+   "evidence": [
+    "evals/calibration/label_order_k3_77688e7_regen1.order.txt",
+    "evals/calibration/label_order_k3_77688e7_regen1.coverage_gaps.txt",
+    "evals/calibration/raw_labels_negadv.jsonl",
+    "evals/calibration/stratified_batches_negadv/",
+    "measurements/reference_orphans.json#evals"
+   ],
+   "loc_delta_estimate": -1200,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Calibration run artifacts are pipeline outputs with no live reader.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-evals-008",
+   "severity": "P2",
+   "effort": "S",
+   "action": "merge",
+   "title": "runner.py re-exports guard_expectations names, obscuring the canonical source module",
+   "proposal": "Remove the eight re-export aliases at runner.py:48-55 (_GUARD_PREFIXES, _GUARD_LIVENESS_RUBRIC, _GUARD_LORE_RUBRIC, _FALLBACK_LINES, _is_guard_case, _guard_expectations, _expected_with_guards). Update evals/generation_records.py and both test files to import directly from guard_expectations. runner.py already imports from guard_expectations; the aliases just shadow the source.",
+   "evidence": [
+    "evals/runner.py:28-55",
+    "evals/generation_records.py:25",
+    "tests/unit/evals/test_guard_prefix_scopes.py:30-101",
+    "tests/unit/engines/test_eval_runner_guards.py:16-65"
+   ],
+   "loc_delta_estimate": -15,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Re-export indirection confirmed; callers import from the re-export, not the canonical module.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-evals-009",
+   "severity": "P2",
+   "effort": "M",
+   "action": "merge",
+   "title": "Four runner scripts duplicate argparse/httpx/health-check setup (~50 LOC each)",
+   "proposal": "Extract evals/engine_client.py with make_engine_client(base_url, api_key) -> httpx.Client and check_server_reachable(client, base_url) -> None (raises on failure). The four runners call these helpers instead of duplicating the pattern. The --base-url / --api-key argparse flags can share a common add_engine_args(parser) helper.",
+   "evidence": [
+    "evals/runner.py:256-290",
+    "evals/generate_runner.py:147-200",
+    "evals/anti_hallucination_runner.py:360-430",
+    "evals/retrieval_runner.py:272-310"
+   ],
+   "loc_delta_estimate": -50,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Four independent scripts each implement the same argparse/httpx setup; no shared base.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-scripts-packaging-root-001",
+   "severity": "P2",
+   "effort": "M",
+   "action": "move",
+   "title": "scripts/ is an unorganised heap of 72 files with only one subfolder, failing the legibility bar",
+   "proposal": "Create functional subdirectories inside scripts/: ci-checks/ (all check_*.py + their *.txt/*.json baselines), loop/ (expand_loop.sh, loop_compat.sh, loop.config.sh, loop_clock.py, loop_gates.py, roadmap_cursor.py, _roadmap_cursor_core.py, worktree_guard.py), probes/ (probe_*.py, mutation_probe.py, hedge_responder_probe.py, demo_run_live.py, seed_reproduction_probe.py, bench_nfr.py). The launcher (launcher.py) stays at scripts/ root as it is the PyInstaller entry point. Update all Makefile targets and .claude/commands references after moving.",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "scripts/"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Reorganisation (not deletion); no path-locked external reader found.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-scripts-packaging-root-002",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "check_test_quality.py:_scan_fn is 108 lines and complexity 29, making the test-quality gate brittle to extend",
+   "proposal": "Extract each numbered pattern block (1-8) into its own private function: _check_bare_exception_raises, _check_self_referential_sum, _check_vacuous_mock_not_called, _check_parametrize_no_sut_call, _check_existence_only_assertion, _check_constant_eq_literal, _check_no_assertion. _scan_fn becomes a ~15-line dispatcher calling each helper. Each helper is independently testable, and adding a new pattern does not require reading 100 lines of existing pattern code.",
+   "evidence": [
+    "scripts/check_test_quality.py:279-387",
+    "measurements/largest.json#most_complex_functions"
+   ],
+   "loc_delta_estimate": -20,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-scripts-packaging-root-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "check_dead_surface.py:_scan_glob_call_dirs nests 5 control-flow levels deep, violating the 3-depth rule",
+   "proposal": "Extract the assignment-collection loop (lines 188-195: 'for node in ast.walk > if isinstance Assign > for target in targets > if isinstance Name > if comp is not None') into a private helper _collect_ast_simple_assignments(tree) -> dict[str, str]. The function then calls it once and uses the result dict, reducing the top-level nesting from 5 to 3.",
+   "evidence": [
+    "scripts/check_dead_surface.py:176-215",
+    "measurements/largest.json#deepest_nesting"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-scripts-packaging-root-006",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "seeds/worlds/seed_village_world.py:seed_all is 135 lines, more than 3x the 40-line function limit",
+   "proposal": "Split seed_all into private sub-seeders that mirror the dependency order it documents in its docstring: _seed_locations, _seed_factions, _seed_characters, _seed_member_of_edges, _seed_inner_life, _seed_events, _seed_world_state, _seed_knows_about_edges, _seed_located_at_edges. seed_all becomes a ~20-line coordinator. Apply the same split to seed_tavern_world.py:seed_all (97 lines, complexity 10).",
+   "evidence": [
+    "seeds/worlds/seed_village_world.py:473-608",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": -15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-scripts-packaging-root-007",
+   "severity": "P3",
+   "effort": "S",
+   "action": "move",
+   "title": "packaging/ contains only one file (npc_engine.spec) â€” single-file directory adds navigation overhead",
+   "proposal": "Move npc_engine.spec to the repo root alongside Dockerfile and pyproject.toml, then delete the packaging/ directory. Update pyinstaller build command in Makefile (pyinstaller npc_engine.spec). Inside the spec, REPO_ROOT = Path(SPECPATH) already works from root (SPECPATH would then be the repo root, eliminating the .parent call). Update README and any CI references.",
+   "evidence": [
+    "packaging/npc_engine.spec",
+    "project-harness/audit-2026-11/inventory/MAP.md"
+   ],
+   "loc_delta_estimate": -1,
+   "challenges_rule": null,
+   "c1_verdict": "needs-care",
+   "c1_note": "Moving the spec file requires updating Makefile:37 and verifying the PyInstaller build still works. Proposer did not list the Makefile reference in evidence.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-scripts-packaging-root-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "check_migrations.py:_declared_pairs nests 4 control-flow levels deep, violating the 3-depth rule",
+   "proposal": "Extract the inner elts-inspection loop (lines 76-82: 'for item in elts > if not isinstance Tuple > a, b = elts > if isinstance Constant') into a private helper _extract_pair_from_elts(elts) -> tuple[str,str] | None. The outer walk then calls it, reducing nesting from 4 to 3.",
+   "evidence": [
+    "scripts/check_migrations.py:64-83",
+    "measurements/largest.json#most_complex_functions"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-api-001",
+   "severity": "P2",
+   "effort": "M",
+   "action": "delete",
+   "title": "enforce_context_budget is dead production code alongside fill_to_budget â€” Rule 7 violation",
+   "proposal": "Delete enforce_context_budget (lines 42-115 of context_budget_enforcer.py), remove it from __all__ in that file and from retrieval/context/__init__.py, then migrate the two test files (test_context_pinned_pool.py and test_context_budget_enforcer_v14.py) to exercise fill_to_budget_with_report instead.",
+   "evidence": [
+    "src/npc_engine/retrieval/context/context_budget_enforcer.py:42-115",
+    "src/npc_engine/retrieval/context/context_builder.py:165"
+   ],
+   "loc_delta_estimate": -75,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "No production caller; only test callers which proposer noted.",
+   "c2_tags": [
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-api-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "post_interaction (139 lines, depth 4) duplicates the same 4-key response dict in 7 branches",
+   "proposal": "Extract a module-local _state_to_ok(state) -> dict[str, Any] that projects the 4 fields (status, ui_directive, narration_hint, data->negotiation_state) so each branch becomes one line; extract the propose_trade debt-write block to _write_debt_edge_if_deferred() to bring nesting from depth 4 to depth 3.",
+   "evidence": [
+    "src/npc_engine/api/routes/dialogue/interaction.py:114-252",
+    "measurements/largest.json#most_complex_functions"
+   ],
+   "loc_delta_estimate": -30,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-api-005",
+   "severity": "P2",
+   "effort": "M",
+   "action": "delete",
+   "title": "retrieval/context/__init__.py re-exports 12 private symbols for backward compat, locking sub-module interfaces",
+   "proposal": "Remove the backward-compat private re-exports (_compress_text, _build_candidate, _enforce_final_serialized_budget, _estimate_tokens, _extract_recency_score, etc.) from __init__.py and from __all__; update the test files that import these private symbols to import directly from the specific sub-module.",
+   "evidence": [
+    "src/npc_engine/retrieval/context/__init__.py:33-47",
+    "src/npc_engine/retrieval/context/__init__.py:62-103"
+   ],
+   "loc_delta_estimate": -20,
+   "challenges_rule": null,
+   "c1_verdict": "needs-care",
+   "c1_note": "5+ production files import public symbols via the re-export __init__.py. Removing the re-exports without updating callers first breaks production. The finding is correct about the design problem, but requires updating all callers before the re-export stubs can be removed.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-core-001",
+   "severity": "P2",
+   "effort": "S",
+   "action": "merge",
+   "title": "base_contract_loader scans base_nodes/ twice â€” load_base_node_types and load_base_node_labels duplicate the full scan loop",
+   "proposal": "Replace the two public functions with a single load_base_node_definitions() that returns a dataclass/NamedTuple with both maps (node_types and node_labels). The 34 base_nodes/*.yaml files are read and validated once. Update build_type_registry in registry.py to call load_base_node_definitions() once and unpack both results.",
+   "evidence": [
+    "src/npc_engine/type_registry/base_contract_loader.py:41-52",
+    "src/npc_engine/type_registry/base_contract_loader.py:55-79",
+    "src/npc_engine/type_registry/registry.py:48-54"
+   ],
+   "loc_delta_estimate": -30,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Duplicate scan loop confirmed; no external contract locks the two-function signature.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-core-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "merge",
+   "title": "Three identical path-resolution functions in config_validators.py differ only in error message",
+   "proposal": "Extract private helper _resolve_config_path(value: str, project_root: Path, field_name: str) -> str that strips, raises ValueError(f'{field_name} cannot be empty'), then resolves absolute-or-relative. Replace check_game_schema_path, check_llm_config_path, and check_package_data_path bodies with single-line delegating calls to this helper.",
+   "evidence": [
+    "src/npc_engine/config_validators.py:113-133",
+    "src/npc_engine/config_validators.py:148-168",
+    "src/npc_engine/config_validators.py:274-294"
+   ],
+   "loc_delta_estimate": -25,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Duplication confirmed; all callers are within the same module.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-core-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "merge",
+   "title": "Identical YAMLâ†’RegistryValidationError try/except block duplicated in base_contract_loader and extension_loader",
+   "proposal": "Add load_yaml_mapping_for_registry(path: Path, source: str, root_message: str) -> dict[str, object] to common/yaml_utils.py that wraps load_yaml_mapping with the two-block try/except translating OSError/UnicodeError and ValueError/yaml.YAMLError into RegistryValidationError. Delete _load_yaml from base_contract_loader.py and simplify _load_one_extension in extension_loader.py to a single call.",
+   "evidence": [
+    "src/npc_engine/type_registry/base_contract_loader.py:151-158",
+    "src/npc_engine/type_registry/extension_loader.py:83-89"
+   ],
+   "loc_delta_estimate": -12,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Identical try/except blocks confirmed; merge is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-core-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "check_contracts.py calls load_engine_contracts() twice on the same directory",
+   "proposal": "Change _check_test_paths_exist signature to accept an already-loaded contracts list instead of a contracts_dir. Remove the duplicate load_engine_contracts call inside _check_test_paths_exist. The except ContractValidationError: return [] guard in the inner function becomes unreachable and can be deleted.",
+   "evidence": [
+    "src/npc_engine/scripts/check_contracts.py:39-41",
+    "src/npc_engine/scripts/check_contracts.py:69-73"
+   ],
+   "loc_delta_estimate": -8,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-core-006",
+   "severity": "P2",
+   "effort": "M",
+   "action": "merge",
+   "title": "_merge_core_types and _merge_custom_node_types in merge_rules.py are structurally identical",
+   "proposal": "Both functions follow the same 2-phase pattern (iterate base_schema entries calling a field builder + validate_extension_field_count, then iterate extensions with the same logic). Extract a private generic _merge_typed_node_fields(base_entries, extensions, build_fn, source_accessor) -> MappingProxyType. The two callers each pass their builder and accessor. _merge_custom_node_types adds the collision guard which stays local.",
+   "evidence": [
+    "src/npc_engine/type_registry/merge_rules.py:59-95",
+    "src/npc_engine/type_registry/merge_rules.py:98-133"
+   ],
+   "loc_delta_estimate": -35,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Structural duplication confirmed; no external callers lock the two-function split.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "pair_selector:select_pairs runs N serial awaits in a loop and nests to depth 4 (rule: max 3)",
+   "proposal": "Extract `async def _build_goal_alignment_map(repo, unique_ids: set[str]) -> dict[tuple[str,str], int]` that gathers all `_fetch_goal_target_ids` calls concurrently via `asyncio.gather`. The main function body drops to depth 3 and all goal-fetching runs in parallel instead of serially. No behaviour change.",
+   "evidence": [
+    "src/npc_engine/engines/gossip/pair_selector.py:81-100",
+    "measurements/largest.json#deepest_nesting"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "add-test",
+   "title": "cache/redis_runtime.py has 40% coverage â€” connect/close happy and error paths are untested",
+   "proposal": "Add four unit tests: (1) connect() happy path â€” mock Redis.from_url and ping, assert _client is set; (2) connect() on exception â€” mock to raise, assert _client stays None and warning is logged; (3) close() with connected client â€” assert aclose is called; (4) close() with no client â€” assert no-op. No source change required.",
+   "evidence": [
+    "measurements/coverage_by_tree.json#src/npc_engine/cache",
+    "src/npc_engine/cache/redis_runtime.py:35-62"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "memory_consolidation:consolidate is 80 lines, complexity 14, with two nested exception blocks â€” rule violation",
+   "proposal": "Extract two pure helpers: `_build_consolidation_prompt(npc_id, turns, beliefs, memories) -> str` (~20 lines, testable without I/O) and `_compute_vividness(witnessed: list[dict]) -> int` (~10 lines). The public `consolidate()` becomes ~35 lines of sequential orchestration: fetch â†’ build_prompt â†’ llm â†’ compute_vividness â†’ persist.",
+   "evidence": [
+    "src/npc_engine/engines/memory_consolidation/memory_consolidation_engine.py:92-172",
+    "measurements/largest.json#most_complex_functions"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "ollama_adapter:stream nests to depth 4 in a 70-line function â€” rule violation (max 3)",
+   "proposal": "Extract `_process_stream_chunk(self, chunk: dict, payload: dict, started_at: float) -> str | None` from the innermost `async for` body (~25 lines). The stream() function drops to ~40 lines at depth 3. The extracted helper is independently testable.",
+   "evidence": [
+    "src/npc_engine/engines/llm/ollama_adapter.py:222-291",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-006",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "quest_handler: handle_claim_completion and handle_give_item_as_quest_claim both exceed the 40-line rule",
+   "proposal": "For handle_claim_completion: extract `_advance_objectives(engine, quest_id, player_id, objectives, state_payload)` (~25 lines, owns the for-loop with try/except). For handle_give_item_as_quest_claim: extract `_find_matching_deliver_objective(objectives, item_id)` (~15 lines). Each public function drops to ~35 lines.",
+   "evidence": [
+    "src/npc_engine/engines/interaction/quest_handler.py:99-175",
+    "src/npc_engine/engines/interaction/quest_handler.py:178-237",
+    "measurements/largest.json#most_complex_functions"
+   ],
+   "loc_delta_estimate": -10,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-008",
+   "severity": "P3",
+   "effort": "M",
+   "action": "split",
+   "title": "gossip_handler:_build_write_params and _run_side_effects each at 90 lines â€” DEC-061 waiver still active after multiple refactor rounds",
+   "proposal": "In _build_write_params: extract `_compute_pair_params(sharer, receiver, row, tick_id, settings, weight_config) -> dict` (~40 lines) from the per-pair loop body â€” leaves the loop itself at ~20 lines. In _run_side_effects: extract `_run_pair_side_effects(pair, write_entry, row, tick_id)` (~40 lines). Both methods drop to ~30 lines. DEC-061 waiver can then be retired.",
+   "evidence": [
+    "src/npc_engine/engines/gossip/gossip_handler.py:196-285",
+    "src/npc_engine/engines/gossip/gossip_handler.py:287-376",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": -15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "challenges DEC-061"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-009",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "tick_scheduler:_run_tick_body has complexity 15 from 14 explicit None-guards â€” a symptom of the 24-parameter constructor",
+   "proposal": "Fixing D03-src-engines-001 (engine registry) reduces _run_tick_body to a single for-loop over registered engines, eliminating all 14 `if engine is not None` guards and dropping complexity from 15 to ~5. No independent fix needed â€” this is a downstream cleanup of D03-src-engines-001.",
+   "evidence": [
+    "src/npc_engine/scheduler/tick_scheduler.py:436-469",
+    "measurements/largest.json#most_complex_functions"
+   ],
+   "loc_delta_estimate": -20,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "challenges DEC-042"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-engines-010",
+   "severity": "P3",
+   "effort": "M",
+   "action": "merge",
+   "title": "ollama_adapter and openai_adapter each implement their own HTTP-error try/except chains â€” 3 duplicated exception branches, Rule 7 violation",
+   "proposal": "Extract a shared `_raise_on_http_error(response, model_name)` function in `engines/llm/_http_helpers.py` (or a base class `BaseLLMAdapter`) that handles TimeoutException â†’ LLMTimeoutError, HTTPStatusError â†’ LLMRequestError(http_error:NNN), and HTTPError â†’ LLMRequestError(http_error). Both adapters import and call it. Removes ~20 duplicated lines.",
+   "evidence": [
+    "src/npc_engine/engines/llm/ollama_adapter.py:60-80",
+    "src/npc_engine/engines/llm/openai_adapter.py:120-144"
+   ],
+   "loc_delta_estimate": -20,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Duplicate exception handling confirmed; merge is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-graph-001",
+   "severity": "P1",
+   "effort": "M",
+   "action": "merge",
+   "title": "31 repository adapters repeat identical connect+session boilerplate with no base class helper",
+   "proposal": "Add a Neo4jRepositoryBase with an `_in_session(coro)` async helper that calls connect() then opens a session; derive all 31 repository classes from it. Each method body shrinks from 3 lines to 1, eliminating the risk of a new method forgetting connect().",
+   "evidence": [
+    "src/npc_engine/graph/repositories/memory_repository.py",
+    "src/npc_engine/graph/repositories/emotion_repository.py",
+    "src/npc_engine/graph/repositories/quest_generation_repository.py"
+   ],
+   "loc_delta_estimate": -190,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "31-adapter repetition confirmed; no external contract prohibits a base-class extraction.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-graph-002",
+   "severity": "P2",
+   "effort": "L",
+   "action": "add-test",
+   "title": "graph/ coverage 75.8% â€” 1040 uncovered statements in the write path, below 80% threshold",
+   "proposal": "Run pytest --cov=src/npc_engine/graph --cov-report=term-missing to identify the gap by file; add unit tests for uncovered graph/ write paths. The political/, intrigue/, and narrative/ subdirectories have no coverage entries in measurements and are most likely thin.",
+   "evidence": [
+    "measurements/coverage_by_tree.json#src/npc_engine/graph"
+   ],
+   "loc_delta_estimate": 150,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-graph-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "Neo4jQuestGenerationRepository, Neo4jEventTriggerRepository and Neo4jNeedTriggerRepository cohabitate one file â€” SRP violation",
+   "proposal": "Split quest_generation_repository.py into three files: quest_generation_repository.py (Neo4jQuestGenerationRepository only), event_trigger_repository.py (Neo4jEventTriggerRepository), need_trigger_repository.py (Neo4jNeedTriggerRepository). Update the composition-root import.",
+   "evidence": [
+    "src/npc_engine/graph/repositories/quest_generation_repository.py:43",
+    "src/npc_engine/graph/repositories/quest_generation_repository.py:155",
+    "src/npc_engine/graph/repositories/quest_generation_repository.py:195"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-graph-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "`assert record is not None` used as type narrower after an always-raising helper â€” 3 sites in graph/",
+   "proposal": "Annotate the three _raise_xxx_failure helpers with `-> NoReturn`; remove the `assert record is not None` lines that follow. With NoReturn, mypy narrows the type without the assert, which silently no-ops under python -O.",
+   "evidence": [
+    "src/npc_engine/graph/economy/currency_writer.py:180",
+    "src/npc_engine/graph/economy/item_writer.py:94",
+    "src/npc_engine/graph/quest/quest_writer.py:217"
+   ],
+   "loc_delta_estimate": -3,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-graph-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "check_treaty_conditions_mechanical (complexity=12, nesting=4) does JSON decode, DB read, loop, and write in one body",
+   "proposal": "Extract _decode_conditions(conditions_json) -> list[TreatyCondition] | str (JSON decode + model construction, returns error string on bad data) and inline the tribute check. The orchestrator becomes a 15-line function; each helper is independently testable.",
+   "evidence": [
+    "src/npc_engine/graph/political/treaty_service.py:191-237",
+    "measurements/largest.json#most_complex_functions"
+   ],
+   "loc_delta_estimate": 5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-graph-009",
+   "severity": "P3",
+   "effort": "S",
+   "action": "split",
+   "title": "graph_reader.py is a 269-line flat catch-all with queries from multiple domains at the graph/ root",
+   "proposal": "Audit each function in graph_reader.py and move it to the nearest domain subdirectory (e.g. get_npc_location_id to graph/location/, character queries to graph/character/). Delete graph_reader.py once empty. Callers import by function name so the import path change is mechanical.",
+   "evidence": [
+    "src/npc_engine/graph/graph_reader.py"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-001",
+   "severity": "P1",
+   "effort": "M",
+   "action": "merge",
+   "title": "_patch_graph_calls duplicated near-identically across 6 test modules",
+   "proposal": "Extract _patch_graph_calls into a shared pytest fixture in tests/unit/retrieval/conftest.py (or tests/unit/conftest.py if engines tests also need it). Every caller that currently calls _patch_graph_calls(monkeypatch) instead requests the fixture by name. The fixture body is a single canonical copy; the five duplicate definitions are deleted. When a new graph reader is added, only one file changes.",
+   "evidence": [
+    "tests/unit/retrieval/test_context_builder.py:53-165",
+    "tests/unit/engines/test_player_relation_context.py:58-164",
+    "tests/unit/retrieval/test_context_receipt.py",
+    "tests/unit/retrieval/test_partial_cache_profile_isolation.py",
+    "tests/unit/retrieval/test_profile_tier_knobs.py",
+    "tests/unit/retrieval/test_rag_scope_safety.py"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Near-identical _patch_graph_calls helper confirmed in 6 test modules.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-002",
+   "severity": "P1",
+   "effort": "S",
+   "action": "add-gate",
+   "title": "tests/conftest._clear_all() manually enumerates 23 singletons â€” silent-leak risk",
+   "proposal": "Add a gate (or extend check_rules.py) that asserts the set of lru_cache-decorated names exported from npc_engine.api.dependency_singletons equals the set of names called in _clear_all(). Alternatively, replace the manual list with a loop: iterate the module's attributes, check for a cache_clear method, and call it. Either approach means adding a singleton no longer silently skips the teardown.",
+   "evidence": [
+    "tests/conftest.py:64-88",
+    "tests/conftest.py:14-38"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "move",
+   "title": "@pytest.mark.integration used in tests/unit/ but not registered â€” 32 warnings and wrong isolation",
+   "proposal": "Move TestLiveRepo (tests/unit/scripts/test_check_dead_surface.py:303-325) to tests/integration/, where it belongs â€” it performs live filesystem I/O, which the socket-blocking conftest in tests/unit/ is specifically designed to prevent. Register the pytest.mark.integration mark in pyproject.toml/pytest.ini to eliminate the 32 PytestUnknownMarkWarning lines from make check output.",
+   "evidence": [
+    "tests/unit/scripts/test_check_dead_surface.py:303",
+    "project-harness/audit-2026-11/measurements/make_check.txt"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "integration mark in unit/ confirmed; no external contract locks the current placement.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "merge",
+   "title": "_skip_if_no_neo4j() helper duplicated in 13 integration test files",
+   "proposal": "Define a session-scoped neo4j_credentials fixture in tests/integration/conftest.py that calls pytest.skip if the env vars are absent and returns (uri, user, password) otherwise. Each of the 13 files replaces its _skip_if_no_neo4j() definition with a request for that fixture. Delete the 13 local definitions.",
+   "evidence": [
+    "tests/integration/test_belief_deception_flag_integration.py:25-30",
+    "tests/integration/test_director_tick_integration.py:34-39",
+    "tests/integration/test_eval_world_corpus_integration.py:63-68",
+    "tests/integration/test_faction_gossip_integration.py",
+    "tests/integration/test_faction_integration.py",
+    "tests/integration/test_gossip_event_selection_integration.py",
+    "tests/integration/test_is_active_reader_agreement_integration.py",
+    "tests/integration/test_memory_decay_tick_integration.py",
+    "tests/integration/test_player_model_tick_integration.py",
+    "tests/integration/test_relation_phase_transition_integration.py",
+    "tests/integration/test_reputation_integration.py",
+    "tests/integration/test_scheme_advance_tick_integration.py",
+    "tests/integration/test_scheme_detection_tick_integration.py"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Duplication confirmed; moving to conftest.py is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "split",
+   "title": "test_context_builder_emits_tier_item_and_token_metrics is 123 lines â€” violates 40-line function rule",
+   "proposal": "Split the 123-line function into at least three tests: one per metric class (tier-item counters, token counters, and the aggregate assertion). Each test reuses the shared monkeypatched setup via a conftest fixture or pytest parametrize, keeping each function under 40 lines.",
+   "evidence": [
+    "tests/unit/retrieval/test_context_metrics_observability_v14.py:49-172",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-006",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "_producer_keys() nesting depth 5 â€” project limit is 3",
+   "proposal": "Extract the innermost logic into a helper: def _extract_key_from_keyword(kw: ast.keyword) -> str | None. The outer loop in _producer_keys() calls this helper, reducing its nesting from 5 to 3. No behaviour change.",
+   "evidence": [
+    "tests/unit/retrieval/test_context_slot_contract.py:63-80",
+    "measurements/largest.json#deepest_nesting"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "test_real_roadmap_fence_state_tripwire has a 95-line historical-narrative docstring",
+   "proposal": "Trim the docstring to the current intent (what the test pins and why) â€” roughly 10 lines. Move the seven dated historical paragraphs (DEC-153, DEC-160, DEC-163, DEC-178, DEC-233, DEC-252) to DECISIONS.md, where audit history belongs. The test becomes 50 lines of active code plus a 10-line docstring, well inside limits.",
+   "evidence": [
+    "tests/unit/harness/test_roadmap_cursor.py:245-392",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-demo-dashboard-e2e-001",
+   "severity": "P1",
+   "effort": "M",
+   "action": "add-test",
+   "title": "50 demo_game/tests test-quality violations: 40 NO_ASSERTION, 8 EXISTENCE_ONLY, 2 CONSTANT_EQ_LITERAL â€” Rule 5 must-fix",
+   "proposal": "Replace each NO_ASSERTION 'does_not_crash' test body with a real assertion (e.g. verify the return value, check a mock was called with expected args, or assert state changed). Replace EXISTENCE_ONLY hasattr() checks with assertions on the actual value. Replace CONSTANT_EQ_LITERAL assertions with ones that compare a computed result. The make check output names all 50 exact test locations; work through them in order. The '# quality-ok:' waiver was removed by T12.1.",
+   "evidence": [
+    "measurements/make_check.txt#check-test-quality demo_game/tests: 50 issue(s) found",
+    "demo_game/tests/ui/test_emotion_panel.py:97",
+    "demo_game/tests/ui/test_emotion_panel.py:111",
+    "demo_game/tests/core/test_sev37_demo_hygiene.py:32",
+    "demo_game/tests/core/test_sev37_demo_hygiene.py:121",
+    "demo_game/tests/core/test_branch_node.py:117"
+   ],
+   "loc_delta_estimate": 50,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-demo-dashboard-e2e-003",
+   "severity": "P1",
+   "effort": "M",
+   "action": "split",
+   "title": "demo_game/ui/layout/game_window.py is 925 lines â€” over the 800-line hard limit",
+   "proposal": "GameWindow.__init__ is 205 lines of wiring-up 17+ pollers and panels; extract that into a _build_pollers(client) and _build_panels(client) factory pair. Move _handle_event and _handle_key into a GameWindowEventRouter class (they carry no state of their own beyond panel refs). The __init__ already noted the GraphPoller was extracted for this reason; apply the same pattern to the remaining factories. Target: game_window.py stays under 500 lines as the compositor; the two new files each stay under 300.",
+   "evidence": [
+    "measurements/largest.json#largest_nontest_files[17]: demo_game/ui/layout/game_window.py 925 lines",
+    "measurements/largest.json#longest_functions: __init__ at line 111, 205 lines; _handle_event at line 426, 57 lines depth 11; _handle_key at line 491, 27 lines depth 5"
+   ],
+   "loc_delta_estimate": -50,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "challenges DEC-226"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-evals-002",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "evals/calibration.py is 875 lines â€” the sole R001 hard violation in evals (grandfathered)",
+   "proposal": "Extract bootstrap internals (BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, CI_* constants, cohens_kappa, pre_label_kappa, and the _bootstrap_ci/_seeded_bootstrap_ci helpers â€” approximately 300 lines) into a new evals/bootstrap.py. The file's own docstring names exactly this split: 'Future work: extract bootstrap internals into evals/bootstrap.py if the file grows further.' Remove the R001 entry from scripts/evals_baseline.txt once the split is done.",
+   "evidence": [
+    "measurements/largest.json#files_over_800_nontest",
+    "scripts/evals_baseline.txt:4",
+    "evals/calibration.py:11-16"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "challenges DEC-226",
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": "T17.1"
+  },
+  {
+   "id": "D04-evals-003",
+   "severity": "P2",
+   "effort": "M",
+   "action": "simplify",
+   "title": "evals/runner.py::_run_case is 163 lines / complexity 16 / depth 4; ::main is 93 lines / complexity 21",
+   "proposal": "In _run_case, extract the per-expectation scoring block (the inner loop body where matchers are called and verdicts accumulated) into score_one_expectation(expectation, response, context) â†’ ScoredExpectation. In main, extract the CLI argument resolution and case-loading logic into _load_cases(args) â†’ list[Case]. Both functions become below 50 lines and the depth-4 nesting disappears. Remove the two R006 entries from scripts/evals_baseline.txt once done.",
+   "evidence": [
+    "measurements/largest.json#longest_functions",
+    "measurements/largest.json#most_complex_functions",
+    "evals/runner.py:66-228",
+    "evals/runner.py:256-348",
+    "scripts/evals_baseline.txt:60-61"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "duplicates ISSUE-150"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-evals-004",
+   "severity": "P2",
+   "effort": "M",
+   "action": "simplify",
+   "title": "evals/summary.py::summarize is 92 lines / complexity 27 â€” highest complexity ratio in evals",
+   "proposal": "Extract the per-scorer accumulation loop (which walks expectations and aggregates pass/fail counts by scorer kind) into _accumulate_scorer_stats(results) â†’ dict[str, ScorerStats]. Extract the expectation-kind sub-loop into _bucket_expectation(exp, verdict) â†’ BucketKey. This reduces summarize below 40 lines, removes the complexity-27 path, and makes each helper independently testable.",
+   "evidence": [
+    "measurements/largest.json#most_complex_functions",
+    "evals/summary.py:192-283",
+    "scripts/evals_baseline.txt:69"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-evals-006",
+   "severity": "P3",
+   "effort": "S",
+   "action": "delete",
+   "title": "label_order_k3_77688e7_regen1.* files (975+N lines) are pipeline output artifacts committed in git",
+   "proposal": "Delete evals/calibration/label_order_k3_77688e7_regen1.order.txt and evals/calibration/label_order_k3_77688e7_regen1.coverage_gaps.txt. The test at tests/unit/scripts/test_run_eval_harness.py:286 confirms these are pipeline outputs (the test exempts them from the clean-tree precondition precisely because they're generated artifacts). The labeling run they tracked is complete. Add 'evals/calibration/label_order_*.txt' to .gitignore to prevent future runs from committing new copies.",
+   "evidence": [
+    "measurements/reference_orphans.json#evals",
+    "measurements/largest.json#files_over_400_nontest",
+    "evals/calibration/label_order_k3_77688e7_regen1.order.txt",
+    "tests/unit/scripts/test_run_eval_harness.py:286-307"
+   ],
+   "loc_delta_estimate": -1025,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Same artifacts as D03-evals-007; confirmed orphans.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-evals-008",
+   "severity": "P3",
+   "effort": "M",
+   "action": "add-gate",
+   "title": "evals_baseline.txt holds 38 grandfathered R006 violations with no gate preventing growth",
+   "proposal": "Extend check_rules.py --evals to treat R001 (file > 800 lines) and R006 (function > 40 lines) as HARD failures for files NOT in evals_baseline.txt, the same way the src/ gate already works. This prevents the existing 59 grandfathered violations from becoming 70+ as the harness grows. The gate does not require fixing the existing violations â€” only stops new ones from being silently grandfathered. As a first step, delete the R001 entry for calibration.py from evals_baseline.txt after the split in D04-evals-002.",
+   "evidence": [
+    "scripts/evals_baseline.txt",
+    "project-harness/audit-2026-11/measurements/make_check.txt:52-53",
+    "evals/runner.py:66",
+    "evals/summary.py:192"
+   ],
+   "loc_delta_estimate": 50,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-scripts-packaging-root-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "types-PyYAML declared as a runtime dependency but is a type-stubs-only package",
+   "proposal": "In pyproject.toml move `types-PyYAML>=6.0.12,<7` from [project].dependencies to [project.optional-dependencies].dev. Type stubs are not imported at runtime; deploying them into the package image is unnecessary weight. The measurement `declared_runtime_never_imported_by_nontest_code` confirms this package is never imported in src/ or evals/.",
+   "evidence": [
+    "pyproject.toml:15",
+    "measurements/deps.json#declared_runtime_never_imported_by_nontest_code"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-api-001",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "EmbeddingIndexProtocol defined twice: local copy in graph_rag.py and canonical in context_protocols.py",
+   "proposal": "Delete lines 57-63 of graph_rag.py (the local EmbeddingIndexProtocol class). Remove the Protocol import from typing at the top of that file. Add `from npc_engine.retrieval.context.context_protocols import EmbeddingIndexProtocol` in its place. The canonical definition in context_protocols.py has the identical signature and a full docstring.",
+   "evidence": [
+    "src/npc_engine/retrieval/graph_rag/graph_rag.py:57-63",
+    "src/npc_engine/retrieval/context/context_protocols.py:18-36"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "All production code uses the canonical context_protocols.py copy; local copy in graph_rag.py is unused.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-api-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Qdrant vector-store backend is declared in Settings.VECTOR_STORE_BACKEND and in the factory but always raises NotImplementedError",
+   "proposal": "In config.py:184 change `Literal[\"memory\", \"qdrant\"]` to `Literal[\"memory\"]`. Delete the qdrant branch in vector_store_factory.py (the two lines raising NotImplementedError). Remove the `QDRANT_URL=` placeholder from .env.example; it is not a declared Settings field and has no live reader. InMemoryVectorStore is the only real VectorStoreProtocol implementor; the second Literal arm is dead configuration surface (Rule 3 / Rule 2).",
+   "evidence": [
+    "src/npc_engine/config.py:184",
+    "src/npc_engine/retrieval/embedding/vector_store_factory.py:128-129"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Qdrant is declared but always raises NotImplementedError; no production path reaches it successfully.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-api-004",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "main.py::lifespan is 142 lines and nesting depth 4, violating the 40-line function rule by 3.5x",
+   "proposal": "Split lifespan into four to five private async helpers: _clear_singleton_caches(), _connect_infrastructure(graph_db, settings), _warm_up_services(settings), _start_background_tasks(settings) returning the task tuple, and _teardown(tasks, graph_db, redis_runtime). Keep lifespan as a thin orchestrator that calls them in sequence inside a try/finally. Each helper should be under 40 lines.",
+   "evidence": [
+    "src/npc_engine/main.py:106",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": 12,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-api-005",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "interaction.py::post_interaction is 139 lines and nesting depth 4, violating the 40-line function rule by 3.5x",
+   "proposal": "Extract each `proposal.kind` dispatch branch into a named private async handler (e.g. _handle_open_trade, _handle_move_grammar, _handle_propose_quest, _handle_quest_claim). Keep post_interaction as a thin router that resolves dependencies, validates the proposal, and delegates to the matching handler. Each handler should be under 40 lines.",
+   "evidence": [
+    "src/npc_engine/api/routes/dialogue/interaction.py:114",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": 15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-core-007",
+   "severity": "P3",
+   "effort": "S",
+   "action": "merge",
+   "title": "load_base_node_labels() re-globs and re-reads the same base_nodes/*.yaml files already read by load_base_node_types()",
+   "proposal": "Merge load_base_node_labels() into load_base_node_types(): within the existing glob+parse loop, also collect the label string and return a tuple (dict[str, NodeTypeContract], dict[str, str]). Eliminate the second pass. Callers (build_type_registry in registry.py) unpack the tuple.",
+   "evidence": [
+    "src/npc_engine/type_registry/base_contract_loader.py"
+   ],
+   "loc_delta_estimate": -25,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Double-glob confirmed; merge is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-engines-001",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "ContentRatingResolver is fully dead: get_content_rating_resolver() has zero callers outside its definition",
+   "proposal": "Delete src/npc_engine/services/content_rating_resolver.py and remove lines 43 and 110-116 from api/dependencies.py. Remove the import from services/__init__.py. The DEC-080 per-world rating override can be re-introduced as a fresh module when that feature is implemented.",
+   "evidence": [
+    "src/npc_engine/services/content_rating_resolver.py",
+    "src/npc_engine/api/dependencies.py:110-116",
+    "measurements/vulture.txt"
+   ],
+   "loc_delta_estimate": -54,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "get_content_rating_resolver() is defined in dependencies.py but never injected via Depends() or called from any route or engine.",
+   "c2_tags": [
+    "agrees with DEC-080"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-engines-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "dispatch.py uses a module-level mutable global mutated via set_trade_handler(), bypassing constructor injection",
+   "proposal": "Replace the module-level _trade_handler global and set_trade_handler() with a DispatchService class that accepts SyncTradeHandlerProtocol via constructor injection. Wire it in api/dependencies.py as a singleton. Remove set_trade_handler() calls from main.py and api/dependencies.py.",
+   "evidence": [
+    "src/npc_engine/engines/interaction/dispatch.py:34",
+    "src/npc_engine/engines/interaction/dispatch.py:37-44",
+    "src/npc_engine/engines/interaction/dispatch.py:93"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-engines-004",
+   "severity": "P3",
+   "effort": "S",
+   "action": "split",
+   "title": "trade_handler_sync.py mixes Protocol, stub handler, and real handler in one file (SRP violation)",
+   "proposal": "Split into three files: sync_trade_handler_protocol.py (Protocol only), minimal_sync_trade_handler.py (stub), negotiation_backed_sync_trade_handler.py (real handler). No logic changes; import updates only.",
+   "evidence": [
+    "src/npc_engine/engines/interaction/trade_handler_sync.py:32",
+    "src/npc_engine/engines/interaction/trade_handler_sync.py:61",
+    "src/npc_engine/engines/interaction/trade_handler_sync.py:104"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-engines-010",
+   "severity": "P3",
+   "effort": "S",
+   "action": "merge",
+   "title": "InputModerationService and OutputModerationService duplicate the same regex-compilation __init__ pattern while already sharing BLOCKLISTS",
+   "proposal": "Merge input_moderation.py and output_moderation.py into a single moderation.py. The two service classes and BLOCKLISTS belong in one file; they are already coupled (output_moderation imports BLOCKLISTS from input_moderation). Saves the import cross-dependency and reduces file count by one.",
+   "evidence": [
+    "src/npc_engine/services/input_moderation.py",
+    "src/npc_engine/services/output_moderation.py"
+   ],
+   "loc_delta_estimate": -15,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Duplicate regex-compilation __init__ pattern confirmed; both share BLOCKLISTS already.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-tests-001",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "test_ports_collapse_t9b/t9c are permanently green: guard for a deletion that happened",
+   "proposal": "Delete tests/unit/test_ports_collapse_t9b.py and tests/unit/test_ports_collapse_t9c.py. Both files assert that 16 T9 port files are absent; those files were removed in T9. The tests pass unconditionally and cannot fail. Running pytest against both confirmed 2 passed. The T9 collapse is recorded in git history; keeping guard tests that cannot fail adds noise to the suite and trains engineers to ignore the Rule 5 signal.",
+   "evidence": [
+    "tests/unit/test_ports_collapse_t9b.py:31-37",
+    "tests/unit/test_ports_collapse_t9c.py:31-37",
+    "src/npc_engine/engines/ports/"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Tests check for absence of files that don't exist; they are permanently green.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-tests-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "Three more permanently-green file-absence assertions across two conformance test files",
+   "proposal": "Delete three permanently-green test functions: test_quest_generation_god_port_removed() from tests/unit/test_ports_t9_2.py:29 (uses hasattr to verify QuestGenerationGraphPort is absent from quest_generation_port.py â€” class is gone, file still exists, cannot fail); test_awareness_seeder_no_inline_cypher_run() and test_location_scoper_no_inline_cypher_run() from test_sev04_events_faction_quest_graph_queries.py:57,64 (assert awareness_seeder.py and location_scoper.py are absent from events/ â€” both files are deleted, permanently true). Leave the remaining live tests in those files.",
+   "evidence": [
+    "tests/unit/test_ports_t9_2.py:29-35",
+    "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py:57-67",
+    "src/npc_engine/engines/ports/quest_generation_port.py",
+    "src/npc_engine/engines/events/"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-tests-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "conftest._clear_all() is missing 7 lru_cached singletons added since the advanced-module split",
+   "proposal": "Add 7 missing lru_cached singletons to conftest._clear_all(): get_knowledge_extraction_engine and get_engine_status_store (from dependencies_stores), get_agenda_engine (politics), get_chapter_engine and get_investigation_engine (progression), get_need_decay_engine and get_negotiation_store (social). Import them from npc_engine.api.dependency_singletons. Each needs one import line and one .cache_clear() call in _clear_all(). Root cause: dependency_singletons.py was split into sub-modules and conftest was not updated when the advanced package was added.",
+   "evidence": [
+    "tests/conftest.py:64-88",
+    "src/npc_engine/api/dependencies_stores.py:83-84",
+    "src/npc_engine/api/dependencies_stores.py:141-142",
+    "src/npc_engine/api/dependencies_advanced/politics.py:20-21",
+    "src/npc_engine/api/dependencies_advanced/progression.py:32-33",
+    "src/npc_engine/api/dependencies_advanced/progression.py:60-61",
+    "src/npc_engine/api/dependencies_advanced/social.py:22-23",
+    "src/npc_engine/api/dependencies_advanced/social.py:39-40",
+    "tests/unit/api/test_investigations_route.py:35"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-tests-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "add-gate",
+   "title": "check_test_quality.py gate misses permanently-green file-absence assertions",
+   "proposal": "Extend scripts/check_test_quality.py with a DEAD_ABSENCE_GUARD violation type that flags patterns of the form 'assert not <src_path>.exists()' or 'if <src_path>.exists(): ... assert False' in test files, where the path resolves under src/ or engines/. These patterns are the file-absence equivalent of hasattr() existence checks: they pass permanently once a deletion is complete and cannot fail without recreating the deleted file. The check_test_quality gate currently detects hasattr() and iscoroutinefunction() but not .exists()-based absence guards; all 5 findings from D04-tests-001 and D04-tests-002 slipped through.",
+   "evidence": [
+    "measurements/make_check.txt#check-test-quality",
+    "scripts/check_test_quality.py",
+    "tests/unit/test_ports_collapse_t9b.py:33",
+    "tests/unit/test_ports_collapse_t9c.py:33",
+    "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py:59"
+   ],
+   "loc_delta_estimate": 30,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-tests-005",
+   "severity": "P3",
+   "effort": "S",
+   "action": "move",
+   "title": "Six evals test files are loose at tests/unit/ root instead of tests/unit/evals/",
+   "proposal": "Move the 6 evals test files from tests/unit/ into tests/unit/evals/: test_eval_records.py, test_generate_runner.py, test_judge_runner.py, test_preconditions.py, test_runner_player_node.py, test_verdicts.py. All 6 test the evals/ subsystem; tests/unit/evals/ already holds 115 files for the same subsystem. No import changes are needed. After moving, tests/unit/ top-level holds only the two T9 guard files proposed for deletion (D04-tests-001) and test_ports_t9_2.py, which is about ports and belongs at that level.",
+   "evidence": [
+    "tests/unit/test_eval_records.py",
+    "tests/unit/test_generate_runner.py",
+    "tests/unit/test_judge_runner.py",
+    "tests/unit/test_preconditions.py",
+    "tests/unit/test_runner_player_node.py",
+    "tests/unit/test_verdicts.py",
+    "tests/unit/evals/"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Move is safe; pytest discovers by pattern regardless of subdirectory depth.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D05-004",
+   "severity": "P2",
+   "effort": "L",
+   "action": "split",
+   "title": "evals/ root is a 121-file flat heap covering 8+ distinct concerns",
+   "proposal": "Introduce sub-packages inside evals/ grouping by concern: evals/runner/ (adjudicate, anti_hallucination_runner, arm_probe*, arm_supply, run_variance, baseline_selection), evals/judge/ (judge_runner, judge_identity, calibration*, comparability, chi_square), evals/analysis/ (trend_store, battery_*, panel_metric_records, case_stats, case_drafts, null_baseline), evals/io/ (label_export_*, label_import_*, raw_label_rows, content_hash). The existing subdirs evals/cases/, evals/calibration/, evals/generations/, evals/trend/, evals/reports/ stay. Confirm groupings against imports before moving.",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "evals"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D05-005",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "scripts/ is a 72-file flat heap mixing gate checks, migrations, and launch tooling",
+   "proposal": "Create scripts/gates/ for all 50+ check_*.py files (they share a common invocation pattern via Makefile). Keep scripts/migrations/ (already exists, 4 files). Move the launcher entry point, probes, and harness utilities to scripts/tooling/. Update Makefile PYTHONPATH and script paths accordingly. This reduces the flat heap from 72 to under 12 visible files at the top of scripts/.",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "scripts"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D05-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "move",
+   "title": "packaging/ is a top-level folder containing exactly one file (npc_engine.spec)",
+   "proposal": "Move packaging/npc_engine.spec to scripts/npc_engine.spec and delete the packaging/ folder. The spec uses SPECPATH to resolve relative paths; update SPECPATH-relative references to point from scripts/ instead. Update the Makefile 'package' target path. This removes one unexplained top-level folder.",
+   "evidence": [
+    "packaging",
+    "packaging/npc_engine.spec"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "needs-care",
+   "c1_note": "packaging/npc_engine.spec is hardcoded in Makefile:37. Moving it requires updating the Makefile and verifying the PyInstaller invocation. Proposer did not list this Makefile dependency.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D05-010",
+   "severity": "P3",
+   "effort": "S",
+   "action": "rename",
+   "title": "dashboard/ name does not distinguish server admin UI from the evals/dashboard/ CLI",
+   "proposal": "Rename root dashboard/ to server_ui/ (or admin_ui/) to make clear it is the static browser admin UI for the NPC Engine server, distinct from the evals/dashboard/ CLI module. Update any Makefile targets or docs referencing 'dashboard/'.",
+   "evidence": [
+    "dashboard",
+    "evals"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Rename is safe; Makefile targets already distinguish the two.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D05-011",
+   "severity": "P3",
+   "effort": "S",
+   "action": "split",
+   "title": "evals/cases/ has 107 flat YAML eval cases with no subdivision by category",
+   "proposal": "Create evals/cases/pos/, evals/cases/neg/, and evals/cases/adv/ subdirectories. The 107 files are already prefixed case_pos_*, case_neg_*, and case_adv_* — split them mechanically. Update the case-loader to glob from subdirs or accept a base path. Leaves about 35 files per subfolder, well under the heap threshold.",
+   "evidence": [
+    "measurements/loose_files.json#heaps",
+    "evals/cases"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D05-012",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "Four docker-compose variants at root have no orientation comment or README entry",
+   "proposal": "Add a one-line comment at the top of each compose file stating its use case (dev, test-db, eval-stack, corpus-freeze). Alternatively, add a table to README.md listing all four files with their make targets. This is a documentation fix only; moving the files would require updating 13 Makefile occurrences and potentially CI.",
+   "evidence": [
+    "docker-compose.yml",
+    "docker-compose.test.yml",
+    "docker-compose.eval.yml",
+    "docker-compose.freeze.yml"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D06-001",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "CODEBASE_REVIEW.md (6,859 lines) has no reader in scripts/, Makefile, or .claude/",
+   "proposal": "Delete project-harness/CODEBASE_REVIEW.md. No script, Makefile target, or .claude command references it; grep over scripts/ Makefile .claude/ found zero hits. Git history preserves it.",
+   "evidence": [
+    "project-harness/CODEBASE_REVIEW.md",
+    "measurements/loc.json#project-harness.docs_loc"
+   ],
+   "loc_delta_estimate": -6859,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "CODEBASE_REVIEW.md has no live reader in harness or CI; it is a historical document.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D06-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "review-fixes/ and REVIEW_FINDINGS.md are explicitly retired (DEC-328) but still tracked",
+   "proposal": "Delete project-harness/review-fixes/ (28 files: FIX-SEV-01..15, INDEX.md, README.md, evidence/) and project-harness/REVIEW_FINDINGS.md. expand-parallel.md:21 states that harness is retired (DEC-328); 15 of the 28 files are confirmed reference orphans.",
+   "evidence": [
+    ".claude/commands/expand-parallel.md:20-21",
+    "measurements/reference_orphans.json#project-harness"
+   ],
+   "loc_delta_estimate": -1500,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Only reader is another orphaned command doc.",
+   "c2_tags": [
+    "agrees with DEC-328"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D06-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "REVIEW_2026-10-21.md (735 lines) and OWNER_DECISIONS_2026-10-21.md (113 lines) have no reader",
+   "proposal": "Delete project-harness/REVIEW_2026-10-21.md and project-harness/OWNER_DECISIONS_2026-10-21.md. Neither is referenced by any script, Makefile target, or .claude command. These are point-in-time review snapshots with no ongoing reader.",
+   "evidence": [
+    "project-harness/REVIEW_2026-10-21.md",
+    "project-harness/OWNER_DECISIONS_2026-10-21.md"
+   ],
+   "loc_delta_estimate": -848,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Both docs have no active reader.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D06-006",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "archive/old-stuff/ (11 files, confirmed orphans) and HUMAN_TASKS_eval-program_2026-08-28.md should be deleted",
+   "proposal": "Delete project-harness/archive/old-stuff/ (all 11 files are confirmed reference orphans, including ROADMAP.md 772 lines, IMPLEMENTATION_TRACKER.md 945 lines, roadmap3/ subtree) and project-harness/archive/HUMAN_TASKS_eval-program_2026-08-28.md (510 lines, confirmed orphan). archive/ISSUES_RESOLVED.md and archive/ROADMAP_*.md files are excluded — they have live readers.",
+   "evidence": [
+    "measurements/reference_orphans.json#project-harness",
+    "project-harness/archive/HUMAN_TASKS_eval-program_2026-08-28.md"
+   ],
+   "loc_delta_estimate": -2800,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Confirmed orphans.",
+   "c2_tags": [
+    "agrees with DEC-310"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D06-010",
+   "severity": "P2",
+   "effort": "M",
+   "action": "delete",
+   "title": "project-harness doc LOC (57,374) exceeds product src code LOC (54,066) — legibility gap before feature push",
+   "proposal": "Execute findings D06-001 through D06-009. Together they remove ~21,000 doc lines, restoring harness docs to ~36K — well below the 54K product code. No new abstraction needed; the work is deletion only.",
+   "evidence": [
+    "measurements/loc.json#project-harness.docs_loc",
+    "measurements/loc.json#src.code_loc"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "LOC imbalance confirmed; observation is a measurement.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D06-013",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "CI workflow comment says '19 targets' but check: has 27 targets — stale inline doc",
+   "proposal": "Update .github/workflows/ci.yml line 33 comment from '19 targets' to '27 targets'. The check: target on Makefile:477 lists 27 prerequisites; the comment last updated when the count was 19.",
+   "evidence": [
+    ".github/workflows/ci.yml:33",
+    "Makefile:477"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D06-014",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "136 Makefile targets, no `make help` target — `make help` exits 2",
+   "proposal": "Add a `help` target to the Makefile that lists the developer-facing targets (run, test, lint, check, eval, demo) with one-line descriptions. 136 targets without a discoverable entry point fails the legibility bar for a new engineer. Targets already have # comments in the Makefile — a help target can grep them.",
+   "evidence": [
+    "measurements/make_help.txt#help_target_exists=False",
+    "measurements/make_help.txt#TARGET_COUNT=136"
+   ],
+   "loc_delta_estimate": 15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-a-001",
+   "severity": "P1",
+   "effort": "M",
+   "action": "add-gate",
+   "title": "Rule 5 gate (check_test_quality.py) has three undetected bypass patterns used in 26 conformance tests",
+   "proposal": "Extend check_test_quality.py _EXISTENCE_ONLY_FUNCS to include 'isclass', and add two new pattern detectors: (1) a sole-assertion `assert X is not None` detector that flags tests whose only assertion is `is not None` or `is None`, and (2) a source-grep detector that flags tests containing both a `.read_text()` call and an `assert str in variable` where `variable` holds the read content. This brings ~26 conformance tests in-scope for the gate before T12.1 arrives and makes them red. Separately, fix or delete the flagged tests.",
+   "evidence": [
+    "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:14",
+    "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:35",
+    "tests/unit/conformance/test_sev14_type_safety.py:18",
+    "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py:30-118",
+    "tests/unit/conformance/test_architecture_conformance.py:39-123",
+    "scripts/check_test_quality.py:43",
+    "measurements/make_check.txt#check-test-quality"
+   ],
+   "loc_delta_estimate": 40,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-a-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Three SEV-04 migration test files assert source-structure, not behaviour; check-layers already covers the constraint",
+   "proposal": "Delete tests/unit/conformance/test_sev04_gossip_graph_layer.py (3 tests asserting Cypher string contents) and tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py (13 tests: file-existence + read_text + assert str in text). In test_sev04_idempotency_graph_queries.py, delete the two existence-only tests (test_idempotency_store_importable_from_graph_layer and test_idempotency_models_importable_from_graph_layer); keep test_idempotency_queries_importable_from_graph_layer and test_engines_idempotency_has_no_raw_session_run (the AST scan). check-layers enforces the layer constraint durably; the gossip/events/idempotency migration is complete and cannot silently regress without being caught.",
+   "evidence": [
+    "tests/unit/conformance/test_sev04_gossip_graph_layer.py",
+    "tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py",
+    "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:11-15",
+    "tests/unit/conformance/test_sev04_idempotency_graph_queries.py:32-36",
+    "measurements/make_check.txt#check-layers"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Duplicate coverage of a gated constraint; deleting is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-a-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "add-test",
+   "title": "graph/graph_reader.py has no dedicated unit tests; 6 public functions at 30% coverage via incidental paths only",
+   "proposal": "Add tests/unit/graph/test_graph_reader.py with mock-session tests for all 6 functions: get_character_with_relations (happy path: record with relations; empty: record None), get_events_for_npc, get_location_context, get_npc_location_id, get_npc_player_edge, get_known_event_ids. Each needs a happy path and a no-result path. Use the _mock_session pattern already established in tests/unit/graph/test_quest_queries_phase6.py.",
+   "evidence": [
+    "measurements/make_check.txt#graph-reader-coverage",
+    "src/npc_engine/graph/graph_reader.py",
+    "measurements/coverage_by_tree.json#src/npc_engine/graph"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-a-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "test_architecture_conformance.py has four source-text-grepping tests that assert string membership in production source files",
+   "proposal": "Delete or rewrite four tests: test_gossip_pair_selector_query_requires_active_characters (asserts 'a.is_active = true' in read file text â€” not behaviour), test_awareness_seeder_query_requires_active_characters (same), test_dialogue_stream_path_includes_emotion_state_in_context_builder_call (asserts string in source), test_gossip_and_event_handlers_use_shared_safe_invalidation_helper (asserts function names in source). Also delete test_no_wildcard_imports (covered by ruff in make check) and test_all_python_files_have_module_docstring_contract (covered by scripts/docstring_audit.py). Keep test_engines_do_not_import_concrete_llm_adapters only if converted to an import test; otherwise it is also covered by check-layers.",
+   "evidence": [
+    "tests/unit/conformance/test_architecture_conformance.py:75-124",
+    "tests/unit/conformance/test_architecture_conformance.py:36-72"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Source-text grepping tests confirmed; they are fragile and covered by better gates.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-a-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "test_sev15_type_gate.py runs mypy as a subprocess inside the unit test suite, duplicating make check",
+   "proposal": "Delete tests/unit/conformance/test_sev15_type_gate.py. The test runs `python -m mypy src/ --no-error-summary` as a subprocess; make check already does this via scripts/mypy_ratchet.py. Having it in the unit suite adds ~1s subprocess overhead per pytest run and duplicates the gate without adding coverage. The mypy ratchet already enforces 0 errors.",
+   "evidence": [
+    "tests/unit/conformance/test_sev15_type_gate.py",
+    "measurements/make_check.txt#mypy-ratchet"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Duplicate of a Makefile gate; deleting is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-a-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "add-test",
+   "title": "auth/api_key.py: validate_bearer_token body and invalid_secret rejection path have no unit test coverage",
+   "proposal": "Add to tests/unit/api/test_auth_idempotency_middleware_v14.py or a new test_api_key_unit.py: (1) test that validate_bearer_token raises AuthError when the token does not match expected_secret, (2) test that resolve_scope_from_authorization raises AuthError when no key matches (covering line 78), (3) test that resolve_scope_from_authorization returns SCOPE_GRAPH_ADMIN when API_KEY_GRAPH_ADMIN matches (covering line 70), (4) test it returns SCOPE_GRAPH_WRITE when API_KEY_GRAPH_WRITE matches (line 73). These are auth rejection paths â€” the most security-critical branch to cover.",
+   "evidence": [
+    "measurements/make_check.txt#auth-api-key-coverage",
+    "src/npc_engine/auth/api_key.py:49-51",
+    "src/npc_engine/auth/api_key.py:78"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-a-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "add-test",
+   "title": "cache/redis_runtime.py at 38% coverage; connect() with Redis enabled and close() are untested",
+   "proposal": "Add tests/unit/api/test_redis_runtime.py with three tests: (1) connect() with REDIS_ENABLED=False is a no-op (covered already), (2) connect() with REDIS_ENABLED=True and a patched redis.asyncio.Redis that raises to verify graceful degradation (logger.warning, _client=None), (3) close() when _client is set calls aclose() and sets _client=None. Use unittest.mock.patch('redis.asyncio.Redis') to avoid a live Redis dependency.",
+   "evidence": [
+    "measurements/make_check.txt#cache-redis-coverage",
+    "src/npc_engine/cache/redis_runtime.py:35-62"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-b-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "32 UI panel draw 'does not crash' tests (NO_ASSERTION) cannot detect behavioural regressions",
+   "proposal": "Delete the 32 NO_ASSERTION draw tests listed in measurements/make_check.txt lines 97-128. Mutation proof: ran .venv/Scripts/python.exe -m pytest demo_game/tests/ui/test_emotion_panel.py::test_draw_no_data_does_not_crash â€” passes while asserting nothing. Replacing the draw() body with 'return None' would still pass all 32 tests. The state-setter tests in the same files (test_set_emotion_stores_*, test_initial_*, test_draw_no_data_does_not_crash siblings that DO assert state) verify real behaviour and must stay. Each UI panel file has 4-8 substantive tests alongside the draw smoke tests; deleting only the draw tests leaves real coverage intact.",
+   "evidence": [
+    "measurements/make_check.txt",
+    "demo_game/tests/ui/test_emotion_panel.py:97-108",
+    "demo_game/tests/ui/test_investigation_panel.py:112-125",
+    "demo_game/tests/ui/test_quest_panel.py:54-128",
+    "demo_game/tests/ui/test_faction_board.py:177"
+   ],
+   "loc_delta_estimate": -480,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "32 no-assertion 'does not crash' tests confirmed.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-b-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "8 EXISTENCE_ONLY and 2 CONSTANT_EQ_LITERAL assertions in demo_game/tests are redundant or trivially fixable",
+   "proposal": "Three redundant hasattr calls: delete lines 32, 121, 144 in test_sev37_demo_hygiene.py â€” each is immediately followed by a value or callable assertion that makes the hasattr redundant (line 35 asserts the constant value; line 124 asserts callable; line 147 asserts isinstance+positive). Four pure existence calls in test_arc_choice_members_exist: replace with 'assert {m.name for m in ArcChoice} >= {\"MUNICH\", \"VILLAGE\", \"TAVERN\", \"FREE_PLAY\"}' â€” one line, same coverage, actually tests the enum has these members as strings. For test_expression_glyphs_constant_exists in test_left_panel.py: replace hasattr with an assertion on the constant's actual type or value. For test_garrick_branch_id_constant:117 (assert BRANCH_ID_GARRICK == 'branch_garrick_deserter') and test_lose_location_is_guard_barracks:29: delete â€” a constant asserting its own literal value cannot detect a behavioural regression.",
+   "evidence": [
+    "demo_game/tests/core/test_sev37_demo_hygiene.py:32",
+    "demo_game/tests/core/test_sev37_demo_hygiene.py:121",
+    "demo_game/tests/core/test_sev37_demo_hygiene.py:144",
+    "demo_game/tests/ui/test_start_menu.py:25-32",
+    "demo_game/tests/core/test_branch_node.py:115-117",
+    "demo_game/tests/core/test_sev11_game_end.py:29"
+   ],
+   "loc_delta_estimate": -8,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-b-005",
+   "severity": "P3",
+   "effort": "S",
+   "action": "add-test",
+   "title": "conftest._clear_singleton_caches enumerates 24 LRU singletons manually â€” new singletons silently escape cleanup",
+   "proposal": "Add tests/unit/conformance/test_singleton_cleanup.py with one test: import all public symbols from npc_engine.api.dependency_singletons, filter to those with a cache_clear attribute (i.e. are lru_cache-wrapped), collect their names, and assert that each name appears in the _clear_all() body of tests/conftest.py. This turns a silent maintenance gap into a gate: any new lru_cache singleton that is not added to the cleanup fixture immediately fails the test. The existing comment '# get_trade_engine is per-request (not lru_cache) since SEV-24' shows the pattern already drifted once.",
+   "evidence": [
+    "tests/conftest.py:52-88"
+   ],
+   "loc_delta_estimate": 30,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D08-003",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "evals/ root is the worst heap in the repo: 121 direct files, 118 Python modules, no namespace structure",
+   "proposal": "Create four subdirectories: evals/probes/ (probe_*.py + probe_runner.py), evals/stats/ (rate_stats, kappa_stats, paired_stats, chi_square, mde, comparability, panel_metrics*), evals/labels/ (label_*.py, calibration*.py, adjudic*.py, synthetic_label_guard, prelabel_runner), evals/runners/ (generate_runner, judge_runner, judge_panel*, runner.py, arm_probe*). Move the ~80 non-core modules there; evals/__init__.py, cases/, fixtures/, and the core measurement modules (matchers, deterministic_*.py, keyword_matching, run_config, run_status) stay at the root.",
+   "evidence": [
+    "measurements/loose_files.json#evals (121 direct files, threshold 12)",
+    "measurements/loc.json#evals.code_loc (19415)"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D08-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "merge",
+   "title": "Four eval policy documents (582 lines) for a system whose judged layer cannot currently be published",
+   "proposal": "Delete docs/EVAL_NEXT_GENERATION_CASE_SET.md; its case-set decision belongs in ROADMAP.md if the run is still planned. Merge docs/SCORER_TRUST_POLICY.md into docs/EVAL_METHODOLOGY.md as a section â€” the policy is four paragraphs and already cross-referenced from the methodology. docs/STATISTICS_POLICY.md stays (it covers inference scope, which is non-trivial). Net: reduce from 4 to 2 docs.",
+   "evidence": [
+    "docs/EVAL_METHODOLOGY.md",
+    "docs/SCORER_TRUST_POLICY.md",
+    "docs/STATISTICS_POLICY.md",
+    "docs/EVAL_NEXT_GENERATION_CASE_SET.md"
+   ],
+   "loc_delta_estimate": -195,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Four policy docs confirmed; merging is safe.",
+   "c2_tags": [
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D08-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "Eval has no one-command smoke test; prerequisites (Docker, Ollama, demo-seed) are undocumented in one place",
+   "proposal": "Add a QUICKSTART section to evals/README.md (or the root README) listing: (1) make demo-seed, (2) docker compose -f docker-compose.eval.yml up -d, (3) the single case smoke-test command. Currently requires_world: demo appears in 90+ cases but the dependency on make demo-seed is only implied, not stated.",
+   "evidence": [
+    "evals/run_config.py:1-30",
+    "evals/cases/case_pos_mem_aldric_first_contract.yaml:requires_world: demo"
+   ],
+   "loc_delta_estimate": 30,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D09-001",
+   "severity": "P1",
+   "effort": "S",
+   "action": "document",
+   "title": "INTEGRATION.md WS path is wrong: /v1/dialogue/ws/{npc_id} vs actual /v1/ws/dialogue",
+   "proposal": "Change INTEGRATION.md:114 to `WS /v1/ws/dialogue` with no path parameter. npc_id comes in the JSON body (DialogueRequest), not the URL path. Add a note that the connection is not per-NPC.",
+   "evidence": [
+    "src/npc_engine/api/routes/dialogue/dialogue_ws.py:300",
+    "src/npc_engine/api/router_registry.py:90",
+    "docs/INTEGRATION.md:114"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D09-002",
+   "severity": "P1",
+   "effort": "S",
+   "action": "document",
+   "title": "API.md error format example is wrong: shows {success, error:string, request_id} but ErrorEnvelope is {error:{code,message,details}}",
+   "proposal": "Replace the error format block in API.md:430-440 with the correct shape confirmed by test_error_envelope_sev33.py: `{\"error\": {\"code\": \"ERROR_CODE\", \"message\": \"...\", \"details\": []}}`. Remove the nonexistent `success` and `request_id` fields from the documented format.",
+   "evidence": [
+    "docs/API.md:430-440",
+    "src/npc_engine/api/errors/error_envelope.py:44-55",
+    "tests/unit/conformance/test_error_envelope_sev33.py:38-42"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D09-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "Rate-limit 429 body is {success, error:string, message} â€” different shape from all other error responses",
+   "proposal": "Change rate_limit.py:118-127 to use ErrorEnvelope: return JSONResponse(status_code=429, content=ErrorEnvelope(error=ErrorBody(code='RATE_LIMIT_EXCEEDED', message='Rate limit exceeded.')).model_dump()). Add a test asserting the 429 body matches ErrorEnvelope schema.",
+   "evidence": [
+    "src/npc_engine/api/rate_limit.py:118-127",
+    "src/npc_engine/api/errors/error_envelope.py:44-55",
+    "tests/unit/conformance/test_error_envelope_sev33.py:38-42"
+   ],
+   "loc_delta_estimate": 5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D09-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "WS error frame uses unstructured plain string in data, not a machine-readable code",
+   "proposal": "Change the WS error frame at dialogue_ws.py:326 to: await websocket.send_json({\"type\": \"error\", \"code\": \"internal_error\", \"message\": \"An internal error occurred.\"}). Document the error frame shape alongside the other WS frame types in API.md.",
+   "evidence": [
+    "src/npc_engine/api/routes/dialogue/dialogue_ws.py:325-327"
+   ],
+   "loc_delta_estimate": 3,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D09-008",
+   "severity": "P2",
+   "effort": "S",
+   "action": "document",
+   "title": "GET /v1/dialogue/pending is destructive (marks intents delivered) but API.md gives no warning",
+   "proposal": "In API.md, change the description of GET /v1/dialogue/pending to: 'Fetch and consume pending NPC-initiated intents for a player. Destructive â€” each call marks all returned intents delivered. Call once per poll cycle; calling from multiple instances will split the intent feed.'",
+   "evidence": [
+    "src/npc_engine/api/routes/dialogue/dialogue.py:101-132",
+    "docs/API.md:155-156"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D09-009",
+   "severity": "P2",
+   "effort": "S",
+   "action": "document",
+   "title": "Idempotency header named differently in INTEGRATION.md (Idempotency-Key) vs API.md (X-Idempotency-Key)",
+   "proposal": "Fix INTEGRATION.md:156 to use X-Idempotency-Key (matching API.md and the actual header lookup in action.py). Confirm the actual header name from Settings.IDEMPOTENCY_HEADER_NAME and ensure both docs reflect it.",
+   "evidence": [
+    "docs/INTEGRATION.md:156",
+    "docs/API.md:65",
+    "src/npc_engine/api/routes/dialogue/action.py:62"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D09-013",
+   "severity": "P3",
+   "effort": "S",
+   "action": "document",
+   "title": "API_STABILITY.md quotes '149 operations' as a snapshot count that will silently drift",
+   "proposal": "Remove the 'Measured at R5.1: 149 operations (148 HTTP + 1 WebSocket) across 153 schemas.' line from API_STABILITY.md. It is a stale snapshot: when routes are added the number drifts without updating the docs. The gate already enforces no breaking changes; the count is redundant and misleading.",
+   "evidence": [
+    "docs/API_STABILITY.md:12",
+    "project-harness/audit-2026-11/measurements/make_check.txt"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "duplicates ISSUE-269",
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D10-graph-001",
+   "severity": "P1",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "write_session_turns does DELETE then CREATE in two separate auto-commit transactions â€” dialogue history permanently lost on crash or Neo4j drop between them",
+   "proposal": "Wrap both session.run calls in write_session_turns inside a single run_in_tx(session, _work) call where _work(tx) issues _CYPHER_DELETE_PAIR_TURNS then _CYPHER_CREATE_TURNS against the same AsyncTransaction. This makes the replace atomic: Neo4j will roll back the DELETE if the CREATE fails, so turns are either fully replaced or fully preserved.",
+   "evidence": [
+    "src/npc_engine/graph/infra/session_persistence.py:87-98",
+    "src/npc_engine/engines/dialogue/session_store.py:175-189"
+   ],
+   "loc_delta_estimate": 5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D10-graph-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "add-gate",
+   "title": "TickLease nodes are created but never deleted when distributed_lease_enabled=True â€” one node per (engine, tick_id) with no cleanup path",
+   "proposal": "Add an async cleanup_old_leases(session, retain_above_tick_id) function to tick_lease_queries.py that runs MATCH (l:TickLease {scheduler_id: $scheduler_id}) WHERE l.tick_id < $retain_above_tick_id DETACH DELETE l. Wire it into TickLeaseRepository.ensure_constraints or add a periodic cleanup call in the lifespan (similar to IdempotencyCleanupScheduler). Call it on each advance() finalize once tick_id is committed, retaining e.g. the last 10000 ticks.",
+   "evidence": [
+    "src/npc_engine/graph/scheduling/tick_lease_queries.py:19-39",
+    "src/npc_engine/scheduler/tick_lease.py:52-58"
+   ],
+   "loc_delta_estimate": 20,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "duplicates ISSUE-335",
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D10-graph-005",
+   "severity": "P2",
+   "effort": "M",
+   "action": "add-test",
+   "title": "Quest reward, quest, and generation graph repositories at 30-42% coverage â€” silent write-path failures (missing rewards, lost quests) go undetected",
+   "proposal": "Add unit tests covering the uncovered statements in quest_reward_repository.py (lines 78-92, 107-122, 135-153, 174-176, 200-203, 227-240, 260-278, 286-291), quest_repository.py (lines 52-54, 65-77, 81-86, 90-92, 96-98, 114-116, 120-122, 138-155), and quest_generation_repository.py (lines 58-61, 65-68, 72-74, 78-87, 99-101, 105-107, 120-122, 134-136, 140-142) using the existing AsyncMock session pattern already used in the test suite. Priority: quest_reward_repository first (30.49% â€” reward distribution is player-visible).",
+   "evidence": [
+    "measurements/make_check.txt"
+   ],
+   "loc_delta_estimate": 120,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D10-tick-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "RedisRuntime is connected at every startup but its client is never read anywhere â€” dead connection overhead",
+   "proposal": "Remove the get_redis_runtime() calls from main.py lifespan (connect at line 174, close at line 235). Delete cache/redis_runtime.py. Delete cache/__init__.py if it is empty or only re-exports RedisRuntime. No code reads is_available or the client handle; there is nothing to rewire. When Redis caching is actually needed, add it then.",
+   "evidence": [
+    "src/npc_engine/cache/redis_runtime.py",
+    "src/npc_engine/main.py:174",
+    "measurements/coverage_by_tree.json#src/npc_engine/cache"
+   ],
+   "loc_delta_estimate": -100,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "RedisRuntime is connected but its client is never passed to any service or used for reads/writes. Connection is dead overhead.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D10-tick-006",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "mark_lease_failed leaves TickLease.status as 'claimed' rather than 'failed', making failed distributed ticks invisible in diagnostics",
+   "proposal": "Add `l.status = 'failed'` to _CYPHER_MARK_FAILED before the lease_until_ms=0 line. Update is_lease_done to treat 'failed' as re-claimable (already handled since it only checks status='done'). This makes failed ticks visible via MATCH (l:TickLease {status:'failed'}) without changing claim or done semantics.",
+   "evidence": [
+    "src/npc_engine/graph/scheduling/tick_lease_queries.py:51-57"
+   ],
+   "loc_delta_estimate": 2,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D10-tick-007",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "_advance_ticks reads world_state once before the loop then immediately overwrites it on the first iteration â€” wasted Neo4j round-trip per advance call",
+   "proposal": "Delete the pre-loop `world_state = await get_world_state(...)` at line 593. Initialize `world_state` to None and handle the None case in _run_tick_body, or move the initial read inside the loop where it already occurs on every iteration. The result is one fewer Neo4j query per advance() call.",
+   "evidence": [
+    "src/npc_engine/scheduler/tick_scheduler.py:593-596"
+   ],
+   "loc_delta_estimate": -2,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D10-tick-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "TickBudgetGuard._max_per_minute accessed as a private attribute from both TickAutopilot and TickScheduler, breaking encapsulation",
+   "proposal": "Add a `max_per_minute: int` read-only property to TickBudgetGuard. Replace both `self._budget_guard._max_per_minute` accesses with `self._budget_guard.max_per_minute`. This is a 3-line change that removes the private-access coupling.",
+   "evidence": [
+    "src/npc_engine/scheduler/tick_autopilot.py:91",
+    "src/npc_engine/scheduler/tick_scheduler.py:558"
+   ],
+   "loc_delta_estimate": 3,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D11-011",
+   "severity": "P2",
+   "effort": "S",
+   "action": "rename",
+   "title": "Root prompts/ tree mixes eval-judge prompts with static fallback strings under one folder name",
+   "proposal": "Rename prompts/canned/ to prompts/fallback/ (or move the contents to src/npc_engine/data/ as decided in D11-008). The folder name 'canned' does not read as 'static fallback dialogue strings' to a new engineer. The eval/ subfolder holds actual LLM judge prompts (used by evals/matchers.py and e2e/helpers/llm_judge.py); 'canned/' holds NPC hold-music lines. Add a one-line README to prompts/ explaining the two purposes.",
+   "evidence": [
+    "prompts/eval/tone_judge.yaml",
+    "prompts/canned/default.yaml",
+    "prompts/canned/guard.yaml"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Root prompts/ mixes two distinct concerns; rename is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D11-012",
+   "severity": "P2",
+   "effort": "S",
+   "action": "document",
+   "title": "TickLLMBudget counts trigger invocations (cap 10), not LLM calls; worst-case is 40 background calls per tick",
+   "proposal": "Add a docstring note to TickLLMBudget clarifying that one consumed invocation may internally fire up to 4 LLM calls (3 slot-fill retries + 1 flavor). With QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK=10, the worst-case background LLM call count is 40 per tick, not 10. If D11-004 is implemented (replace slot-fill with deterministic scoring), worst-case drops to 10. The admission-gate sheds background calls when interactive is active, so player turns are protected â€” but burst queuing can delay subsequent ticks.",
+   "evidence": [
+    "src/npc_engine/engines/quest_generation/tick_llm_budget.py:41-63",
+    "src/npc_engine/config.py:60",
+    "src/npc_engine/engines/quest_generation/quest_generation_engine.py:50",
+    "src/npc_engine/engines/quest_generation/quest_generation_engine.py:224-233"
+   ],
+   "loc_delta_estimate": 5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D12-001",
+   "severity": "P1",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "`make help` exits 2 (no such target) but CLAUDE.md's Orientation table directs users to run it",
+   "proposal": "In project-harness/CLAUDE.md line 25, replace the pointer '`Makefile` (`make help`)' with '`Makefile` (scan for lines matching `^[a-z].*:`, or run `make harness-status` for the gated subset)'. The `help` target has never existed; `TARGET_COUNT: 136` was extracted by the runner via grep, not make.",
+   "evidence": [
+    "project-harness/CLAUDE.md:25",
+    "measurements/make_help.txt"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D12-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "document",
+   "title": "docs/overview.md is advertised as 'Repo layout, stack, and where things live' but covers only the documentation layer",
+   "proposal": "Add a 'Top-level repo layout' section to docs/overview.md mapping every top-level folder to one sentence: src/ (package), evals/ (eval harness), e2e/ (scenario tests), scripts/ (dev tooling), prompts/ (versioned LLM prompt YAML), demo_game/ (reference game client), project-harness/ (working memory). The file's title is 'Documentation Overview' — it correctly covers the docs/ and project-harness/ layers but nothing else. Until this section exists, README.md:124 and CLAUDE.md:29 have a false description.",
+   "evidence": [
+    "README.md:124",
+    "project-harness/CLAUDE.md:29",
+    "docs/overview.md"
+   ],
+   "loc_delta_estimate": 15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D12-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "npc-documentation SKILL.md layer enum lists 6 of 18 layers — 12 layers produce no valid docstring option",
+   "proposal": "Replace the Layer field in npc-documentation SKILL.md with the full list from scripts/check_layers.py: api | auth | data | engines | scheduler | services | cache | retrieval | graph | mutation | world | config | common | type_registry | schema | utils | observability | setup. Any module in auth/, scheduler/, cache/, mutation/, world/, common/, type_registry/, schema/, utils/, observability/, or setup/ cannot currently write a conforming docstring.",
+   "evidence": [
+    ".claude/skills/npc-documentation/SKILL.md:21",
+    "scripts/check_layers.py:28-49"
+   ],
+   "loc_delta_estimate": 2,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D12-005",
+   "severity": "P3",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "CHANGELOG.md references `project/` path prefix (stale — directory is now `project-harness/`)",
+   "proposal": "In CHANGELOG.md lines 57-67, replace every occurrence of 'project/' with 'project-harness/' (six occurrences: project/proposals/archive/, project/STATUS.md, project/PATTERNS.md ×2, project/proposals/WRITE_PATH_CONVERGENCE_P0.md, project/proposals/refactor.md). These are historical entries — a changelog records what happened — but the current paths are correct and a reader following them today should not get a 404.",
+   "evidence": [
+    "CHANGELOG.md:57",
+    "CHANGELOG.md:60",
+    "CHANGELOG.md:61",
+    "CHANGELOG.md:65",
+    "CHANGELOG.md:66",
+    "CHANGELOG.md:67"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D12-006",
+   "severity": "P3",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "docs/overview.md labels `proposals/` as 'Active design proposals awaiting decision' — contents are historical XML plan files",
+   "proposal": "In docs/overview.md, change the proposals/ row description from 'Active design proposals awaiting decision' to 'Historical PROJECT_PLAN_v1.*.xml files; proposals/archive/ holds the phases 0–13 roadmap cited by ROADMAP.md'. The directory is correctly described in project-harness/README.md:46 — docs/overview.md should match.",
+   "evidence": [
+    "docs/overview.md:43",
+    "project-harness/README.md:46",
+    "measurements/reference_orphans.json"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-001",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "No `make help` target â€” CLAUDE.md sends engineers there to discover 136 targets",
+   "proposal": "Add a `help:` target to the Makefile that prints all targets with their adjacent `##` comments (standard awk pattern). The CLAUDE.md orientation table says 'Every make target, with its comment | Makefile (make help)' but `make help` exits 2 with 'No rule to make target'. The 136-target Makefile is effectively undiscoverable without it.",
+   "evidence": [
+    "measurements/make_help.txt#help_target_exists",
+    "project-harness/CLAUDE.md"
+   ],
+   "loc_delta_estimate": 15,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Root .env.example has 6 dead/removed settings that config.py silently ignores via extra='ignore'",
+   "proposal": "Delete lines 22 (LLM_CACHE_ENABLED), 24 (MISTRAL_API_URL), 25 (LLAMA_API_URL), 35 (EMBEDDING_REFRESH_ON_WRITE â€” renamed to VECTOR_STORE_INCREMENTAL_UPSERT in config.py), 55 (GOSSIP_DISTORTION_MAX), 56 (GOSSIP_PERSONALITY_FIELDS_ENABLED) from .env.example. Studio integrators copying this file will configure settings the engine silently ignores (config.py uses extra='ignore'). GOSSIP_DISTORTION_MAX=0.9 is especially misleading â€” it implies a live tuning knob.",
+   "evidence": [
+    ".env.example:22",
+    ".env.example:24",
+    ".env.example:25",
+    ".env.example:35",
+    ".env.example:55",
+    ".env.example:56",
+    "src/npc_engine/config.py:351"
+   ],
+   "loc_delta_estimate": -8,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Root .env.example IS referenced from onboarding docs but the dead settings inside it can be removed without breaking anything.",
+   "c2_tags": [
+    "duplicates ISSUE-297",
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "src/npc_engine/.env.example tracked in git but its own header says 'NOT LOADEDâ€¦ Values here have no effect'",
+   "proposal": "Delete src/npc_engine/.env.example. Its own first line says 'NOT LOADED. The engine reads the REPOSITORY-ROOT .envâ€¦ Values here have no effect. Kept only pending the deletion proposed in ISSUES.md; edit the root files instead.' It is tracked in git, duplicates the root .env.example including all 6 dead settings from D13-002, and surfaces in IDE file searches.",
+   "evidence": [
+    "src/npc_engine/.env.example"
+   ],
+   "loc_delta_estimate": -82,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "Internal .env.example has no reader and self-describes as inert.",
+   "c2_tags": [
+    "duplicates ISSUE-297",
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "rewrite",
+   "title": "`docker-compose` (CLI v1) in Makefile boot-check and demo-stale and README while all other targets use `docker compose` (v2)",
+   "proposal": "Replace `docker-compose` with `docker compose` in Makefile:83 (boot-check), Makefile:835 (demo-stale), and README.md:57 (Quick start). Docker Compose v1 was deprecated in 2023 and removed from most Linux distros; it is not installed in the GitHub Actions ubuntu-latest runner. All other Makefile targets already use the v2 subcommand.",
+   "evidence": [
+    "Makefile:83",
+    "Makefile:835",
+    "README.md:57"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-006",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "7 CI jobs each install Python + torch from scratch with no pip cache â€” redundant download on every push",
+   "proposal": "Add `cache: pip` to the `actions/setup-python@v5` step in each of the 7 CI jobs (full-gate, demo-gate, integration-tests, v13-testsÃ—3, v14-p4-gates, v14-p5-gates), or use a shared `actions/cache` step keyed on the hash of pyproject.toml. The CPU torch wheel alone is ~300 MB; all 95 transitive deps are re-downloaded and re-installed on every push.",
+   "evidence": [
+    ".github/workflows/ci.yml",
+    "measurements/deps.json#installed_count"
+   ],
+   "loc_delta_estimate": 14,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-007",
+   "severity": "P2",
+   "effort": "M",
+   "action": "document",
+   "title": ".env.example covers only ~30 of ~95 configurable Settings fields â€” large config surface is undiscoverable",
+   "proposal": "Extend .env.example to list every Settings field with a one-line comment, grouped by domain (auth, LLM, embedding, dialogue, tick, ops). Fields currently absent: OPENAI_API_KEY, RATE_LIMIT_ENABLED, CONTENT_RATING, TTS_ENABLED, GRAPH_RAG_ENABLED, KNOWLEDGE_LEARNING_ENABLED, all scheme/intent/political tick-interval settings. Studio integrators currently must read config.py directly to discover what is tunable.",
+   "evidence": [
+    ".env.example",
+    "src/npc_engine/config.py:94-553"
+   ],
+   "loc_delta_estimate": 70,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "duplicates ISSUE-297",
+    "known in REVIEW_2026-10-21"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-009",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "HEALTHCHECK command duplicated verbatim in Dockerfile and docker-compose.yml",
+   "proposal": "Remove the HEALTHCHECK instruction from the Dockerfile. The compose healthcheck runs in the development and CI context; the Dockerfile HEALTHCHECK only fires in bare `docker run` deployments (not the documented path). One copy eliminates the drift risk if the endpoint or port changes.",
+   "evidence": [
+    "Dockerfile:37",
+    "docker-compose.yml:96"
+   ],
+   "loc_delta_estimate": -4,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D13-010",
+   "severity": "P3",
+   "effort": "S",
+   "action": "delete",
+   "title": "`types-PyYAML` declared as a runtime dependency â€” it is a mypy type stub never imported at runtime",
+   "proposal": "Move `types-PyYAML>=6.0.12,<7` from [project.dependencies] to [project.optional-dependencies.dev]. It is never imported at runtime (confirmed by measurements/deps.json). Keeping it in the main dependency set forces every `pip install npc-engine` by a studio to fetch a stub package.",
+   "evidence": [
+    "pyproject.toml:15",
+    "measurements/deps.json#declared_runtime_never_imported_by_nontest_code"
+   ],
+   "loc_delta_estimate": -1,
+   "challenges_rule": null,
+   "c1_verdict": "confirmed",
+   "c1_note": "types-PyYAML is a mypy stub that belongs in dev/type-check dependencies, not runtime.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D14-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "`types-PyYAML` declared as runtime dep â€” dev-only stub pollutes studio installs",
+   "proposal": "Move `types-PyYAML>=6.0.12,<7` from `[project.dependencies]` to `[project.optional-dependencies.dev]`. It is a type-stub package (no runtime code) and is never imported by any non-test source file. Studios `pip install npc-engine` currently pull this dev artefact into their production environment.",
+   "evidence": [
+    "pyproject.toml:15",
+    "measurements/deps.json#declared_runtime_never_imported_by_nontest_code"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D14-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "`neo4j:5` and `python:3.14-slim` are floating Docker image tags",
+   "proposal": "Pin `neo4j:5` to `neo4j:5.28.2` in docker-compose.yml. Pin `python:3.14-slim` to a specific patch release (e.g. `python:3.14.0-slim`) in Dockerfile. Floating major/minor tags allow silent image drift between `docker pull` calls across machines or CI runs, breaking reproducibility and security audit trails.",
+   "evidence": [
+    "docker-compose.yml:36",
+    "Dockerfile:1"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D14-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "document",
+   "title": "PyInstaller GPLv2 in dependency manifest without bootloader-exception note",
+   "proposal": "Add a comment to the `[packaging]` section in pyproject.toml noting that PyInstaller's GPLv2 bootloader exception explicitly permits bundling non-GPL application code without GPL contamination of the distributed binary. Without this note, any licence audit of the manifest will flag GPLv2 and require manual investigation. A one-line pointer to the PyInstaller licence page is sufficient. The exception does not need a legal ruling â€” it is stated in PyInstaller's own licence.",
+   "evidence": [
+    "measurements/deps.json#licences",
+    "pyproject.toml:38-40"
+   ],
+   "loc_delta_estimate": 2,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D14-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "document",
+   "title": "Three runtime-fetched models absent from any dependency manifest or SBOM",
+   "proposal": "Add a MODELS section to README (or a dedicated MODELS.md) listing the three runtime-fetched models with version identifiers and SPDX licence identifiers: (1) qwen2.5:7b via Ollama (Apache-2.0); (2) all-MiniLM-L6-v2 via HuggingFace Hub (Apache-2.0); (3) cross-encoder/ms-marco-MiniLM-L-6-v2 via HuggingFace Hub (Apache-2.0). Studios need to know what weights download at first run, from where, and under what terms before they can clear the middleware for production use.",
+   "evidence": [
+    "src/npc_engine/config.py:183",
+    "src/npc_engine/retrieval/embedding/cross_encoder_reranker.py:17",
+    "project-harness/CLAUDE.md",
+    "src/npc_engine/config/llm_config.yaml:136"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D15-001",
+   "severity": "P1",
+   "effort": "L",
+   "action": "simplify",
+   "title": "Cold dialogue turn makes ~24 sequential Neo4j round-trips via a single AsyncSession",
+   "proposal": "Replace the 9 sequential awaits in `_fetch_npc_profile_data` (location_context, events, reputation, memories, owned_items, groups, rumors, traits, pledges) with a single combined Cypher query returning all nine result sets. Similarly batch `_fetch_beliefs_goals_data` (beliefs, goals, secrets, obligations) into one query. Target: reduce cold-path graph I/O from ~24 round-trips to ~8 without changing the data model.",
+   "evidence": [
+    "src/npc_engine/retrieval/context/context_graph_readers.py:146-159",
+    "src/npc_engine/retrieval/context/context_graph_readers.py:160-166",
+    "src/npc_engine/retrieval/context/context_graph_readers.py:167-186",
+    "src/npc_engine/retrieval/context/context_builder.py:290-316",
+    "src/npc_engine/retrieval/dialogue_context/dialogue_context_adapter.py:125-144"
+   ],
+   "loc_delta_estimate": -80,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D15-002",
+   "severity": "P1",
+   "effort": "S",
+   "action": "simplify",
+   "title": "Gossip pair_selector N+1: O(N) sequential graph reads per gossip tick for goal alignment",
+   "proposal": "Replace the two sequential `for npc_id in unique_ids` loops in `select_pairs` (lines 81-89) with `asyncio.gather`: `goal_targets = dict(zip(unique_ids, await asyncio.gather(*[_fetch_goal_target_ids(repo, npc_id) for npc_id in unique_ids])))`. Each repo call opens its own session, so concurrent execution is safe. Apply the same pattern to `_fetch_known_node_ids`. This reduces gossip-tick graph I/O from O(2N) sequential to O(1) parallel wall-clock per gossip interval.",
+   "evidence": [
+    "src/npc_engine/engines/gossip/pair_selector.py:81-89",
+    "src/npc_engine/graph/repositories/gossip_repository.py:52-56"
+   ],
+   "loc_delta_estimate": -5,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D15-005",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "In-memory context caches have no size cap â€” unbounded process memory growth under load",
+   "proposal": "Add a `maxsize` LRU cap to both sub-caches in `PartialDialogueContextCache`. Use `collections.OrderedDict` or a simple LRU wrapper: on `_set`, after inserting, if `len(store) > maxsize` pop the oldest entry. A reasonable default is `maxsize = 4 * N_NPCS` (e.g. 400 for a 100-NPC world). Every NPC write (tick mutation, dialogue relation delta) changes `npc_last_graph_updated_at`, leaving an orphaned key in the profile dict that is never proactively evicted.",
+   "evidence": [
+    "src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py:52-144",
+    "src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py:33-51"
+   ],
+   "loc_delta_estimate": 20,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D15-006",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "`_fetch_top_unmet_need` loads all NPC needs into Python and filters in-process",
+   "proposal": "Push the threshold filter and sort into the Cypher query inside `get_needs_for_character`: add `WHERE n.level < $threshold ORDER BY n.level ASC LIMIT 1` so the query returns at most one row. Remove the Python-side filter loop in `_fetch_top_unmet_need`. The existing call site at line 78 passes no limit and gets all needs regardless of count.",
+   "evidence": [
+    "src/npc_engine/retrieval/context/context_graph_readers.py:62-91"
+   ],
+   "loc_delta_estimate": -10,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D15-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Legacy `DialogueContextCache` kept for tests has a broken key (includes current_mood â†’ near-100% miss)",
+   "proposal": "Delete `DialogueContextCache` from `dialogue_context_cache.py` and update the ~3-4 unit tests that import it to use `PartialDialogueContextCache` instead. The class docstring explicitly says 'retained for test backward-compatibility only'; its key includes `current_mood` making it effectively dead code (moods change every turn). The `_check_legacy_cache` branch in `context_cache_state.py` can also be deleted.",
+   "evidence": [
+    "src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py:154-194",
+    "src/npc_engine/retrieval/context/context_cache_state.py:31-51"
+   ],
+   "loc_delta_estimate": -60,
+   "challenges_rule": null,
+   "c1_verdict": "needs-care",
+   "c1_note": "DialogueContextCache is never instantiated in production but IS used as a type annotation and isinstance branch guard in 3 production files. Deleting the class requires removing the type hints and isinstance checks in context_cache_state.py, context_builder.py, and dialogue_handler.py. Safe only after those 3 files are updated.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D15-009",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "`_fetch_base_graph_data` runs 3 independent sequential queries that could be a single Cypher call",
+   "proposal": "Merge `get_character_with_relations`, `get_world_state`, and `get_known_event_ids_for_npc` into a single Cypher query that returns character node, world-state node, and known event ID collection in one round-trip. These three reads share the same session and are mutually independent. This is a small but reliable latency reduction on every turn, cached or not.",
+   "evidence": [
+    "src/npc_engine/retrieval/context/context_graph_readers.py:93-98"
+   ],
+   "loc_delta_estimate": -20,
+   "challenges_rule": null,
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  }
+ ],
+ "rule_challenges_undecided": [
+  {
+   "id": "D03-demo-dashboard-e2e-006",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "e2e scenario_demo_video.py and scenario_demo.py contain the two longest functions in the codebase: 285 and 273 lines",
+   "proposal": "Extract each narrative act into a private helper, e.g. _setup_world(client), _act1_seed_event(client, n), _act2_mira_dialogue(client, n), _act3_gareth_dialogue(client, n). The test function calls each in order, staying under 50 lines. Each helper receives the shared http_client and Narrator.",
+   "evidence": [
+    "e2e/scenarios/scenario_demo_video.py:79",
+    "e2e/scenarios/scenario_demo.py:70",
+    "measurements/largest.json#longest_functions[0-1]"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": "npc-code-style: the 40-line function limit applies awkwardly to linear E2E scenario scripts that describe a sequential story arc â€” decomposing them adds indirection without reducing cognitive load; the rule should carve out an exemption for e2e/scenarios/**",
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-api-003",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "lifespan() at 142 lines and depth 4 far exceeds the 40-line rule â€” rule may be miscalibrated for this pattern",
+   "proposal": "Extract the startup steps into _run_startup(graph_db, redis_runtime, settings) -> _StartupState (a small dataclass holding tasks and the connected flag); extract the teardown into _run_teardown(state, settings, graph_db, redis_runtime); the lifespan coroutine becomes an orchestrator under 30 lines.",
+   "evidence": [
+    "src/npc_engine/main.py:106-247",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": "CLAUDE.md 40-line rule: a lifespan coroutine must share task handles between its try and finally blocks; splitting it requires either a context dataclass or coroutine-scoped closures that increase indirection; 60-80 lines is a more honest ceiling for async context managers with multi-step startup state",
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-api-007",
+   "severity": "P3",
+   "effort": "S",
+   "action": "delete",
+   "title": "14 @field_validator docstrings in config.py say only 'Delegate to check_X' â€” zero information, challenges documentation rule",
+   "proposal": "Delete the single-line 'Delegate to check_X' docstrings from the 14 purely delegating @field_validator methods in Settings; keep docstrings on the two validators that contain logic (_emotion_model_must_be_registered, _tts_backend_must_be_registered).",
+   "evidence": [
+    "src/npc_engine/config.py:430-516"
+   ],
+   "loc_delta_estimate": -14,
+   "challenges_rule": "npc-documentation: mandatory 1-line docstrings on 1-line delegating @field_validators produce zero-information text â€” the validator name and single-call body are entirely self-documenting; the rule should exempt delegation methods shorter than 5 lines",
+   "c1_verdict": "confirmed",
+   "c1_note": "Zero-information docstrings confirmed; removing them reduces LOC without losing anything.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-core-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "Module docstring 6-field format generates disproportionate boilerplate on small utility files",
+   "proposal": "Slim the required module docstring to three fields: Layer, Purpose, Does NOT. 'Module:' repeats the filename (always visible). 'Dependencies:' and 'Dependencies injected: None' repeat the import list three lines below. knowledge_types.py has 9 docstring lines vs 11 code lines (45% overhead); yaml_utils.py 9 vs 30 (30%). Keeping Layer + Purpose + Does NOT preserves the high-value constraints while removing the clerical fields.",
+   "evidence": [
+    "src/npc_engine/common/knowledge_types.py:1-11",
+    "src/npc_engine/common/yaml_utils.py:1-9",
+    "src/npc_engine/config_logging_validators.py:1-9"
+   ],
+   "loc_delta_estimate": -45,
+   "challenges_rule": "npc-documentation: the prescribed 6-field module docstring format costs up to 45% of a small file in boilerplate. 'Module:' duplicates the filename; 'Dependencies:' and 'Dependencies injected: None' duplicate the import block. The constraint record (Does NOT, Layer) is worth keeping; the metadata fields are not.",
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-src-core-008",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "Mandatory docstrings on 3-5 line validators in config_validators.py exceed the functions they describe",
+   "proposal": "For check_redis_url, check_redis_connect_timeout, check_embedding_reconcile_interval, check_currency_transfer_limit, and similar 3-line validators: drop the multi-line Args/Returns/Raises docstring where the error message already states the invariant. A one-line docstring ('Ensure X is positive.') is sufficient. Saves ~8 lines per function Ã— 5 functions = 40 lines.",
+   "evidence": [
+    "src/npc_engine/config_validators.py:188-203",
+    "src/npc_engine/config_validators.py:206-220",
+    "src/npc_engine/config_validators.py:240-254"
+   ],
+   "loc_delta_estimate": -40,
+   "challenges_rule": "npc-documentation: mandatory docstrings on every public function regardless of length. For â‰¤5-line validators whose name states the invariant and whose ValueError states the constraint, the 8-line docstring is 2-3Ã— the function body. Propose: functions â‰¤5 lines matching 'check_' or 'validate_' prefix may use a one-line docstring.",
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D03-tests-007",
+   "severity": "P2",
+   "effort": "S",
+   "action": "simplify",
+   "title": "_patch_graph_calls helper is 113+ lines because trivial async fakes are written out longhand",
+   "proposal": "Replace the ~15 trivial 'async def fake_x(...): return []' definitions with unittest.mock.AsyncMock(return_value=[]) calls inline in the monkeypatch.setattr statements. The three non-trivial fakes (world_reader, character_reader, assemble) keep their explicit definitions. This cuts the function from ~113 lines to under 40, making it compliant. Note: this is a prerequisite for fixing D03-tests-001; the consolidated fixture should use this pattern.",
+   "evidence": [
+    "tests/unit/retrieval/test_context_builder.py:53-165",
+    "tests/unit/engines/test_player_relation_context.py:58-164",
+    "measurements/largest.json#longest_functions"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": "CLAUDE.md 40-line function limit: the existing length comes from fixture enumeration (complexity=2), not control-flow. AsyncMock eliminates the padding; the rule itself is not wrong, but the current code misapplies named-def where a mock object is both shorter and more explicit about intent.",
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-demo-dashboard-e2e-004",
+   "severity": "P2",
+   "effort": "M",
+   "action": "merge",
+   "title": "17 pollers share identical threading boilerplate (~400 LOC) with no BasePoller abstraction â€” Rule 4 threshold exceeded",
+   "proposal": "Create demo_game/pollers/base.py with a BasePoller abstract class holding the common skeleton: __init__(client, interval_s), _lock, _stop_event, _thread, start(), stop(), _run() (calls _poll_once() every interval_s), and abstract _poll_once(). Each of the 17 concrete pollers inherits BasePoller and implements only _poll_once() plus any extra __init__ args (npc_id, pair_npc_id, event_limit, etc.). This removes approximately 25 lines of duplicated threading machinery from each of the 17 pollers. The graph_panel/poller.py has a different signature (renders to pygame Surface) and can stay separate.",
+   "evidence": [
+    "demo_game/pollers/__init__.py:1-28",
+    "demo_game/pollers/emotion_poller.py:51-85",
+    "demo_game/pollers/gold_poller.py:36-67",
+    "demo_game/pollers/world_state_poller.py:36-80",
+    "measurements/loc.json#by_top_level.demo_game: 18082 code_loc"
+   ],
+   "loc_delta_estimate": -400,
+   "challenges_rule": "npc-coding-principles Rule 4: The rule says abstract at 2+ implementors. 17 pollers qualify easily. The existing code has no protocol â€” this is a gap, not a waiver.",
+   "c1_verdict": "confirmed",
+   "c1_note": "Merge safe; no external caller depends on poller class names.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-core-001",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "schema/model_factory.py::generate_runtime_models has zero production callers â€” duplicates type_registry/runtime_models.py",
+   "proposal": "Delete src/npc_engine/schema/model_factory.py and the 5 test functions in tests/unit/config/test_schema_resolvers.py that exclusively test it. The production Pydantic model generation is already handled by type_registry/runtime_models.py::build_runtime_models, which is called at startup via build_type_registry().",
+   "evidence": [
+    "src/npc_engine/schema/model_factory.py",
+    "tests/unit/config/test_schema_resolvers.py",
+    "src/npc_engine/type_registry/runtime_models.py"
+   ],
+   "loc_delta_estimate": -60,
+   "challenges_rule": "Rule 3: dead surface with no production reader",
+   "c1_verdict": "confirmed",
+   "c1_note": "Zero production callers; test callers were noted by the proposer. Deleting the file and its test is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-core-002",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Dead semantic resolver chain: semantic_field_resolver, context_field_resolver, gossip_weight_resolver â€” zero production callers, concept superseded",
+   "proposal": "Delete all three files and their test coverage. The gossip-weight concept is served by engines/gossip/gossip_config.py::GossipWeightConfig (reads its own YAML directly); context field selection does not use resolve_context_fields in production. The chain: gossip_weight_resolver calls semantic_field_resolver, context_field_resolver calls semantic_field_resolver â€” none has a live non-test caller.",
+   "evidence": [
+    "src/npc_engine/schema/semantic_field_resolver.py",
+    "src/npc_engine/schema/context_field_resolver.py",
+    "src/npc_engine/schema/gossip_weight_resolver.py",
+    "src/npc_engine/engines/gossip/gossip_config.py"
+   ],
+   "loc_delta_estimate": -47,
+   "challenges_rule": "Rule 3: dead surface; Rule 7: two paths for gossip-weight concept",
+   "c1_verdict": "confirmed",
+   "c1_note": "Three semantic resolver files have zero callers anywhere.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-core-003",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "schema/enum_validator.py::build_enum_values and EnumValueSet have zero production callers",
+   "proposal": "Delete src/npc_engine/schema/enum_validator.py and all tests that exclusively exercise it. No production path reads EnumValueSet or calls build_enum_values.",
+   "evidence": [
+    "src/npc_engine/schema/enum_validator.py"
+   ],
+   "loc_delta_estimate": -43,
+   "challenges_rule": "Rule 3: dead surface with no production reader",
+   "c1_verdict": "confirmed",
+   "c1_note": "Zero production callers; test callers noted by proposer.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-core-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "schema/llm_config_models.py is a self-described deprecated re-export shim with zero callers",
+   "proposal": "Delete src/npc_engine/schema/llm_config_models.py. The file's own module docstring reads 'Deprecated re-export shim'; grep finds zero imports of it outside itself.",
+   "evidence": [
+    "src/npc_engine/schema/llm_config_models.py"
+   ],
+   "loc_delta_estimate": -14,
+   "challenges_rule": "Rule 3: dead surface with no production reader",
+   "c1_verdict": "confirmed",
+   "c1_note": "schema/llm_config_models.py is distinct from engines/llm_config_models.py and has zero callers.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-engines-006",
+   "severity": "P3",
+   "effort": "S",
+   "action": "simplify",
+   "title": "TickLeaseRepositoryProtocol has 1 implementor and 1 caller; both defined in the same file",
+   "proposal": "Delete TickLeaseRepositoryProtocol from tick_lease.py. Change tick_scheduler.py:115 to Optional[TickLeaseRepository] and :215 to use TickLeaseRepository directly. The Optional already handles the test-no-lease case without a protocol.",
+   "evidence": [
+    "src/npc_engine/scheduler/tick_lease.py:25",
+    "src/npc_engine/scheduler/tick_lease.py:37",
+    "src/npc_engine/scheduler/tick_scheduler.py:115",
+    "src/npc_engine/scheduler/tick_scheduler.py:215"
+   ],
+   "loc_delta_estimate": -10,
+   "challenges_rule": "Rule 4: Protocol requires 2+ implementors or 3+ callers; 1 implementor, 1 caller. Not gated.",
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-engines-007",
+   "severity": "P2",
+   "effort": "M",
+   "action": "split",
+   "title": "tick_scheduler.py:__init__ is 139 lines (3.5x the 40-line rule); DEC-042 waives file size, not function length",
+   "proposal": "Extract the per-engine-slot wiring block from __init__ into a _build_engine_slots(graph_db, ...) factory function or a dataclass/builder. __init__ should call it and assign the result. Target: __init__ under 40 lines. This does not change the DEC-042 file-size waiver.",
+   "evidence": [
+    "src/npc_engine/scheduler/tick_scheduler.py",
+    "measurements/largest.json"
+   ],
+   "loc_delta_estimate": 0,
+   "challenges_rule": "DEC-042 accepts the R001-SOFT advisory overage for tick_scheduler.py as a file; it does not waive the 40-line hard function limit, which applies to every function including __init__.",
+   "c1_verdict": null,
+   "c1_note": null,
+   "c2_tags": [
+    "challenges DEC-042"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-graph-001",
+   "severity": "P2",
+   "effort": "M",
+   "action": "merge",
+   "title": "mutation/ package has exactly one non-test caller â€” Rule 4 violated",
+   "proposal": "Move delta_log_manager.py and modifier_bounds_validator.py into src/npc_engine/graph/relations/; update the single import site in relation_delta_writer.py; delete mutation/__init__.py and the now-empty mutation/ package directory.",
+   "evidence": [
+    "src/npc_engine/mutation/delta_log_manager.py",
+    "src/npc_engine/mutation/modifier_bounds_validator.py",
+    "src/npc_engine/mutation/__init__.py",
+    "src/npc_engine/graph/relations/relation_delta_writer.py"
+   ],
+   "loc_delta_estimate": -15,
+   "challenges_rule": "Rule 4 (DIP threshold): mutation/ is a separate package with 1 non-test caller, below the 2-implementor / 3-caller threshold that justifies an abstraction boundary",
+   "c1_verdict": "confirmed",
+   "c1_note": "Exactly one non-test caller; Rule 4 violation confirmed. Merge into graph/ is safe.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D04-src-graph-004",
+   "severity": "P2",
+   "effort": "S",
+   "action": "delete",
+   "title": "Four _svc forwarding wrappers in rumor_service.py add no logic â€” Rule 7 duplicates",
+   "proposal": "Delete get_rumors_for_character_svc, get_rumor_tree_svc, get_rumors_about_event_svc, and get_rumor_believers_svc (covered by D04-src-graph-002) from rumor_service.py:137-206. Update callers in api/routes/knowledge/rumors.py and retrieval/context/context_graph_readers.py to import directly from rumor_queries.py.",
+   "evidence": [
+    "src/npc_engine/graph/gossip/rumor_service.py:137-206",
+    "src/npc_engine/api/routes/knowledge/rumors.py",
+    "src/npc_engine/retrieval/context/context_graph_readers.py"
+   ],
+   "loc_delta_estimate": -60,
+   "challenges_rule": "Rule 7: _svc wrapper and the underlying query function are two paths for the same concept with no distinguishing logic",
+   "c1_verdict": "confirmed",
+   "c1_note": "Proposer listed all production callers. Inlining requires updating those callers; no hidden readers found.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D07-b-001",
+   "severity": "P1",
+   "effort": "M",
+   "action": "delete",
+   "title": "demo_game/tests Rule 5 quality gate baseline=50 permanently suppresses all 50 violations",
+   "proposal": "Ratchet scripts/check_test_quality_demo_baseline.txt from 50 to 0 by: (1) deleting the 32 UI draw 'does not crash' NO_ASSERTION tests (see D07-b-002); (2) removing 3 redundant hasattr lines in test_sev37_demo_hygiene.py:32,121,144 where a better assertion immediately follows; (3) rewriting test_arc_choice_members_exist to use a set comparison instead of 4 hasattr calls; (4) deleting test_garrick_branch_id_constant and test_sev11_game_end:test_lose_location_is_guard_barracks (CONSTANT_EQ_LITERAL). The gate mechanism is sound; only the baseline number needs to change. The gate output already says 'Each item must be fixed' but passes because baseline=50.",
+   "evidence": [
+    "measurements/make_check.txt",
+    "scripts/check_test_quality_demo_baseline.txt"
+   ],
+   "loc_delta_estimate": -490,
+   "challenges_rule": "Rule 5 states 'No gate on this tree â€” gated from T12.1 when it lands'; the demo_game/tests tree has had its own gate (check_test_quality_demo_baseline.txt) since before this audit and its baseline has never moved, effectively sealing in all violations permanently. The inconsistency between the stated 'no gate' and the existing gate-with-50-baseline means violations accumulate without visibility.",
+   "c1_verdict": "confirmed",
+   "c1_note": "Baseline permanently suppresses 50 violations; the gate cannot fire.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  },
+  {
+   "id": "D11-003",
+   "severity": "P2",
+   "effort": "M",
+   "action": "delete",
+   "title": "Chapter LLM call is a background classification task fully covered by the existing rule-based labeler",
+   "proposal": "Delete the LLM code path in chapter_engine._label_chapter() (lines 240-275): the try/except block, the user_message build, and the await self._llm.generate() call. Replace with a direct call to label_chapter_by_rules(events). Remove chapter/llm_config.yaml and src/npc_engine/prompts/chapter/chapter_label_v1.yaml. Remove the LLMGenerateProtocol injection from ChapterEngine.__init__ and the matching factory wiring. The fallback already handles all five documented event types (battle, assassination, alliance, discovery, disaster) plus a catch-all; it is what fires today on any LLM error. Gossip engine is the in-repo precedent for this exact replacement.",
+   "evidence": [
+    "src/npc_engine/engines/chapter/chapter_engine.py:257-274",
+    "src/npc_engine/engines/chapter/chapter_labeler.py:16-42",
+    "src/npc_engine/engines/chapter/llm_config.yaml",
+    "src/npc_engine/prompts/chapter/chapter_label_v1.yaml"
+   ],
+   "loc_delta_estimate": -65,
+   "challenges_rule": "Programme Rule 8 (prefer deterministic over model): this finding enforces the rule, not challenges it.",
+   "c1_verdict": "confirmed",
+   "c1_note": "LLM call and rule-based labeler both reachable; no external contract pins the LLM path.",
+   "c2_tags": [
+    "new"
+   ],
+   "weakens_open_task": null
+  }
+ ]
+}

@@ -5,7 +5,7 @@ description: NPC Engine file-size, naming, type-annotation and import rules. Loa
 
 # NPC Engine — code style
 
-Binding (DEC-249). `project-harness/CLAUDE.md` names each rule in one line and points here;
+Binding (DEC-249). `planning/CLAUDE.md` names each rule in one line and points here;
 the detail lives in this file so the rules file stays readable. Gated by `make check-rules`.
 
 ### Files

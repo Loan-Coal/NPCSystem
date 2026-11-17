@@ -1,0 +1,9 @@
+# runner scratch: never tracked
+logs/
+state/
+scratch/
+measurements/.coverage*
+measurements/coverage.json
+# measurements are bulky derived data; the *findings* and report are what get committed
+measurements/reference_graph.json
+measurements/recency.json

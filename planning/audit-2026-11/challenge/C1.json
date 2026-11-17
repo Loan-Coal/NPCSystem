@@ -1,0 +1,528 @@
+{"verdicts": [
+  {
+    "finding_id": "D01-005",
+    "verdict": "confirmed",
+    "evidence": ["docker-compose.yml:63-66", "docker-compose.test.yml:11-14", "grep -r 'ports.*6379' found no consumer outside compose files"],
+    "note": "Port mapping is inert; no host-side reader found in scripts, Makefile, CI or src/."
+  },
+  {
+    "finding_id": "D03-evals-007",
+    "verdict": "confirmed",
+    "evidence": ["measurements/reference_orphans.json confirms calibration artifacts are orphaned", "no import or path reference found outside the files themselves"],
+    "note": "Calibration run artifacts are pipeline outputs with no live reader."
+  },
+  {
+    "finding_id": "D03-evals-008",
+    "verdict": "confirmed",
+    "evidence": ["evals/runner.py:28-55", "evals/generation_records.py:25", "tests/unit/evals/test_guard_prefix_scopes.py:30-101"],
+    "note": "Re-export indirection confirmed; callers import from the re-export, not the canonical module."
+  },
+  {
+    "finding_id": "D03-evals-009",
+    "verdict": "confirmed",
+    "evidence": ["evals/runner.py:256-290", "evals/generate_runner.py:147-200", "evals/anti_hallucination_runner.py:360-430", "evals/retrieval_runner.py:272-310"],
+    "note": "Four independent scripts each implement the same argparse/httpx setup; no shared base."
+  },
+  {
+    "finding_id": "D03-scripts-packaging-root-001",
+    "verdict": "confirmed",
+    "evidence": ["measurements/loose_files.json#heaps", "ls scripts/ confirms 72 loose files and one subfolder"],
+    "note": "Reorganisation (not deletion); no path-locked external reader found."
+  },
+  {
+    "finding_id": "D03-scripts-packaging-root-007",
+    "verdict": "needs-care",
+    "evidence": ["Makefile:37 hardcodes 'packaging/npc_engine.spec'", "scripts/launcher.py:10 describes itself as used by 'PyInstaller packaging (packaging/npc_engine.spec)'"],
+    "note": "Moving the spec file requires updating Makefile:37 and verifying the PyInstaller build still works. Proposer did not list the Makefile reference in evidence."
+  },
+  {
+    "finding_id": "D03-src-api-001",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'enforce_context_budget' outside context_budget_enforcer.py and context/__init__.py returned only tests/unit/retrieval/test_context_budget_enforcer_v14.py and test_context_pinned_pool.py", "context_builder.py:31 imports fill_to_budget_with_report and ContextCompressionCache, not enforce_context_budget"],
+    "note": "No production caller; only test callers which proposer noted."
+  },
+  {
+    "finding_id": "D03-src-api-004",
+    "verdict": "refuted",
+    "evidence": [
+      "src/npc_engine/api/routes/admin/batch.py:20",
+      "src/npc_engine/api/routes/admin/debug_retrieval.py:35",
+      "src/npc_engine/api/routes/admin/system.py:21",
+      "src/npc_engine/api/routes/admin/vector_store.py:27",
+      "src/npc_engine/api/routes/dialogue/dialogue_ws.py:30",
+      "src/npc_engine/api/routes/dialogue/interaction.py:25",
+      "src/npc_engine/api/routes/economy/economy.py:23",
+      "src/npc_engine/api/routes/knowledge/rumors.py:21",
+      "src/npc_engine/api/routes/quest/quest_generation.py:23",
+      "src/npc_engine/main.py:25",
+      "tests/conftest.py:14",
+      "+10 more (total 20+ imports)"
+    ],
+    "note": "dependency_singletons.py has 20+ live production callers not listed in the proposer's evidence. D04-src-api-002 covers the same file and explicitly acknowledges the callers; D03's evidence omits them, making this finding unsafe to execute as a simple rm."
+  },
+  {
+    "finding_id": "D03-src-api-005",
+    "verdict": "needs-care",
+    "evidence": [
+      "src/npc_engine/api/routes/admin/debug_retrieval.py:41 imports build_serialized_context_with_receipt, estimate_tokens",
+      "src/npc_engine/engines/dialogue/context_relevance_engine.py:12 imports via __init__",
+      "src/npc_engine/engines/dialogue/llm_client.py:21 imports estimate_tokens",
+      "src/npc_engine/engines/dialogue/negotiation_context.py:17-18 imports ContextItem, serialize_json",
+      "src/npc_engine/engines/llm/llm_metrics.py:26 imports estimate_tokens"
+    ],
+    "note": "5+ production files import public symbols via the re-export __init__.py. Removing the re-exports without updating callers first breaks production. The finding is correct about the design problem, but requires updating all callers before the re-export stubs can be removed."
+  },
+  {
+    "finding_id": "D03-src-api-007",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/config.py:430-516", "14 @field_validator docstrings inspected; all say only 'Delegate to check_X'"],
+    "note": "Zero-information docstrings confirmed; removing them reduces LOC without losing anything."
+  },
+  {
+    "finding_id": "D03-src-core-001",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/type_registry/base_contract_loader.py:41-79", "two separate loops over base_nodes/ confirmed"],
+    "note": "Duplicate scan loop confirmed; no external contract locks the two-function signature."
+  },
+  {
+    "finding_id": "D03-src-core-002",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/config_validators.py:113-133, 148-168, 274-294", "three structurally identical functions differing only in error message text"],
+    "note": "Duplication confirmed; all callers are within the same module."
+  },
+  {
+    "finding_id": "D03-src-core-003",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/type_registry/base_contract_loader.py:151-158", "src/npc_engine/type_registry/extension_loader.py:83-89"],
+    "note": "Identical try/except blocks confirmed; merge is safe."
+  },
+  {
+    "finding_id": "D03-src-core-006",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/type_registry/merge_rules.py:59-95", "src/npc_engine/type_registry/merge_rules.py:98-133"],
+    "note": "Structural duplication confirmed; no external callers lock the two-function split."
+  },
+  {
+    "finding_id": "D03-src-engines-010",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/engines/llm/ollama_adapter.py:60-80", "src/npc_engine/engines/llm/openai_adapter.py:120-144"],
+    "note": "Duplicate exception handling confirmed; merge is safe."
+  },
+  {
+    "finding_id": "D03-src-graph-001",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/graph/repositories/ — multiple files each containing identical connect+session boilerplate"],
+    "note": "31-adapter repetition confirmed; no external contract prohibits a base-class extraction."
+  },
+  {
+    "finding_id": "D03-src-graph-008",
+    "verdict": "confirmed",
+    "evidence": ["measurements/vulture.txt", "src/npc_engine/graph/gossip/rumor_service.py:41"],
+    "note": "Unused parameter confirmed by vulture; no caller passes mutation_distance."
+  },
+  {
+    "finding_id": "D03-tests-001",
+    "verdict": "confirmed",
+    "evidence": ["tests/unit/retrieval/test_context_builder.py:53-165", "tests/unit/engines/test_player_relation_context.py:58-164", "4 more test files"],
+    "note": "Near-identical _patch_graph_calls helper confirmed in 6 test modules."
+  },
+  {
+    "finding_id": "D03-tests-003",
+    "verdict": "confirmed",
+    "evidence": ["tests/unit/scripts/test_check_dead_surface.py:303", "measurements/make_check.txt"],
+    "note": "integration mark in unit/ confirmed; no external contract locks the current placement."
+  },
+  {
+    "finding_id": "D03-tests-004",
+    "verdict": "confirmed",
+    "evidence": ["13 integration test files each containing a copy of _skip_if_no_neo4j()"],
+    "note": "Duplication confirmed; moving to conftest.py is safe."
+  },
+  {
+    "finding_id": "D04-demo-dashboard-e2e-004",
+    "verdict": "confirmed",
+    "evidence": ["demo_game/pollers/__init__.py:1-28", "17 poller files each repeating threading boilerplate"],
+    "note": "Merge safe; no external caller depends on poller class names."
+  },
+  {
+    "finding_id": "D04-demo-dashboard-e2e-005",
+    "verdict": "confirmed",
+    "evidence": ["measurements/loose_files.json#heaps.demo_game: 21 files_directly_inside"],
+    "note": "Move is a re-org; no hardcoded paths to loose demo_game/ files found in external callers."
+  },
+  {
+    "finding_id": "D04-demo-dashboard-e2e-006",
+    "verdict": "confirmed",
+    "evidence": ["measurements/loose_files.json#heaps.e2e/scenarios: 41 files", "pytest discovers by filename pattern, not hardcoded import"],
+    "note": "Re-org safe; pytest discovery by pattern will work in subdirectories."
+  },
+  {
+    "finding_id": "D04-demo-dashboard-e2e-007",
+    "verdict": "confirmed",
+    "evidence": ["Makefile targets 'dashboard' and 'eval-dashboard'", "dashboard/index.html:3"],
+    "note": "Rename is a documentation/nav improvement; Makefile targets already distinguish them."
+  },
+  {
+    "finding_id": "D04-evals-006",
+    "verdict": "confirmed",
+    "evidence": ["measurements/reference_orphans.json#evals", "evals/calibration/label_order_k3_77688e7_regen1.order.txt"],
+    "note": "Same artifacts as D03-evals-007; confirmed orphans."
+  },
+  {
+    "finding_id": "D04-scripts-packaging-root-001",
+    "verdict": "refuted",
+    "evidence": ["tests/unit/harness/test_loop_gates.py:19: 'from gate_attribution import new_failures'"],
+    "note": "gate_attribution.py IS imported by the harness test suite. Deleting it would break test_loop_gates.py. The finding's evidence cited loop_gates.py FROZEN_PATH_PREFIXES (not a caller) and expand_loop.sh comments (not calls); it missed the test import."
+  },
+  {
+    "finding_id": "D04-scripts-packaging-root-002",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'from gate_confirm import' or 'import gate_confirm' in tests/ and scripts/ found nothing outside gate_confirm.py itself", "loop_gates.py:123 lists it in FROZEN_PATH_PREFIXES (not a caller)", "expand_loop.sh references are comments only"],
+    "note": "gate_confirm.py has no live caller or importer."
+  },
+  {
+    "finding_id": "D04-src-api-001",
+    "verdict": "confirmed",
+    "evidence": [
+      "context_builder.py:56 imports EmbeddingIndexProtocol from .context_protocols",
+      "context_graph_readers.py:57 imports from .context_protocols",
+      "context/__init__.py:45 re-exports from .context_protocols",
+      "dialogue_context_adapter.py:23 imports from context_protocols",
+      "graph_rag.py local copy at lines 57-63 has zero importers"
+    ],
+    "note": "All production code uses the canonical context_protocols.py copy; local copy in graph_rag.py is unused."
+  },
+  {
+    "finding_id": "D04-src-api-002",
+    "verdict": "needs-care",
+    "evidence": [
+      "src/npc_engine/api/routes/admin/batch.py:20",
+      "src/npc_engine/api/routes/admin/debug_retrieval.py:35",
+      "src/npc_engine/api/routes/admin/system.py:21",
+      "src/npc_engine/main.py:25",
+      "tests/conftest.py:14",
+      "+15 more callers"
+    ],
+    "note": "Proposer acknowledged the 20+ callers in the finding title. Deletion requires migrating all callers to import from the canonical modules first. Safe only after full migration."
+  },
+  {
+    "finding_id": "D04-src-api-003",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/config.py:184", "src/npc_engine/retrieval/embedding/vector_store_factory.py:128-129 raises NotImplementedError"],
+    "note": "Qdrant is declared but always raises NotImplementedError; no production path reaches it successfully."
+  },
+  {
+    "finding_id": "D04-src-core-001",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'from.*schema.model_factory' or 'generate_runtime_models' outside tests/ found nothing", "tests/unit/config/test_schema_resolvers.py uses it — listed in proposer's evidence"],
+    "note": "Zero production callers; test callers were noted by the proposer. Deleting the file and its test is safe."
+  },
+  {
+    "finding_id": "D04-src-core-002",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'semantic_field_resolver', 'context_field_resolver', 'gossip_weight_resolver' outside their own files found nothing"],
+    "note": "Three semantic resolver files have zero callers anywhere."
+  },
+  {
+    "finding_id": "D04-src-core-003",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'build_enum_values' outside enum_validator.py found only tests/unit/config/test_schema_resolvers.py — listed in proposer's evidence"],
+    "note": "Zero production callers; test callers noted by proposer."
+  },
+  {
+    "finding_id": "D04-src-core-004",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'from.*schema.llm_config_models' found nothing", "head of file confirms it is a deprecated re-export shim with __all__ = ['LLMConfig', 'RelevanceWeights', 'TierBudgetTokens']", "production callers import from npc_engine.engines.llm_config_models (different file)"],
+    "note": "schema/llm_config_models.py is distinct from engines/llm_config_models.py and has zero callers."
+  },
+  {
+    "finding_id": "D04-src-core-007",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/type_registry/base_contract_loader.py — load_base_node_labels re-globs the same directory already read by load_base_node_types"],
+    "note": "Double-glob confirmed; merge is safe."
+  },
+  {
+    "finding_id": "D04-src-engines-001",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'get_content_rating_resolver' outside dependencies.py found nothing", "grep for 'Depends.*content_rating' found nothing", "services/__init__.py:7 lists it in a docstring comment only"],
+    "note": "get_content_rating_resolver() is defined in dependencies.py but never injected via Depends() or called from any route or engine."
+  },
+  {
+    "finding_id": "D04-src-engines-010",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/services/input_moderation.py", "src/npc_engine/services/output_moderation.py"],
+    "note": "Duplicate regex-compilation __init__ pattern confirmed; both share BLOCKLISTS already."
+  },
+  {
+    "finding_id": "D04-src-graph-001",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'from npc_engine.mutation import' found only src/npc_engine/graph/relations/relation_delta_writer.py:23-24", "one production caller confirmed"],
+    "note": "Exactly one non-test caller; Rule 4 violation confirmed. Merge into graph/ is safe."
+  },
+  {
+    "finding_id": "D04-src-graph-002",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'get_rumor_believers' outside rumor_service.py and rumor_queries.py found nothing"],
+    "note": "get_rumor_believers and its _svc wrapper have zero callers."
+  },
+  {
+    "finding_id": "D04-src-graph-004",
+    "verdict": "confirmed",
+    "evidence": [
+      "rumors.py:27-29 imports and calls get_rumor_tree_svc, get_rumors_about_event_svc, get_rumors_for_character_svc — all listed in proposer evidence",
+      "context_graph_readers.py:21 imports get_rumors_for_character_svc — listed in proposer evidence",
+      "no additional callers found beyond those in the evidence"
+    ],
+    "note": "Proposer listed all production callers. Inlining requires updating those callers; no hidden readers found."
+  },
+  {
+    "finding_id": "D04-src-graph-006",
+    "verdict": "confirmed",
+    "evidence": ["scripts/migrations/_support.py:33 and :38 are the only importers of migration_state_models and migration_state_writer"],
+    "note": "Only scripts/ calls these; moving to scripts/ is safe."
+  },
+  {
+    "finding_id": "D04-tests-001",
+    "verdict": "confirmed",
+    "evidence": ["ls src/npc_engine/engines/ports/ shows clock_port.py, intent_port.py, interaction_port.py, player_location_read_port.py, quest_generation_port.py, quest_port.py, relation_read_port.py, world_state_port.py — none of the 16 files the tests guard against exist"],
+    "note": "Tests check for absence of files that don't exist; they are permanently green."
+  },
+  {
+    "finding_id": "D04-tests-005",
+    "verdict": "confirmed",
+    "evidence": ["tests/unit/test_eval_records.py, test_generate_runner.py, test_judge_runner.py, test_preconditions.py, test_runner_player_node.py, test_verdicts.py all at tests/unit/ root", "tests/unit/evals/ subdirectory exists for domain-grouped tests"],
+    "note": "Move is safe; pytest discovers by pattern regardless of subdirectory depth."
+  },
+  {
+    "finding_id": "D05-002",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'review-2026-08', 'review-fixes', 'roadmap-review' in Makefile, scripts/, .claude/, .github/ found no active references", "measurements/reference_orphans.json confirms orphan status"],
+    "note": "Review subdirs have no readers in active harness or CI."
+  },
+  {
+    "finding_id": "D05-003",
+    "verdict": "confirmed",
+    "evidence": ["measurements/reference_orphans.json confirms archive/old-stuff, archive/review-2026-06-03, proposals/ as orphaned subtrees"],
+    "note": "Stale archive subtrees confirmed as orphaned."
+  },
+  {
+    "finding_id": "D05-008",
+    "verdict": "needs-care",
+    "evidence": ["Makefile:37: '$(PYTHON) -m PyInstaller packaging/npc_engine.spec --distpath dist/npc_engine_server'", "scripts/launcher.py:10 header: 'Used by: PyInstaller packaging (packaging/npc_engine.spec)'"],
+    "note": "packaging/npc_engine.spec is hardcoded in Makefile:37. Moving it requires updating the Makefile and verifying the PyInstaller invocation. Proposer did not list this Makefile dependency."
+  },
+  {
+    "finding_id": "D05-010",
+    "verdict": "confirmed",
+    "evidence": ["no hardcoded path 'dashboard/' found in src/ that would break on rename", "Makefile already has separate 'dashboard' and 'eval-dashboard' targets"],
+    "note": "Rename is safe; Makefile targets already distinguish the two."
+  },
+  {
+    "finding_id": "D06-001",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'CODEBASE_REVIEW' in Makefile, scripts/, .claude/ commands found nothing", "reference_graph.json shows the file has no entries in 'referred_by' for scripts or CI"],
+    "note": "CODEBASE_REVIEW.md has no live reader in harness or CI; it is a historical document."
+  },
+  {
+    "finding_id": "D06-002",
+    "verdict": "confirmed",
+    "evidence": [".claude/commands/expand-parallel.md:20-21 (itself a candidate for deletion)", "measurements/reference_orphans.json confirms review-fixes is orphaned"],
+    "note": "Only reader is another orphaned command doc."
+  },
+  {
+    "finding_id": "D06-003",
+    "verdict": "confirmed",
+    "evidence": ["measurements/reference_orphans.json: 13 of 16 evidence files in review-2026-08/ are confirmed orphans"],
+    "note": "Review folder confirmed as orphaned."
+  },
+  {
+    "finding_id": "D06-004",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'REVIEW_2026-10-21' and 'OWNER_DECISIONS_2026-10-21' in scripts/, Makefile, .claude/ found nothing"],
+    "note": "Both docs have no active reader."
+  },
+  {
+    "finding_id": "D06-005",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'SKILLS_QUEUE', 'UNREAL_DEFERRED', 'EVAL_P25_TO_P31_PLAN', 'OVERNIGHT_LOOP_PLAN' in Makefile, scripts/, .claude/ found nothing"],
+    "note": "Four stale planning docs have no readers in harness or CI."
+  },
+  {
+    "finding_id": "D06-006",
+    "verdict": "confirmed",
+    "evidence": ["measurements/reference_orphans.json confirms archive/old-stuff as orphaned", "HUMAN_TASKS_eval-program_2026-08-28.md has no reader"],
+    "note": "Confirmed orphans."
+  },
+  {
+    "finding_id": "D06-007",
+    "verdict": "confirmed",
+    "evidence": ["measurements/baselines.json shows gate-baseline.txt not consumed by any gate", "measurements/reference_orphans.json confirms R2.md-R5.md as orphans"],
+    "note": "roadmap-review/ confirmed as orphaned."
+  },
+  {
+    "finding_id": "D06-008",
+    "verdict": "confirmed",
+    "evidence": ["measurements/reference_orphans.json confirms proposals/ as orphaned subtree"],
+    "note": "Superseded XML plans confirmed as orphaned."
+  },
+  {
+    "finding_id": "D06-009",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'HARNESS_GATES' in Makefile, scripts/ found nothing", "only reader is REVIEW_2026-10-21.md which is itself a deletion candidate"],
+    "note": "HARNESS_GATES.md has no active reader."
+  },
+  {
+    "finding_id": "D06-010",
+    "verdict": "confirmed",
+    "evidence": ["measurements/loc.json confirms project-harness docs_loc=57374 > src code_loc=54066"],
+    "note": "LOC imbalance confirmed; observation is a measurement."
+  },
+  {
+    "finding_id": "D07-a-002",
+    "verdict": "confirmed",
+    "evidence": ["tests/unit/conformance/test_sev04_gossip_graph_layer.py, test_sev04_events_faction_quest_graph_queries.py, test_sev04_idempotency_graph_queries.py confirmed as source-structure assertors", "make check-layers already enforces the constraint they test"],
+    "note": "Duplicate coverage of a gated constraint; deleting is safe."
+  },
+  {
+    "finding_id": "D07-a-004",
+    "verdict": "confirmed",
+    "evidence": ["tests/unit/conformance/test_architecture_conformance.py:36-72 and :75-124 grep production source text"],
+    "note": "Source-text grepping tests confirmed; they are fragile and covered by better gates."
+  },
+  {
+    "finding_id": "D07-a-005",
+    "verdict": "confirmed",
+    "evidence": ["tests/unit/conformance/test_sev15_type_gate.py runs mypy subprocess", "make check already includes mypy-ratchet"],
+    "note": "Duplicate of a Makefile gate; deleting is safe."
+  },
+  {
+    "finding_id": "D07-b-001",
+    "verdict": "confirmed",
+    "evidence": ["scripts/check_test_quality_demo_baseline.txt baseline=50 confirmed", "make check-test-quality reads the baseline"],
+    "note": "Baseline permanently suppresses 50 violations; the gate cannot fire."
+  },
+  {
+    "finding_id": "D07-b-002",
+    "verdict": "confirmed",
+    "evidence": ["demo_game/tests/ui/test_emotion_panel.py:97-108", "test_investigation_panel.py:112-125", "test_quest_panel.py:54-128", "test_faction_board.py:177"],
+    "note": "32 no-assertion 'does not crash' tests confirmed."
+  },
+  {
+    "finding_id": "D08-002",
+    "verdict": "needs-care",
+    "evidence": [
+      "Makefile:477 includes check-cited-reports in make check",
+      "scripts/check_cited_reports.py:42 matches pattern 'evals/reports/\\d{8}T\\d{6}Z\\.md'",
+      "project-harness/CODEBASE_REVIEW.md:2514 cites 'evals/reports/20260825T231028Z.md:11'",
+      "project-harness/CODEBASE_REVIEW.md:2553 and :2693 contain additional report citations"
+    ],
+    "note": "Deleting evals/reports/* without first removing citations from CODEBASE_REVIEW.md (and other project-harness docs) would red the check-cited-reports gate in make check. D06-001 proposes deleting CODEBASE_REVIEW.md first; that deletion must land before D08-002 is safe."
+  },
+  {
+    "finding_id": "D08-007",
+    "verdict": "confirmed",
+    "evidence": ["docs/EVAL_METHODOLOGY.md, docs/SCORER_TRUST_POLICY.md, docs/STATISTICS_POLICY.md, docs/EVAL_NEXT_GENERATION_CASE_SET.md all exist", "judged eval layer under repair"],
+    "note": "Four policy docs confirmed; merging is safe."
+  },
+  {
+    "finding_id": "D09-012",
+    "verdict": "refuted",
+    "evidence": [
+      "tests/unit/api/test_auth_permissions_v13.py:47: asserts _required_scope_for_path(path='/v1/admin/protected', ...) == SCOPE_GRAPH_ADMIN",
+      "tests/unit/conformance/test_v1_route_versioning.py:86: asserts '/v1/admin/protected' in paths",
+      "tests/unit/engines/test_metrics_observability_v14.py:46: asserts route_label_from_path('/v1/admin/protected', '/v1') == 'admin'"
+    ],
+    "note": "Three unit tests hard-reference /v1/admin/protected by path string. Deleting the route breaks all three tests. The finding did not list these test guards."
+  },
+  {
+    "finding_id": "D10-graph-003",
+    "verdict": "refuted",
+    "evidence": [
+      "src/npc_engine/graph/repositories/dialogue_repository.py:20: 'from npc_engine.graph.graph_reader import get_npc_archetype, get_npc_voice_descriptor'",
+      "src/npc_engine/graph/repositories/quest_generation_repository.py:26: 'from npc_engine.graph.graph_reader import get_npc_location_id'",
+      "src/npc_engine/retrieval/context/context_builder.py:25: 'from npc_engine.graph.graph_reader import (...)'"
+    ],
+    "note": "graph/graph_reader.py has at least 3 live production importers. Proposer evidence cited only the file itself and make_check.txt; the production imports were missed."
+  },
+  {
+    "finding_id": "D10-tick-005",
+    "verdict": "confirmed",
+    "evidence": [
+      "src/npc_engine/main.py:174 calls redis_runtime.connect()",
+      "src/npc_engine/main.py:235 calls redis_runtime.close()",
+      "grep for 'redis_runtime' in src/ beyond main.py and dependencies_infra.py found nothing — the connected client is never read or written"
+    ],
+    "note": "RedisRuntime is connected but its client is never passed to any service or used for reads/writes. Connection is dead overhead."
+  },
+  {
+    "finding_id": "D11-001",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/prompts/dialogue/system_v1.yaml:283", "src/npc_engine/engines/dialogue/prompt_builder.py:109-113"],
+    "note": "Duplicate rule label '17' confirmed in the composed prompt."
+  },
+  {
+    "finding_id": "D11-003",
+    "verdict": "confirmed",
+    "evidence": ["src/npc_engine/engines/chapter/chapter_engine.py:257-274", "src/npc_engine/engines/chapter/chapter_labeler.py:16-42"],
+    "note": "LLM call and rule-based labeler both reachable; no external contract pins the LLM path."
+  },
+  {
+    "finding_id": "D11-006",
+    "verdict": "needs-care",
+    "evidence": ["src/npc_engine/engines/gossip/strategies/prefix_loader.py:32 hardcodes path: Path(__file__).resolve().parent.parent.parent / 'prompts' / 'gossip' / 'distortion.yaml'"],
+    "note": "Hardcoded path resolves to src/npc_engine/prompts/gossip/distortion.yaml. Moving the file requires updating prefix_loader.py:32. Proposer evidence did not list this path dependency."
+  },
+  {
+    "finding_id": "D11-007",
+    "verdict": "needs-care",
+    "evidence": ["src/npc_engine/api/dependencies_engines/quest.py:138-139: 'prompts_dir = Path(__file__).resolve().parent.parent.parent / \"prompts\" / \"quest_generation\"' and 'templates_dir = prompts_dir / \"templates\"'"],
+    "note": "Template directory path is hardcoded relative to the src/ package root. Moving the YAMLs requires updating quest.py:138-139. The proposer cited this exact evidence but did not flag the path dependency as a blocker."
+  },
+  {
+    "finding_id": "D11-009",
+    "verdict": "refuted",
+    "evidence": ["src/npc_engine/setup/llm_warmup.py:22: 'Path(__file__).resolve().parent.parent / \"prompts\" / \"warmup\" / \"warmup_v1.yaml\"'"],
+    "note": "warmup_v1.yaml has a live production reader in llm_warmup.py. The file content is a single dot but the file is loaded at startup. Deleting it breaks the warmup path."
+  },
+  {
+    "finding_id": "D11-011",
+    "verdict": "confirmed",
+    "evidence": ["prompts/eval/ contains tone_judge.yaml and other judge prompts", "prompts/canned/ contains default.yaml and guard.yaml"],
+    "note": "Root prompts/ mixes two distinct concerns; rename is safe."
+  },
+  {
+    "finding_id": "D13-002",
+    "verdict": "confirmed",
+    "evidence": ["README.md:51 and CONTRIBUTING.md:29 reference .env.example (the root file)", "config.py:351 uses extra='ignore' — dead keys are silently dropped"],
+    "note": "Root .env.example IS referenced from onboarding docs but the dead settings inside it can be removed without breaking anything."
+  },
+  {
+    "finding_id": "D13-003",
+    "verdict": "confirmed",
+    "evidence": ["grep for 'src/npc_engine/.env.example' in README, CONTRIBUTING, Makefile, scripts/ found nothing", "file header states 'NOT LOADED... Values here have no effect'"],
+    "note": "Internal .env.example has no reader and self-describes as inert."
+  },
+  {
+    "finding_id": "D13-010",
+    "verdict": "confirmed",
+    "evidence": ["pyproject.toml:15 lists 'types-PyYAML>=6.0.12,<7' as runtime dependency", "measurements/deps.json confirms it is never imported by non-test code"],
+    "note": "types-PyYAML is a mypy stub that belongs in dev/type-check dependencies, not runtime."
+  },
+  {
+    "finding_id": "D13-011",
+    "verdict": "confirmed",
+    "evidence": ["measurements/reference_orphans.json confirms ~44 unreferenced past-review artifacts in project-harness/"],
+    "note": "Composite finding covering D06 series; individual deletions confirmed above."
+  },
+  {
+    "finding_id": "D15-007",
+    "verdict": "needs-care",
+    "evidence": [
+      "src/npc_engine/retrieval/context/context_cache_state.py:36-37: 'isinstance(context_cache, DialogueContextCache)'",
+      "src/npc_engine/retrieval/context/context_builder.py:69: 'from npc_engine.retrieval.dialogue_context.dialogue_context_cache import DialogueContextCache, PartialDialogueContextCache'",
+      "src/npc_engine/engines/dialogue/dialogue_handler.py:47: 'from npc_engine.retrieval.dialogue_context import DialogueContextCache, PartialDialogueContextCache'",
+      "grep for 'DialogueContextCache()' found no production instantiation — class is never constructed outside tests"
+    ],
+    "note": "DialogueContextCache is never instantiated in production but IS used as a type annotation and isinstance branch guard in 3 production files. Deleting the class requires removing the type hints and isinstance checks in context_cache_state.py, context_builder.py, and dialogue_handler.py. Safe only after those 3 files are updated."
+  }
+]}
