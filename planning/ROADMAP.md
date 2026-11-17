@@ -50,7 +50,14 @@ from `wc -l` of the files each task deletes or touches:
 | T31 | Code quality | ~−160 | ~101,858 | yes |
 | T32 | API hardening | ~−130 | ~101,728 | yes |
 | T33 | Infrastructure | ~−60 | ~101,668 | yes |
-| **Programme** | | **≈ −20,006** | **≈ 101,668** | |
+| T34 | Backlog deletions (S6b) | ~−375 | ~101,293 | yes |
+| T35 | Layout moves outside `evals/` | ~−14 | ~101,279 | yes (thin; T35.1 funds it) |
+| T36 | `evals/` heap split | ~−12 | ~101,267 | yes (thin; T36.1-T36.2 fund it) |
+| T37 | Security + correctness | ~−21 | ~101,246 | yes (thin; T37.1-T37.2 fund it) |
+| T38 | Functions inside limits | ~−16 | ~101,230 | yes (thin) |
+| T39 | Tests + gates | ~−145 | ~101,085 | yes (T39.1 funds it) |
+| T40 | Docs truth | ~−15 | ~101,070 | yes (T40.1 funds it) |
+| **Programme** | | **≈ −20,604** | **≈ 101,070** | |
 
 T27 is unused, because its ledger-truth tasks live in T26 (DEC-323). T25 has the thinnest margin.
 Its first task is a pure deletion (about −270), so its four fixes share about 270 LOC. A fix that needs
@@ -62,18 +69,15 @@ more pulls a deletion from the T28 pool forward into its own commit, rather than
 
 *Cheap context for the next session. Keep this to 10 lines or fewer, and delete a line once it is consumed.*
 
-- **Flagged tasks:** **0** tasks in the fence are flagged. Every task inside the fence is loop work.
-  Work that needs a person sits outside the fence, under "Owner work".
-- **Fence size:** **70** tasks in 14 phases (T21, T22, T23, T24, T25, T26, T28, T17, T19, T29, T30, T31, T32, T33), counted 2026-11-17.
-  Nothing tests this number. Recount it whenever you move the fence.
-- **Night 1 runs the bootstrap alone:** `bash scripts/expand_loop.sh --max-phases 1`. The task-session
-  frozen-path check (T21.4) takes effect only when the driver next starts, so phase T21 must finish
-  and the driver must restart before any later phase runs (DEC-316).
-- **The app image is not bind-mounted.** Every live check rebuilds the isolated eval stack first:
-  `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`. It then checks against
-  `:8001` and bolt `:7688`. Nothing that must survive lives in the eval Neo4j.
-- **Integration tests write to whatever `NEO4J_URI` names** (ISSUE-277). The driver exports the
-  default stack's `:7687` (`loop_compat.sh:170`), so keep nothing you need in that Neo4j.
+- **Flagged tasks:** **0** tasks in the fence are flagged; all are loop work. Work needing a person is under "Owner work".
+- **Fence size:** **124** tasks in 21 phases (T21-T26, T28, T17, T19, T29, T30-T40), counted 2026-11-17. Untested; recount on any fence move.
+- **Night 1 runs the bootstrap alone:** `bash scripts/expand_loop.sh --max-phases 1`. The T21.4 frozen-path check takes
+  effect only when the driver next starts, so T21 must finish and the driver restart before any later phase (DEC-316).
+- **The app image is not bind-mounted.** Every live check first runs
+  `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`, then checks `:8001` and bolt `:7688`.
+  Nothing that must survive lives in the eval Neo4j.
+- **Integration tests write to whatever `NEO4J_URI` names** (ISSUE-277). The driver exports the default stack's
+  `:7687` (`loop_compat.sh:170`), so keep nothing you need in that Neo4j.
 - **Use Git Bash for `make`.** Bare `bash` on this machine is WSL (ISSUE-281).
 
 ## Deferred backlog — the loop will NOT do these
@@ -1691,7 +1695,7 @@ LOC: about −250 non-test (src).
 
 - [ ] **T30.4** Delete unused API routes; update quickstart, `make hello`, and e2e scenarios
 Pre-approved: public-interface · owner 2026-11-17 · DEC-348
-Files: `src/npc_engine/api/routes/` (deleted route files and their tests); `docs/QUICKSTART.md`;
+Files: `src/npc_engine/api/routes/` (deleted route files and their tests); `demo_game/quickstart.py`;
 e2e scenario files; `Makefile` (`make hello`).
 Spec: DEC-348. Keep only routes with a real consumer in `demo_game/` runtime or `server_ui/`, plus
 `/health`, `/readiness`, `GET /setup/*`. Transport duality for dialogue is preserved. D09-011.
@@ -1767,7 +1771,7 @@ statements; per-folder README gate.
 
 - [ ] **T31.1** LLM backend factory and distortion strategy registry use import-time self-registration
 Files: `src/npc_engine/engines/llm/factory.py` and backend modules; distortion strategy modules;
-`src/npc_engine/engines/distortion/distortion_strategy.py`; tests.
+`src/npc_engine/engines/gossip/distortion_strategy.py`; tests.
 Spec: DEC-332. All three LLM backends register inside `factory.py`; `STRATEGY_REGISTRY` is a hardcoded
 dict. D02-002, D02-003. Add `register()` in each backend/strategy module; make `factory.py` a pure
 dispatcher.
@@ -1842,17 +1846,17 @@ Done when:
 
 LOC: about +100 non-test (evals, new target + files).
 
-- [ ] **T31.5** Update 40-line gate to count AST statements; fix CLAUDE.md wording; fix `NodePayloadValidator`
-Files: `scripts/check_function_length.py`; `planning/CLAUDE.md` (update the 40-line rule description);
-`src/npc_engine/graph/validation/node_payload_validator.py`; `src/npc_engine/utils/errors.py`; tests.
+- [ ] **T31.5** Update 40-line gate to count AST statements; fix CLAUDE.md wording; unknown node types raise
+Files: `scripts/check_rules.py`; `planning/CLAUDE.md` (update the 40-line rule description);
+`src/npc_engine/type_registry/node_validator.py`; `src/npc_engine/utils/errors.py`; tests.
 Spec: DEC-335 and DEC-342. (1) Several orchestrator functions are 50–80 physical lines but mostly
-docstrings. D03-src-engines-007. Switch `check_function_length.py` from physical-line to AST-statement
-counting; update CLAUDE.md. (2) `NodePayloadValidator.validate()` returns `None` for unknown node types.
+docstrings. D03-src-engines-007. Switch `check_rules.py` from physical-line to AST-statement
+counting; update CLAUDE.md. (2) `type_registry/node_validator.validate_node_write()` returns the payload unvalidated when the node type has no registered model (`if model_cls is None: return props`).
 D04-src-core-006. Raise `UnknownNodeTypeError` from `utils/errors.py` instead.
 RED anchor:
 - a test fails today: a function that is 15 AST statements but 42 physical lines (lots of docstring) does
   not trigger the 40-line gate;
-- a test fails today: `NodePayloadValidator.validate()` with an unrecognised type name returns `None` instead of raising.
+- a test fails today: `validate_node_write()` with an unregistered node type returns the props unvalidated instead of raising.
 Validation:
 - both targeted pytest tests;
 - `make check`.
@@ -1908,7 +1912,7 @@ YAML paths.
 ### Phase T32
 
 - [ ] **T32.1** Bind admin routes to a separate internal port
-Files: `src/npc_engine/api/` (admin router binding); `src/npc_engine/config/settings.py`
+Files: `src/npc_engine/api/` (admin router binding); `src/npc_engine/config.py`
 (new `ADMIN_PORT` setting, default 8081); `docs/API.md`; tests.
 Spec: DEC-330. Admin routes share the main port; a misconfigured proxy exposes them. D01-004.
 Create a second `FastAPI` app bound to `ADMIN_PORT`; mount admin routes there only. The reverse proxy
@@ -1926,11 +1930,11 @@ Done when:
 LOC: about +50 non-test (src).
 
 - [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
-Files: `src/npc_engine/config/settings.py`; `src/npc_engine/api/app.py` (conditional CORSMiddleware);
+Files: `src/npc_engine/config.py`; `src/npc_engine/main.py` (conditional CORSMiddleware);
 `docs/API.md`.
 Spec: DEC-331. CORS is not configured. D01-006. Add `CORS_ENABLED=false`; add conditional
 `CORSMiddleware` only when `CORS_ENABLED=true`. Document: "API is server-to-server only."
-RED anchor: `grep -n "CORS_ENABLED" src/npc_engine/config/settings.py` prints nothing today.
+RED anchor: `grep -n "CORS_ENABLED" src/npc_engine/config.py` prints nothing today.
 Validation:
 - the grep finds the setting;
 - `make check`.
@@ -1945,7 +1949,7 @@ LOC: about +20 non-test (src).
 - [ ] **T32.3** Enforce `OkEnvelope` on all routes; update tests and SDK
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: `src/npc_engine/api/routes/` (wrap bare responses; delete inconsistent custom response wrappers);
-`src/npc_engine/common/response.py` or wherever `OkEnvelope` lives; `docs/API.md`; tests.
+`src/npc_engine/api/helpers/route_helpers.py` (where `OkEnvelope` lives); `docs/API.md`; tests.
 Spec: DEC-337. Three inconsistent response patterns exist. D09-003. Audit all routes, delete inconsistent
 custom response wrappers, replace with `OkEnvelope`. Add canonical shape to `docs/API.md`.
 RED anchor: a test fails today: calling a route that returns a bare object (not wrapped in `OkEnvelope`)
@@ -1999,12 +2003,12 @@ Done when:
 LOC: about −150 non-test (src).
 
 - [ ] **T32.6** Settings-driven paths for distortion YAML and quest template dir
-Files: `src/npc_engine/config/settings.py`; `src/npc_engine/engines/distortion/prefix_loader.py` :32;
-`src/npc_engine/engines/dialogue/quest.py` :138–139; tests.
+Files: `src/npc_engine/config.py`; `src/npc_engine/engines/gossip/strategies/prefix_loader.py` :32;
+`src/npc_engine/api/dependencies_engines/quest.py` :138–139; tests.
 Spec: DEC-352. `prefix_loader.py:32` and `quest.py:138–139` have hardcoded paths. D11-006, D11-007.
 Add `Settings.distortion_yaml_path` and `Settings.quest_template_dir`; replace hardcoded paths with
 settings lookups. The files themselves can then be moved freely in a separate layout commit.
-RED anchor: `grep -n "prompts/distortion/distortion.yaml" src/npc_engine/engines/distortion/prefix_loader.py`
+RED anchor: `grep -n '"distortion.yaml"' src/npc_engine/engines/gossip/strategies/prefix_loader.py`
 prints a line today and must print nothing after.
 Validation:
 - the grep;
@@ -2045,7 +2049,7 @@ replaces pip/venv everywhere coherent; LICENSE file and SPDX identifier added.
 
 - [ ] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`; resolve ISSUE-165
 Files: `src/npc_engine/scheduler/tick_scheduler.py` or the dispatcher that runs engines;
-`src/npc_engine/services/idempotency_service.py`; `planning/ISSUES.md`;
+`src/npc_engine/engines/idempotency/service.py`; `planning/ISSUES.md`;
 `planning/archive/ISSUES_RESOLVED.md`; tests.
 Spec: DEC-339. 14 non-interval tick engines have no dedup; a retried range may apply effects twice.
 D10-tick-002, D10-tick-003. Resolves ISSUE-165. After each engine finishes a tick, record
@@ -2137,6 +2141,1334 @@ Done when:
 
 LOC: 0 non-test. Phase T33 total ≈ −60.
 
+---
+
+# SPRINT 25 — Audit-2026-11 backlog: the deletions no decision was needed for
+
+**Self-contained goal:** the confirmed-dead code, tests, config lines and process docs that the S6b
+backlog merge found (`planning/audit-2026-11/roadmap/STAGE6b.md`) are gone. Runs after T33.
+
+### Phase T34
+
+Deletions only, so the phase funds itself. Every task here deletes surface that has no live reader.
+
+- [ ] **T34.1** Delete the orphaned `planning/archive/old-stuff/` tree
+Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
+Files: `planning/archive/old-stuff/` (13 files, 2,951 lines).
+Spec: D06-006, D06-010. No file outside `planning/audit-2026-11/` names `old-stuff` (checked 2026-11-17 with
+`git grep -l "old-stuff"`). Delete the whole tree. **Keep** `planning/archive/HUMAN_TASKS_eval-program_2026-08-28.md`:
+`DECISIONS.md` cites it, so `check-ledger-ids` would report a missing citation. Archive files moved there by T22.5
+are out of scope.
+RED anchor: `git ls-files planning/archive/old-stuff | wc -l` prints 13 today and must print 0.
+Validation:
+- the count;
+- `make check-ledger-ids`;
+- `make check`.
+
+Done when:
+- the count is 0;
+- `make check-ledger-ids` prints OK;
+- `make check` is green.
+
+LOC: 0 non-test (markdown).
+
+- [ ] **T34.2** Delete the dead `schema/` modules
+Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
+Files: delete `src/npc_engine/schema/model_factory.py` (59), `semantic_field_resolver.py` (47),
+`context_field_resolver.py` (29), `gossip_weight_resolver.py` (27), `enum_validator.py` (43), `llm_config_models.py` (14);
+`tests/unit/config/test_schema_resolvers.py`, `tests/unit/retrieval/test_semantic_field_resolver.py`;
+`scripts/rules_baseline.txt` and `scripts/dip_waivers.txt` if rows resolve.
+Spec: D04-src-core-001, D04-src-core-002, D04-src-core-003, D04-src-core-004 (rule 3, dead surface). On 2026-11-17 the
+only importers of these six modules were each other and the two test files above; `schema/__init__.py` exports
+neither. `type_registry/runtime_models.py` is the live path for runtime models. Re-run the census before deleting:
+`git grep -n "schema\.<module>\|from npc_engine.schema.<module>" -- src scripts evals demo_game e2e` must print
+nothing outside the deleted set for each module. A module with a live importer stays, and the commit body says so.
+RED anchor: `git ls-files src/npc_engine/schema/ | grep -cE "model_factory|_resolver|enum_validator|llm_config_models"`
+prints 6 today and must print 0.
+Validation:
+- the count;
+- `pytest tests/unit/config -q`;
+- `make check-dead-surface`;
+- `make check`.
+
+Done when:
+- the count is 0;
+- `make check` is green.
+
+LOC: about −219 non-test (src).
+
+- [ ] **T34.3** Delete the dead retrieval surface: `enforce_context_budget`, the duplicate protocol, the legacy cache, the private re-exports
+Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
+Files: `src/npc_engine/retrieval/context/context_budget_enforcer.py` :30,42-115;
+`src/npc_engine/retrieval/context/__init__.py` :19,30-47,62-103;
+`src/npc_engine/retrieval/graph_rag/graph_rag.py` :57-63;
+`src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` :148-194;
+`src/npc_engine/retrieval/dialogue_context/__init__.py` :16;
+`src/npc_engine/retrieval/dialogue_context/dialogue_context_adapter.py` :28;
+`src/npc_engine/retrieval/context/context_cache_state.py` :19,31-51; any other production type hint naming
+`DialogueContextCache`; the tests that import the deleted names.
+Spec: four dead or duplicated pieces, none with a production caller:
+- **D03-src-api-001.** `enforce_context_budget` has no production caller; `fill_to_budget` is the live path
+  (rule 7). Delete it and its `__all__` entries. Port the two test files that call it
+  (`test_context_budget_enforcer_v14.py`, `test_context_pinned_pool.py`) to `fill_to_budget_with_report`, or delete a
+  test whose behaviour `fill_to_budget` does not have.
+- **D04-src-api-001.** `graph_rag.py:57-63` redefines `EmbeddingIndexProtocol`. Import the canonical one from
+  `retrieval/context/context_protocols.py` instead.
+- **D15-007.** `DialogueContextCache` is never instantiated in production; its docstring says it is kept for
+  tests, and its key includes `current_mood`, so it misses on almost every turn. Delete the class, the
+  `isinstance` branch in `context_cache_state.py`, and the type hints that name it. Port its tests to
+  `PartialDialogueContextCache`.
+- **D03-src-api-005.** `retrieval/context/__init__.py` re-exports underscore-private names (`_build_candidate`,
+  `_extract_recency_score`, `_enforce_final_serialized_budget`, `_estimate_tokens` and the rest of :30-47). Delete
+  only the underscore names from the imports and `__all__`; point the tests that use them at the defining
+  sub-module. Public re-exports stay: production code imports them.
+
+RED anchor: `git grep -nw "enforce_context_budget\|DialogueContextCache" -- src` prints lines today and must print
+none; `grep -c "class EmbeddingIndexProtocol" src/npc_engine/retrieval/graph_rag/graph_rag.py` is 1 and must be 0.
+Validation:
+- both greps;
+- `pytest tests/unit/retrieval -q`;
+- `make check-dead-surface`;
+- `make check`.
+
+Done when:
+- both greps print nothing / 0;
+- `grep -cE "^\s+_[a-z]" src/npc_engine/retrieval/context/__init__.py` is 0;
+- `make check` is green.
+
+LOC: about −150 non-test (src).
+
+- [ ] **T34.4** Delete the tests that cannot fail or duplicate a gate
+Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
+Files: delete `tests/unit/test_ports_collapse_t9b.py`, `tests/unit/test_ports_collapse_t9c.py`,
+`tests/unit/conformance/test_sev04_gossip_graph_layer.py`,
+`tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py`,
+`tests/unit/conformance/test_sev15_type_gate.py`; edit `tests/unit/test_ports_t9_2.py` :29-35,
+`tests/unit/conformance/test_sev04_idempotency_graph_queries.py` :11-15,32-36,
+`tests/unit/conformance/test_architecture_conformance.py` :36-124.
+Spec: rule 5. Each deleted test passes whatever the code does, or repeats a `make check` gate:
+- **D04-tests-001.** t9b/t9c assert that 16 port files deleted in T9 stay absent.
+- **D04-tests-002.** `test_quest_generation_god_port_removed` (`test_ports_t9_2.py:29`) asserts a deleted class is
+  absent. Delete that function only.
+- **D07-a-002.** The two SEV-04 files grep Cypher strings and file existence; `check-layers` enforces the layer
+  constraint. In `test_sev04_idempotency_graph_queries.py` delete the two existence-only tests
+  (`..._store_importable_...`, `..._models_importable_...`); keep the query import test and the AST scan.
+- **D07-a-004.** In `test_architecture_conformance.py` delete the four source-text-grepping tests named in the
+  finding, `test_no_wildcard_imports` (ruff covers it) and `test_all_python_files_have_module_docstring_contract`
+  (`make check-docstrings` covers it). Keep `test_engines_do_not_import_concrete_llm_adapters`.
+- **D07-a-005.** `test_sev15_type_gate.py` runs mypy in a subprocess; `make check` already runs the mypy ratchet.
+
+Delete nothing else in those files.
+RED anchor: `git ls-files tests/unit/test_ports_collapse_t9b.py tests/unit/test_ports_collapse_t9c.py tests/unit/conformance/test_sev04_gossip_graph_layer.py tests/unit/conformance/test_sev04_events_faction_quest_graph_queries.py tests/unit/conformance/test_sev15_type_gate.py | wc -l`
+prints 5 today and must print 0.
+Validation:
+- the count;
+- `pytest tests/unit/conformance tests/unit/test_ports_t9_2.py -q`;
+- `make check`.
+
+Done when:
+- the count is 0;
+- `grep -c "def test_no_wildcard_imports\|def test_quest_generation_god_port_removed" -r tests/unit` is 0;
+- `make check` is green.
+
+LOC: 0 non-test; about −350 test.
+
+- [ ] **T34.5** One honest `.env.example`; drop the Qdrant arm and the inert second copy (ISSUE-297)
+Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
+Files: `.env.example`; delete `src/npc_engine/.env.example`; `src/npc_engine/config.py` :184;
+`src/npc_engine/retrieval/embedding/vector_store_factory.py` :122-129; tests; `planning/ISSUES.md`,
+`planning/archive/ISSUES_RESOLVED.md`.
+Spec: ISSUE-297 (two divergent `.env.example` files, both drifted). Runs after T28.2 and T29.1, which also edit
+`.env.example`.
+- **D13-003.** `src/npc_engine/.env.example` says of itself "NOT LOADED … Values here have no effect". Delete it.
+- **D13-002.** Delete the root lines no `Settings` field reads: `LLM_CACHE_ENABLED`, `MISTRAL_API_URL`,
+  `LLAMA_API_URL`, `EMBEDDING_REFRESH_ON_WRITE`, `GOSSIP_DISTORTION_MAX`, `GOSSIP_PERSONALITY_FIELDS_ENABLED`
+  (`config.py` uses `extra='ignore'`, so they are silently ignored).
+- **D04-src-api-003.** `VECTOR_STORE_BACKEND: Literal["memory", "qdrant"]`, but the qdrant branch only raises
+  `NotImplementedError`. Narrow it to `Literal["memory"]`, delete the branch, and delete `QDRANT_URL=`.
+- **D01-008, D13-007.** Then list every remaining `Settings` field in the root file, grouped by domain (auth,
+  LLM, embedding, dialogue, tick, ops), with its shipped default and a one-line comment. `RATE_LIMIT_ENABLED`,
+  `RATE_LIMIT_REQUESTS_PER_SECOND` and `RATE_LIMIT_BURST_SIZE` are among the missing.
+- Add a unit test that every key in `.env.example` is a `Settings` field and every `Settings` field is a key.
+- Close ISSUE-297: mark it `[FIXED]` and move it to `archive/ISSUES_RESOLVED.md`.
+
+RED anchor: the new test fails today (both directions), and `git ls-files src/npc_engine/.env.example` prints a path.
+Validation:
+- the targeted pytest;
+- `make check-dead-surface`;
+- `make check-ledger-ids`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `git ls-files src/npc_engine/.env.example` prints nothing;
+- `git grep -n "qdrant" -i -- src .env.example` prints nothing;
+- ISSUE-297 is archived;
+- `make check` is green.
+
+LOC: about −5 non-test (src).
+
+- [ ] **T34.6** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T34 total ≈ −375.
+
+---
+
+# SPRINT 26 — Audit-2026-11 backlog: the DEC-329 layout moves outside `evals/`
+
+**Self-contained goal:** `packaging/` and `prompts/canned/` are gone into their DEC-329 homes, loose test files sit
+with their subsystem, and `scripts/` and the `demo_game/` root are no longer flat heaps.
+
+### Phase T35
+
+Every move repoints every reference in the same commit (`git grep` for the old path must print nothing outside
+`planning/archive/` and `planning/audit-2026-11/`). **Never move a file named by the loop's frozen machinery**
+(`scripts/expand_loop.sh`, `loop.config.sh`, `loop_compat.sh`, `loop_gates.py`, `scan_fix_diff.py`,
+`gate_baseline.py`, `gate_attribution.py`, `gate_confirm.py`, `classify_gate_failure.py`, `worktree_guard.py`,
+`_roadmap_cursor_core.py`, `roadmap_cursor.py`, `.claude/commands/expand-linear-next.md`, `.claude/settings*`),
+because the session may not edit those files to repoint them.
+
+- [ ] **T35.1** Engine census reads the engine directories instead of a hard-coded list
+Files: `scripts/check_engine_census.py` :29-78,216-223; `tests/unit/scripts/test_check_engine_census.py`.
+Spec: D02-007. `TICK_DIRS` (:45-78) hard-codes engine directories, eight of which no longer exist (`clique`,
+`currency`, `deception`, …), so a new engine must edit this file or the census fires. Replace `TICK_DIRS` with a
+scan of `src/npc_engine/engines/` subdirectories at run time, minus `NON_TICK_DIRS` and the infra exemptions, which
+stay explicit lists. Keep the script's path and its CLI. Runs after T31.2 (DEC-333), which reshapes registration.
+RED anchor: a new test fails today: a fixture engines tree with a new tick-engine directory and no edit to the script
+must be classified as a tick directory.
+Validation:
+- `pytest tests/unit/scripts/test_check_engine_census.py -v`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `grep -c "\"clique\"" scripts/check_engine_census.py` is 0;
+- `make check` is green.
+
+LOC: about −30 non-test (scripts).
+
+- [ ] **T35.2** Move `packaging/npc_engine.spec` into `scripts/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv packaging/npc_engine.spec scripts/npc_engine.spec`; `Makefile` :33-37; `pyproject.toml` :36;
+`tests/unit/scripts/test_packaging_spec.py` :5,30; `README.md` and `docs/` lines naming the old path.
+Spec: DEC-329 ("Move `packaging/` spec file into `scripts/`"); D05-008, D03-scripts-packaging-root-007. The spec
+derives its paths from `SPECPATH`, the directory holding the spec. Its `REPO_ROOT` currently resolves one level up
+from `packaging/`; from `scripts/` that is still one level up, so check every `SPECPATH`-relative path still
+resolves, and fix any that do not. Delete the empty `packaging/` directory.
+RED anchor: `git ls-files packaging/` prints a path today and must print nothing.
+Validation:
+- `git ls-files packaging/`;
+- `pytest tests/unit/scripts/test_packaging_spec.py -v`;
+- `make -n package` names `scripts/npc_engine.spec`;
+- `make check`.
+
+Done when:
+- `git ls-files packaging/` prints nothing and `git ls-files scripts/npc_engine.spec` prints the path;
+- `git grep -n "packaging/npc_engine.spec" -- . ':!planning/archive' ':!planning/audit-2026-11'` prints nothing;
+- `make check` is green.
+
+LOC: 0 non-test (`.spec` is not counted).
+
+- [ ] **T35.3** Move `prompts/canned/` to `demo_game/fixtures/canned/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv prompts/canned demo_game/fixtures/canned`; `src/npc_engine/config.py` :129
+(`CANNED_RESPONSES_DIR` default); `.env.example`; `.dockerignore` (confirm `demo_game/fixtures/` is not excluded);
+docs naming the old path; tests.
+Spec: DEC-329 ("Move `prompts/canned/` to `demo_game/fixtures/`"). D11-011 asked for a rename; DEC-329 supersedes it
+with this move. The engine reads the directory at run time through `CANNED_RESPONSES_DIR`
+(`degradation.py:44-70`, the one fallback path after T28.2), so change the default to
+`demo_game/fixtures/canned` and keep the setting. `prompts/eval/` stays where it is (CLAUDE.md names it).
+RED anchor: `git ls-files prompts/canned` prints 4 paths today and must print nothing.
+Validation:
+- `git ls-files prompts/canned demo_game/fixtures/canned`;
+- `pytest tests/unit/utils/test_degradation.py -q`;
+- `make check`.
+
+Done when:
+- `git ls-files prompts/canned` prints nothing and `git ls-files demo_game/fixtures/canned` prints 4 paths;
+- `git grep -n "prompts/canned" -- . ':!planning/archive' ':!planning/audit-2026-11'` prints nothing;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T35.4** Move the six loose evals test files into `tests/unit/evals/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` `tests/unit/test_eval_records.py`, `test_generate_runner.py`, `test_judge_runner.py`,
+`test_preconditions.py`, `test_runner_player_node.py`, `test_verdicts.py` into `tests/unit/evals/`.
+Spec: D04-tests-005. All six test the `evals/` subsystem, whose 115 other test files already live in
+`tests/unit/evals/`. If a target name already exists there, prefix the moved file with `test_root_`.
+RED anchor: `git ls-files 'tests/unit/test_*.py' | grep -cvE "test_ports_t9_2"` prints 6 once T34.4 has deleted the two
+t9b/t9c guards (8 on 2026-11-17), and must print 0.
+Validation:
+- the count;
+- `pytest tests/unit/evals -q`;
+- `make check`.
+
+Done when:
+- the count is 0;
+- the same number of tests pass as before the move (record both counts in the commit body);
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T35.5** Group the `demo_game/` root into `state/` and `net/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` `demo_game/snapshot.py`, `restore_guard.py`, `derived_fields.py`, `arc_choice.py` into a new
+`demo_game/state/`; `dialogue_ws.py` and `encoding_utils.py` into a new `demo_game/net/`; one `__init__.py` with a
+module docstring in each; every importer in `demo_game/`, `scripts/`, `e2e/`, `tests/`; `Makefile` targets that run
+them (`demo-snapshot` and its neighbours, about :900-972); `docs/` lines naming the old paths.
+Spec: D03-demo-dashboard-e2e-010, DEC-329. Runs after T23 (which deletes nine root modules) and T23.3/T24.2 (which edit
+`client.py` and `dialogue_ws.py`). `__init__.py`, `config.py`, `constants.py`, `client.py` (or the `client/` package
+T23.3 may create), `quickstart.py` and `requirements.txt` stay at the root. Move any of the six listed files that
+still exists; a file T23 already deleted is skipped and named in the commit body. Do not touch `scenarios/`.
+RED anchor: `ls demo_game/snapshot.py demo_game/dialogue_ws.py` succeeds today and must fail.
+Validation:
+- `make test-demo`;
+- `make type-demo`;
+- `make -n demo-run` and `make -n demo-snapshot` name the new paths;
+- `make check`.
+
+Done when:
+- `git ls-files 'demo_game/*.py' | grep -v '/.*/'` lists only the files named as staying;
+- `python -c "import demo_game.state.snapshot, demo_game.net.dialogue_ws"` exits 0;
+- `make check` is green.
+
+LOC: about +16 non-test (two package docstrings).
+
+- [ ] **T35.6** Move the probes and benchmarks into `scripts/probes/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into a new `scripts/probes/`: `bench_nfr.py`, `hedge_responder_probe.py`, `mutation_probe.py`,
+`probe_context_ceiling.py`, `probe_inner_life.py`, `seed_reproduction_probe.py`, `verify_rag.py`; `Makefile`;
+their tests under `tests/unit/scripts/`; `.claude/commands/` files (except `expand-linear-next.md`) and `docs/`
+lines naming the old paths.
+Spec: D03-scripts-packaging-root-001, D05-005, DEC-329. `scripts/` holds 72 flat files. None of these seven is named
+by the frozen loop machinery (checked 2026-11-17). Move a file only if all its imports resolve from its new directory
+(stdlib, third-party, `npc_engine`, or another moved file); a file importing a root `scripts/` module stays and the
+commit body names it. Keep each `if __name__ == "__main__"` entry working: run each moved script with `--help`.
+RED anchor: `ls scripts/bench_nfr.py scripts/mutation_probe.py` succeeds today and must fail.
+Validation:
+- `pytest tests/unit/scripts -q`;
+- `python scripts/probes/<each moved>.py --help` exits 0;
+- `make check`.
+
+Done when:
+- `git ls-files scripts/probes/` lists the moved files;
+- `git grep -n "scripts/\(bench_nfr\|hedge_responder_probe\|mutation_probe\|probe_context_ceiling\|probe_inner_life\|seed_reproduction_probe\|verify_rag\)\.py" -- . ':!planning/archive' ':!planning/audit-2026-11'` prints nothing;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T35.7** Move the non-loop gate scripts into `scripts/gates/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into a new `scripts/gates/`, each only if it still exists: `check_api_contract.py`,
+`api_contract_differ.py`, `api_contract_extractor.py`, `api_contract_models.py`, `check_base_rate.py`,
+`base_rate_contract.py`, `base_rate_baseline.json`, `check_conservation.py`, `check_dead_keywords.py`,
+`dead_keywords_baseline.txt`, `check_integration_baseline.py`, `integration_baseline.txt`, `check_label_adequacy.py`,
+`check_label_survival.py`, `check_ledger_ids.py`, `check_migrations.py`, `check_readme_paths.py`, `dump_openapi.py`,
+`mypy_evals_ratchet.py`, `record_trend_and_gate.py`; `Makefile`; `planning/HARNESS_GATES.md`; tests under
+`tests/unit/scripts/`; `.claude/commands/` files (except `expand-linear-next.md`).
+Spec: continues T35.6 for the gates (DEC-329). **Stay at the root:** every file the frozen loop machinery or
+`.claude/settings*` names (`check_dead_surface.py`, `check_dip_threshold.py`, `check_engine_census.py`,
+`check_harness_honesty.py`, `check_layers.py`, `check_loc_ratchet.py`, `check_rules.py`, `check_test_quality.py`,
+`docstring_audit.py`, `mypy_ratchet.py`, `loop_clock.py`, `eval_stack_at.sh`, their baselines, and the loop files
+themselves), plus `launcher.py` (the PyInstaller entry). The same import rule as T35.6 applies. A baseline file a
+moved script reads by path moves with it, and the script's path constant is updated.
+RED anchor: `ls scripts/check_ledger_ids.py scripts/check_migrations.py` succeeds today and must fail.
+Validation:
+- every `make` target that ran a moved script: `make check-ledger-ids`, `make check-api-contract`,
+  `make check-migrations`, `make check-readme-paths` and the rest named in the commit body;
+- `pytest tests/unit/scripts -q`;
+- `make check`.
+
+Done when:
+- `git ls-files 'scripts/*' | grep -cv '^scripts/.*/'` is below 50 (72 on 2026-11-17; record the before and after counts);
+- `make check-ledger-ids` passes from its new path;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T35.8** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T35 total ≈ −14.
+
+---
+
+# SPRINT 27 — Audit-2026-11 backlog: the `evals/` heap
+
+**Self-contained goal:** the `evals/` root stops being a 121-file heap (D05-004, D08-003, DEC-329), and the runner
+duplication that grew with it is gone. Runs after T17, T24.1 and T30.2, which delete many root modules first.
+
+### Phase T36
+
+**The move convention for T36.3-T36.6.** `evals/` is on `sys.path` (`pyproject.toml` `pythonpath`, and
+`evals/__main__.py:31`), and modules import each other flat (`import preconditions`). A moved module becomes
+`evals/<pkg>/<module>.py` and is imported as `from <pkg>.<module> import …` or `from <pkg> import <module>`.
+- **A module the `Makefile`, a doc or a test runs as a script (`python evals/<name>.py`) stays at the root**, so
+  its sibling imports keep resolving.
+- Never write under `evals/calibration/` or `evals/generations/` (frozen paths); `calibration.py` and
+  `calibration_records.py` stay at the root.
+- A data file moves only if its module reads it relative to its own path.
+- Path-keyed baselines (`scripts/evals_baseline.txt`, the mypy-evals ratchet) are re-recorded in the same commit with
+  `make check-evals-rules-update` and the matching mypy update; the count of entries must not rise.
+- Each new package gets an `__init__.py` with a module docstring.
+
+- [ ] **T36.1** One engine-client helper for the four eval runners
+Files: a new `evals/engine_client.py`; `evals/runner.py` :256-290; `evals/generate_runner.py` :147-200;
+`evals/anti_hallucination_runner.py` :360-430; `evals/retrieval_runner.py` :272-310; tests in `tests/unit/evals/`.
+Spec: D03-evals-009 (rule 7). Four runners each build the same `--base-url`/`--api-key` arguments, `httpx.Client`
+and health check. Extract `add_engine_args(parser)`, `make_engine_client(base_url, api_key) -> httpx.Client` and
+`check_server_reachable(client, base_url) -> None` (raises a typed error on failure), and call them from all four.
+Keep each runner's CLI flags and exit codes unchanged.
+RED anchor: a new test of `check_server_reachable` against a stubbed transport that returns 503 must raise; it fails
+today because the module does not exist.
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/evals -q`;
+- `make check-evals-rules`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `grep -c "httpx.Client(" evals/runner.py evals/generate_runner.py evals/anti_hallucination_runner.py evals/retrieval_runner.py`
+  is 0 for each file;
+- `make check` is green.
+
+LOC: about −40 non-test (evals).
+
+- [ ] **T36.2** Split `runner._run_case`, `runner.main` and `anti_hallucination_runner._classify_case` (ISSUE-150)
+Files: `evals/runner.py` :66-228,256-348; `evals/anti_hallucination_runner.py` :186-290; `scripts/evals_baseline.txt`;
+tests in `tests/unit/evals/` and `tests/unit/engines/test_eval_runner_*.py`.
+Spec: D03-evals-002, D03-evals-003, D04-evals-003, D03-evals-004; DEC-335 (the limit counts AST statements).
+`_run_case` is 47 statements at depth 4, `main` 64 statements at depth 4, `_classify_case` 39 statements at depth 4.
+- `_run_case`: extract `_build_skip_result(case, detail)` (the two repeated skip dicts), `_send_dialogue(case,
+  client, base_url)` and `_score_expectations(case, response_body, error)`.
+- `main`: extract `_print_case_result(case, result)` and the case-loading block.
+- `_classify_case`: extract `_post_dialogue(case, client, base_url)` and `_score_refusal_outcome(...)`.
+
+Each function ends at 40 statements or fewer and depth 3 or less. Behaviour is unchanged: the existing runner tests
+pass untouched. Delete the three `R006` rows from `scripts/evals_baseline.txt`. ISSUE-150 also names
+`evals/report.py`; archive it only if `report.py` has no R006 row left, otherwise add a dated note to it.
+RED anchor: `grep -cE "R006\|evals/runner.py::(_run_case|main)|R006\|evals/anti_hallucination_runner.py::_classify_case" scripts/evals_baseline.txt`
+prints 3 today and must print 0.
+Validation:
+- `pytest tests/unit/evals tests/unit/engines -q -k "runner or anti_hallucination"`;
+- `make check-evals-rules`;
+- `make check`.
+
+Done when:
+- the grep prints 0;
+- `make check-evals-rules` passes;
+- `make check` is green.
+
+LOC: about −20 non-test (evals).
+
+- [ ] **T36.3** Move the statistics modules into `evals/stats/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into a new `evals/stats/`, each only if it still exists at the root and is not run as a script:
+`chi_square.py`, `kappa_stats.py`, `mde.py`, `paired_stats.py`, `paired_arms.py`, `rate_stats.py`, `latency_stats.py`,
+`comparability.py`, `case_stats.py`, `panel_metrics.py`, `panel_metrics_format.py`, `panel_metric_records.py`,
+`battery_rates.py`, `battery_trust.py`, `null_baseline.py`; every importer in `evals/`, `tests/`, `scripts/`;
+`scripts/evals_baseline.txt`.
+Spec: D05-004, D08-003, DEC-329. Follow the phase's move convention.
+RED anchor: `ls evals/kappa_stats.py evals/chi_square.py` succeeds today and must fail.
+Validation:
+- `pytest tests/unit/evals -q`;
+- `make check-evals-rules`;
+- `make type-evals`;
+- `make check`.
+
+Done when:
+- `git ls-files evals/stats/` lists every moved file and `__init__.py`;
+- `git grep -nE "^(from|import) (kappa_stats|chi_square|mde|paired_stats|rate_stats|comparability)\b" -- evals tests scripts`
+  prints nothing;
+- `make check` is green.
+
+LOC: about +8 non-test (package docstring).
+
+- [ ] **T36.4** Move the sequence and retrieval-eval modules into `evals/sequences/` and `evals/retrieval_eval/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into a new `evals/sequences/`: `sequence_fidelity.py`, `sequence_order_effect.py`, `sequence_rates.py`,
+`sequence_records.py`, `sequence_reset.py`, `sequence_runner.py`; into a new `evals/retrieval_eval/`:
+`retrieval_matchers.py`, `retrieval_ranking.py`, `retrieval_runner.py`, `retrieval_summary.py`, `retrieved_item.py`;
+each only if it exists and is not run as a script; every importer (including the `from evals.retrieval_*` imports);
+`scripts/evals_baseline.txt`.
+Spec: continues T36.3 (DEC-329). Follow the phase's move convention.
+RED anchor: `ls evals/sequence_records.py evals/retrieval_summary.py` succeeds today and must fail.
+Validation:
+- `pytest tests/unit/evals tests/unit/retrieval -q`;
+- `make check-evals-rules`;
+- `make type-evals`;
+- `make check`.
+
+Done when:
+- both packages exist with an `__init__.py`;
+- `git grep -nE "(^|\.)(sequence_records|retrieval_summary|retrieval_matchers) import" -- evals tests scripts src`
+  shows only the new package paths;
+- `make check` is green.
+
+LOC: about +16 non-test (two package docstrings).
+
+- [ ] **T36.5** Move the judging modules into `evals/judging/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into a new `evals/judging/`, each only if it exists and is not run as a script:
+`judge_case_grouping.py`, `judge_config.py`, `judge_identity.py`, `judge_panel.py`, `judge_panel_runner.py`,
+`judge_run_artifacts.py`, `judge_runner.py`, `judged_persistence.py`, `headline_refusal.py`, `scorer_trust_policy.py`,
+`verdict_sources.py`, `criteria_rendering.py`, `criteria_replay.py`, `instrument_gate.py`; every importer;
+`scripts/evals_baseline.txt`.
+Spec: continues T36.3 (DEC-329). Runs after T31.4, which adds `make check-judge-agreement`; that target must still
+pass. Follow the phase's move convention.
+RED anchor: `ls evals/judge_identity.py evals/judge_config.py` succeeds today and must fail.
+Validation:
+- `pytest tests/unit/evals -q`;
+- `make check-evals-rules`;
+- `make type-evals`;
+- `make check-judge-agreement` if T31.4 created it;
+- `make check`.
+
+Done when:
+- `git ls-files evals/judging/` lists the moved files and `__init__.py`;
+- `make check` is green.
+
+LOC: about +8 non-test.
+
+- [ ] **T36.6** Move the labelling and arm-probe modules into `evals/labelling/` and `evals/arms/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into a new `evals/labelling/`: every surviving root `label_*.py`, `raw_label_rows.py`,
+`synthetic_label_guard.py`, `export_item.py`, `adjudicat*.py`, `prelabel_runner.py`; into a new `evals/arms/`:
+`arm_probe.py`, `arm_probe_client.py`, `arm_probe_gates.py`, `arm_probe_models.py`, `arm_probe_report.py`,
+`arm_supply.py`; each only if T30.2 left it and it is not run as a script; every importer; `Makefile`
+(`eval-arm-probe`); `scripts/evals_baseline.txt`.
+Spec: continues T36.3 (DEC-329). `calibration.py` and `calibration_records.py` stay at the root. Follow the phase's
+move convention. This is the last move: record the root's file count before and after in the commit body.
+RED anchor: `ls evals/arm_probe.py evals/arm_supply.py` succeeds today and must fail.
+Validation:
+- `pytest tests/unit/evals -q`;
+- `make check-evals-rules`;
+- `make type-evals`;
+- `make -n eval-arm-probe`;
+- `make check`.
+
+Done when:
+- `git ls-files 'evals/*' | grep -v 'evals/.*/' | wc -l` is at most 60;
+- `make check` is green.
+
+LOC: about +16 non-test.
+
+- [ ] **T36.7** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T36 total ≈ −12.
+
+---
+
+# SPRINT 28 — Audit-2026-11 backlog: security and correctness
+
+**Self-contained goal:** the three "unsafe today" findings are closed — no unbounded request body or list, no way to
+ship with rate limiting off, no dialogue history lost between two transactions — and the small correctness bugs
+beside them are fixed. Two duplication merges come first and fund the phase.
+
+### Phase T37
+
+- [ ] **T37.1** One scan of `base_nodes/`, one YAML-error translation, one merge loop in `type_registry/`
+Files: `src/npc_engine/type_registry/base_contract_loader.py` :41-79,151-158;
+`src/npc_engine/type_registry/extension_loader.py` :83-89; `src/npc_engine/type_registry/merge_rules.py` :59-133;
+`src/npc_engine/common/yaml_utils.py`; tests.
+Spec: rule 7, three duplications. Public signatures do not change.
+- **D03-src-core-001, D04-src-core-007.** `load_base_node_types` and `load_base_node_labels` each glob and parse
+  every `base_nodes/*.yaml`. Add one private `_load_base_node_documents()` that reads and validates them once
+  (cached with `functools.cache`); both public functions derive their maps from it. Runs after T28.3, which
+  changes how labels are declared.
+- **D03-src-core-003.** The `OSError/UnicodeError` and `ValueError/yaml.YAMLError` → `RegistryValidationError`
+  translation is written twice. Add `load_yaml_mapping_for_registry(path, source)` to `common/yaml_utils.py`,
+  delete `_load_yaml`, and call it from both loaders.
+- **D03-src-core-006.** `_merge_core_types` and `_merge_custom_node_types` run the same two-phase loop. Extract one
+  private `_merge_typed_node_fields(...)`; the collision guard stays in `_merge_custom_node_types`.
+
+RED anchor: a new test fails today: building the registry must read each `base_nodes/*.yaml` exactly once (patch
+`Path.read_text` or the YAML loader and count calls per path).
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/config tests/unit/conformance -q -k "registry or contract_loader or labels"`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `grep -c "def _load_yaml" src/npc_engine/type_registry/base_contract_loader.py` is 0;
+- `make check` is green.
+
+LOC: about −70 non-test (src).
+
+- [ ] **T37.2** One config-path resolver; load engine contracts once
+Files: `src/npc_engine/config_validators.py` :113-133,148-168,274-294; `src/npc_engine/scripts/check_contracts.py`
+:39-41,69-73; tests.
+Spec:
+- **D03-src-core-002.** `check_game_schema_path`, `check_llm_config_path` and `check_package_data_path` differ only in
+  their error message. Extract `_resolve_config_path(value, project_root, field_name)`; each public validator
+  becomes one delegating line with its current signature and message.
+- **D03-src-core-005.** `check_contracts.py` calls `load_engine_contracts()` twice on one directory. Pass the loaded
+  list into `_check_test_paths_exist`, and delete its now-unreachable `except ContractValidationError: return []`.
+
+RED anchor: a new test fails today: running `check_contracts.main` must call `load_engine_contracts` exactly once.
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/config/test_config_validators.py -q`;
+- `make check`.
+
+Done when:
+- the test passes, and the existing validator tests pass unchanged;
+- `make check` is green.
+
+LOC: about −33 non-test (src).
+
+- [ ] **T37.3** Cap the request body and the unbounded lists at the API boundary
+Files: `src/npc_engine/main.py` :259-277 (`create_app`); a new
+`src/npc_engine/api/body_size_limit.py`; `src/npc_engine/config.py`; `.env.example`;
+`src/npc_engine/engines/dialogue/dialogue_models.py` :54,133,155; tests.
+Spec: CLAUDE.md "Input caps at the API boundary".
+- **D01-001.** No ASGI body-size cap exists, so a multi-megabyte body reaches JSON parsing before any Pydantic
+  validation. Add a pure-ASGI middleware (no new dependency) that answers 413 when `Content-Length` exceeds
+  `Settings.MAX_REQUEST_BODY_BYTES`, or when the streamed body passes it without a header. Default 65,536. Add the
+  setting to `.env.example`. WebSocket frames are out of scope.
+- **D01-003.** `DialogueRequest.explicit_node_ids` (`:54`) is the one unbounded list: give it `max_length=50`.
+- **D01-007.** `DialogueGeneration.learned_facts` (`:133`, and `:155`) is LLM-authored text stored as NPC memory with
+  no cap. Do not reject the generation: a validator keeps the first 5 facts and truncates each to 200 characters,
+  as named constants, the same clamp-not-reject approach T25.5 took for relation deltas.
+
+The response model is unchanged. `make check-api-contract` must pass; if it reports a break, halt `needs-decision`.
+RED anchor: three tests fail today: a 70,000-byte POST to `/v1/dialogue` returns 413; 51 `explicit_node_ids` fail
+validation with 422; a generation with 8 facts of 500 characters validates to 5 facts of 200.
+Validation:
+- the targeted pytest;
+- `make check-api-contract`;
+- `make check-dead-surface`;
+- `make check`.
+
+Done when:
+- the three tests pass;
+- `make check` is green.
+
+LOC: about +45 non-test (src).
+
+- [ ] **T37.4** Refuse to start outside dev with rate limiting off
+Files: `src/npc_engine/config_validators.py`; `src/npc_engine/config.py` :26-31,411-417; tests.
+Spec: D01-002. `RATE_LIMIT_ENABLED` (`config.py:293`) is the one safety switch with no staging/prod guard. Add
+`check_rate_limit_enabled(enabled, env)` to `config_validators.py`, modelled on `check_idempotency_enforced`
+(`:74-88`, same docstring shape, raises `ValueError` when `enabled` is false and `env != "dev"`), and call it from
+`_validate_production_safety`.
+RED anchor: a test fails today: `Settings(ENV="prod", RATE_LIMIT_ENABLED=False, <valid secrets>)` must raise
+`ValidationError`; the same with `ENV="dev"` must not.
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/config -q`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `make check` is green.
+
+LOC: about +15 non-test (src).
+
+- [ ] **T37.5** Make `write_session_turns` atomic
+Files: `src/npc_engine/graph/infra/session_persistence.py` :87-98; tests in `tests/unit/graph/` or
+`tests/unit/engines/test_session_store_persistence.py`.
+Spec: D10-graph-001. `write_session_turns` runs `_CYPHER_DELETE_PAIR_TURNS` and `_CYPHER_CREATE_TURNS` as two
+auto-commit statements; a crash or a dropped connection between them loses the pair's whole dialogue history.
+Run both in one transaction through the existing `run_in_tx(session, work)` helper, so a failed CREATE rolls back
+the DELETE. No Cypher text changes.
+RED anchor: a unit test fails today: with a fake session whose CREATE raises, the DELETE must not be committed (the
+fake records statements per transaction and whether it committed).
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/graph tests/unit/engines -q -k session`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `make check` is green.
+
+LOC: about +5 non-test (src).
+
+- [ ] **T37.6** Bound the in-process dialogue context caches
+Files: `src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` :33-144; tests in
+`tests/unit/retrieval/test_dialogue_context_cache.py`.
+Spec: D15-005. Both sub-caches in `PartialDialogueContextCache` grow without bound: every NPC write changes
+`npc_last_graph_updated_at`, which orphans the old key. Store each in an `OrderedDict` and evict the least recently
+used entry once it holds more than `_MAX_ENTRIES_PER_CACHE = 400` (a module constant). Reads move a hit to the end.
+Respect the existing locking.
+RED anchor: a test fails today: after 401 distinct inserts each sub-cache holds 400 entries and the first key is gone.
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/retrieval -q`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `make check` is green.
+
+LOC: about +20 non-test (src).
+
+- [ ] **T37.7** Gossip pair selection fetches goal data concurrently, at depth 3
+Files: `src/npc_engine/engines/gossip/pair_selector.py` :78-100; `tests/unit/engines/test_gossip_n_plus_one.py` or a
+new test; `scripts/rules_baseline.txt`.
+Spec: D15-002, D03-src-engines-002. `select_pairs` awaits `_fetch_goal_target_ids` and then
+`_fetch_known_node_ids` once per NPC in two serial loops (O(2N) round-trips per gossip tick), and nests to depth 4.
+Extract `_build_goal_alignment_map(repo, unique_ids, rows)` that gathers both fetches with `asyncio.gather`, bounded
+by an `asyncio.Semaphore` of `_GOAL_FETCH_CONCURRENCY = 8` (CLAUDE.md "bounded gather"). Confirm first that each
+repository call opens its own session (`gossip_repository.py:52-56`); if one shares a session, keep the calls
+serial and only fix the depth. Results are identical: gossip stays deterministic.
+RED anchor: the depth counter prints 4 today and must print 3 or less:
+`python -c "import ast,sys;f,n=sys.argv[1:];t=ast.parse(open(f,encoding='utf-8').read());B=(ast.If,ast.For,ast.AsyncFor,ast.While,ast.With,ast.AsyncWith,ast.Try);d=lambda x,k=0:max([k]+[d(c,k+isinstance(c,B)) for c in ast.iter_child_nodes(x)]);print(max(d(x) for x in ast.walk(t) if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name==n))" src/npc_engine/engines/gossip/pair_selector.py select_pairs`
+Validation:
+- the depth counter;
+- `pytest tests/unit/engines tests/unit/graph -q -k "gossip or pair"`;
+- `make check`.
+
+Done when:
+- the counter prints 3 or less;
+- a test shows the fetches overlap (two stubbed fetches each wait on an event the other sets);
+- the `R006|...pair_selector.py::select_pairs` row is gone from `scripts/rules_baseline.txt` if the function no
+  longer violates;
+- `make check` is green.
+
+LOC: about −5 non-test (src).
+
+- [ ] **T37.8** Tick-lease and tick-loop small fixes
+Files: `src/npc_engine/graph/scheduling/tick_lease_queries.py` :51-57; `src/npc_engine/scheduler/tick_scheduler.py`
+(`_advance_ticks`, and the `_max_per_minute` read); `src/npc_engine/scheduler/tick_autopilot.py` :90;
+`src/npc_engine/scheduler/tick_budget_guard.py`; tests.
+Spec: runs after T31.2 and T33.1, which reshape `tick_scheduler.py`; find the code by name, not line.
+- **D10-tick-006.** `_CYPHER_MARK_FAILED` leaves `status = 'claimed'`. Set `l.status = 'failed'`. A failed lease must
+  stay re-claimable: read the claim query first and add a test that claims a failed lease.
+- **D10-tick-007.** `_advance_ticks` reads `world_state` before the loop and again at the top of every iteration.
+  Delete the pre-loop read; when the range is empty, read it once after the loop so the return value is unchanged.
+  `tests/unit/scheduler/test_advance_rereads_world_state.py` must still pass.
+- **D10-tick-008.** `TickAutopilot` and `TickScheduler` read `self._budget_guard._max_per_minute`. Add a read-only
+  `max_per_minute` property to `TickBudgetGuard` and use it.
+
+RED anchor: tests fail today: a failed lease has `status == 'failed'` and can be claimed again; advancing N ticks
+calls `get_world_state` N times; `grep -rn "_budget_guard._max_per_minute" src` prints 2 lines and must print none.
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/scheduler tests/unit/engines -q -k "tick or lease"`;
+- `make check`.
+
+Done when:
+- the tests pass and the grep prints nothing;
+- `make check` is green.
+
+LOC: about +2 non-test (src).
+
+- [ ] **T37.9** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T37 total ≈ −21.
+
+---
+
+# SPRINT 29 — Audit-2026-11 backlog: functions inside the limits
+
+**Self-contained goal:** the functions the audit found over 40 AST statements (DEC-335) or deeper than 3 levels are
+split, and the duplicated LLM-adapter error chain is one helper. Runs after T31.5, so the gate counts statements.
+
+### Phase T38
+
+The two counters these tasks use, for `<file> <function>`:
+- statements: `python -c "import ast,sys;f,n=sys.argv[1:];t=ast.parse(open(f,encoding='utf-8').read());print(max(sum(isinstance(s,ast.stmt) for s in ast.walk(x))-1 for x in ast.walk(t) if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name==n))"`
+- depth: `python -c "import ast,sys;f,n=sys.argv[1:];t=ast.parse(open(f,encoding='utf-8').read());B=(ast.If,ast.For,ast.AsyncFor,ast.While,ast.With,ast.AsyncWith,ast.Try);d=lambda x,k=0:max([k]+[d(c,k+isinstance(c,B)) for c in ast.iter_child_nodes(x)]);print(max(d(x) for x in ast.walk(t) if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name==n))"`
+
+- [ ] **T38.1** One HTTP-error translation for the LLM adapters
+Files: `src/npc_engine/engines/llm/ollama_adapter.py`, `src/npc_engine/engines/llm/openai_adapter.py`; a new
+`src/npc_engine/engines/llm/http_errors.py`; `src/npc_engine/engines/llm/factory.py` (the extension-point comment);
+tests in `tests/unit/llm/`.
+Spec: runs after T26.1 (deletes the `stream` methods) and T31.1 (self-registration).
+- **D03-src-engines-010** (rule 7). Each adapter repeats `httpx.TimeoutException → LLMTimeoutError`,
+  `HTTPStatusError → LLMRequestError("http_error:NNN")`, `HTTPError → LLMRequestError("http_error")`. Put the
+  translation in one function or context manager in `http_errors.py`; both adapters use it. Error types and
+  messages are unchanged.
+- **D02-008.** In the factory's extension-point comment, add: a backend that needs new credentials adds a `Settings`
+  field, reads it in its registration code, and adds an `.env.example` line in the same change, or
+  `check-dead-surface` fails.
+
+RED anchor: `grep -c "except httpx.TimeoutException" src/npc_engine/engines/llm/ollama_adapter.py src/npc_engine/engines/llm/openai_adapter.py`
+prints a count above 0 for each today and must print 0 for each.
+Validation:
+- `pytest tests/unit/llm -q`;
+- `make check`.
+
+Done when:
+- the grep prints 0 for both files;
+- a test maps each of the three httpx errors to its engine error through the helper;
+- `make check` is green.
+
+LOC: about −20 non-test (src).
+
+- [ ] **T38.2** `NoReturn` instead of `assert` in the graph writers; flatten the treaty check
+Files: `src/npc_engine/graph/economy/currency_writer.py` :180; `src/npc_engine/graph/economy/item_writer.py` :94;
+`src/npc_engine/graph/quest/quest_writer.py` :217; `src/npc_engine/graph/political/treaty_service.py` :191-237;
+`scripts/rules_baseline.txt`; tests.
+Spec:
+- **D03-src-graph-004.** Three `assert record is not None` lines narrow a type after an always-raising helper; under
+  `python -O` they vanish. Annotate the three `_raise_*` helpers `-> NoReturn` and delete the asserts.
+- **D03-src-graph-005.** `check_treaty_conditions_mechanical` nests to depth 4 and does decode, read, loop and write
+  in one body. Extract `_decode_conditions(conditions_json)`. If T29.1 or T28.1 deleted the function, skip this part
+  and say so in the commit body.
+
+RED anchor: `git grep -c "assert record is not None" -- src/npc_engine/graph` prints 3 today and must print 0; the depth
+counter on `treaty_service.py check_treaty_conditions_mechanical` prints 4 and must print 3 or less.
+Validation:
+- `pytest tests/unit/graph tests/unit/engines -q -k "currency or item or quest or treaty"`;
+- `make check`.
+
+Done when:
+- the grep prints 0, the counter prints 3 or less (or the function is gone);
+- `make check` is green.
+
+LOC: about +2 non-test (src).
+
+- [ ] **T38.3** Split `main.lifespan` into startup and teardown helpers
+Files: `src/npc_engine/main.py` :106-247; `scripts/rules_baseline.txt`; tests in `tests/unit/api/`.
+Spec: D04-src-api-004, D03-src-api-003. `lifespan` is 91 AST statements at depth 4. D03-src-api-003 asked for a
+higher ceiling for lifespans; DEC-335 refused every exemption, so split it. Runs after T29.1 (removes the Redis
+calls) and T32.1/T32.2 (app wiring). Extract `_clear_singleton_caches()`, `_connect_infrastructure(...)`,
+`_warm_up_services(...)`, `_start_background_tasks(...)` returning a frozen dataclass of task handles, and
+`_teardown(handles, ...)`; `lifespan` keeps the `try/finally` and calls them in order. Startup and shutdown order are
+unchanged.
+RED anchor: the statement counter on `src/npc_engine/main.py lifespan` prints 91 today and must print 40 or less.
+Validation:
+- the counter, and the depth counter (3 or less) on the same function;
+- `pytest tests/unit/api -q -k "main or lifespan or reconciler or warmup"`;
+- `make check`.
+
+Done when:
+- both counters are within limits;
+- the `R006|src/npc_engine/main.py::lifespan` row is gone;
+- `make check` is green.
+
+LOC: about +12 non-test (src).
+
+- [ ] **T38.4** Flatten `post_interaction`
+Files: `src/npc_engine/api/routes/dialogue/interaction.py` :114-252; `scripts/rules_baseline.txt`; tests in
+`tests/unit/api/test_interaction_phase1.py` and neighbours.
+Spec: D03-src-api-002, D04-src-api-005. `post_interaction` nests to depth 4 and builds the same four-key response dict
+in seven branches. Extract `_state_to_ok(state)` for the repeated projection and `_write_debt_edge_if_deferred(...)`
+for the `propose_trade` debt block; dispatch each `proposal.kind` to a private handler. Responses are byte-identical.
+Runs after T30.4 and T32.3; if T30.4 deleted the route, tick with the deletion's commit named in the commit body.
+RED anchor: the depth counter on `src/npc_engine/api/routes/dialogue/interaction.py post_interaction` prints 4 today and
+must print 3 or less.
+Validation:
+- the counter;
+- `pytest tests/unit/api -q -k "interaction or negotiation"`;
+- `make check`.
+
+Done when:
+- the counter prints 3 or less;
+- the `R006|...interaction.py::post_interaction` row is gone;
+- `make check` is green.
+
+LOC: about −10 non-test (src).
+
+- [ ] **T38.5** Split the two seeders' `seed_all`
+Files: `demo_game/seeds/seed.py` :128 (`seed_all`); `demo_game/seeds/worlds/seed_village_world.py` (`seed_all`, moved
+there by T30.5); tests under `demo_game/tests/` and `tests/unit/seeds/`.
+Spec: D03-demo-dashboard-e2e-004, D03-scripts-packaging-root-006. `seed.py:seed_all` is 105 AST statements;
+`seed_village_world.py:seed_all` is 45. Promote each numbered dependency section into a private helper in the same
+order (`_seed_locations`, `_seed_factions`, `_seed_characters`, `_seed_relations`, …, following the section comments
+and the docstring's dependency list); `seed_all` calls them in order and tallies results. The seeded graph is
+identical: NPC ids are stable (CLAUDE.md). Leave `seed_tavern_world.py` alone (35 statements).
+RED anchor: the statement counter prints 105 for `demo_game/seeds/seed.py seed_all` and 45 for the village seeder today;
+both must print 40 or less.
+Validation:
+- both counters;
+- `make test-demo`;
+- `pytest tests/unit/seeds -q`;
+- `make check`.
+
+Done when:
+- both counters print 40 or less;
+- the seed tests pass unchanged;
+- `make check` is green.
+
+LOC: about +10 non-test (demo_game).
+
+- [ ] **T38.6** Depth 3 in `check_dead_surface` and `check_migrations`
+Files: `scripts/check_dead_surface.py` :176-215; `check_migrations.py` :64-83 (in `scripts/gates/` after T35.7); their
+tests under `tests/unit/scripts/`.
+Spec: D03-scripts-packaging-root-004, D03-scripts-packaging-root-008. `_scan_glob_call_dirs` nests to depth 5:
+extract `_collect_ast_simple_assignments(tree) -> dict[str, str]`. `_declared_pairs` nests to depth 4: extract
+`_extract_pair_from_elts(elts)`. Gate output is unchanged on the real tree.
+RED anchor: the depth counter prints 5 for `scripts/check_dead_surface.py _scan_glob_call_dirs` and 4 for
+`_declared_pairs` today; both must print 3 or less.
+Validation:
+- both counters;
+- `make check-dead-surface` and `make check-migrations` print the same result as before;
+- `pytest tests/unit/scripts -q -k "dead_surface or migrations"`;
+- `make check`.
+
+Done when:
+- both counters print 3 or less;
+- `make check` is green.
+
+LOC: about −10 non-test (scripts).
+
+- [ ] **T38.7** Split the two e2e story scenarios into acts
+Files: `e2e/scenarios/scenario_demo_video.py` :79; `e2e/scenarios/scenario_demo.py` :70.
+Spec: D03-demo-dashboard-e2e-006. `test_demo_video_scenario` is 67 AST statements and `test_demo_phase3_story` 116.
+The finding asked for an e2e exemption; DEC-335 refused every exemption. Extract one private helper per narrative act
+(`_setup_world(client)`, `_act1_…(client, narrator)`, …), each taking the shared `http_client` and narrator; the test
+calls them in order. Runs after T30.4, which repoints these scenarios at the surviving routes. Requests, order and
+assertions are unchanged.
+RED anchor: the statement counter prints 67 and 116 for the two test functions today; both must print 40 or less.
+Validation:
+- both counters;
+- `pytest e2e/scenarios --collect-only -q` collects both;
+- `make check`.
+
+Done when:
+- both counters print 40 or less;
+- `make check` is green.
+
+LOC: 0 non-test (`e2e/` is outside the ratchet).
+
+- [ ] **T38.8** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T38 total ≈ −16.
+
+---
+
+# SPRINT 30 — Audit-2026-11 backlog: tests that can fail, and the gates that say so
+
+**Self-contained goal:** the test-quality gate catches the bypass patterns, the demo test and type baselines move
+toward zero, shared test helpers exist once, and the uncovered auth and graph write paths have tests. The repository
+base class comes first and funds the phase.
+
+### Phase T39
+
+- [ ] **T39.1** One session helper for the graph repositories
+Files: a new `src/npc_engine/graph/repositories/repository_base.py`; every
+`src/npc_engine/graph/repositories/*_repository.py` that opens sessions; tests in `tests/unit/graph/`.
+Spec: D03-src-graph-001 (rule 7). 33 repository modules repeat `await self._graph_db.connect()` then
+`async with self._graph_db.get_session() as session:` in every method; a new method that forgets `connect()` fails
+only at run time. Add a concrete base class `Neo4jRepositoryBase` (constructor takes `graph_db`) with one private
+async helper that connects and yields a session, and derive the repositories from it. Not a Protocol: no new
+abstraction boundary. Public method signatures are unchanged. If one session cannot cover every repository, convert
+the ones it covers and list the rest in the commit body.
+RED anchor: `git grep -c "await self._graph_db.connect()" -- src/npc_engine/graph/repositories` prints a total above
+100 today; it must print at most 1 (the base class).
+Validation:
+- `pytest tests/unit/graph -q`;
+- `make check`.
+
+Done when:
+- the grep total is at most 1, or the commit body lists every unconverted file;
+- `make check` is green.
+
+LOC: about −190 non-test (src).
+
+- [ ] **T39.2** The test-quality gate catches the remaining bypass patterns
+Files: `scripts/check_test_quality.py` :43 and the pattern list; `tests/unit/scripts/test_check_test_quality.py`;
+the tests it newly flags under `tests/`.
+Spec: rule 5. D07-a-001, D04-tests-004. Add four detectors:
+- `inspect.isclass` in the existence-only function list;
+- a test whose only assertions are `is not None` / `is None`;
+- source-grep tests: a `.read_text()` result followed by `assert "<literal>" in <that variable>`;
+- absence guards: `assert not <path>.exists()` (or the `if <path>.exists(): … assert False` form) on a path under
+  `src/`.
+
+`scripts/check_test_quality_baseline.txt` is `0`, so every newly flagged test is rewritten to assert behaviour or
+deleted in the same commit; list each in the commit body. Run after T34.4, which deletes most of them.
+RED anchor: four fixture tests in `test_check_test_quality.py`, one per pattern, fail today (no violation reported).
+Validation:
+- `pytest tests/unit/scripts/test_check_test_quality.py -v`;
+- `make check-test-quality`;
+- `make check`.
+
+Done when:
+- the four tests pass;
+- `make check-test-quality` passes with the baseline still `0`;
+- `make check` is green.
+
+LOC: about +45 non-test (scripts).
+
+- [ ] **T39.3** Drive the demo test-quality baseline to zero
+Files: `demo_game/tests/**`; `scripts/check_test_quality_demo_baseline.txt`.
+Spec: rule 5. D04-demo-dashboard-e2e-001, D03-demo-dashboard-e2e-005, D07-b-003. The demo baseline was 50; T23 deletes
+the UI tests and re-ratchets it. For each remaining violation that `make check-test-quality` lists for
+`demo_game/tests`:
+- **NO_ASSERTION:** assert an observable result (a return value, a mock call, a state change);
+- **EXISTENCE_ONLY:** assert the value; a `hasattr` followed by a value assertion is deleted
+  (`test_sev37_demo_hygiene.py:32,121,144`); `ArcChoice` members become one set comparison;
+- **CONSTANT_EQ_LITERAL:** delete (`test_branch_node.py:117` and any survivor).
+
+Then set the baseline to the new count, which must be 0.
+RED anchor: `cat scripts/check_test_quality_demo_baseline.txt` prints a number above 0 today and must print 0.
+Validation:
+- `make check-test-quality`;
+- `make test-demo`;
+- `make check`.
+
+Done when:
+- the baseline file holds `0`;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T39.4** Lower the demo mypy baseline
+Files: `demo_game/**/*.py` (not tests); `.mypy_baseline_demo`.
+Spec: D03-demo-dashboard-e2e-003. `.mypy_baseline_demo` is 256 and has never moved; T23 deletes most of the UI code
+behind it. Fix the cheapest remaining errors first (missing return annotations, `Any` returns), with no behaviour
+change, then run `make type-demo-update`.
+RED anchor: `cat .mypy_baseline_demo` prints a value today; after the task it must be at most 0 or at least 50 lower
+than the value T23 left, whichever is higher.
+Validation:
+- `make type-demo`;
+- `make test-demo`;
+- `make check`.
+
+Done when:
+- `.mypy_baseline_demo` meets the anchor (state both values in the commit body);
+- `make check` is green.
+
+LOC: about 0 non-test (demo_game).
+
+- [ ] **T39.5** Shared unit-test helpers: one `_patch_graph_calls`, one long test split, depth 3
+Files: `tests/unit/retrieval/test_context_builder.py` :53-165; `tests/unit/engines/test_player_relation_context.py`
+:58-164; `tests/unit/retrieval/conftest.py` or `tests/unit/conftest.py`;
+`tests/unit/retrieval/test_context_metrics_observability_v14.py` :49-172;
+`tests/unit/retrieval/test_context_slot_contract.py` :63-80.
+Spec: DEC-335 (statement counting applies to tests).
+- **D03-tests-001, D03-tests-007.** `_patch_graph_calls` is written out twice (80 and 76 statements). Put one copy
+  in a conftest fixture, building the trivial async fakes with `AsyncMock(return_value=…)` instead of hand-written
+  `async def`s, and delete both local copies. The finding counted six modules; two define it today.
+- **D03-tests-005.** `test_context_builder_emits_tier_item_and_token_metrics` is 79 statements: split it into one
+  test per metric family over a shared fixture.
+- **D03-tests-006.** `_producer_keys` nests to depth 5: extract `_extract_key_from_keyword(kw)`.
+
+RED anchor: `git grep -c "def _patch_graph_calls" -- tests` prints 2 today and must print 0; the statement counter (as in
+T38) on the metrics test prints 79 and must print 40 or less.
+Validation:
+- `pytest tests/unit/retrieval tests/unit/engines/test_player_relation_context.py -q`;
+- `make check`.
+
+Done when:
+- the grep prints 0 and the same tests pass (count them before and after);
+- `make check` is green.
+
+LOC: 0 non-test; about −150 test.
+
+- [ ] **T39.6** Shared integration-test helpers: one Neo4j skip fixture, a registered `integration` mark
+Files: `tests/integration/conftest.py`; the 13 files under `tests/integration/` defining `_skip_if_no_neo4j`;
+`tests/unit/scripts/test_check_dead_surface.py` :303-330; a new `tests/integration/test_check_dead_surface_live.py`;
+`pyproject.toml` (`[tool.pytest.ini_options].markers`).
+Spec: runs after T33.2, which adds the rollback fixture to the same conftest.
+- **D03-tests-004.** 13 integration files each define `_skip_if_no_neo4j()`. Add one session-scoped
+  `neo4j_credentials` fixture that skips when the env vars are absent and returns `(uri, user, password)`; delete the
+  13 copies.
+- **D03-tests-003.** `TestLiveRepo` in a unit file carries `@pytest.mark.integration`, which is not registered (32
+  `PytestUnknownMarkWarning` lines). Move the class to `tests/integration/test_check_dead_surface_live.py` and
+  register the `integration` marker.
+
+RED anchor: `git grep -c "def _skip_if_no_neo4j" -- tests/integration` prints 13 today and must print 0;
+`pytest tests/unit/scripts/test_check_dead_surface.py -q` prints `PytestUnknownMarkWarning` today and must not.
+Validation:
+- `pytest tests/unit/scripts/test_check_dead_surface.py -q`;
+- `pytest tests/integration --collect-only -q`;
+- `make check`.
+
+Done when:
+- the grep prints 0 and the warning is gone;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T39.7** A test that every cached singleton is cleared between tests
+Files: `tests/conftest.py` :14-88; a new `tests/unit/conformance/test_singleton_cleanup.py`.
+Spec: D03-tests-002, D04-tests-003, D07-b-005. `_clear_all()` lists the `lru_cache` singletons by hand and has missed
+7 (`get_knowledge_extraction_engine`, `get_engine_status_store`, `get_agenda_engine`, `get_chapter_engine`,
+`get_investigation_engine`, `get_need_decay_engine`, `get_negotiation_store`). Runs after T32.5, which dissolves
+`dependency_singletons.py`. Replace the hand list with discovery: walk the `npc_engine.api` modules, collect every
+function with a `cache_clear` attribute, and clear each. The new test asserts that discovery finds every
+`lru_cache`-wrapped function in those modules, including one added by a fixture module at test time.
+RED anchor: the new test fails today: a known singleton missing from `_clear_all()` (any of the seven) is not cleared.
+Validation:
+- `pytest tests/unit/conformance/test_singleton_cleanup.py -v`;
+- `pytest tests/unit/api -q`;
+- `make check`.
+
+Done when:
+- the test passes;
+- `grep -c "cache_clear()" tests/conftest.py` is at most 1;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T39.8** Tests for the auth rejection paths and `graph_reader`
+Files: a new `tests/unit/api/test_api_key_unit.py`; a new `tests/unit/graph/test_graph_reader.py`.
+Spec:
+- **D07-a-007.** `auth/api_key.py`: `validate_bearer_token` with a wrong token (`:49-51`), and
+  `resolve_scope_from_authorization` with no matching key (`:78`), the graph-admin key (`:70`) and the graph-write
+  key (`:73`), have no unit test.
+- **D07-a-003.** `graph/graph_reader.py` has no test file; its public readers are covered only incidentally (30%).
+  For each public function still in the file, add a happy path and a no-result path with the `_mock_session`
+  pattern from `tests/unit/graph/test_quest_queries_phase6.py`.
+
+No source change. If a test exposes a bug, log an issue rather than fix it here.
+RED anchor: `test -f tests/unit/api/test_api_key_unit.py && test -f tests/unit/graph/test_graph_reader.py` fails today.
+Validation:
+- `pytest tests/unit/api/test_api_key_unit.py tests/unit/graph/test_graph_reader.py -v`;
+- `pytest --cov=src/npc_engine/auth --cov=src/npc_engine/graph/graph_reader.py tests/unit/api/test_api_key_unit.py tests/unit/graph/test_graph_reader.py -q`;
+- `make check`.
+
+Done when:
+- both files pass, with coverage of `auth/api_key.py` and `graph/graph_reader.py` at 90% or more each;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T39.9** Cover the quest repositories' write paths
+Files: new or extended tests under `tests/unit/graph/` for `quest_reward_repository.py`, `quest_repository.py`
+and `quest_generation_repository.py`.
+Spec: D10-graph-005, D03-src-graph-002. These three repositories sit at 30-42% coverage, and `graph/` at 75.8%
+overall; a reward that silently fails to write is player-visible. Use the existing `AsyncMock` session pattern;
+`quest_reward_repository.py` first. One test per public method: the happy path and the failure path. No source
+change; log an issue for any bug found.
+RED anchor: `pytest --cov=src/npc_engine/graph/repositories --cov-report=term tests/unit/graph -q` reports
+`quest_reward_repository.py` below 80% today.
+Validation:
+- the coverage command;
+- `make check`.
+
+Done when:
+- each of the three files reports 80% or more in the coverage command;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T39.10** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T39 total ≈ −145.
+
+---
+
+# SPRINT 31 — Audit-2026-11 backlog: docs that tell the truth
+
+**Self-contained goal:** `make help` exists, the integration docs name the real paths and headers, the overview
+describes the repo, and the dependency manifest says what a studio installs and downloads.
+
+### Phase T40
+
+- [ ] **T40.1** Delete the private re-export aliases in `evals/runner.py`
+Files: `evals/runner.py` :28-55; `evals/generation_records.py` :25; `tests/unit/evals/test_guard_prefix_scopes.py`
+:30-101; `tests/unit/engines/test_eval_runner_guards.py` :16-65.
+Spec: D03-evals-008 (rule 7). `runner.py` aliases seven `guard_expectations` names under private names
+(`_GUARD_PREFIXES`, `_is_guard_case`, …), and callers import them from `runner`. Point every caller at
+`guard_expectations` and delete the aliases. This deletion funds the phase.
+RED anchor: `grep -cE "^_(GUARD_|FALLBACK_LINES|is_guard_case|guard_expectations|expected_with_guards)" evals/runner.py`
+prints 7 today and must print 0.
+Validation:
+- `pytest tests/unit/evals tests/unit/engines/test_eval_runner_guards.py -q`;
+- `make check-evals-rules`;
+- `make check`.
+
+Done when:
+- the grep prints 0;
+- `make check` is green.
+
+LOC: about −15 non-test (evals).
+
+- [ ] **T40.2** Add `make help`; use Docker Compose v2 everywhere
+Files: `Makefile` (a `help` target, `.PHONY`, :83, and the remaining `docker-compose` lines); `README.md` :57.
+Spec:
+- **D12-001, D13-001, D06-014.** `planning/CLAUDE.md` points at `make help`, which exits 2. Add a `help` target that
+  prints every target with the comment block above it (an `awk` over the Makefile; no new dependency). CLAUDE.md
+  then stays correct as written.
+- **D13-004.** `Makefile:83` (`boot-check`), the remaining `docker-compose` lines and `README.md:57` call the v1
+  binary, which CI runners no longer ship; every other target uses `docker compose`. Replace them.
+
+RED anchor: `make help` exits 2 today and must exit 0; `grep -nE "^\s.*docker-compose |^docker-compose " Makefile README.md`
+prints 4 lines today and must print none (file names like `docker-compose.yml` stay).
+Validation:
+- `make help | grep -c "^check"` is 1 or more;
+- `make -n boot-check`;
+- `make check`.
+
+Done when:
+- `make help` exits 0 and lists `check` with its comment;
+- no command line calls `docker-compose`;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T40.3** Fix the wrong paths, headers and warnings in the integration docs
+Files: `docs/INTEGRATION.md` :114,156-160; `docs/API.md` :155; `docs/API_STABILITY.md` :12.
+Spec: runs after T30.4 and T32.3, which change the route set and the envelope; check each fact against the code
+at HEAD. If T30.4 deleted a route named below, delete its doc row instead.
+- **D09-001.** INTEGRATION.md lists `WS /v1/dialogue/ws/{npc_id}`; the route is `WS /v1/ws/dialogue`
+  (`router_registry.py:90`, `dialogue_ws.py:300`), and `npc_id` travels in the JSON body. Say the socket is not
+  per-NPC.
+- **D09-009.** INTEGRATION.md says `Idempotency-Key`; the header is `Settings.IDEMPOTENCY_HEADER_NAME`,
+  `X-Idempotency-Key` (`config.py:113`), as API.md says.
+- **D09-008.** `GET /v1/dialogue/pending` marks the intents it returns as delivered
+  (`routes/dialogue/dialogue.py:101-132`). API.md must say it consumes them: call it once per poll cycle, from one
+  instance.
+- **D09-013.** API_STABILITY.md:12 quotes "149 operations"; that snapshot drifts silently. Delete the line.
+
+RED anchor: `grep -cE "dialogue/ws/\{npc_id\}|[^-]Idempotency-Key" docs/INTEGRATION.md` prints 2 today and must print 0;
+`grep -c "149 operations" docs/API_STABILITY.md` is 1 and must be 0.
+Validation:
+- both greps;
+- `make check-readme-paths`;
+- `make check`.
+
+Done when:
+- both greps print 0;
+- API.md's `pending` row says the call consumes the intents;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T40.4** `docs/overview.md` describes the repo; the docstring skill lists every layer
+Files: `docs/overview.md`; `.claude/skills/npc-documentation/SKILL.md` :21; the top of each `docker-compose*.yml`;
+`README.md` (a short "Running the evals" section).
+Spec: runs after T30.5 and T31.6, which settle the layout and add per-folder READMEs.
+- **D12-002.** CLAUDE.md and README call `docs/overview.md` the map of "repo layout, stack, and where things live",
+  but it covers only the docs layer. Add a "Top-level layout" section: one line per top-level folder, pointing at
+  that folder's README.
+- **D12-006.** Its `proposals/` row says "Active design proposals awaiting decision"; the folder holds historical
+  plan files. Match `planning/README.md`.
+- **D02-009.** Under the type-registry entry, add that a new node type is one YAML file plus hand-written Cypher in
+  `graph/` for each operation it needs.
+- **D12-003.** The skill's `Layer:` field lists 6 of the 18 layers. List all 18, in the order of
+  `scripts/check_layers.py`.
+- **D05-012.** Give each `docker-compose*.yml` a one-line header comment naming its use (dev stack, test DB, eval
+  stack, corpus freeze) and the `make` targets that use it.
+- **D08-008.** `requires_world: demo` in 90+ cases implies `make demo-seed`, but nothing says so. Add a README
+  section of at most 8 lines: seed, start the eval stack, run one case.
+
+RED anchor: `grep -c "Top-level layout" docs/overview.md` is 0 today and must be 1;
+`grep -c "type_registry" .claude/skills/npc-documentation/SKILL.md` is 0 and must be 1 or more.
+Validation:
+- both greps;
+- `make check-readme-paths`;
+- `make check`.
+
+Done when:
+- both greps meet the anchor, and every `docker-compose*.yml` starts with a comment line;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T40.5** The dependency manifest says what a studio installs and downloads
+Files: `pyproject.toml` :15,36-40; `README.md` (a "Models" section) or a new `docs/MODELS.md`.
+Spec: runs after T33.3 (`uv`) and T33.4 (licence field). Re-lock with `uv lock` if T33.3 committed `uv.lock`.
+- **D04-scripts-packaging-root-003, D13-010, D14-003.** `types-PyYAML` is a type-stub package in the runtime
+  dependencies, never imported at run time. Move it to the `dev` extra. This removes a runtime dependency and adds
+  none.
+- **D14-005.** Beside the `packaging` extra, add a comment that PyInstaller's GPLv2 licence carries a bootloader
+  exception permitting non-GPL applications, with the URL of PyInstaller's licence page.
+- **D14-007.** List the three models fetched at run time, with source and licence: `qwen2.5:7b` via Ollama
+  (`llm_config.yaml`), `all-MiniLM-L6-v2` (`config.py:183`) and `cross-encoder/ms-marco-MiniLM-L-6-v2`
+  (`cross_encoder_reranker.py:17`), each Apache-2.0. Take each identifier from the code, not from this line.
+
+RED anchor: `python -c "import tomllib;d=tomllib.load(open('pyproject.toml','rb'));assert not any(x.startswith('types-PyYAML') for x in d['project']['dependencies'])"`
+fails today.
+Validation:
+- the check;
+- `uv sync --frozen` (or `pip install -e .[dev]` if T33.3 has not landed);
+- `make check`.
+
+Done when:
+- the check passes;
+- the three models are listed with licences;
+- `make check` is green.
+
+LOC: 0 non-test.
+
+- [ ] **T40.6** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task, and the queue's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T40 total ≈ −15.
+
 <!-- LOOP:QUEUE end -->
 
 ---
@@ -2170,6 +3502,33 @@ Items producing no task (covered above):
 - **D-013** (quest slot-fill LLM calls): owner explicitly rejected D11-004; deferred to if quest performance degrades. See "Parked".
 - **D-018** (uv CI): CI change assigned to O11.
 - **D-022** (per-case judge_prompt exemption): documentation only; DEC-349 is the authoritative exemption, no code change required.
+
+**Backlog merge (S6b, 2026-11-17).** These audit findings need an owner decision before they can become loop tasks.
+Each line is one finding; the full disposition of all 164 backlog ids is `audit-2026-11/roadmap/STAGE6b.md`.
+- **D03-evals-001:** Weakens T17.1 (splits `calibration.py` while T17.1 edits it).
+- **D04-evals-002:** Weakens T17.1 (the same `calibration.py` split).
+- **D03-src-graph-003:** Splitting `quest_generation_repository.py` moves public classes, changing import paths for callers outside the module; no DEC approves it.
+- **D04-src-engines-004:** Splitting `trade_handler_sync.py` moves public classes between modules; no DEC approves the interface change.
+- **D03-src-graph-009:** Dispersing `graph_reader.py` changes the import path of public readers used outside `graph/`; no DEC.
+- **D04-src-engines-010:** Merging the two moderation modules changes the import paths of public services; no DEC.
+- **D04-src-engines-003:** Replacing `set_trade_handler` with a `DispatchService` changes a public interface called from `main.py` and `api/dependencies.py`; it also interacts with T32.5.
+- **D10-graph-004:** `:TickLease` retention is ISSUE-335, parked until the owner picks one retention policy.
+- **D15-001:** Batching nine cold-path readers into one Cypher query on a single session duplicates shared readers (rule 7); needs a design decision.
+- **D15-009:** The same design question as D15-001, for the three base reads.
+- **D15-006:** Pushing the need filter into Cypher changes the shared `get_needs_for_character` or adds a second reader (rule 7); part of the D15-001 design.
+- **D08-007:** Merging `SCORER_TRUST_POLICY.md` breaks O7's citation of its `:22-24`; deleting `EVAL_NEXT_GENERATION_CASE_SET.md` is an eval-programme call.
+- **D06-013:** Edits `.github/workflows/ci.yml`; CI changes are owner work.
+- **D13-006:** Adds pip caching to the CI jobs; CI changes are owner work, and O11 moves CI to `uv`.
+- **D13-009:** The Dockerfile `HEALTHCHECK` is pinned by `test_container_hardening.py:53` as a deliberate hardening; removing it is an owner call.
+- **D14-004:** Which image versions to pin is a choice; the proposed `neo4j:5.28.2` is the Python driver's version, not a server tag.
+- **D05-011:** Splitting `evals/cases/` is not among DEC-329's moves, and case paths feed the loader and content hashes.
+- **D03-src-api-007:** Rule challenge (npc-documentation): exempt one-line delegating validators from docstrings. No DEC decides it.
+- **D03-src-core-007:** Rule challenge (npc-documentation): shrink the six-field module docstring. No DEC decides it.
+- **D03-src-core-008:** Rule challenge (npc-documentation): one-line docstrings for ≤5-line `check_`/`validate_` functions. No DEC decides it.
+- **D04-src-graph-001:** Rule challenge (rule 4): fold `mutation/` into its one caller, which also changes CLAUDE.md's layer list. No DEC decides it.
+- **D04-src-engines-006:** Rule challenge (rule 4): `TickLeaseRepositoryProtocol` has 1 implementor and 1 caller; deleting it changes a public interface in the file T31.2 rewrites. No DEC.
+- **D07-b-001:** Rule challenge (rule 5): the demo test-quality baseline. T39.3 drives it to 0; whether the demo tree's gate or CLAUDE.md's rule-5 wording changes is the owner's call.
+- **D11-003:** Rule challenge (rule 8): delete the chapter LLM call in favour of the rule-based labeler. DEC-346 demotes rule 8 to a heuristic and DEC-340 kept a comparable LLM call: a product call.
 
 ### Parked
 

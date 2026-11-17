@@ -4375,3 +4375,18 @@ no tick engine mutates standings. Other readers: the chapter engine reads a top-
 **Why deferred:** DEC-273's instrumentation work just landed; this is the follow-on.
 **To fix:** Add histogram buckets sized around the 3–7s budget.
 **Fixed:** 2026-10-20, in T16.2. Added `observe_histogram` / `observe_histogram_metric` to `MetricsRegistry`; `record_llm_backend_metrics` now uses a histogram with `LATENCY_BUDGET_BUCKETS = (0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 30.0)`.
+
+## [FIXED] ISSUE-379: four S6 roadmap tasks name files that do not exist
+**Found:** 2026-11-17, during the S6b backlog merge (audit-2026-11)
+**Severity:** P2 (annoying)
+**Where:** `planning/ROADMAP.md` T31.5, T32.1, T32.2, T32.6
+**Description:** T31.5 edits `scripts/check_function_length.py`; the 40-line rule (R006) lives in
+`scripts/check_rules.py` (`MAX_FUNCTION_LINES`, `_oversized_functions`). T32.1, T32.2 and T32.6 edit
+`src/npc_engine/config/settings.py`, and T32.2 also `src/npc_engine/api/app.py`; `Settings` is in
+`src/npc_engine/config.py` and the app factory is `create_app` in `src/npc_engine/main.py`. T32.2's RED anchor greps
+the nonexistent `settings.py`, so it "prints nothing today" for the wrong reason and would keep printing nothing
+after the fix. A loop session may halt `blocked-prerequisite` on the missing paths.
+**Why deferred:** the S6b pass may not edit existing tasks (its brief, rule 5).
+**To fix:** an owner-approved roadmap edit repointing those `Files:` lines and T32.2's RED anchor at
+`src/npc_engine/config.py`, `src/npc_engine/main.py` and `scripts/check_rules.py`, before the loop reaches T31.
+**Fixed:** 2026-11-17, in the audit-2026-11 backlog-merge commit: repointed T30.4, T31.1, T31.5, T32.1, T32.2, T32.3, T32.6 and T33.1 at the real files (and T32.6's RED anchor at a string that prints today).

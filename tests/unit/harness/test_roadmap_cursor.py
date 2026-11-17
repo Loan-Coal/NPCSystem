@@ -220,7 +220,10 @@ EXPECTED_FLAGS: dict[str, list[str]] = {
 # 2026-10-21 (DEC-310 C1, DEC-323): Sprints 0-8 archived at
 # archive/ROADMAP_T-programme_2026-10-21.md; the fence is the drain programme, in drain order
 # (file order is the loop's only ordering). T27 is unused: its tasks live in T26.
-_EXPECTED_PHASE_IDS: list[str] = ["T21", "T22", "T23", "T24", "T25", "T26", "T28", "T17", "T19", "T29"]
+_EXPECTED_PHASE_IDS: list[str] = [
+    "T21", "T22", "T23", "T24", "T25", "T26", "T28", "T17", "T19", "T29",
+    "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37", "T38", "T39", "T40",
+]
 
 
 def test_real_roadmap_parses_and_verifies_clean() -> None:
