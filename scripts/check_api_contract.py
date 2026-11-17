@@ -31,9 +31,11 @@ from typing import Sequence
 from api_contract_differ import diff_contracts
 from api_contract_extractor import (
     X_WEBSOCKET_ROUTES,
+    X_WS_FRAMES,
     build_app,
     build_contract,
     build_contract_from_document,
+    build_ws_frame_schema,
 )
 from api_contract_models import ApiContract
 
@@ -63,6 +65,7 @@ def write_baseline(path: Path = BASELINE_PATH) -> None:
     ]
     if ws_routes:
         document[X_WEBSOCKET_ROUTES] = ws_routes
+    document[X_WS_FRAMES] = build_ws_frame_schema()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(document, indent=2, sort_keys=True) + "\n",

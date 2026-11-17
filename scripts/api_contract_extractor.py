@@ -74,6 +74,85 @@ _HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPT
 # because app.openapi() omits them. build_contract_from_document() reads this field.
 X_WEBSOCKET_ROUTES = "x-websocket-routes"
 
+# Custom extension key for the WSFrame discriminated union JSON schema (DEC-325).
+# write_baseline() writes this; build_contract_from_document() reads it so the
+# differ can guard DoneFrameData fields (learned_facts, memories_recalled, etc.).
+X_WS_FRAMES = "x-ws-frames"
+
+# Suffix that identifies the dialogue WebSocket route in both build functions.
+# Hardcoded because the frame schema is part of the dialogue WS contract (DEC-325).
+_DIALOGUE_WS_PATH_SUFFIX = "/ws/dialogue"
+
+# Schema that makes DoneFrameData reachable from the WS operation as a response
+# schema, so _diff_response_schema guards it in diff_contracts.
+_DIALOGUE_WS_FRAME_SCHEMAS: dict[str, str] = {"done": "DoneFrameData"}
+
+
+def _ws_operation_spec(path: str, auth_required: bool) -> OperationSpec:
+    """Return an OperationSpec for one WebSocket route, adding frame schemas for the dialogue WS."""
+    is_dialogue = path.endswith(_DIALOGUE_WS_PATH_SUFFIX)
+    return OperationSpec(
+        method=_WEBSOCKET_METHOD,
+        path=path,
+        auth_required=auth_required,
+        response_schemas=_DIALOGUE_WS_FRAME_SCHEMAS if is_dialogue else {},
+    )
+
+
+def _assemble_schemas(
+    components: dict[str, Any],
+    ws_frame_schema: dict[str, Any],
+) -> dict[str, SchemaSpec]:
+    """Return component schemas merged with WS frame def schemas (DEC-325).
+
+    HTTP component schemas take precedence when names collide.
+
+    Args:
+        components: Raw component schema dict from OpenAPI (or the dump).
+        ws_frame_schema: Full WSFrame JSON schema (with ``$defs``).
+
+    Returns:
+        Merged dict of name → SchemaSpec, WS frame defs added for guarding.
+    """
+    schemas: dict[str, SchemaSpec] = {
+        name: encode_schema(name, node) for name, node in sorted(components.items())
+    }
+    return {**schemas, **_extract_ws_frame_schemas(ws_frame_schema, set(schemas))}
+
+
+def build_ws_frame_schema() -> dict[str, Any]:
+    """Return the JSON schema of the WSFrame discriminated union (DEC-325).
+
+    Returns:
+        A fresh Pydantic JSON schema dict for WSFrame, including ``$defs``.
+    """
+    from pydantic import TypeAdapter
+
+    from npc_engine.api.routes.dialogue.ws_frames import WSFrame
+
+    return TypeAdapter(WSFrame).json_schema()
+
+
+def _extract_ws_frame_schemas(ws_frame_schema: dict[str, Any], existing: set[str]) -> dict[str, SchemaSpec]:
+    """Extract named SchemaSpec objects from the WSFrame $defs, skipping existing names.
+
+    HTTP component schemas take precedence when names collide (RelationDeltas, etc.
+    are already guarded by the HTTP contract check).
+
+    Args:
+        ws_frame_schema: Full JSON schema returned by build_ws_frame_schema().
+        existing: Names already present in the ApiContract (must not be overridden).
+
+    Returns:
+        Dict of name → SchemaSpec for all $defs entries not in existing.
+    """
+    defs: dict[str, Any] = ws_frame_schema.get("$defs", {}) or {}
+    return {
+        name: encode_schema(name, node)
+        for name, node in sorted(defs.items())
+        if name not in existing
+    }
+
 
 def build_app() -> Any:
     """Return a freshly constructed app under the pinned contract environment."""
@@ -204,9 +283,8 @@ def build_contract() -> ApiContract:
         auth_required = not is_public_path(route.path, env=_PINNED_ENV["ENV"])
         templated = template_path(route.path, prefix)
         if isinstance(route, APIWebSocketRoute):
-            key = operation_key(_WEBSOCKET_METHOD, templated)
-            operations[key] = OperationSpec(
-                method=_WEBSOCKET_METHOD, path=templated, auth_required=auth_required
+            operations[operation_key(_WEBSOCKET_METHOD, templated)] = _ws_operation_spec(
+                templated, auth_required
             )
             continue
         if not isinstance(route, APIRoute):
@@ -219,8 +297,10 @@ def build_contract() -> ApiContract:
                 method, templated, spec, auth_required
             )
 
-    components: dict[str, Any] = (document.get("components", {}) or {}).get("schemas", {}) or {}
-    schemas = {name: encode_schema(name, node) for name, node in sorted(components.items())}
+    schemas = _assemble_schemas(
+        (document.get("components", {}) or {}).get("schemas", {}) or {},
+        build_ws_frame_schema(),
+    )
     return ApiContract(api_v1_prefix=prefix, operations=operations, schemas=schemas)
 
 
@@ -254,10 +334,12 @@ def build_contract_from_document(document: dict[str, Any]) -> ApiContract:
         raw_path = str(ws_entry.get("path", ""))
         auth_required = bool(ws_entry.get("auth_required", True))
         templated = template_path(raw_path, prefix)
-        operations[operation_key(_WEBSOCKET_METHOD, templated)] = OperationSpec(
-            method=_WEBSOCKET_METHOD, path=templated, auth_required=auth_required
+        operations[operation_key(_WEBSOCKET_METHOD, templated)] = _ws_operation_spec(
+            templated, auth_required
         )
 
-    components: dict[str, Any] = (document.get("components", {}) or {}).get("schemas", {}) or {}
-    schemas = {name: encode_schema(name, node) for name, node in sorted(components.items())}
+    schemas = _assemble_schemas(
+        (document.get("components", {}) or {}).get("schemas", {}) or {},
+        document.get(X_WS_FRAMES, {}) or {},
+    )
     return ApiContract(api_v1_prefix=prefix, operations=operations, schemas=schemas)

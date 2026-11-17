@@ -11981,5 +11981,471 @@
       "auth_required": true,
       "path": "/v1/ws/dialogue"
     }
-  ]
+  ],
+  "x-ws-frames": {
+    "$defs": {
+      "ActionModel": {
+        "description": "Action payload returned by the dialogue engine.",
+        "properties": {
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Id"
+          },
+          "type": {
+            "default": "speak",
+            "enum": [
+              "speak",
+              "gesture",
+              "move",
+              "attack",
+              "give_item",
+              "buy_item",
+              "sell_item",
+              "none",
+              "propose_trade",
+              "propose_quest",
+              "claim_completion"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "ActionModel",
+        "type": "object"
+      },
+      "ContextReceipt": {
+        "description": "Evidence of what one dialogue turn's context assembly actually produced.\n\nFrozen: a receipt describes a completed assembly, so it must not be editable after\nthe fact by anything that later reads it.\n\nAttributes:\n    retrieval_profile: Resolved profile NAME this turn ran under \u2014 the A/B arm.\n    item_keys: Keys of the context items that reached the model, in assembly order.\n    dropped: Every assembled item that did not survive, each attributed to the stage\n        that removed it. The gap between this and item_keys is the whole point.\n    tier_spend: Per-tier item and token spend, one row per REPORTED_TIERS entry.\n    total_tokens: Estimated tokens across every tier that reached the model.\n    prompt_token_budget: The budget the assembly was held to, recorded so a receipt\n        read later is interpretable without the Settings that produced it.\n    budget_trimmed: Whether any assembled item failed to reach the model.",
+        "properties": {
+          "budget_trimmed": {
+            "default": false,
+            "title": "Budget Trimmed",
+            "type": "boolean"
+          },
+          "dropped": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/DroppedItem"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "item_keys": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Item Keys",
+            "type": "array"
+          },
+          "prompt_token_budget": {
+            "default": 0,
+            "title": "Prompt Token Budget",
+            "type": "integer"
+          },
+          "retrieval_profile": {
+            "title": "Retrieval Profile",
+            "type": "string"
+          },
+          "tier_spend": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/TierSpend"
+            },
+            "title": "Tier Spend",
+            "type": "array"
+          },
+          "total_tokens": {
+            "default": 0,
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "retrieval_profile"
+        ],
+        "title": "ContextReceipt",
+        "type": "object"
+      },
+      "DoneFrame": {
+        "description": "WS done frame \u2014 signals end of token stream and carries full response data.",
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/DoneFrameData"
+          },
+          "type": {
+            "const": "done",
+            "default": "done",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "DoneFrame",
+        "type": "object"
+      },
+      "DoneFrameData": {
+        "description": "Full dialogue response data for the WS done frame, plus the WS-only audio_bytes_b64.\n\nInherits every field from DialogueResponse and adds audio_bytes_b64 so the caller\nnever needs to build done.data by hand.  Serialise with model_dump(mode=\"json\") to\nproduce a JSON-safe dict: bytes fields are base64-encoded in that mode.",
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/ActionModel"
+          },
+          "audio_bytes": {
+            "anyOf": [
+              {
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Audio Bytes"
+          },
+          "audio_bytes_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Audio Bytes B64"
+          },
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "context_receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ContextReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What actually reached the model this turn: resolved retrieval profile, the context item keys assembled, per-tier token spend, and whether the prompt budget trimmed anything. Populated only when the request set include_context_receipt; None also on a cached-context turn, which has no assembly to report."
+          },
+          "degradation_level": {
+            "default": "full",
+            "title": "Degradation Level",
+            "type": "string"
+          },
+          "emotion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emotion"
+          },
+          "facial_expression": {
+            "$ref": "#/$defs/FacialExpressionModel"
+          },
+          "learned_facts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Learned Facts",
+            "type": "array"
+          },
+          "memories_recalled": {
+            "default": [],
+            "description": "Memory node IDs that appeared in the final context (ISSUE-107).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Memories Recalled",
+            "type": "array"
+          },
+          "mood_update": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mood Update"
+          },
+          "npc_response": {
+            "maxLength": 600,
+            "title": "Npc Response",
+            "type": "string"
+          },
+          "relation_deltas": {
+            "$ref": "#/$defs/RelationDeltas"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "npc_response"
+        ],
+        "title": "DoneFrameData",
+        "type": "object"
+      },
+      "DroppedItem": {
+        "description": "One assembled item that did not reach the model, and which stage removed it.\n\nAttributes:\n    key: The context item's key.\n    tier: The tier it was assembled into.\n    reason: Which stage of budget enforcement removed it.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "tier_soft_cap",
+              "prompt_budget",
+              "final_trim"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "tier0",
+              "tierA",
+              "tierB",
+              "tierC"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "tier",
+          "reason"
+        ],
+        "title": "DroppedItem",
+        "type": "object"
+      },
+      "ErrorFrame": {
+        "description": "WS error frame \u2014 carries a short error code string.",
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "ErrorFrame",
+        "type": "object"
+      },
+      "FacialExpressionModel": {
+        "description": "Facial expression payload returned by the dialogue engine.",
+        "properties": {
+          "intensity": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Intensity",
+            "type": "integer"
+          },
+          "type": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "smile",
+              "frown",
+              "angry",
+              "surprised",
+              "sad"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "FacialExpressionModel",
+        "type": "object"
+      },
+      "ProactiveLineFrame": {
+        "description": "WS proactive_line frame \u2014 flat dict matching the DEC-073 wire format.",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "unshared_memory",
+              "unmet_need",
+              "pending_rumor",
+              "witnessed_event"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "type": {
+            "const": "proactive_line",
+            "default": "proactive_line",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "content",
+          "reason",
+          "tick"
+        ],
+        "title": "ProactiveLineFrame",
+        "type": "object"
+      },
+      "RelationDeltas": {
+        "description": "Per-turn relation delta outputs from the LLM.",
+        "properties": {
+          "affection": {
+            "default": 0,
+            "maximum": 15,
+            "minimum": -15,
+            "title": "Affection",
+            "type": "integer"
+          },
+          "fear": {
+            "default": 0,
+            "maximum": 15,
+            "minimum": -15,
+            "title": "Fear",
+            "type": "integer"
+          },
+          "trust": {
+            "default": 0,
+            "maximum": 15,
+            "minimum": -15,
+            "title": "Trust",
+            "type": "integer"
+          }
+        },
+        "title": "RelationDeltas",
+        "type": "object"
+      },
+      "TierSpend": {
+        "description": "What one context tier actually spent in the assembled prompt.\n\nAttributes:\n    tier: The context tier this row describes.\n    items: Number of items from this tier that reached the model.\n    tokens: Estimated token count those items occupied.",
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "tier0",
+              "tierA",
+              "tierB",
+              "tierC"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tier",
+          "items",
+          "tokens"
+        ],
+        "title": "TierSpend",
+        "type": "object"
+      },
+      "TokenFrame": {
+        "description": "WS token frame \u2014 one streamed text chunk.",
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "type": {
+            "const": "token",
+            "default": "token",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "TokenFrame",
+        "type": "object"
+      }
+    },
+    "discriminator": {
+      "mapping": {
+        "done": "#/$defs/DoneFrame",
+        "error": "#/$defs/ErrorFrame",
+        "proactive_line": "#/$defs/ProactiveLineFrame",
+        "token": "#/$defs/TokenFrame"
+      },
+      "propertyName": "type"
+    },
+    "oneOf": [
+      {
+        "$ref": "#/$defs/TokenFrame"
+      },
+      {
+        "$ref": "#/$defs/DoneFrame"
+      },
+      {
+        "$ref": "#/$defs/ErrorFrame"
+      },
+      {
+        "$ref": "#/$defs/ProactiveLineFrame"
+      }
+    ]
+  }
 }

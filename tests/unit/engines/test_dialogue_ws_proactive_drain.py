@@ -6,7 +6,7 @@ They drive drain_proactive_lines with a fake WebSocket (records send_json calls)
 and a real ProactiveQueue pre-loaded with lines to verify end-to-end delivery.
 
 Covers:
-  - All pre-loaded lines are flushed via to_ws_message() → send_json.
+  - All pre-loaded lines are flushed via ProactiveLineFrame.from_line → send_json.
   - Queue is empty after drain.
   - Recipient with no lines results in zero sends.
   - Multiple rounds: enqueue between drains accumulates correctly.
@@ -58,8 +58,9 @@ class TestDrainProactiveLines:
 
     @pytest.mark.asyncio
     async def test_lines_pushed_and_queue_emptied(self) -> None:
-        """Pre-loaded lines are all sent via to_ws_message(); queue is empty after."""
+        """Pre-loaded lines are all sent via ProactiveLineFrame; queue is empty after."""
         from npc_engine.api.routes.dialogue.dialogue_ws import drain_proactive_lines
+        from npc_engine.api.routes.dialogue.ws_frames import ProactiveLineFrame
 
         queue = ProactiveQueue()
         line_a = _make_line("npc_1", tick=10)
@@ -72,8 +73,8 @@ class TestDrainProactiveLines:
 
         assert sent_count == 2
         assert len(ws.sent) == 2
-        assert ws.sent[0] == line_a.to_ws_message()
-        assert ws.sent[1] == line_b.to_ws_message()
+        assert ws.sent[0] == ProactiveLineFrame.from_line(line_a).model_dump()
+        assert ws.sent[1] == ProactiveLineFrame.from_line(line_b).model_dump()
         # Queue must be empty afterwards.
         assert queue.drain("player_x") == []
 

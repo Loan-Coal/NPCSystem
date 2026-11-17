@@ -12,7 +12,6 @@ Dependencies injected: DialogueHandler, ProactiveQueue (via get_proactive_queue 
 from __future__ import annotations
 
 import asyncio
-import base64
 import hashlib
 from collections.abc import Iterator
 import re
@@ -28,10 +27,15 @@ from npc_engine.api.dependencies import (
 )
 from npc_engine.api.dependencies_engines import get_proactive_queue
 from npc_engine.api.dependency_singletons import get_dialogue_engine_model_config
+from npc_engine.api.routes.dialogue.ws_frames import (
+    DoneFrame,
+    ErrorFrame,
+    ProactiveLineFrame,
+    TokenFrame,
+)
 from npc_engine.api.schemas import DialogueRequest
 from npc_engine.auth.api_key import resolve_scope_from_authorization
 from npc_engine.config import get_settings
-from npc_engine.engines.dialogue.dialogue_models import DialogueResponse
 from npc_engine.engines.proactive_dialogue.models import ProactiveLine
 from npc_engine.engines.proactive_dialogue.proactive_queue import ProactiveQueue
 from npc_engine.utils.errors import AuthError
@@ -165,32 +169,6 @@ async def _gate_ws_turn(
     return key_id
 
 
-def _build_done_data(response: DialogueResponse) -> dict[str, Any]:
-    """Assemble the payload for the ``done`` WebSocket message.
-
-    Includes all metadata fields plus ``audio_bytes_b64`` (base64-encoded WAV
-    bytes) when TTS produced audio, or None when TTS is disabled or failed.
-
-    Args:
-        response: Fully resolved dialogue response from the handler.
-
-    Returns:
-        Dict safe to pass to ``websocket.send_json``.
-    """
-    audio_b64: str | None = (
-        base64.b64encode(response.audio_bytes).decode()
-        if response.audio_bytes
-        else None
-    )
-    return {
-        "degradation_level": response.degradation_level,
-        "emotion": response.emotion,
-        "relation_deltas": response.relation_deltas.model_dump(),
-        "action": response.action.model_dump(),
-        "facial_expression": response.facial_expression.model_dump(),
-        "audio_bytes_b64": audio_b64,
-    }
-
 
 def _iter_token_chunks(text: str) -> Iterator[str]:
     """Split text into non-empty word chunks while preserving trailing whitespace."""
@@ -212,7 +190,7 @@ async def push_proactive_line(ws: WebSocket, line: ProactiveLine) -> None:
         ws: The already-accepted WebSocket connection to push to.
         line: ProactiveLine produced by ProactiveDialogueEngine.generate_line.
     """
-    await ws.send_json(line.to_ws_message())
+    await ws.send_json(ProactiveLineFrame.from_line(line).model_dump())
 
 
 async def drain_proactive_lines(
@@ -292,8 +270,8 @@ async def _run_first_turn(websocket: WebSocket, settings: Any) -> str:
     )
     final_response = await handler.handle(request=request)
     for chunk in _iter_token_chunks(final_response.npc_response):
-        await websocket.send_json({"type": "token", "data": chunk})
-    await websocket.send_json({"type": "done", "data": _build_done_data(final_response)})
+        await websocket.send_json(TokenFrame(data=chunk).model_dump())
+    await websocket.send_json(DoneFrame.from_response(final_response).model_dump(mode="json"))
     return request.player_id
 
 
@@ -323,7 +301,7 @@ async def dialogue_ws(websocket: WebSocket) -> None:
         return
     except Exception as error:
         logger.exception("ws_dialogue_error", extra={"detail": str(error)})
-        await websocket.send_json({"type": "error", "data": "internal_error"})
+        await websocket.send_json(ErrorFrame(data="internal_error").model_dump())
         await websocket.close(code=1011)
     finally:
         await _release_ws_slot(key_id)

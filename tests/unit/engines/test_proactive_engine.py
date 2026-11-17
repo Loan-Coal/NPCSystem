@@ -292,7 +292,9 @@ async def test_generate_line_returns_proactive_line_with_correct_shape() -> None
     line = await engine.generate_line(trigger=trigger)
 
     # Validate WS message shape from DEC-073
-    ws_payload = line.to_ws_message()
+    from npc_engine.api.routes.dialogue.ws_frames import ProactiveLineFrame
+
+    ws_payload = ProactiveLineFrame.from_line(line).model_dump()
     assert ws_payload["type"] == "proactive_line"
     assert ws_payload["npc_id"] == "lira_fence"
     assert ws_payload["reason"] == "unshared_memory"

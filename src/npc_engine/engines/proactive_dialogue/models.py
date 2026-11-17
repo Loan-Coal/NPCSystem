@@ -11,7 +11,7 @@ Used by: engines.proactive_dialogue.proactive_engine, api.routes.dialogue_ws
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -36,26 +36,9 @@ class ProactiveTrigger(BaseModel):
 
 
 class ProactiveLine(BaseModel):
-    """Output produced by generate_line; emitted as a WS push message (DEC-073).
-
-    The ``to_ws_message()`` method serialises to the approved wire format.
-    """
+    """Output produced by generate_line; pushed to the client as a ProactiveLineFrame."""
 
     npc_id: str = Field(..., description="ID of the NPC speaking.")
     content: str = Field(..., description="In-character line produced by the LLM.")
     reason: ProactiveReason = Field(..., description="Trigger category for the client.")
     tick: int = Field(..., description="Game tick at which the line was generated.")
-
-    def to_ws_message(self) -> dict[str, Any]:
-        """Serialise to the DEC-073 approved WebSocket envelope.
-
-        Returns:
-            Dict with keys ``type``, ``npc_id``, ``content``, ``reason``, ``tick``.
-        """
-        return {
-            "type": "proactive_line",
-            "npc_id": self.npc_id,
-            "content": self.content,
-            "reason": self.reason,
-            "tick": self.tick,
-        }

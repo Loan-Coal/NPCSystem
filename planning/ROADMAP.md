@@ -1205,7 +1205,7 @@ Done when:
 
 LOC: about −150 non-test (scripts). ✅ AUTO (T26.2, 2026-11-17)
 
-- [ ] **T26.3** WS `done.data` is the full `DialogueResponse` (DEC-325)
+- [x] **T26.3** WS `done.data` is the full `DialogueResponse` (DEC-325)
 Pre-approved: public-interface · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/api/routes/dialogue/dialogue_ws.py` :168-192,215,295-296,326, a new
 `src/npc_engine/api/routes/dialogue/ws_frames.py`,
@@ -1237,7 +1237,7 @@ Done when:
 - `grep -c "x-ws-frames" contracts/openapi_v1.json` is 1 or more;
 - `make check` is green.
 
-LOC: about +40 non-test.
+LOC: about +40 non-test. ✅ AUTO (T26.3, 2026-11-17)
 
 - [ ] **T26.4** Serve `contract_version` (DEC-300, DEC-324)
 Pre-approved: public-interface · owner 2026-10-21 · DEC-311
