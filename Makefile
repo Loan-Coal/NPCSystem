@@ -16,7 +16,7 @@ API_KEY  ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)'
         check-contracts check-contract-sync lint type check \
         check-rules check-rules-update check-evals-rules check-evals-rules-update \
         check-layers check-docstrings roadmap-verify roadmap-audit check-conservation check-label-survival check-test-quality check-mutations \
-        check-migrations check-api-stability check-api-contract check-engine-logs \
+        check-migrations check-api-contract check-engine-logs \
         check-base-rate check-base-rate-update check-dead-keywords-update \
         check-ledger-ids \
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
@@ -384,13 +384,6 @@ check-mutations:
 check-migrations:
 	$(PYTHON) scripts/check_migrations.py
 
-# check-api-stability: a /v1 response model lost a field it had in the baseline.
-# Narrow by construction: an AST field-drop ratchet over api/response_models/ and
-# api/schemas.py only (17 of 105 api/ models). check-api-contract is the real contract
-# gate; this one is kept because it sees a source-level rename before a route is wired.
-check-api-stability:
-	$(PYTHON) scripts/check_api_stability.py
-
 # bench-nfr: put a number on the NFRs in docs/BUSINESS_REQUIREMENTS.md, which have been
 # stated as targets and never measured (CR-L12-05). Needs the stack up and
 # NPC_ENGINE_API_KEY set. A measurement, not a gate — deliberately not in `check`.
@@ -422,8 +415,9 @@ check-engine-logs:
 # R1.3: check-conservation and check-label-survival moved out — they audited
 # unchangeable committed inputs; conservation now runs inside eval-generate.
 # R1.4: check-harness moved before lint — H1 must fire even when lint short-circuits.
-# R1.8: three blocking ratchet gates added (check-migrations check-api-stability
-#        check-engine-logs). check-dead-tests was NOT added — it duplicated
+# R1.8: two blocking ratchet gates added (check-migrations check-engine-logs).
+#        check-api-stability was deleted in T26.2 (DEC-324, ISSUE-269) — it was a strict
+#        subset of check-api-contract. check-dead-tests was NOT added — it duplicated
 #        check-test-quality, whose NO_ASSERTION pattern absorbed its one real rule.
 # R2.3: check-base-rate and check-dead-keywords added, both ratcheted. The plan
 #        predicted 16 targets (check-base-rate only); check-dead-keywords is here too
@@ -450,7 +444,9 @@ check-engine-logs:
 #          scripts/loc_baseline.txt. Rules 1 and 6.
 # T14.1: type-demo added, 24 -> 25. demo_game/ was gated by nothing; 256 errors across 45
 #         files, invisible on every push (ISSUE-375 tracks the drive-to-zero, waits on T13.2).
-check: check-harness check-ledger-ids lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-stability check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet
+# T26.2: check-api-stability removed, 25 -> 24. Deleted (DEC-324, ISSUE-269): strict subset
+#         of check-api-contract; baseline consolidated into contracts/openapi_v1.json.
+check: check-harness check-ledger-ids lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet
 
 # ---------------------------------------------------------------------------
 # Eval targets. Every one below is a thin alias over `python -m evals <verb>`

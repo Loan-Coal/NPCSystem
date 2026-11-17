@@ -2,8 +2,9 @@
 """
 Module: api_contract_extractor
 Layer: scripts (dev tooling)
-Purpose: Build an ApiContract from the live app, deterministically and from a pinned
-         environment, so the same source tree yields the same contract on any machine.
+Purpose: Build an ApiContract from the live app or from a raw app.openapi() dump,
+         deterministically and from a pinned environment, so the same source tree
+         yields the same contract on any machine.
 Does NOT: compare contracts, read the baseline, or write any file.
 Dependencies: os, typing, fastapi, api_contract_models, npc_engine
 Dependencies injected: None.
@@ -67,6 +68,11 @@ if str(_SRC_ROOT) not in sys.path[:1]:
 _WEBSOCKET_METHOD = "WEBSOCKET"
 _JSON_CONTENT = "application/json"
 _SCHEMA_PREFIX = "#/components/schemas/"
+_HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"})
+
+# Custom extension key used by write_baseline() to record WebSocket routes in the dump,
+# because app.openapi() omits them. build_contract_from_document() reads this field.
+X_WEBSOCKET_ROUTES = "x-websocket-routes"
 
 
 def build_app() -> Any:
@@ -212,6 +218,45 @@ def build_contract() -> ApiContract:
             operations[operation_key(method, templated)] = _http_operation(
                 method, templated, spec, auth_required
             )
+
+    components: dict[str, Any] = (document.get("components", {}) or {}).get("schemas", {}) or {}
+    schemas = {name: encode_schema(name, node) for name, node in sorted(components.items())}
+    return ApiContract(api_v1_prefix=prefix, operations=operations, schemas=schemas)
+
+
+def build_contract_from_document(document: dict[str, Any]) -> ApiContract:
+    """Return the contract extracted from a raw app.openapi() dump.
+
+    Reads HTTP operations from paths and WebSocket routes from X_WEBSOCKET_ROUTES.
+    Uses the same extraction logic as build_contract() so both sides are comparable.
+    """
+    os.environ.update(_PINNED_ENV)
+
+    from npc_engine.auth.middleware_helpers import is_public_path
+
+    prefix = _PINNED_ENV["API_V1_PREFIX"]
+    env = _PINNED_ENV["ENV"]
+    paths: dict[str, Any] = document.get("paths", {}) or {}
+    operations: dict[str, OperationSpec] = {}
+
+    for raw_path, path_item in paths.items():
+        auth_required = not is_public_path(raw_path, env=env)
+        templated = template_path(raw_path, prefix)
+        for method_lower, spec in (path_item or {}).items():
+            method = method_lower.upper()
+            if method not in _HTTP_METHODS or not isinstance(spec, dict):
+                continue
+            operations[operation_key(method, templated)] = _http_operation(
+                method, templated, spec, auth_required
+            )
+
+    for ws_entry in document.get(X_WEBSOCKET_ROUTES, []) or []:
+        raw_path = str(ws_entry.get("path", ""))
+        auth_required = bool(ws_entry.get("auth_required", True))
+        templated = template_path(raw_path, prefix)
+        operations[operation_key(_WEBSOCKET_METHOD, templated)] = OperationSpec(
+            method=_WEBSOCKET_METHOD, path=templated, auth_required=auth_required
+        )
 
     components: dict[str, Any] = (document.get("components", {}) or {}).get("schemas", {}) or {}
     schemas = {name: encode_schema(name, node) for name, node in sorted(components.items())}

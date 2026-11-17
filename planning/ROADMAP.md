@@ -1170,7 +1170,7 @@ Done when:
 
 LOC: about −240 non-test (src). ✅ AUTO (T26.1, 2026-11-17)
 
-- [ ] **T26.2** One contract file under the existing gate (DEC-324)
+- [x] **T26.2** One contract file under the existing gate (DEC-324)
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files:
 - a new `contracts/openapi_v1.json`;
@@ -1203,7 +1203,7 @@ Done when:
 - ISSUE-269 is archived;
 - `make check` is green.
 
-LOC: about −150 non-test (scripts).
+LOC: about −150 non-test (scripts). ✅ AUTO (T26.2, 2026-11-17)
 
 - [ ] **T26.3** WS `done.data` is the full `DialogueResponse` (DEC-325)
 Pre-approved: public-interface · owner 2026-10-21 · DEC-311

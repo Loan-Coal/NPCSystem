@@ -866,20 +866,6 @@ labelling is an observability decision of its own.
 **To fix:** either label `llm_calls_total` with the fallback outcome too, or surface a
 model-availability check at startup that fails loudly when the pinned model is absent.
 
-## ISSUE-269: `check-api-stability` is now a strict subset of `check-api-contract`
-**Found:** 2026-09-03, during R5.1
-**Severity:** P3 (nice-to-fix)
-**Where:** `scripts/check_api_stability.py`, `scripts/api_stability_baseline.json`, `Makefile`
-**Description:** R5.1 added `check-api-contract`, which detects every field drop the older gate
-can plus route removal, type changes, required-set widening, status codes and auth. The old gate
-covers 17 of the 105 BaseModel classes under `api/`. Keeping both means two baselines to
-re-record for one deliberate change, which is the second-copy failure DEC-249 names.
-**Why deferred:** deleting a gate is not something to do in passing, and the old one does hold
-one thing the new one cannot — it reads source, so it sees a response model renamed before that
-model is wired to any route. `make check` therefore carries both, at 23 targets.
-**To fix:** decide whether the unrouted-model case is worth a gate. If not, delete the script,
-its baseline and its test, and rename the target — `make check` returns to 22.
-
 ## ISSUE-292: 5 of 18 serialized context slots are read by no dialogue prompt rule
 **Found:** 2026-09-07, during measurement-remediation Phase 4 (DEC-271, probe_dialogue.py)
 **Severity:** P2 (annoying — budget and ranking are spent on data the model is never told to read)

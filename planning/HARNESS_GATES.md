@@ -39,7 +39,7 @@ then grows invisibly. Instead we commit a **baseline that can only decrease**:
 
 - `scripts/rules_baseline.txt` — grandfathered CLAUDE.md rule violations in `src/` and `scripts/`.
 - `scripts/evals_baseline.txt` — the same, for `evals/`.
-- `scripts/api_contract_baseline.json` — the recorded `/v1` contract; only a deliberate break moves it.
+- `contracts/openapi_v1.json` — raw `app.openapi()` dump; the gate extracts its baseline from it; only a deliberate break moves it.
 - `.mypy_baseline` / `.mypy_baseline_demo` — grandfathered mypy error counts.
 - `scripts/integration_baseline.txt` — known-failing integration tests, by node id.
 - `scripts/engine_logs_baseline.txt`, `scripts/check_test_quality_baseline.txt`,

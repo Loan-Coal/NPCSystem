@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 from api_contract_extractor import (  # noqa: E402
     build_contract,
+    build_contract_from_document,
     canonical_type,
     encode_schema,
     ref_name,
@@ -105,3 +106,48 @@ def test_recorded_contract_is_far_smaller_than_the_raw_schema() -> None:
 
 def test_extraction_is_deterministic() -> None:
     assert build_contract().model_dump_json() == build_contract().model_dump_json()
+
+
+def test_build_contract_from_document_covers_websocket() -> None:
+    """build_contract_from_document must include WS routes from x-websocket-routes."""
+    document: dict = {
+        "paths": {},
+        "x-websocket-routes": [{"path": "/v1/ws/dialogue", "auth_required": True}],
+        "components": {"schemas": {}},
+    }
+    contract = build_contract_from_document(document)
+    ws_keys = [k for k in contract.operations if k.startswith("WEBSOCKET ")]
+    assert ws_keys == [f"WEBSOCKET {PREFIX_PLACEHOLDER}/ws/dialogue"]
+
+
+def test_field_removal_in_dump_copy_is_detected() -> None:
+    """Removing a schema field in a copy of the dump must be reported as a break."""
+    import copy
+
+    from api_contract_differ import diff_contracts
+
+    baseline_doc: dict = {
+        "paths": {"/v1/dialogue": {"post": {
+            "responses": {"200": {"content": {
+                "application/json": {"schema": {"$ref": "#/components/schemas/DialogueResponse"}},
+            }}},
+        }}},
+        "components": {"schemas": {
+            "DialogueResponse": {
+                "required": ["npc_id", "response"],
+                "properties": {
+                    "npc_id": {"type": "string"},
+                    "response": {"type": "string"},
+                    "mood": {"type": "string"},
+                },
+            },
+        }},
+    }
+    modified_doc = copy.deepcopy(baseline_doc)
+    del modified_doc["components"]["schemas"]["DialogueResponse"]["properties"]["mood"]
+
+    baseline = build_contract_from_document(baseline_doc)
+    current = build_contract_from_document(modified_doc)
+
+    breaks = list(diff_contracts(baseline, current))
+    assert breaks, "removing a field from DialogueResponse must be detected as a break"

@@ -6918,3 +6918,18 @@ after the fix. A loop session may halt `blocked-prerequisite` on the missing pat
 **Why deferred:** Deleting a protocol method is a public-interface change.
 **To fix:** Either wire streaming into the WS path (which is what the docs already claim) or delete the dead methods and correct the docs.
 **Fixed:** 2026-11-17, in T26.1
+
+## [FIXED] ISSUE-269: `check-api-stability` is now a strict subset of `check-api-contract`
+**Found:** 2026-09-03, during R5.1
+**Fixed:** 2026-11-17, in T26.2 (DEC-324)
+**Severity:** P3 (nice-to-fix)
+**Where:** `scripts/check_api_stability.py`, `scripts/api_stability_baseline.json`, `Makefile`
+**Description:** R5.1 added `check-api-contract`, which detects every field drop the older gate
+can plus route removal, type changes, required-set widening, status codes and auth. The old gate
+covers 17 of the 105 BaseModel classes under `api/`. Keeping both means two baselines to
+re-record for one deliberate change, which is the second-copy failure DEC-249 names.
+**Why deferred:** deleting a gate is not something to do in passing, and the old one does hold
+one thing the new one cannot — it reads source, so it sees a response model renamed before that
+model is wired to any route. `make check` therefore carries both, at 23 targets.
+**To fix:** decide whether the unrouted-model case is worth a gate. If not, delete the script,
+its baseline and its test, and rename the target — `make check` returns to 22.

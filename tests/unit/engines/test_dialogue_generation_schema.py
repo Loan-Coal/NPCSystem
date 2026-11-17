@@ -10,7 +10,7 @@ a binary string. Seven of those fields are overwritten by the handler's model_co
 generation, so every token spent on them is provably discarded.
 
 DialogueResponse itself is unchanged: it is the published HTTP schema (api/schemas.py) and
-is pinned by scripts/api_contract_baseline.json, so the generation model is a separate
+is pinned by contracts/openapi_v1.json, so the generation model is a separate
 class rather than a base or a subset of it.
 
 Does NOT: call an LLM, or assert latency.

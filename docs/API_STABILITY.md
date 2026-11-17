@@ -67,8 +67,9 @@ A breaking change that skips this is a bug, even when the gate has been re-recor
 ## How it is enforced
 
 `make check-api-contract` (in `make check`) extracts the live contract and compares it to
-`scripts/api_contract_baseline.json`. Additive change passes silently. A break prints the
-offending element and exits 1.
+`contracts/openapi_v1.json`. The baseline is a raw `app.openapi()` dump; the gate extracts
+the `ApiContract` from it and diffs against the live app. Additive change passes silently.
+A break prints the offending element and exits 1.
 
 To land a deliberate break, follow the window above, then:
 
@@ -95,5 +96,7 @@ A green gate means "no consumer's parsing breaks", not "nothing changed".
 
 - `scripts/check_api_contract.py` — the gate; `scripts/api_contract_differ.py` is the
   pure detector and is tested against synthetic contract pairs, not just the baseline.
+- `contracts/openapi_v1.json` — the committed raw OpenAPI dump; the gate's baseline.
 - `docs/INTEGRATION.md` — the integrator-facing overview.
-- DEC-254 — why a committed baseline is safe here when R4.7 deleted `live_openapi.json`.
+- DEC-254, DEC-324 — why a committed baseline is safe here; why the raw dump replaced
+  the extracted contract as the stored artefact.
