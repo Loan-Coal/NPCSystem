@@ -10,7 +10,7 @@ Dependencies injected: base_url, model_name, timeout_seconds, keep_alive.
 from __future__ import annotations
 
 from time import perf_counter
-from typing import Any, AsyncIterator
+from typing import Any
 import json
 
 import httpx
@@ -218,77 +218,6 @@ class OllamaAdapter(LLMClientProtocol):
         if not isinstance(parsed, dict):
             raise LLMRequestError(model=self.model_name(), detail="invalid_json_shape")
         return dict(parsed)
-
-    async def stream(
-        self,
-        prompt: str,
-        max_tokens: int,
-        temperature: float,
-        top_p: float | None = None,
-        stop_sequences: list[str] | None = None,
-        system: str | None = None,
-        seed: int | None = None,
-    ) -> AsyncIterator[str]:
-        """Stream tokens from the Ollama backend line by line.
-
-        Args:
-            prompt: Formatted prompt string.
-            max_tokens: Maximum tokens to generate (mapped to num_predict).
-            temperature: Sampling temperature.
-            top_p: Nucleus sampling probability mass. None means backend default.
-            stop_sequences: Token sequences that halt generation (mapped to stop). None means backend default.
-            seed: Deterministic sampling seed (mapped to options.seed). None means backend default.
-
-        Returns:
-            Async iterator yielding non-empty token strings from each streamed JSON line.
-
-        Raises:
-            LLMTimeoutError: If the stream connection times out.
-            LLMRequestError: If the backend returns an HTTP stream error or a backend error field.
-        """
-        options = build_ollama_options(
-            max_tokens=max_tokens,
-            temperature=temperature,
-            num_ctx=get_settings().OLLAMA_CONTEXT_LENGTH,
-            top_p=top_p,
-            stop_sequences=stop_sequences,
-            seed=seed,
-        )
-        payload = build_ollama_payload(
-            model=self._model_name,
-            prompt=prompt,
-            options=options,
-            keep_alive=self._keep_alive,
-            stream=True,
-            system=system,
-        )
-        started_at = perf_counter()
-        try:
-            async with self._client.stream("POST", f"{self._base_url}/api/generate", json=payload) as response:
-                response.raise_for_status()
-                async for line in response.aiter_lines():
-                    if line.strip() == "":
-                        continue
-                    try:
-                        chunk = json.loads(line)
-                    except ValueError:
-                        continue
-                    if not isinstance(chunk, dict):
-                        continue
-                    if "error" in chunk:
-                        raise LLMRequestError(model=self.model_name(), detail=f"stream_backend_error:{chunk['error']}")
-                    if chunk.get("done") is True:
-                        self._record_reply(
-                            reply=chunk, payload=payload, started_at=started_at, mode="stream"
-                        )
-                    token = str(chunk.get("response", ""))
-                    if token != "":
-                        yield token
-                return
-        except httpx.TimeoutException as error:
-            raise LLMTimeoutError(model=self.model_name(), timeout_s=self._timeout_seconds) from error
-        except httpx.HTTPError as error:
-            raise LLMRequestError(model=self.model_name(), detail="stream_http_error") from error
 
     def model_name(self) -> str:
         """Return the configured Ollama model tag.

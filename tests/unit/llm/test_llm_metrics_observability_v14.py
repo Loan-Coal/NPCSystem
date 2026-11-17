@@ -7,7 +7,7 @@ Dependencies injected: Fake LLM client.
 """
 
 from pathlib import Path
-from typing import Any, AsyncIterator
+from typing import Any
 
 import pytest
 
@@ -32,10 +32,6 @@ class FakeLLMClient:
             "action": {"type": "speak", "target_id": None, "parameters": {}},
             "facial_expression": {"type": "neutral", "intensity": 20},
         }
-
-    async def stream(self, prompt: str, max_tokens: int, temperature: float, top_p=None, stop_sequences=None, system=None, seed=None) -> AsyncIterator[str]:
-        yield "hello "
-        yield "world"
 
     def model_name(self) -> str:
         return "mock"
@@ -83,24 +79,6 @@ async def test_dialogue_llm_client_emits_call_and_token_metrics() -> None:
 
     assert calls == 1.0
     assert tokens_in > 0.0
-    assert tokens_out > 0.0
-
-
-@pytest.mark.asyncio
-async def test_dialogue_llm_stream_emits_call_and_token_metrics() -> None:
-    """Stream mode should emit LLM call and token counters."""
-
-    client = DialogueLLMClient(llm_client=FakeLLMClient(), fallback_path=_FALLBACK_PATH, max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
-
-    chunks = await client.stream_text(prompt="stream prompt")
-
-    calls = get_counter_value("llm_calls_total", labels={"engine": "dialogue", "backend": "mock", "mode": "stream"})
-    tokens_out = get_counter_value(
-        "llm_tokens_out_total", labels={"engine": "dialogue", "backend": "mock", "mode": "stream"}
-    )
-
-    assert calls == 1.0
-    assert len(chunks) == 2
     assert tokens_out > 0.0
 
 

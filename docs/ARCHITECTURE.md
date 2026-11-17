@@ -496,26 +496,23 @@ DELETE /v1/graph/admin/characters/{id}  (graph_admin scope, mode=hard)
 
 ---
 
-## WebSocket Streaming — Event Sequence
+## WebSocket Dialogue — Event Sequence
 
 ```
-Game Client                         WS Route                    LLM Stream
+Game Client                         WS Route                    LLM
     │                                   │                           │
     │── connect /v1/ws/dialogue ───────►│                           │
     │── send {player_id, npc_id, msg} ─►│                           │
     │                                   │── build context           │
     │                                   │── build prompt            │
-    │                                   │── llm.stream() ──────────►│
-    │◄── {type:"token", data:"I "} ─────│◄── token ─────────────────│
-    │◄── {type:"token", data:"think"} ──│◄── token ─────────────────│
-    │◄── {type:"token", data:"..."} ────│◄── ... ───────────────────│
-    │                                   │◄── [stream complete] ──────│
-    │                                   │── parse full response      │
-    │                                   │── resolve action           │
+    │                                   │── llm.handle() ──────────►│
+    │                                   │◄── full DialogueResponse ─│
+    │                                   │── parse tokens            │
+    │◄── {type:"token", data:"I "} ─────│                           │
+    │◄── {type:"token", data:"think"} ──│                           │
+    │◄── {type:"token", data:"..."} ────│                           │
     │                                   │── mutate graph (bounded)   │
-    │◄── {type:"action", data:{...}} ───│                           │
-    │◄── {type:"expression", data:{}}───│                           │
-    │◄── {type:"done"} ────────────────►│                           │
+    │◄── {type:"done", data:{...}} ─────│                           │
 ```
 
 ---

@@ -9,7 +9,7 @@ Dependencies injected: None.
 from __future__ import annotations
 
 import inspect
-from typing import Any, AsyncIterator
+from typing import Any
 
 import pytest
 
@@ -19,16 +19,14 @@ from npc_engine.engines.llm.openai_adapter import OpenAICompatibleAdapter
 from npc_engine.engines.llm.protocols import (
     LLMClientProtocol,
     LLMGenerateProtocol,
-    LLMStreamProtocol,
     LLMStructuredProtocol,
 )
 
-_SEEDED_METHODS = ("generate", "generate_structured", "stream")
+_SEEDED_METHODS = ("generate", "generate_structured")
 _ADAPTERS = (OllamaAdapter, MockLLMAdapter, OpenAICompatibleAdapter)
 _PROTOCOL_OWNERS = (
     (LLMGenerateProtocol, "generate"),
     (LLMStructuredProtocol, "generate_structured"),
-    (LLMStreamProtocol, "stream"),
 )
 
 
@@ -47,32 +45,19 @@ class _GenerateOnly:
         return "gen-only"
 
 
-class _StructuredOnly(_GenerateOnly):
+class _Full(_GenerateOnly):
+    """Backend that satisfies every protocol."""
+
     async def generate_structured(self, prompt: str, schema: dict[str, Any], max_tokens: int,
                                   top_p: float | None = None, stop_sequences: list[str] | None = None,
                                   system: str | None = None, seed: int | None = None) -> dict[str, Any]:
         return {}
 
 
-class _Full(_StructuredOnly):
-    def stream(self, prompt: str, max_tokens: int, temperature: float,
-               top_p: float | None = None, stop_sequences: list[str] | None = None,
-               system: str | None = None, seed: int | None = None) -> AsyncIterator[str]:
-        ...
-
-
 def test_generate_only_satisfies_only_generate_protocol() -> None:
     obj = _GenerateOnly()
     assert isinstance(obj, LLMGenerateProtocol)
     assert not isinstance(obj, LLMStructuredProtocol)
-    assert not isinstance(obj, LLMStreamProtocol)
-    assert not isinstance(obj, LLMClientProtocol)
-
-
-def test_structured_only_satisfies_structured_not_stream() -> None:
-    obj = _StructuredOnly()
-    assert isinstance(obj, LLMStructuredProtocol)
-    assert not isinstance(obj, LLMStreamProtocol)
     assert not isinstance(obj, LLMClientProtocol)
 
 
@@ -80,7 +65,6 @@ def test_full_backend_satisfies_every_protocol() -> None:
     obj = _Full()
     assert isinstance(obj, LLMGenerateProtocol)
     assert isinstance(obj, LLMStructuredProtocol)
-    assert isinstance(obj, LLMStreamProtocol)
     assert isinstance(obj, LLMClientProtocol)
 
 

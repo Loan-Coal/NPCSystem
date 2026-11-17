@@ -138,54 +138,6 @@ async def test_generate_structured_rejects_invalid_json(monkeypatch) -> None:
         await _adapter().generate_structured(prompt="p", schema={}, max_tokens=10)
 
 
-class _FakeStreamResponse:
-    """SSE stream with content deltas, a noise line, and a terminator."""
-
-    def raise_for_status(self) -> None:
-        return None
-
-    async def aiter_lines(self):
-        for line in [
-            'data: {"choices": [{"delta": {"content": "hel"}}]}',
-            "",
-            'data: {"choices": [{"delta": {"content": "lo"}}]}',
-            "data: [DONE]",
-        ]:
-            yield line
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, exc_type, exc, tb):
-        return False
-
-
-class _FakeStreamingClient:
-    last_payload: dict = {}
-
-    def __init__(self, *args, **kwargs):
-        pass
-
-    def stream(self, method: str, url: str, json: dict):
-        type(self).last_payload = json
-        return _FakeStreamResponse()
-
-    async def aclose(self) -> None:
-        return None
-
-
-@pytest.mark.asyncio
-async def test_stream_yields_delta_content_and_stops_on_done(monkeypatch) -> None:
-    monkeypatch.setattr(
-        "npc_engine.engines.llm.openai_adapter.httpx.AsyncClient",
-        _FakeStreamingClient,
-    )
-    chunks = []
-    async for token in _adapter().stream(prompt="p", max_tokens=10, temperature=0.2):
-        chunks.append(token)
-    assert chunks == ["hel", "lo"]
-
-
 # ---------------------------------------------------------------------------
 # seed forwarding (EVAL-P20.0 / DEC-176)
 #
@@ -211,17 +163,6 @@ async def test_generate_structured_forwards_seed(monkeypatch) -> None:
     monkeypatch.setattr("npc_engine.engines.llm.openai_adapter.httpx.AsyncClient", client_cls)
     await _adapter().generate_structured(prompt="p", schema={}, max_tokens=10, seed=_SEED)
     assert client_cls.last_payload["seed"] == _SEED
-
-
-@pytest.mark.asyncio
-async def test_stream_forwards_seed(monkeypatch) -> None:
-    monkeypatch.setattr(
-        "npc_engine.engines.llm.openai_adapter.httpx.AsyncClient",
-        _FakeStreamingClient,
-    )
-    async for _ in _adapter().stream(prompt="p", max_tokens=10, temperature=0.2, seed=_SEED):
-        pass
-    assert _FakeStreamingClient.last_payload["seed"] == _SEED
 
 
 @pytest.mark.asyncio

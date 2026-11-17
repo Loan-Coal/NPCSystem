@@ -14,7 +14,7 @@ LLMRequestError. Callers (DialogueLLMClient) map these to canned fallback respon
 """
 from __future__ import annotations
 
-from typing import Any, AsyncIterator
+from typing import Any
 import json
 
 import httpx
@@ -27,8 +27,6 @@ _CHAT_COMPLETIONS_PATH = "/chat/completions"
 _MODELS_PATH = "/models"
 _HEALTH_TIMEOUT_SECONDS = 5.0
 _JSON_OBJECT_RESPONSE_FORMAT = {"type": "json_object"}
-_DONE_SENTINEL = "[DONE]"
-_SSE_DATA_PREFIX = "data:"
 
 
 class OpenAICompatibleAdapter(LLMClientProtocol):
@@ -217,44 +215,6 @@ class OpenAICompatibleAdapter(LLMClientProtocol):
             raise LLMRequestError(model=self.model_name(), detail="invalid_json_shape")
         return dict(parsed)
 
-    async def stream(
-        self,
-        prompt: str,
-        max_tokens: int,
-        temperature: float,
-        top_p: float | None = None,
-        stop_sequences: list[str] | None = None,
-        system: str | None = None,
-        seed: int | None = None,
-    ) -> AsyncIterator[str]:
-        """Stream assistant token deltas via Server-Sent Events.
-
-        Yields:
-            Non-empty delta content strings until the [DONE] sentinel.
-
-        Raises:
-            LLMTimeoutError: If the stream connection times out.
-            LLMRequestError: On HTTP stream error.
-        """
-        body = self._base_body(prompt, max_tokens, temperature, top_p, stop_sequences, system, seed=seed)
-        body["stream"] = True
-        try:
-            async with self._client.stream(
-                "POST", f"{self._base_url}{_CHAT_COMPLETIONS_PATH}", json=body
-            ) as response:
-                response.raise_for_status()
-                async for line in response.aiter_lines():
-                    token = _parse_sse_token(line)
-                    if token == _DONE_SENTINEL:
-                        return
-                    if token:
-                        yield token
-                return
-        except httpx.TimeoutException as error:
-            raise LLMTimeoutError(model=self.model_name(), timeout_s=self._timeout_seconds) from error
-        except httpx.HTTPError as error:
-            raise LLMRequestError(model=self.model_name(), detail="stream_http_error") from error
-
     def model_name(self) -> str:
         """Return the configured model identifier.
 
@@ -264,24 +224,3 @@ class OpenAICompatibleAdapter(LLMClientProtocol):
         return self._model_name
 
 
-def _parse_sse_token(line: str) -> str:
-    """Parse one SSE line into a delta token, the [DONE] sentinel, or "" to skip."""
-    stripped = line.strip()
-    if not stripped.startswith(_SSE_DATA_PREFIX):
-        return ""
-    data = stripped[len(_SSE_DATA_PREFIX):].strip()
-    if data == _DONE_SENTINEL:
-        return _DONE_SENTINEL
-    try:
-        chunk = json.loads(data)
-    except ValueError:
-        return ""
-    if not isinstance(chunk, dict):
-        return ""
-    choices = chunk.get("choices")
-    if not isinstance(choices, list) or len(choices) == 0:
-        return ""
-    delta = choices[0].get("delta") if isinstance(choices[0], dict) else None
-    if not isinstance(delta, dict):
-        return ""
-    return str(delta.get("content", "") or "")

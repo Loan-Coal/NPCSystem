@@ -6908,3 +6908,13 @@ after the fix. A loop session may halt `blocked-prerequisite` on the missing pat
 **To fix:** an owner-approved roadmap edit repointing those `Files:` lines and T32.2's RED anchor at
 `src/npc_engine/config.py`, `src/npc_engine/main.py` and `scripts/check_rules.py`, before the loop reaches T31.
 **Fixed:** 2026-11-17, in the audit-2026-11 backlog-merge commit: repointed T30.4, T31.1, T31.5, T32.1, T32.2, T32.3, T32.6 and T33.1 at the real files (and T32.6's RED anchor at a string that prints today).
+
+
+## [FIXED] ISSUE-322: the `stream`/`stream_text` call site is dead in the production dialogue path
+**Found:** 2026-09-07, during full-review (L11-01)
+**Severity:** P2
+**Where:** `src/npc_engine/engines/dialogue/`, `engines/llm/` streaming methods
+**Description:** The streaming protocol methods are implemented but unreachable from the production dialogue path. Related to ISSUE-299 (docs describe WS streaming frames the code does not send).
+**Why deferred:** Deleting a protocol method is a public-interface change.
+**To fix:** Either wire streaming into the WS path (which is what the docs already claim) or delete the dead methods and correct the docs.
+**Fixed:** 2026-11-17, in T26.1

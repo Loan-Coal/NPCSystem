@@ -1137,7 +1137,7 @@ equals the measured count. ✅ AUTO (T25.12, 2026-11-16) ✅ AUTO (T25.13, 2026-
 
 ### Phase T26
 
-- [ ] **T26.1** Delete the unreachable `stream` chain and the docs that describe it (ISSUE-322, ISSUE-299)
+- [x] **T26.1** Delete the unreachable `stream` chain and the docs that describe it (ISSUE-322, ISSUE-299)
 Pre-approved: file-deletion, public-interface · owner 2026-10-21 · DEC-311
 Files:
 - `src/npc_engine/engines/dialogue/dialogue_handler.py` :371-391;
@@ -1168,7 +1168,7 @@ Done when:
 - ISSUE-322 is archived (ISSUE-299 is already closed: T22.4 triage, DEC-304);
 - `make check` is green.
 
-LOC: about −240 non-test (src).
+LOC: about −240 non-test (src). ✅ AUTO (T26.1, 2026-11-17)
 
 - [ ] **T26.2** One contract file under the existing gate (DEC-324)
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311

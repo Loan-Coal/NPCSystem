@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 from time import perf_counter
-from typing import Any, AsyncGenerator, AsyncIterator, Literal
+from typing import Any, AsyncGenerator, Literal
 
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.utils.errors import LLMRequestError
@@ -215,35 +215,6 @@ class GatedLLMAdapter:
                 system=system,
                 seed=seed,
             )
-
-    async def stream(
-        self,
-        prompt: str,
-        max_tokens: int,
-        temperature: float,
-        top_p: float | None = None,
-        stop_sequences: list[str] | None = None,
-        system: str | None = None,
-        seed: int | None = None,
-    ) -> AsyncIterator[str]:
-        """Acquire gate slot for the duration of the stream.
-
-        Raises:
-            LLMRequestError: If the call is a background call and is shed.
-            LLMTimeoutError: Propagated from the inner adapter.
-            LLMRequestError: Propagated from the inner adapter on stream errors.
-        """
-        async with self._gate.enter(self._engine_name):
-            async for token in self._inner.stream(
-                prompt=prompt,
-                max_tokens=max_tokens,
-                temperature=temperature,
-                top_p=top_p,
-                stop_sequences=stop_sequences,
-                system=system,
-                seed=seed,
-            ):
-                yield token
 
     async def health_check(self) -> bool:
         """Delegate health check without acquiring a gate slot.

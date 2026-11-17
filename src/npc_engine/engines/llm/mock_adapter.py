@@ -10,7 +10,7 @@ Dependencies injected: Optional canned response payload, optional structured res
 
 from __future__ import annotations
 
-from typing import Any, AsyncIterator
+from typing import Any
 
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 
@@ -197,36 +197,6 @@ class MockLLMAdapter(LLMClientProtocol):
         if self._fail_first_call and self._call_count == 1:
             _raise_validation_error()
         return dict(self._structured_response)
-
-    async def stream(
-        self,
-        prompt: str,
-        max_tokens: int,
-        temperature: float,
-        top_p: float | None = None,
-        stop_sequences: list[str] | None = None,
-        system: str | None = None,
-        seed: int | None = None,
-    ) -> AsyncIterator[str]:
-        """Yield whitespace-delimited tokens from the configured npc_response.
-
-        Args:
-            prompt: Ignored in mock mode.
-            max_tokens: Ignored in mock mode.
-            temperature: Ignored in mock mode.
-            top_p: Ignored in mock mode.
-            stop_sequences: Ignored in mock mode.
-            system: Ignored in mock mode.
-            seed: Recorded on ``seeds_seen``/``last_seed``; token sequence is a pure
-                function of the configured payload (DEC-176).
-
-        Returns:
-            Async iterator yielding each word from the npc_response with a trailing space.
-        """
-        self._seeds_seen.append(seed)
-        text = str(self._response.get("npc_response", ""))
-        for token in text.split():
-            yield token + " "
 
     def model_name(self) -> str:
         """Return the mock model identifier.

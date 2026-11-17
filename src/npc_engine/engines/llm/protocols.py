@@ -1,14 +1,14 @@
 """
 Module: protocols
 Layer: engines
-Purpose: ISP-split Protocols for LLM backend adapters (SEV-23 / DEC-121) — generate,
-         structured, and stream surfaces so a backend implements only what it supports.
+Purpose: ISP-split Protocols for LLM backend adapters (SEV-23 / DEC-121) — generate and
+         structured surfaces so a backend implements only what it supports.
 Does NOT: implement network requests.
 Dependencies injected: None.
 """
 from __future__ import annotations
 
-from typing import Any, AsyncIterator, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 
 @runtime_checkable
@@ -108,44 +108,8 @@ class LLMStructuredProtocol(LLMGenerateProtocol, Protocol):
 
 
 @runtime_checkable
-class LLMStreamProtocol(LLMGenerateProtocol, Protocol):
-    """Adds token streaming for low-latency UX (e.g. dialogue)."""
-
-    def stream(
-        self,
-        prompt: str,
-        max_tokens: int,
-        temperature: float,
-        top_p: float | None = None,
-        stop_sequences: list[str] | None = None,
-        system: str | None = None,
-        seed: int | None = None,
-    ) -> AsyncIterator[str]:
-        """Yield streamed tokens for low-latency UX.
-
-        Args:
-            prompt: Formatted prompt string to send to the backend.
-            max_tokens: Maximum number of tokens to generate.
-            temperature: Sampling temperature (0.0 = deterministic).
-            top_p: Nucleus sampling probability mass. None means backend default.
-            stop_sequences: Token sequences that halt generation. None means backend default.
-            system: Optional system prompt injected via the backend's system channel.
-            seed: Deterministic sampling seed. None means backend default (non-deterministic).
-                Forwarding is proven by unit test only — the eval runner POSTs non-streaming,
-                so the measured >=95% reproduction gate does not cover this method (DEC-176).
-
-        Returns:
-            Async iterator yielding token strings as they arrive.
-
-        Raises:
-            LLMTimeoutError: If the stream connection exceeds the configured timeout.
-            LLMRequestError: If the backend returns a stream error.
-        """
-
-
-@runtime_checkable
-class LLMClientProtocol(LLMStructuredProtocol, LLMStreamProtocol, Protocol):
-    """Full LLM adapter contract: generate + structured + stream + health + name.
+class LLMClientProtocol(LLMStructuredProtocol, Protocol):
+    """Full LLM adapter contract: generate + structured + health + name.
 
     Composes every sub-protocol. Concrete adapters (ollama, mock) implement this;
     consumers should depend on the narrowest sub-protocol they actually use.

@@ -352,14 +352,6 @@ the registry names, and add a test that fails when a name in it is absent from
 **Why deferred:** Needs a decision on where cross-session e2e runs (it needs live services).
 **To fix:** Give the scenario a collectable test entry point and put it in a suite something actually runs.
 
-## ISSUE-322: the `stream`/`stream_text` call site is dead in the production dialogue path
-**Found:** 2026-09-07, during full-review (L11-01)
-**Severity:** P2
-**Where:** `src/npc_engine/engines/dialogue/`, `engines/llm/` streaming methods
-**Description:** The streaming protocol methods are implemented but unreachable from the production dialogue path. Related to ISSUE-299 (docs describe WS streaming frames the code does not send).
-**Why deferred:** Deleting a protocol method is a public-interface change.
-**To fix:** Either wire streaming into the WS path (which is what the docs already claim) or delete the dead methods and correct the docs.
-
 ## ISSUE-328: two independent 5-band tone systems do the same job from different data
 **Found:** 2026-09-07, during full-review (L12-05)
 **Severity:** P2

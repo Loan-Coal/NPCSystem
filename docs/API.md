@@ -137,15 +137,15 @@ Response `200 OK`:
 
 ### `WS /v1/ws/dialogue`
 
-Stream dialogue token-by-token. Requires `DIALOGUE_STREAM_ENABLED=true`.
+Dialogue WebSocket. Sends the full response in frames.
 
 ```
 # Send:    {"player_id": "player-1", "npc_id": "npc-alice", "player_message": "Hello"}
 # Receive: {"type": "token", "data": "Hello"}
 #          {"type": "token", "data": " there!"}
-#          {"type": "action", "data": {"type": "none"}}
-#          {"type": "expression", "data": {"type": "neutral"}}
-#          {"type": "done"}
+#          {"type": "done", "data": {...}}
+#          {"type": "error", "data": "..."}      (on failure)
+#          {"type": "proactive_line", "data": "..."}  (NPC-initiated only)
 ```
 
 ### Other dialogue routes

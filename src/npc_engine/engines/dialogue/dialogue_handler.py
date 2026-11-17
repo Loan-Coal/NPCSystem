@@ -369,27 +369,6 @@ class DialogueHandler:
             increment_metric(TTS_FAILURES_METRIC)
             return response
 
-    async def stream(self, request: DialogueRequest) -> list[str]:
-        """Produce token chunks for WebSocket streaming output.
-
-        Args:
-            request: Incoming dialogue request from the player.
-
-        Returns:
-            List of token chunk strings from the LLM stream, or a single fallback
-            string on LLM error.
-        """
-
-        turns = await self._session_store.get_turns(player_id=request.player_id, npc_id=request.npc_id)
-        current_emotion = await self._emotion_updater.get_state(npc_id=request.npc_id)
-        archetype = await self._dialogue_repo.get_npc_archetype(request.npc_id) or "default"
-        prompt, _memory_ids, _receipt = await self._build_dialogue_prompt(
-            request=request,
-            turns=turns,
-            current_emotion=current_emotion,
-        )
-        return await self._llm.stream_text(prompt=prompt, system=self._system_prompt, archetype=archetype)
-
     async def _run_llm_pipeline(
         self,
         *,

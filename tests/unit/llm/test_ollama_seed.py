@@ -36,25 +36,6 @@ class _SeedEchoResponse:
         return self._payload
 
 
-class _SeedEchoStreamResponse:
-    """Streaming response yielding one token derived from the request seed."""
-
-    def __init__(self, seed):
-        self._seed = seed
-
-    def raise_for_status(self) -> None:
-        return None
-
-    async def aiter_lines(self):
-        yield '{"response": "reply-for-seed-%s"}' % self._seed
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, exc_type, exc, tb):
-        return False
-
-
 class _SeedEchoOllamaClient:
     """Records the last payload and echoes options['seed'] back in the reply text."""
 
@@ -73,10 +54,6 @@ class _SeedEchoOllamaClient:
         if "format" in json:
             return _SeedEchoResponse({"response": '{"text": "reply-for-seed-%s"}' % seed})
         return _SeedEchoResponse({"response": f"reply-for-seed-{seed}"})
-
-    def stream(self, method: str, url: str, json: dict):
-        self.last_payload = json
-        return _SeedEchoStreamResponse(json["options"].get("seed"))
 
 
 _seed_echo_instance: _SeedEchoOllamaClient | None = None
@@ -136,25 +113,3 @@ async def test_ollama_generate_structured_omits_seed_when_none(monkeypatch) -> N
     assert "seed" not in _seed_echo_instance.last_payload["options"]
 
 
-@pytest.mark.asyncio
-async def test_ollama_stream_forwards_seed(monkeypatch) -> None:
-    adapter = _adapter(monkeypatch)
-
-    chunks = []
-    async for token in adapter.stream(prompt="p", max_tokens=10, temperature=0.15, seed=_SEED):
-        chunks.append(token)
-
-    assert _seed_echo_instance is not None
-    assert _seed_echo_instance.last_payload["options"]["seed"] == _SEED
-    assert chunks == [f"reply-for-seed-{_SEED}"]
-
-
-@pytest.mark.asyncio
-async def test_ollama_stream_omits_seed_when_none(monkeypatch) -> None:
-    adapter = _adapter(monkeypatch)
-
-    async for _ in adapter.stream(prompt="p", max_tokens=10, temperature=0.15):
-        pass
-
-    assert _seed_echo_instance is not None
-    assert "seed" not in _seed_echo_instance.last_payload["options"]

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, AsyncIterator
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -61,10 +61,6 @@ class MinimalLLMClient:
 
     async def generate_structured(self, prompt: str, schema: dict[str, Any], max_tokens: int, top_p=None, stop_sequences=None, system=None, seed=None) -> dict[str, Any]:
         return {"bad": "payload"}
-
-    async def stream(self, prompt: str, max_tokens: int, temperature: float, top_p=None, stop_sequences=None, system=None, seed=None) -> AsyncIterator[str]:
-        if False:
-            yield ""
 
     def model_name(self) -> str:
         return "mock"
@@ -196,46 +192,6 @@ async def test_validation_fallback_uses_npc_archetype_line(
     )
 
     assert response.npc_response == "Move along, citizen."
-
-
-@pytest.mark.asyncio
-async def test_stream_passes_emotion_state_to_context_builder(
-    mock_dialogue_repo,
-    mock_dialogue_context,
-    monkeypatch,
-) -> None:
-    """Stream flow should include emotion context when building serialized context."""
-    captured_kwargs: dict[str, Any] = {}
-
-    async def fake_build_context(**kwargs):
-        captured_kwargs.update(kwargs)
-        # Must match DialogueContextPort's real 3-tuple: the previous bare "{}" only
-        # "worked" because a 2-char string unpacks into two names (LSP mock-fidelity).
-        return "{}", [], None
-
-    mock_dialogue_context.build_context = fake_build_context
-    monkeypatch.setattr(
-        "npc_engine.engines.dialogue.dialogue_handler.build_dialogue_prompt",
-        lambda request, serialized_context: "prompt",
-    )
-    handler = _make_handler(
-        mock_dialogue_repo=mock_dialogue_repo,
-        mock_dialogue_context=mock_dialogue_context,
-    )
-    handler._llm.stream_text = AsyncMock(return_value=["chunk"])
-
-    chunks = await handler.stream(
-        DialogueRequest(
-            player_id="player_1",
-            npc_id="npc_1",
-            player_message="hello",
-            location_id="loc_1",
-            session_id="session_1",
-        )
-    )
-
-    assert chunks == ["chunk"]
-    assert captured_kwargs["emotion_state"] == {"current_mood": "neutral"}
 
 
 @pytest.mark.asyncio

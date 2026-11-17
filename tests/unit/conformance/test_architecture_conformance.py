@@ -93,16 +93,6 @@ def test_awareness_seeder_query_requires_active_characters() -> None:
     assert "c.is_active = true" in event_queries_text
 
 
-def test_dialogue_stream_path_includes_emotion_state_in_context_builder_call() -> None:
-    """Stream dialogue path should include emotion state in context assembly."""
-
-    dialogue_handler_path = PROJECT_ROOT / "engines" / "dialogue" / "dialogue_handler.py"
-    dialogue_handler_text = dialogue_handler_path.read_text(encoding="utf-8")
-
-    assert "async def stream" in dialogue_handler_text
-    assert "emotion_state={\"current_mood\": current_emotion.label}" in dialogue_handler_text
-
-
 def test_gossip_and_event_handlers_use_shared_safe_invalidation_helper() -> None:
     """Engine handlers must use the shared safe invalidation helper (DEC-210).
 

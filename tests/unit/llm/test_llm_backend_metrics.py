@@ -48,22 +48,6 @@ class _Response:
         return body
 
 
-class _StreamResponse:
-    """Canned streamed Ollama reply whose terminal chunk carries the accounting."""
-
-    def raise_for_status(self) -> None:
-        return None
-
-    async def aiter_lines(self):
-        yield '{"response": "tok", "done": true}'
-
-    async def __aenter__(self) -> "_StreamResponse":
-        return self
-
-    async def __aexit__(self, exc_type: object, exc: object, tb: object) -> bool:
-        return False
-
-
 class _Client:
     """Minimal httpx.AsyncClient stand-in."""
 
@@ -72,9 +56,6 @@ class _Client:
 
     async def post(self, url: str, json: dict[str, Any]) -> _Response:
         return _Response()
-
-    def stream(self, method: str, url: str, json: dict[str, Any]) -> _StreamResponse:
-        return _StreamResponse()
 
 
 _reply_extras: dict[str, Any] = {}
@@ -125,17 +106,6 @@ async def test_generate_structured_uses_the_structured_mode_label(
     structured = {**_LABELS, "mode": "structured"}
     assert get_counter_value("llm_backend_calls_total", labels=structured) == 1.0
     assert get_counter_value("llm_backend_calls_total", labels=_LABELS) == 0.0
-
-
-@pytest.mark.asyncio
-async def test_stream_uses_the_stream_mode_label(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The streaming path reports on its terminal chunk, where Ollama puts the accounting."""
-    adapter = _adapter(monkeypatch)
-
-    async for _token in adapter.stream(prompt="p", max_tokens=64, temperature=0.5):
-        pass
-
-    assert get_counter_value("llm_backend_calls_total", labels={**_LABELS, "mode": "stream"}) == 1.0
 
 
 @pytest.mark.asyncio

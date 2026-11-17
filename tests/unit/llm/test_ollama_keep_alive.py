@@ -32,24 +32,8 @@ class _Response:
         return {"response": '{"ok": true}'}
 
 
-class _StreamResponse:
-    """Canned streamed Ollama reply yielding one token."""
-
-    def raise_for_status(self) -> None:
-        return None
-
-    async def aiter_lines(self):
-        yield '{"response": "tok", "done": true}'
-
-    async def __aenter__(self) -> "_StreamResponse":
-        return self
-
-    async def __aexit__(self, exc_type: object, exc: object, tb: object) -> bool:
-        return False
-
-
 class _CapturingClient:
-    """Records the last outbound payload for both the POST and stream paths."""
+    """Records the last outbound payload for POST calls."""
 
     def __init__(self, timeout: float) -> None:
         self.last_payload: dict[str, Any] = {}
@@ -57,10 +41,6 @@ class _CapturingClient:
     async def post(self, url: str, json: dict[str, Any]) -> _Response:
         self.last_payload = json
         return _Response()
-
-    def stream(self, method: str, url: str, json: dict[str, Any]) -> _StreamResponse:
-        self.last_payload = json
-        return _StreamResponse()
 
 
 _captured: _CapturingClient | None = None
@@ -106,20 +86,6 @@ async def test_generate_structured_sends_keep_alive_as_a_top_level_field(
     adapter = _adapter(monkeypatch)
 
     await adapter.generate_structured(prompt="p", schema={"type": "object"}, max_tokens=64)
-
-    assert _payload()["keep_alive"] == DEFAULT_OLLAMA_KEEP_ALIVE
-    assert "keep_alive" not in _payload()["options"]
-
-
-@pytest.mark.asyncio
-async def test_stream_sends_keep_alive_as_a_top_level_field(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The streaming path must not be the one that silently reverts to 5m."""
-    adapter = _adapter(monkeypatch)
-
-    async for _token in adapter.stream(prompt="p", max_tokens=64, temperature=0.5):
-        pass
 
     assert _payload()["keep_alive"] == DEFAULT_OLLAMA_KEEP_ALIVE
     assert "keep_alive" not in _payload()["options"]
