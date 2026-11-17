@@ -6,7 +6,7 @@ Purpose: CLI wrapper around evals/label_survival.py — the freeze-gate check
          non-zero when any existing label would drift or lose its match
          against the candidate transcript.
 Dependencies: argparse, pathlib, sys; evals/label_survival, evals/calibration_records
-Used by: make check-label-survival, project-harness/ROADMAP.md Phase B3
+Used by: make check-label-survival, planning/ROADMAP.md Phase B3
 """
 
 from __future__ import annotations

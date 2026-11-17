@@ -310,7 +310,7 @@ check-dip-threshold:
 	$(PYTHON) scripts/check_dip_threshold.py
 
 # roadmap-verify: grammar doctor for the overnight loop's ROADMAP queue fence.
-# Run after ANY hand edit to project-harness/ROADMAP.md — a marker that does not
+# Run after ANY hand edit to planning/ROADMAP.md — a marker that does not
 # parse back is invisible to the cursor, and its task gets implemented twice.
 roadmap-verify:
 	$(PYTHON) scripts/roadmap_cursor.py --verify
@@ -364,7 +364,7 @@ check-base-rate:
 check-base-rate-update:
 	$(PYTHON) scripts/check_base_rate.py evals/generations/k3_77688e7_regen1 --update
 
-# check-cited-reports: reds when a project-harness document cites an eval report that is
+# check-cited-reports: reds when a planning document cites an eval report that is
 # not committed (B5/ISSUE-247). Reports are ignored by default and tracked once cited —
 # see DEC-241 for why "tracked when cited" beats tracking all 421 of them.
 check-cited-reports:
@@ -914,7 +914,7 @@ eval-world-reset:
 # restore-with-app-stopped: shared body of demo-restore and eval-world-reset.
 # The engine's tick autopilot writes :WorldState every TICK_INTERVAL_SECONDS (10s), so a
 # restore racing a running app used to leave the graph HALF-WIPED (ISSUE-188). The app is
-# stopped for the duration here, matching what project-harness/Run-OvernightCombined.ps1
+# stopped for the duration here, matching what planning/Run-OvernightCombined.ps1
 # already does; demo_game/restore_guard.py additionally refuses the restore if anything is
 # still writing, so neither path can corrupt the graph. `docker compose run app` starts its
 # own one-off container, so the restore works fine while the service is down. The app is

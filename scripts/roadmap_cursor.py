@@ -48,7 +48,7 @@ from _roadmap_cursor_core import (  # noqa: E402
     verify,
 )
 
-DEFAULT_ROADMAP = "project-harness/ROADMAP.md"
+DEFAULT_ROADMAP = "planning/ROADMAP.md"
 ALL_DONE = "ALL_DONE"
 EXIT_USAGE = 2
 

@@ -7,7 +7,7 @@ Purpose: Fail when known debt is not logged as a ticket, or the docs claim a cle
 Dependencies: stdlib + ruff (dev dep).
 Used by: `make check-harness`, pre-commit, CI.
 
-Policy: every red gate must be tracked by an OPEN ticket in project-harness/ISSUES.md.
+Policy: every red gate must be tracked by an OPEN ticket in planning/ISSUES.md.
   H1 (hard)  - lint is red or the mypy baseline is non-zero, but no open ISSUE covers it.
   H2 (warn)  - ROADMAP marks a phase "complete" while relevant files are untracked.
 H2 is advisory by default; --strict makes it fail too.
@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-ISSUES = REPO_ROOT / "project-harness" / "ISSUES.md"
-ROADMAP = REPO_ROOT / "project-harness" / "ROADMAP.md"
+ISSUES = REPO_ROOT / "planning" / "ISSUES.md"
+ROADMAP = REPO_ROOT / "planning" / "ROADMAP.md"
 MYPY_BASELINE = REPO_ROOT / ".mypy_baseline"
 MYPY_BASELINE_DEMO = REPO_ROOT / ".mypy_baseline_demo"
 

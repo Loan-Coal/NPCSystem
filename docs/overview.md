@@ -29,17 +29,17 @@ and `make` targets.
 
 ## For contributors and maintainers
 
-The developer playbook lives in [project-harness/](../project-harness/). These files are
+The developer playbook lives in [planning/](../planning/). These files are
 read at the start of every session and are not intended for external audiences.
 
 | File | Purpose |
 |---|---|
-| [CLAUDE.md](../project-harness/CLAUDE.md) | Working rules: layer model, coding standards, docstring format, testing discipline |
-| [ROADMAP.md](../project-harness/ROADMAP.md) | Feature phases, dependency order, and definition of done per feature |
-| [ISSUES.md](../project-harness/ISSUES.md) | Persistent issue log — read at the start of every session, updated throughout |
-| [DECISIONS.md](../project-harness/DECISIONS.md) | Architecture decision log — append-only; records context, options, and consequences |
-| [PATTERNS.md](../project-harness/PATTERNS.md) | Reusable code patterns and anti-patterns discovered during development |
-| [SKILLS_QUEUE.md](../project-harness/SKILLS_QUEUE.md) | **RETIRED 2026-09-01 (R4.5).** Kept read-only — `demo_game/ui/layout/right_panel.py:101` cites a specific entry. Do not append; open questions go in [DECISIONS.md](../project-harness/DECISIONS.md). |
-| [proposals/](../project-harness/proposals/) | Active design proposals awaiting decision |
+| [CLAUDE.md](../planning/CLAUDE.md) | Working rules: layer model, coding standards, docstring format, testing discipline |
+| [ROADMAP.md](../planning/ROADMAP.md) | Feature phases, dependency order, and definition of done per feature |
+| [ISSUES.md](../planning/ISSUES.md) | Persistent issue log — read at the start of every session, updated throughout |
+| [DECISIONS.md](../planning/DECISIONS.md) | Architecture decision log — append-only; records context, options, and consequences |
+| [PATTERNS.md](../planning/PATTERNS.md) | Reusable code patterns and anti-patterns discovered during development |
+| [SKILLS_QUEUE.md](../planning/SKILLS_QUEUE.md) | **RETIRED 2026-09-01 (R4.5).** Kept read-only — `demo_game/ui/layout/right_panel.py:101` cites a specific entry. Do not append; open questions go in [DECISIONS.md](../planning/DECISIONS.md). |
+| [proposals/](../planning/proposals/) | Active design proposals awaiting decision |
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for setup, test commands, and the pre-merge checklist.

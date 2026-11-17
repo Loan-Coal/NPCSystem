@@ -14,15 +14,15 @@ mostly **OCP new-file adds** (new engines, new `type_registry` YAML, new prompts
 why a wide parallel fan-out is safe here: independent expansions rarely share a file.
 
 **Coordination files (workers must NEVER touch these):**
-`project-harness/expansion/EXPANSION_INDEX.md`, `project-harness/expansion/EXPANSION_ROADMAP.md`,
-`project-harness/ISSUES.md`, `project-harness/DECISIONS.md`.
+`planning/expansion/EXPANSION_INDEX.md`, `planning/expansion/EXPANSION_ROADMAP.md`,
+`planning/ISSUES.md`, `planning/DECISIONS.md`.
 
-**This command is for expansion only.** Never read or write `project-harness/review-fixes/`,
+**This command is for expansion only.** Never read or write `planning/review-fixes/`,
 `REVIEW_FINDINGS.md`, or the archived review evidence — that harness is retired (DEC-328); the
 `audit-2026-11` run replaced it.
 
 ## 1. Select the candidate set
-Read `project-harness/expansion/EXPANSION_INDEX.md` — **including the "Carry-forward notes" block at
+Read `planning/expansion/EXPANSION_INDEX.md` — **including the "Carry-forward notes" block at
 the top** (that block is your cheap context; read it before anything else).
 - If `$ARGUMENTS` lists EXP ids, that is the candidate set.
 - Otherwise the candidate set is every unchecked `[ ]` item whose `deps:` are all satisfied (their
@@ -55,7 +55,7 @@ brief's `Files:` / cited locations.
 
 ## 3. Write missing first-slice briefs (serial, before dispatch)
 Each parallel worker must be runnable cold from one brief. For any candidate lacking
-`project-harness/expansion/briefs/EXP-NN-<slug>.md`, write one now, distilled from its §3 mini-spec
+`planning/expansion/briefs/EXP-NN-<slug>.md`, write one now, distilled from its §3 mini-spec
 in `ENGINE_GAPS.md` / `NEW_ENGINES.md` / `DEMO_EXPANSIONS.md` plus the `FEASIBILITY.md` verdict.
 Brief sections (self-contained — a cold worker needs nothing but the brief + its cited files):
 - **Goal / business rationale** (one line + the BUSINESS_INTENT tie).
@@ -76,7 +76,7 @@ For each worker group, launch one `Agent` with `subagent_type: general-purpose`,
 skill); if more groups exist, dispatch the next as earlier ones report. Each worker prompt must say:
 
 > You own expansion(s) <EXP ids> — build them as if you were an independent engineer in your own
-> repo clone. Read ONLY `project-harness/expansion/briefs/EXP-<NN>-<slug>.md` and the files it cites.
+> repo clone. Read ONLY `planning/expansion/briefs/EXP-<NN>-<slug>.md` and the files it cites.
 > Build the brief's **first slice** end to end: write the failing test FIRST, confirm it fails for
 > the right reason, implement the minimum to pass, refactor green. Run ONLY your own relevant unit
 > tests (`pytest tests/unit/<...>` or `pytest demo_game/tests/<...>`), NOT `make check`, NOT

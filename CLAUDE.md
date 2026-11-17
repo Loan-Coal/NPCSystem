@@ -1,1 +1,1 @@
-@project-harness/CLAUDE.md
+@planning/CLAUDE.md

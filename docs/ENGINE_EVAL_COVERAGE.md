@@ -24,7 +24,7 @@ authoring**. A capability case written against an engine that never reaches
 player-visible NPC speech passes unconditionally — the NPC says something plausible, the
 matcher finds a token, and the case scores a point that carries no information. That
 pushes the judged battery's pass base rate back toward 1.0, and a base rate at the ceiling
-is precisely what crushes kappa (`project-harness/EVAL_P25_TO_P31_PLAN.md` §0:
+is precisely what crushes kappa (`planning/EVAL_P25_TO_P31_PLAN.md` §0:
 `affirms_judge` sits at 96.3% raw agreement and kappa 0.530 because almost every row is a
 pass).
 

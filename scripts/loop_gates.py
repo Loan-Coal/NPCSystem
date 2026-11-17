@@ -157,4 +157,4 @@ SUPPRESSION_PATTERNS: tuple[tuple[str, str], ...] = (
     ("ruff-disable", r"per-file-ignores|extend-ignore"),
 )
 
-BASELINE_FILE = "project-harness/.loop-state/gate_baseline.json"
+BASELINE_FILE = "planning/.loop-state/gate_baseline.json"

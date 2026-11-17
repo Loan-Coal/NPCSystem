@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-HARNESS_ROOT = REPO_ROOT / "project-harness"
+HARNESS_ROOT = REPO_ROOT / "planning"
 
 # Ledgers that DECLARE ids.
 _DECISION_FILES = ("DECISIONS.md",)
@@ -169,7 +169,7 @@ def main(root: Path | None = None) -> int:
     """Red when a reused id is undocumented or a cited id was never assigned.
 
     Args:
-        root: Directory holding the ledgers; defaults to project-harness/.
+        root: Directory holding the ledgers; defaults to planning/.
     Returns:
         0 when every reuse is documented and every citation resolves, else 1.
     """

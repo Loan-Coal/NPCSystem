@@ -2,15 +2,15 @@ Build a full session-start context for the NPC Engine project and present a stru
 
 ## Steps
 
-1. **Read the handoff** — `project-harness/NEXT_SESSION.md`
+1. **Read the handoff** — `planning/NEXT_SESSION.md`
    Extract: branch, last completed task, next task, roadmap ref, open issue IDs.
 
-2. **Read the relevant roadmap section** — `project-harness/ROADMAP.md`
+2. **Read the relevant roadmap section** — `planning/ROADMAP.md`
    Find the phase/subphase that matches the next task from NEXT_SESSION.md.
    Read *only that section* (not the whole file) to get the full task spec, exit criteria,
    and any dependencies or notes.
 
-3. **Read open issues** — `project-harness/ISSUES.md`
+3. **Read open issues** — `planning/ISSUES.md`
    Read only the `## Open` section (stop at the first `## [FIXED]` heading).
    Cross-reference against the next task: flag any open issues that are relevant.
 
@@ -37,10 +37,10 @@ Build a full session-start context for the NPC Engine project and present a stru
 
 ## After completing a task
 
-When a task finishes, regenerate `project-harness/NEXT_SESSION.md` with:
+When a task finishes, regenerate `planning/NEXT_SESSION.md` with:
 - Updated "Last completed" line
 - Updated "Next task" line (advance to the next unchecked item in the roadmap phase)
 - Updated open issues list (remove any fixed in this session)
 - Keep the file under 30 lines
 
-Also mark the task `✅` in `project-harness/ROADMAP.md` and add a session log row.
+Also mark the task `✅` in `planning/ROADMAP.md` and add a session log row.

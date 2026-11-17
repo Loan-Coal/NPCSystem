@@ -11,7 +11,7 @@ Purpose: Predict, without spending a regeneration or a labelling pass, which
          Exists so "is the corpus frozen?" is a build-time check
          (scripts/check_label_survival.py) instead of something re-derived
          from memory before every regeneration or labelling spend — see
-         project-harness/ROADMAP.md Phase A1 (EVAL-P20→P24 unblock plan).
+         planning/ROADMAP.md Phase A1 (EVAL-P20→P24 unblock plan).
 Dependencies: pydantic, content_hash, export_item, transcript_index,
               calibration_records, record_identity
 Used by: scripts/check_label_survival.py

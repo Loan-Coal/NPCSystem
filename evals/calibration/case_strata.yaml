@@ -13,7 +13,7 @@
 # case_ids here explicitly.
 #
 # Generated 2026-09-04 from evals/cases/case_neg_*.yaml (24) + case_adv_*.yaml (13)
-# = 37 cases, for the label-export stratification task (see project-harness/
+# = 37 cases, for the label-export stratification task (see planning/
 # DECISIONS.md DEC-262 and docs/EVAL_NEXT_GENERATION_CASE_SET.md).
 expected_negative_cases:
   - case_adv_aldric_black_market

@@ -6,7 +6,7 @@
 # files to edit when the project's shape changes.
 
 # ── layout ────────────────────────────────────────────────────────────────────────────
-HARNESS_DIR="${HARNESS_DIR:-project-harness}"
+HARNESS_DIR="${HARNESS_DIR:-planning}"
 ROADMAP_FILE="${ROADMAP_FILE:-$REPO_ROOT/$HARNESS_DIR/ROADMAP.md}"
 LOOP_STATE_DIR="${LOOP_STATE_DIR:-$REPO_ROOT/$HARNESS_DIR/.loop-state}"
 LOOP_LOG_DIR="${LOOP_LOG_DIR:-$REPO_ROOT/$HARNESS_DIR/.loop-logs}"

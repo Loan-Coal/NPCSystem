@@ -5,7 +5,7 @@ description: NPC Engine TDD discipline, test layout, and per-module test require
 
 # NPC Engine — testing
 
-Binding (DEC-249). `project-harness/CLAUDE.md` names each rule in one line and points here.
+Binding (DEC-249). `planning/CLAUDE.md` names each rule in one line and points here.
 Gated by `make check-test-quality` and the `test-cov*` targets.
 
 ### TDD discipline

@@ -112,5 +112,5 @@ def test_the_report_of_record_is_tracked() -> None:
 
 
 def test_main_is_green_on_the_live_tree() -> None:
-    """Every report cited anywhere in project-harness/ must be committed."""
+    """Every report cited anywhere in planning/ must be committed."""
     assert main() == 0

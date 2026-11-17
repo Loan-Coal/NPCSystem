@@ -142,4 +142,4 @@ def test_a_citation_to_a_declared_id_resolves() -> None:
 
 def test_the_live_ledgers_document_every_reused_id() -> None:
     """RED until the disambiguation notes land; 6 collisions measured 2026-09-01."""
-    assert main(root=REPO_ROOT / "project-harness") == 0
+    assert main(root=REPO_ROOT / "planning") == 0

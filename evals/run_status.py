@@ -6,7 +6,7 @@ Purpose: The machine-readable run_status.json an eval pass writes next to its
          from "the harness broke" without interpreting exit codes.
 Dependencies: json, pathlib, typing, pydantic; panel_metric_records
          (PanelKappa, CriterionKappa, RepeatFlips)
-Used by: judge_runner (writes it), project-harness overnight scripts (read it),
+Used by: judge_runner (writes it), planning overnight scripts (read it),
          scripts/record_trend_and_gate.py (reads the panel metrics off it when
          building a TrendRow, rather than re-joining the transcript with the
          votes file — DEC-189 already frames this file as the per-run metrics

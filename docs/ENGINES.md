@@ -54,7 +54,7 @@ engine is logged and recorded but **does not stop the tick or the other engines*
 #### Read-after-write dependencies within a single tick
 
 The order above is not arbitrary. The following pairs have confirmed read-after-write
-dependencies (source: `project-harness/review-fixes/evidence/L13.md` §A.2). Moving any
+dependencies (source: `planning/review-fixes/evidence/L13.md` §A.2). Moving any
 writer after its reader silently breaks behaviour; `tests/unit/scheduler/test_tick_order.py`
 gates every pair below.
 

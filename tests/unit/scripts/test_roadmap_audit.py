@@ -28,7 +28,7 @@ import roadmap_cursor  # noqa: E402
 from tests.unit.harness.test_roadmap_cursor import EXPECTED_FLAGS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-REAL_ROADMAP = REPO_ROOT / "project-harness" / "ROADMAP.md"
+REAL_ROADMAP = REPO_ROOT / "planning" / "ROADMAP.md"
 
 AUDIT_ROW_RE = re.compile(r"^(\S+)\tphase=")
 

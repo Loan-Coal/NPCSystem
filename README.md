@@ -27,9 +27,9 @@ A game backend service that gives non-player characters persistent knowledge, re
 
 ## What's next
 
-**[project-harness/ROADMAP.md](project-harness/ROADMAP.md) holds the current phase and the
+**[planning/ROADMAP.md](planning/ROADMAP.md) holds the current phase and the
 next task**; open problems are in
-[project-harness/ISSUES.md](project-harness/ISSUES.md).
+[planning/ISSUES.md](planning/ISSUES.md).
 
 This section used to list seven items by hand. It is a pointer now because five of the
 seven had been delivered and nobody had come back to cross them off: prompts moved into
@@ -45,7 +45,7 @@ longer has. A hand-maintained roadmap in a README competes with the roadmap and 
 
 # On Windows, BEFORE cloning. Without it the checkout aborts with
 # "fatal: unable to checkout working tree" and leaves the tree incomplete:
-# some paths under project-harness/archive/ exceed the 260-character default.
+# some paths under planning/archive/ exceed the 260-character default.
 git config --global core.longpaths true
 
 cp .env.example .env   # .env is gitignored; only .env.example is tracked
@@ -124,7 +124,7 @@ a number here without one of these comments.
 | [docs/overview.md](docs/overview.md) | Repo layout, stack, and where things live |
 | [docs/RELEVANCE_WEIGHTS.md](docs/RELEVANCE_WEIGHTS.md) | Relevance weight formula and examples |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Full architecture doc |
-| [project-harness/ROADMAP.md](project-harness/ROADMAP.md) | Current phase and the next task |
+| [planning/ROADMAP.md](planning/ROADMAP.md) | Current phase and the next task |
 
 `make check-readme-paths` fails on any link in this file that points at nothing, so the
 table cannot drift back to a source layout the repo no longer has (R4.6).

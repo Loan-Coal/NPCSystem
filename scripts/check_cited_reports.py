@@ -9,7 +9,7 @@ Used by: `make check-cited-reports`, and tests/unit/scripts/test_check_cited_rep
 
 Why "tracked when cited" rather than "all reports tracked" (DEC-241): `evals/reports/`
 holds 421 files totalling 4.7 MB, of which roughly 396 are near-identical 824-924 byte
-run stubs, and exactly ONE is cited as a source of record anywhere in project-harness/.
+run stubs, and exactly ONE is cited as a source of record anywhere in planning/.
 Committing all of them would bury the one artifact that matters in noise and dirty the
 working tree after every eval run. Committing only what is cited fixes the actual harm --
 a published number resting on a file that exists on one machine -- and scales, because a
@@ -31,7 +31,7 @@ from collections import defaultdict
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-HARNESS_ROOT = REPO_ROOT / "project-harness"
+HARNESS_ROOT = REPO_ROOT / "planning"
 
 #: Documents scanned for citations. Reports are quoted in prose, never imported by code.
 _CITING_GLOB = "**/*.md"
@@ -94,7 +94,7 @@ def main(root: Path | None = None) -> int:
     """Red when any cited eval report is untracked.
 
     Args:
-        root: Directory of citing documents; defaults to project-harness/.
+        root: Directory of citing documents; defaults to planning/.
     Returns:
         0 when every cited report is committed, else 1.
     """

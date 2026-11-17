@@ -5,7 +5,7 @@ description: NPC Engine docstring formats — module, function, class and __init
 
 # NPC Engine — documentation
 
-Binding (DEC-249). `project-harness/CLAUDE.md` names each rule in one line and points here.
+Binding (DEC-249). `planning/CLAUDE.md` names each rule in one line and points here.
 Gated by `make check-docstrings`.
 
 Documentation is mandatory. The `__init__.py` debugging incident happened because

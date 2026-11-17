@@ -5,7 +5,7 @@ description: NPC Engine SOLID, structure, typing, error-handling, DI, async, obs
 
 # NPC Engine — coding principles
 
-Binding (DEC-249). `project-harness/CLAUDE.md` names each rule in one line and points here.
+Binding (DEC-249). `planning/CLAUDE.md` names each rule in one line and points here.
 Rules marked **(strict)** have the same status as the layer rules: violating them is a bug.
 
 These rules supplement the layer model and code-style sections above. Rules marked

@@ -38,7 +38,7 @@ dashboard/
 docs/
 scripts/
 seeds/
-project-harness/
+planning/
 .claude/
 .github/
 *.md

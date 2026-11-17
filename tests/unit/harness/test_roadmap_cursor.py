@@ -158,7 +158,7 @@ def test_verify_flags_a_duplicate_task_id() -> None:
 
 
 def _real_roadmap_phases():
-    path = Path(__file__).resolve().parents[3] / "project-harness" / "ROADMAP.md"
+    path = Path(__file__).resolve().parents[3] / "planning" / "ROADMAP.md"
     with open(path, encoding="utf-8", newline="") as handle:
         lines = handle.read().splitlines(keepends=True)
     return parse_roadmap(lines), lines
@@ -274,7 +274,7 @@ def test_real_roadmap_fence_state_tripwire() -> None:
     H8, H9, H10, H12) still gate their tasks on real, unticked-until-genuinely-done work,
     so ``compute_next`` below still returns real pending tasks, not free passes. Reopen
     conditions and the override record are at the marker in ROADMAP.md; the ordered
-    human-side sequence is in project-harness/HUMAN_TASKS.md.
+    human-side sequence is in planning/HUMAN_TASKS.md.
 
     Prior state (2026-08-09, DEC-160): the fence spanned EVAL-P0..EVAL-P24 — Program 1
     (P0..P8, precision), Program 2 (P9..P14, validity + the portfolio artifact, released
@@ -408,7 +408,7 @@ def test_real_roadmap_line_endings_are_uniform() -> None:
     Uniformity was always the real invariant — CRLF was only which uniform state it
     happened to be in.
     """
-    raw = (Path(__file__).resolve().parents[3] / "project-harness" / "ROADMAP.md").read_bytes()
+    raw = (Path(__file__).resolve().parents[3] / "planning" / "ROADMAP.md").read_bytes()
     total_lf = raw.count(b"\n")
     crlf = raw.count(b"\r\n")
 

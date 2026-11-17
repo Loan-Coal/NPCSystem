@@ -3,7 +3,7 @@
 # scripts/expand_loop.sh — the overnight roadmap loop (Git Bash / Windows).
 # ==============================================================================
 #
-# Runs unattended: reads the LOOP:QUEUE fence in project-harness/ROADMAP.md, implements
+# Runs unattended: reads the LOOP:QUEUE fence in planning/ROADMAP.md, implements
 # ONE task per fresh `claude -p` session, gates it, ticks it, commits it, and keeps going
 # until the queue drains or something genuinely warrants a human.
 #
@@ -62,7 +62,7 @@
 # Stale lock: a killed run can leave the lock dir behind. A dead holder is reclaimed
 # automatically; a holder pid that is still alive (a reused MSYS pid) is not, and the run
 # aborts with "FATAL: another loop holds ...". Confirm no loop is running, then:
-#   rm -rf project-harness/.loop-state/loop.lock
+#   rm -rf planning/.loop-state/loop.lock
 #
 # --stop-at resolves ONCE at startup to the next occurrence of that time, so a run
 # started at 09:00 stops at 08:00 TOMORROW, and one started at 06:00 stops at 08:00
@@ -185,7 +185,7 @@ preflight_worktree() {
     fatal "refusing to run in the primary checkout — interactive edits here get swept into
   the loop's commits (ISSUE-139). Run it from a dedicated worktree:
     git worktree add ../NPCSystem-loop -b auto/roadmap-night
-  then provision it and start the loop there — see project-harness/OVERNIGHT_LOOP.md § Quick start."
+  then provision it and start the loop there — see planning/OVERNIGHT_LOOP.md § Quick start."
   fi
 
   # A fresh worktree has no .venv/.env (gitignored); every gate would die on a missing tool.
@@ -578,7 +578,7 @@ run_soft_review() {
 "Review ONLY the diff of the commits made for roadmap phase $phase on this branch.
 Run: git log --oneline -20 and git diff HEAD~\$(git rev-list --count HEAD ^origin/HEAD 2>/dev/null || echo 1)..HEAD
 Report at most 5 concrete findings (correctness, missed edge cases, project-rule
-violations from project-harness/CLAUDE.md). Be terse. Do NOT edit any file."
+violations from planning/CLAUDE.md). Be terse. Do NOT edit any file."
   {
     echo ""; echo "## $(TIMESTAMP) — phase $phase"; echo ""
     tail -60 "$reviewlog"

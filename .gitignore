@@ -1,5 +1,5 @@
 # Roadmap loop iteration logs
-project-harness/.loop-logs/
+planning/.loop-logs/
 
 # Python
 __pycache__/
@@ -51,7 +51,7 @@ transcripts/
 
 # Codebase-review raw run-logs + agent transcripts (synthesis lives in
 # REVIEW_FINDINGS.md + review-fixes/, which ARE committed)
-project-harness/review-evidence/
+planning/review-evidence/
 
 # Logs
 *.log
@@ -83,10 +83,10 @@ project-harness/review-evidence/
 Thumbs.db
 
 # Archived review evidence (kept local-only, as the original review-evidence/ was)
-project-harness/archive/review-2026-06-03/review-evidence/
+planning/archive/review-2026-06-03/review-evidence/
 
 # Overnight loop run state (baseline snapshots, locks) - never tracked
-project-harness/.loop-state/
+planning/.loop-state/
 
 # Overnight-run artifact backups (timestamped, recoverable via git history)
 evals/generations/*/judged.jsonl.*.bak
@@ -94,8 +94,8 @@ evals/generations/*/*.pre-panel-*.bak
 evals/generations/*/*.pre-combined-*.bak
 
 # One-shot session prompts and handoffs (DEC-225): keep them out of the repo.
-project-harness/PROMPT_*.md
-project-harness/*HANDOFF*.md
+planning/PROMPT_*.md
+planning/*HANDOFF*.md
 
 # Regenerate with `make openapi` instead of committing a copy (R4.7).
 live_openapi.json
