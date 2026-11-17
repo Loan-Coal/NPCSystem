@@ -1164,3 +1164,19 @@ mutation, or (b) a two-phase commit pattern for tick engine writes — a substan
 warrants its own design decision.
 **To fix:** Design and implement per-write idempotency or a two-phase commit for tick engine writes;
 ensure that partial-write recovery during a tick retry applies only the missing mutations.
+
+## ISSUE-392: A unit test can hard-reset the real worktree and delete uncommitted work
+**Found:** 2026-11-17, while merging audit-2026-11 into auto/roadmap-night
+**Severity:** P1 (blocking)
+**Where:** `tests/unit/scripts/test_expand_loop_execution_error.py:62` (`cwd=_REPO_ROOT`) → `scripts/expand_loop.sh` `run_one_task` → `check_frozen_paths` (`git reset --hard "$before" && git clean -fd`)
+**Description:** The test drives `run_one_task` against the live checkout, not a temp repo. When the
+tree has an uncommitted change to a `TASK_FROZEN_RE` path (here the staged merge touched
+`scripts/expand_loop.sh` and `scripts/loop.config.sh`), `check_frozen_paths` sees a frozen-path hit
+and runs `git reset --hard HEAD && git clean -fd` on the real worktree. It silently aborted an
+in-progress merge (reflog: `reset: moving to 2e144d51` at 2026-11-17 12:42:22) and discarded every
+resolution. The same run reported four order-dependent failures in `tests/unit/scripts/` caused by
+the reset. Any developer or session running `make check` with a dirty frozen file loses that work.
+**Why deferred:** Found mid-merge; the fix touches a frozen path (`scripts/expand_loop.sh`) or its tests and needs a deliberate session.
+**To fix:** Run the harness in a throwaway `git init` repo (as `test_expand_loop_frozen_paths.py` does),
+or stub `check_frozen_paths` in the harness. Add a regression test that runs the harness with a dirty
+frozen path in a temp repo and asserts the caller's tree is untouched.
