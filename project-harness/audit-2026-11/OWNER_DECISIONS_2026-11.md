@@ -25,7 +25,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D05-001 task series; D05-010 (rename dashboard); D05-002 (evals heap split); D05-003 (scripts heap split); Makefile `packaging/` reference cleanup (D03-scripts-packaging-root-007, D05-008).
 
-**Answer:**
+**Answer:** option 1: approve the 11-folder target as stated. The management-docs slot is named `planning/` (see D-002), not `meta/`. Approved: file-deletion (the moves, renames and merges this layout requires).
 
 ---
 
@@ -42,7 +42,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D05-009 task; MAP.md "could not place" entry for `project-harness/`.
 
-**Answer:**
+**Answer:** rename `project-harness/` to `planning/` (not `meta/`, `project/` or `workflow/`). It is its own task, run while the overnight loop is stopped, and it updates every reference (CLAUDE.md @-imports, scripts/, Makefile, gates, .claude/ commands and skills). Approved: file moves of the whole folder.
 
 ---
 
@@ -60,7 +60,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D01-004 task; security sign-off on first studio deploy.
 
-**Answer:**
+**Answer:** option 2: bind admin routes to a separate internal port that the reverse proxy does not expose.
 
 ---
 
@@ -77,7 +77,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D01-006 task; `server_ui/` rename decision (D-001).
 
-**Answer:**
+**Answer:** option 1: the API is server-to-server only; add `CORS_ENABLED=false` and document it. Revisit only if a dashboard is ever served from another origin.
 
 ---
 
@@ -94,7 +94,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D02-002, D02-003 tasks; CLAUDE.md accuracy.
 
-**Answer:**
+**Answer:** option 1 (overrides the default): self-registration for both the LLM backend factory and the distortion strategy registry; `factory.py` becomes a pure dispatcher.
 
 ---
 
@@ -111,7 +111,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D02-001, D02-005, D02-006 tasks; DEC-042 reassessment; `check-dip-threshold` gate cleanliness.
 
-**Answer:**
+**Answer:** option 1: `EngineRegistry` refactor with self-registration.
 
 ---
 
@@ -128,7 +128,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D02-004 task; eval comparability across prompt-edit cycles.
 
-**Answer:**
+**Answer:** option 1: per-engine prompt hashes; phase out the monolithic hash.
 
 ---
 
@@ -145,7 +145,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D03-src-engines-007 task; DEC-042 reassessment; `check_function_length.py` gate.
 
-**Answer:**
+**Answer:** no exemption and no forced splitting. The 40-line limit counts statements (AST), not physical lines: docstrings, comments and blank lines do not count, and a statement spread over several lines counts once. The limit stays 40 with no exemptions. Update `check_function_length.py` and the CLAUDE.md wording to match. 'Prefer the simpler, more legible version' stays a review principle (ungated).
 
 ---
 
@@ -162,7 +162,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D08-004 task; D03-evals-001, D04-evals-001, D04-evals-002 cleanup; T17.1 scope; DEC-226 update; `check-loc-ratchet` delta.
 
-**Answer:**
+**Answer:** repair, do not delete (overrides the default). Ground truth is the existing `evals/calibration/labels_v1.jsonl` (393 owner labels + 354 Opus labels); Opus labels count as ground truth alongside the owner's, and each record keeps its labeller so agreement can also be shown on owner labels only. Keep it simple and owner-editable: one human-readable ground-truth file per judge (record id, player message, NPC output, criteria, label, labeller, note) that the owner edits by hand, and ONE make target that re-runs the current judges over every ground-truth record and prints per-judge agreement and kappa against the labels. No new labelling pipeline: delete the import/prelabel/adjudication/stratification machinery and artefacts that the single editable file makes redundant (raw_labels*, *.bak, label_order*, coverage_gaps, superseded label prompts and their make targets) where nothing else reads them. Judges must not run on an Opus model (the labeller). Amend T17.1 only where it conflicts with this.
 
 ---
 
@@ -179,7 +179,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D09-003 task; OpenAPI artefact (D-011); SDK generation.
 
-**Answer:**
+**Answer:** option 1: enforce the OkEnvelope universally.
 
 ---
 
@@ -196,7 +196,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D09-004 task; SDK generation; studio onboarding time.
 
-**Answer:**
+**Answer:** option 1: commit `contracts/openapi.json`, regenerate via make target, CI fails on drift. Approved: CI config change.
 
 ---
 
@@ -213,7 +213,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** ISSUE-165 closure; D10-tick-002, D10-tick-003 tasks; distributed deployment safety.
 
-**Answer:**
+**Answer:** neither option as written: one scheduler-level dedup. After each engine finishes a tick, record the (tick, engine) pair with the existing `IdempotencyService`; when a tick range is retried, skip pairs already recorded. This covers all 14 engines in one place, with no per-engine audit and no MERGE rewrites. Log an ISSUE for the case it does not cover (an engine crashing part-way through its own writes). Resolves ISSUE-165.
 
 ---
 
@@ -230,7 +230,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D11-004 task; tick latency improvement; eval coverage for quest slot transitions.
 
-**Answer:**
+**Answer:** option 3: keep LLM slot-fill as is. Quests are meant to be chosen by the LLM from the graph, not bounded by pre-written rules. D11-004 is rejected; no task.
 
 ---
 
@@ -247,7 +247,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D04-src-graph-005 task; Rule 7 compliance; ~260 LOC potential reduction.
 
-**Answer:**
+**Answer:** option 3: keep wrappers that transform arguments; delete pure pass-throughs.
 
 ---
 
@@ -264,7 +264,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D04-src-core-006 task; graph correctness guarantee.
 
-**Answer:**
+**Answer:** option 2: it is a bug; raise `UnknownNodeTypeError`.
 
 ---
 
@@ -281,7 +281,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D05-006 task; MAP.md "could not place" entry.
 
-**Answer:**
+**Answer:** option 3: root `seeds/` is not a stale copy (it holds the tavern and village world seeders used by `make seed-tavern-world` / `seed-village-world`). Merge it into `demo_game/seeds/` (worlds under `demo_game/seeds/worlds/`) and repoint the make targets and tests. Then make every test, e2e scenario, quickstart and demo use the seeds in `demo_game/seeds/`; delete duplicate world fixtures defined elsewhere. Approved: file-deletion of root `seeds/` after the move.
 
 ---
 
@@ -298,7 +298,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D14-001 task; studio legal review; Qwen2.5-7B commercial use clearance.
 
-**Answer:**
+**Answer:** add a `LICENSE` file reading 'Copyright (c) 2026 Lohann Colle. All rights reserved.' and SPDX `LicenseRef-Proprietary` in pyproject.toml. The project is private; no commercial licence text.
 
 ---
 
@@ -315,7 +315,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D14-002 task; reproducible CI builds; `pip-audit` scan (needs locked deps).
 
-**Answer:**
+**Answer:** option 1: adopt uv and commit `uv.lock`. uv replaces pip, venv creation and version pinning everywhere it is coherent (Makefile, Dockerfile, CI, docs, README setup); CI uses `uv sync --frozen`. Use `uvx` for one-off tools (pip-audit, deptry) instead of adding them as dependencies. Note: uv is NOT already in the Makefile (the context above is wrong), so this introduces it. Approved: new-dependency (uv), CI config change.
 
 ---
 
@@ -332,7 +332,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D06-012 task; CLAUDE.md accuracy; DEC-249 alignment.
 
-**Answer:**
+**Answer:** option 1: drop Rules 8 and 9 from CLAUDE.md; Rule 8 becomes a PATTERNS.md review heuristic.
 
 ---
 
@@ -349,7 +349,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D07-b-006 task; eval generation safety; CI integration test reliability.
 
-**Answer:**
+**Answer:** option 2: transaction-rollback / snapshot-restore fixture for integration tests.
 
 ---
 
@@ -366,7 +366,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D09-011 task; DECISIONS.md accuracy; Rule 7 audit result.
 
-**Answer:**
+**Answer:** keep a route only if a real consumer calls it: demo_game runtime code (including its seeders) or the dashboard (`server_ui/`), plus `/health`, `/readiness` and `/setup/*`. The dashboard uses the same routes as the game wherever it shows the same data (one route per concept, Rule 7): where a dashboard-only route duplicates data a game route already serves, repoint the dashboard and delete the duplicate. A dashboard-only route survives only for an operator function a game never performs, and it lives on the internal admin port (D-003). Delete every other route with its tests, and repoint quickstart, `make hello` and the e2e scenarios to the surviving routes, so tests exercise only what a real game or the operator dashboard uses. Both dialogue transports survive (the demo uses REST via `demo_game/dialogue.py` -> `client.py` and WebSocket via `dialogue_ws.py`); record the split in DECISIONS.md. Approved: public-interface (route removal).
 
 ---
 
@@ -383,7 +383,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D08-005 task; `check-dead-surface` cleanliness; CLAUDE.md precision.
 
-**Answer:**
+**Answer:** option 2: per-case judge criteria are fixture data; exempt them in DECISIONS.md.
 
 ---
 
@@ -400,7 +400,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D04-src-api-002, D03-src-api-005 tasks; API layer refactoring safety.
 
-**Answer:**
+**Answer:** option 3: keep `__init__` re-exports; dissolve `dependency_singletons` by inlining `Depends()`.
 
 ---
 
@@ -417,7 +417,7 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D08-002 task; `-15,000` LOC ratchet delta; `make check` time (currently 483 s).
 
-**Answer:**
+**Answer:** option 1: D06-001 -> D06-011 -> D08-002, in that order. Approved: file-deletion.
 
 ---
 
@@ -434,4 +434,21 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 
 **Unblocks:** D11-006, D11-007 tasks; layout cleanup atomicity.
 
-**Answer:**
+**Answer:** option 2: Settings-driven paths, then move the files freely.
+
+---
+
+## D-026: One short README per top-level folder
+
+**Context:** Owner request during answer review: make navigation easier for humans and models. Per-folder docs that list files go stale quickly (the reason CLAUDE.md points to sources instead of copying them, DEC-249). `src/npc_engine/` packages already carry a mandatory `__init__.py` module docstring with a "Does NOT" line, which is the per-package doc.
+
+**Options:**
+1. One `README.md` per top-level folder (30 lines or fewer: purpose, what belongs and what does not, entry points, where to read more; never a file listing), none inside `src/npc_engine/` packages or test folders that mirror `src/`, plus a gate that every top-level folder has one under the line cap. Root CLAUDE.md names the convention.
+2. A README in every folder and subfolder.
+3. Nested `CLAUDE.md` files (auto-loaded by Claude Code, but read only by models).
+
+**Recommended default:** Option 1, written after the D-001/D-002 moves so each README is written once.
+
+**Unblocks:** layout-sprint README tasks; a new `check-folder-readmes` gate.
+
+**Answer:** default (option 1)

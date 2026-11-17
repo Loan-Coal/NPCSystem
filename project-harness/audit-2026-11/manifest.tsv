@@ -36,4 +36,4 @@ D04-tests	3	tests;conftest.py	prompts/D04.md	S2-inventory	60
 C1-falsifier	4	all findings	prompts/C1.md	stage:3	90
 C2-reconciler	4	all findings	prompts/C2.md	stage:3	90
 S5-report	5	all	prompts/S5-report.md	stage:4	90
-S6-roadmap	6	roadmap	prompts/S6-roadmap.md	S5-report	90
+S6-roadmap	6	roadmap	prompts/S6-roadmap.md	S5-report	180

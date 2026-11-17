@@ -248,9 +248,16 @@ stage6_after() {
   fi
   log "stage 6: roadmap-verify / check-ledger-ids FAILED; restoring the ledgers"
   tail -n 15 "$AUDIT_DIR/logs/S6.verify.log"
+  stage6_restore
+  return 1
+}
+
+stage6_restore() {
+  # Any unsuccessful stage-6 attempt (verify failure, timeout, crash, usage limit) leaves
+  # half-edited ledgers; a retry must start from the committed ones or it duplicates entries.
   git checkout -q -- project-harness/ROADMAP.md project-harness/DECISIONS.md project-harness/ISSUES.md
   rm -f "$AUDIT_DIR/roadmap/STAGE6.md"
-  return 1
+  log "stage 6: ledgers restored to HEAD"
 }
 
 # ======================================================================================
@@ -324,8 +331,9 @@ main() {
         OK)
           CONSEC_FAILS=0
           if [ "$(col "$id" 2)" = "6" ]; then stage6_after || { T fail "$id" "roadmap-verify or check-ledger-ids failed"; CONSEC_FAILS=$((CONSEC_FAILS + 1)); }; fi ;;
-        LIMIT) limit_id="$id" ;;
-        FAIL*) T fail "$id" "${res#FAIL }"; CONSEC_FAILS=$((CONSEC_FAILS + 1)); log "FAIL $id: ${res#FAIL }" ;;
+        LIMIT) limit_id="$id"; [ "$(col "$id" 2)" = "6" ] && stage6_restore ;;
+        FAIL*) T fail "$id" "${res#FAIL }"; CONSEC_FAILS=$((CONSEC_FAILS + 1)); log "FAIL $id: ${res#FAIL }"
+               [ "$(col "$id" 2)" = "6" ] && stage6_restore ;;
       esac
     done
     [ "$CONSEC_FAILS" -ge "$AUDIT_MAX_CONSEC_FAILS" ] && stop_run 6 "$CONSEC_FAILS consecutive non-limit failures"
