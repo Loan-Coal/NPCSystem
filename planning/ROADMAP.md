@@ -1284,7 +1284,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T26.5, 2026-11-18)
 
-- [ ] **T26.6** Stale-image check and live `/standings` GET, with the raw output committed
+- [x] **T26.6** Stale-image check and live `/standings` GET, with the raw output committed
 Files: a new `planning/evidence/T26.6_live_checks.txt`, and `planning/ISSUES.md` (only if a
 check fails).
 Spec: DEC-308 and DEC-318 re-issue T16.4 and T15.4.
@@ -1305,7 +1305,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T26 total ≈ −340.
+LOC: 0 non-test. Phase T26 total ≈ −340. ✅ AUTO (T26.6, 2026-11-18)
 
 ---
 

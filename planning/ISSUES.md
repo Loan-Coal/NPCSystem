@@ -16,6 +16,14 @@ Rules:
 
 ## Open
 
+## ISSUE-393: resolve_run_config git_sha uses --short=7 (7 chars) while eval_stack_at.sh uses --short (may return 8+), so same-commit comparison returns False
+**Found:** 2026-11-18, during T26.6
+**Severity:** P3 (nice-to-fix)
+**Where:** `evals/run_config.py:308` (`_resolve_git_sha`, `git rev-parse --short=7`), `scripts/eval_stack_at.sh:21` (`git rev-parse --short`)
+**Description:** `_resolve_git_sha()` forces `--short=7`, but the repo currently needs 8 chars for uniqueness. `eval_stack_at.sh` uses `--short` without a length, so it returns the full 8 chars. Result: `cfg.git_sha == cfg.engine_build_sha` returns `False` even after a fresh rebuild (observed in T26.6: `git_sha=3a5cc6e` vs `engine_build_sha=3a5cc6e8`). The stale-image signal is functionally correct — genuinely different commits produce unambiguously different values — but tooling that does a strict string comparison to detect "fresh" would yield a false positive.
+**Why deferred:** does not block any current gate or live check; the stale-image detection works correctly in practice.
+**To fix:** change `_resolve_git_sha()` to use `git rev-parse --short HEAD` (no forced length), matching `eval_stack_at.sh`. Or compare via `startswith` prefix in the comparability check.
+
 ## ISSUE-359: demo faction board is never fed, and would render every standing as 0 if it were
 **Found:** 2026-09-18, while analysing ISSUE-354
 **Severity:** P3 (nice-to-fix)
