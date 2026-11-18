@@ -18,16 +18,18 @@ from typing import Any
 
 from neo4j import AsyncSession
 
+from npc_engine.graph.infra import labels
+
 
 # ---------------------------------------------------------------------------
 # Title queries
 # ---------------------------------------------------------------------------
 
-_CYPHER_VACANT_INHERITABLE_TITLES = """
-MATCH (t:Title {is_inheritable: true})
-WHERE NOT exists { (c:Character)-[:HOLDS_TITLE]->(t) }
-RETURN properties(t) AS title
-"""
+_CYPHER_VACANT_INHERITABLE_TITLES = (
+    f"MATCH (t:{labels.TITLE} {{is_inheritable: true}})\n"
+    f"WHERE NOT exists {{ (c:{labels.CHARACTER})-[:HOLDS_TITLE]->(t) }}\n"
+    "RETURN properties(t) AS title\n"
+)
 
 
 async def get_vacant_inheritable_titles(session: AsyncSession) -> list[dict[str, Any]]:

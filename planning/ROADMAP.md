@@ -1381,7 +1381,7 @@ Validation:
 Done when: the grep prints nothing, `grep -c "I need a moment to think" -r src` is 1, and `make check` is green.
 LOC: about −80 non-test.
 
-- [ ] **T28.3** Declare each node label once (DEC-303)
+- [x] **T28.3** Declare each node label once (DEC-303)
 Files:
 - `src/npc_engine/graph/infra/labels.py` :12-19;
 - `src/npc_engine/graph/generic/generic_graph_utils.py` :22-30;
@@ -1417,7 +1417,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: about −20 non-test. Phase T28 total ≈ −700.
+LOC: about −20 non-test. Phase T28 total ≈ −700. ✅ AUTO (T28.3, 2026-11-18)
 
 ---
 

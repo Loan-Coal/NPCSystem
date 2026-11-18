@@ -14,19 +14,20 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Any, Mapping
 
+from npc_engine.graph.infra import labels as _labels
 from npc_engine.type_registry.base_contract_loader import load_base_node_labels
 from npc_engine.type_registry.contracts import RuntimeFieldDefinition
 from npc_engine.utils.errors import RegistryPayloadValidationError
 
 
 BASE_NODE_LABELS = {
-    "character": "Character",
-    "event": "Event",
-    "faction": "Faction",
-    "item": "Item",
-    "location": "Location",
-    "quest": "Quest",
-    "world_state": "WorldState",
+    "character": _labels.CHARACTER,
+    "event": _labels.EVENT,
+    "faction": _labels.FACTION,
+    "item": _labels.ITEM,
+    "location": _labels.LOCATION,
+    "quest": _labels.QUEST,
+    "world_state": _labels.WORLD,
 }
 
 

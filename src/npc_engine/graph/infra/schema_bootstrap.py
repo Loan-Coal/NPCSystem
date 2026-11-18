@@ -13,6 +13,8 @@ import logging
 
 from neo4j import AsyncSession
 
+from npc_engine.graph.infra import labels as _labels
+
 _logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -21,13 +23,13 @@ _logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _CORE_LABELS: tuple[tuple[str, str], ...] = (
-    ("Character",   "character_id_unique"),
-    ("Event",       "event_id_unique"),
-    ("Location",    "location_id_unique"),
-    ("WorldState",  "world_state_id_unique"),
-    ("Item",        "item_id_unique"),
-    ("Quest",       "quest_id_unique"),
-    ("Faction",     "faction_id_unique"),
+    (_labels.CHARACTER, "character_id_unique"),
+    (_labels.EVENT,     "event_id_unique"),
+    (_labels.LOCATION,  "location_id_unique"),
+    (_labels.WORLD,     "world_state_id_unique"),
+    (_labels.ITEM,      "item_id_unique"),
+    (_labels.QUEST,     "quest_id_unique"),
+    (_labels.FACTION,   "faction_id_unique"),
 )
 
 _CYPHER_CREATE_CONSTRAINT_TEMPLATE = (
