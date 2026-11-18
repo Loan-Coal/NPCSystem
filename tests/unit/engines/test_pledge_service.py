@@ -11,9 +11,7 @@ from npc_engine.graph.political.pledge_service import (
     break_pledge,
     create_pledge,
     get_pledges_for_character_svc,
-    get_expiring_pledges_svc,
 )
-from npc_engine.graph.political.pledge_violation_service import check_pledge_violations
 
 
 # ---------------------------------------------------------------------------
@@ -91,26 +89,6 @@ async def test_get_pledges_for_character_svc_passes_active_only_false() -> None:
         session = AsyncMock()
         await get_pledges_for_character_svc(session, "char-1", active_only=False)
         mock_fn.assert_called_once_with(session, character_id="char-1", active_only=False)
-
-
-# ---------------------------------------------------------------------------
-# check_pledge_violations
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_check_pledge_violations_returns_empty_list_when_no_pledges() -> None:
-    """No active pledges → empty violations list."""
-    from unittest.mock import patch
-
-    session = AsyncMock()
-    with patch(
-        "npc_engine.graph.political.pledge_violation_service.get_active_pledges_for_pledger",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        result = await check_pledge_violations(session, pledger_id="char-1", tick=5)
-    assert result == []
 
 
 # ---------------------------------------------------------------------------
@@ -240,25 +218,6 @@ async def test_break_pledge_no_faction_swing_when_same_faction() -> None:
         if "src_faction_id" in kwargs
     ]
     assert len(swing_calls) == 0
-
-
-# ---------------------------------------------------------------------------
-# get_expiring_pledges_svc
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_get_expiring_pledges_svc_delegates() -> None:
-    expected = [{"pledger_id": "char-1", "pledge_type": "fealty"}]
-    with patch(
-        "npc_engine.graph.political.pledge_service.get_expiring_pledges",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_expiring_pledges_svc(session, tick_id=50)
-        mock_fn.assert_called_once_with(session, tick_id=50)
-        assert result == expected
 
 
 # ---------------------------------------------------------------------------

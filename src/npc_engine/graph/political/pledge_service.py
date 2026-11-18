@@ -22,8 +22,6 @@ from npc_engine.graph.political.pledge_queries import (
     CYPHER_DEACTIVATE_PLEDGE,
     CYPHER_GET_FACTION_FOR_CHARACTER,
     CYPHER_TRUST_DROP,
-    get_all_active_pledgers,
-    get_expiring_pledges,
     get_pledges_for_character,
 )
 
@@ -130,37 +128,6 @@ async def break_pledge(
                 dst_faction_id=dst_f,
                 delta=_FACTION_SWING_ON_BREAK,
             )
-
-
-async def get_all_active_pledgers_svc(
-    session: AsyncSession,
-) -> list[str]:
-    """Return distinct IDs of all characters with at least one active pledge.
-
-    Args:
-        session: Active Neo4j async session.
-
-    Returns:
-        List of pledger character IDs.
-    """
-    return await get_all_active_pledgers(session)
-
-
-async def get_expiring_pledges_svc(
-    session: AsyncSession,
-    *,
-    tick_id: int,
-) -> list[dict[str, Any]]:
-    """Return active pledges that have reached or passed their expiry tick.
-
-    Args:
-        session: Active Neo4j async session.
-        tick_id: Current game tick.
-
-    Returns:
-        List of pledge dicts for expired pledges.
-    """
-    return await get_expiring_pledges(session, tick_id=tick_id)
 
 
 async def _get_faction(session: AsyncSession, character_id: str) -> str | None:

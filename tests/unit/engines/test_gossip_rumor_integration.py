@@ -182,27 +182,6 @@ async def test_gossip_no_rumor_when_distortion_below_threshold():
 
 
 @pytest.mark.asyncio
-async def test_rumor_mutation_distance_chain():
-    """Verify that create_derived_rumor increments mutation_distance via service."""
-    from npc_engine.graph.gossip.rumor_service import create_derived_rumor
-
-    session = AsyncMock()
-    parent_id = "rumor:root:event-1"
-    derived_id = await create_derived_rumor(
-        session,
-        parent_rumor_id=parent_id,
-        content="More distorted",
-        mutation_type="role_swap",
-        created_at_tick=10,
-    )
-    assert isinstance(derived_id, str)
-    session.run.assert_called_once()
-    call_kwargs = session.run.call_args.kwargs
-    assert call_kwargs["parent_rumor_id"] == parent_id
-    assert call_kwargs["mutation_type"] == "role_swap"
-
-
-@pytest.mark.asyncio
 async def test_knows_about_still_created_alongside_rumor():
     """write_batch_knowledge_propagation must still be called — backward compat."""
     pairs = [

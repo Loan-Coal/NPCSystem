@@ -144,29 +144,3 @@ async def get_satisfying_location_for_need(
     return str(record["location_id"])
 
 
-async def get_satisfiers_at_location(
-    session: AsyncSession,
-    *,
-    location_id: str,
-    need_kind: str,
-) -> list[dict[str, Any]]:
-    """Fetch SATISFIES_NEED relationships from a location for a specific need kind.
-
-    Args:
-        session: Active Neo4j async session.
-        location_id: ID of the location to inspect.
-        need_kind: The kind of need to match (e.g. 'hunger').
-
-    Returns:
-        List of dicts with keys: need_id, magnitude.
-    """
-    result = await session.run(
-        """
-        MATCH (loc:Location {id: $location_id})-[sat:SATISFIES_NEED]->(n:Need)
-        WHERE n.kind = $need_kind
-        RETURN n.id AS need_id, sat.magnitude AS magnitude
-        """,
-        location_id=location_id,
-        need_kind=need_kind,
-    )
-    return [dict(r) async for r in result]

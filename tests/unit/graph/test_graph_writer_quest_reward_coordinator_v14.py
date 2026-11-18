@@ -13,10 +13,10 @@ import pytest
 pytest.importorskip("neo4j")
 
 from npc_engine.config import Settings
-from npc_engine.graph.infra.transfer_validators import CurrencyTransferCommand, ItemTransferCommand
-from npc_engine.graph.economy.currency_writer import CurrencyTransferWriteResult
-from npc_engine.graph.economy.item_writer import ItemTransferWriteResult
-from npc_engine.graph.graph_writer import apply_currency_transfer, apply_item_transfer
+from npc_engine.graph.infra.transfer_validators import _CurrencyTransferCommand, _ItemTransferCommand
+from npc_engine.graph.economy.currency_writer import _CurrencyTransferWriteResult
+from npc_engine.graph.economy.item_writer import _ItemTransferWriteResult
+from npc_engine.graph.graph_writer import _apply_currency_transfer
 
 
 def _settings() -> Settings:
@@ -32,11 +32,11 @@ async def test_apply_currency_transfer_uses_validation_and_atomic_writer(monkeyp
         captured["transfer_kind_for_total"] = transfer_kind
         return 10
 
-    def fake_build_command(**kwargs) -> CurrencyTransferCommand:
+    def fake_build_command(**kwargs) -> _CurrencyTransferCommand:
         captured["source"] = kwargs["source_id"]
         captured["destination"] = kwargs["destination_id"]
         captured["transfer_kind"] = kwargs["transfer_kind"]
-        return CurrencyTransferCommand(
+        return _CurrencyTransferCommand(
             source_id=kwargs["source_id"],
             destination_id=kwargs["destination_id"],
             amount=kwargs["amount"],
@@ -45,8 +45,8 @@ async def test_apply_currency_transfer_uses_validation_and_atomic_writer(monkeyp
             transfer_kind=kwargs["transfer_kind"],
         )
 
-    async def fake_transfer_atomic(**kwargs) -> CurrencyTransferWriteResult:
-        return CurrencyTransferWriteResult(
+    async def fake_transfer_atomic(**kwargs) -> _CurrencyTransferWriteResult:
+        return _CurrencyTransferWriteResult(
             request_id=kwargs["request_id"],
             amount=kwargs["amount"],
             source_balance=40,
@@ -58,7 +58,7 @@ async def test_apply_currency_transfer_uses_validation_and_atomic_writer(monkeyp
     monkeypatch.setattr("npc_engine.graph.graph_writer.build_currency_transfer_command", fake_build_command)
     monkeypatch.setattr("npc_engine.graph.graph_writer.transfer_currency_atomic", fake_transfer_atomic)
 
-    result = await apply_currency_transfer(
+    result = await _apply_currency_transfer(
         session=object(),  # type: ignore[arg-type]
         settings=_settings(),
         source_id="npc-1",
@@ -77,47 +77,3 @@ async def test_apply_currency_transfer_uses_validation_and_atomic_writer(monkeyp
     assert result["amount"] == 25
 
 
-@pytest.mark.asyncio
-async def test_apply_item_transfer_uses_trading_command_and_atomic_writer(monkeypatch) -> None:
-    captured: dict[str, str | int] = {}
-
-    def fake_build_item_transfer_command(**kwargs) -> ItemTransferCommand:
-        captured["source"] = kwargs["source_id"]
-        captured["destination"] = kwargs["destination_id"]
-        return ItemTransferCommand(
-            source_id=kwargs["source_id"],
-            destination_id=kwargs["destination_id"],
-            item_id=kwargs["item_id"],
-            quantity=kwargs["quantity"],
-            reason=kwargs["reason"],
-            transfer_kind=kwargs["transfer_kind"],
-        )
-
-    async def fake_transfer_item_atomic(**kwargs) -> ItemTransferWriteResult:
-        captured["writer_item_id"] = kwargs["item_id"]
-        return ItemTransferWriteResult(
-            request_id=kwargs["request_id"],
-            item_id=kwargs["item_id"],
-            quantity=kwargs["quantity"],
-            replayed=False,
-        )
-
-    monkeypatch.setattr("npc_engine.graph.graph_writer.build_item_transfer_command", fake_build_item_transfer_command)
-    monkeypatch.setattr("npc_engine.graph.graph_writer.transfer_item_atomic", fake_transfer_item_atomic)
-
-    result = await apply_item_transfer(
-        session=object(),  # type: ignore[arg-type]
-        source_id="npc-1",
-        destination_id="player-1",
-        item_id="item-1",
-        quantity=2,
-        reason="quest_reward",
-        request_id="req-i1",
-        idempotency_key="idem-i1",
-        transfer_kind="quest_reward",
-    )
-
-    assert captured["source"] == "npc-1"
-    assert captured["destination"] == "player-1"
-    assert captured["writer_item_id"] == "item-1"
-    assert result["quantity"] == 2

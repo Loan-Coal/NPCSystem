@@ -16,8 +16,8 @@ from npc_engine.graph.infra.transfer_validators import (
     CURRENCY_ERR_PER_SESSION_LIMIT,
     CURRENCY_ERR_PER_TRANSACTION_LIMIT,
     CURRENCY_ERR_SELF_TRANSFER,
-    CurrencyTransferCommand,
-    ItemTransferCommand,
+    _CurrencyTransferCommand,
+    _ItemTransferCommand,
     build_currency_transfer_command,
     build_item_transfer_command,
 )
@@ -58,7 +58,7 @@ def _currency_cmd(**overrides):
 
 def test_currency_happy_path_returns_command():
     cmd = _currency_cmd()
-    assert isinstance(cmd, CurrencyTransferCommand)
+    assert isinstance(cmd, _CurrencyTransferCommand)
     assert cmd.source_id == "char_a"
     assert cmd.destination_id == "char_b"
     assert cmd.amount == 100
@@ -152,7 +152,7 @@ def test_item_happy_path_returns_command():
         reason="quest reward",
         transfer_kind="quest_reward",
     )
-    assert isinstance(cmd, ItemTransferCommand)
+    assert isinstance(cmd, _ItemTransferCommand)
     assert cmd.item_id == "sword_01"
     assert cmd.quantity == 1
 

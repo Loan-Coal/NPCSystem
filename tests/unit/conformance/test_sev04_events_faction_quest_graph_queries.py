@@ -82,8 +82,6 @@ def test_faction_politics_queries_module_exists() -> None:
 def test_faction_politics_queries_has_required_functions() -> None:
     text = (_GRAPH / "faction" / "faction_politics_queries.py").read_text(encoding="utf-8")
     assert "get_recent_events" in text
-    assert "get_character_factions" in text
-    assert "get_all_standings" in text
 
 
 # ---------------------------------------------------------------------------

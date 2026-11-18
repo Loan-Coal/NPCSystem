@@ -27,13 +27,6 @@ ORDER BY c.started_at_tick DESC
 LIMIT 1
 """
 
-CYPHER_GET_CHAPTER_EVENTS = """
-MATCH (e:Event)-[:PART_OF_CHAPTER]->(c:Chapter {id: $chapter_id})
-RETURN e.id AS id, e.event_type AS event_type, e.summary AS summary,
-       e.severity AS severity, e.tick_id AS tick_id
-ORDER BY e.tick_id DESC
-"""
-
 CYPHER_COUNT_COMPLETED_QUESTS_SINCE_TICK = """
 MATCH (q:Quest)
 WHERE q.status = 'completed' AND q.completed_at_tick >= $since_tick
@@ -84,32 +77,6 @@ async def get_current_chapter(session: AsyncSession) -> dict[str, Any] | None:
         "theme": row["theme"],
         "status": row["status"],
     }
-
-
-async def get_chapter_events(
-    session: AsyncSession,
-    chapter_id: str,
-) -> list[dict[str, Any]]:
-    """Return all events linked to a chapter via PART_OF_CHAPTER.
-
-    Args:
-        session: Active Neo4j async session.
-        chapter_id: ID of the chapter.
-
-    Returns:
-        List of event dicts ordered by tick_id descending.
-    """
-    result = await session.run(CYPHER_GET_CHAPTER_EVENTS, chapter_id=chapter_id)
-    return [
-        {
-            "id": rec["id"],
-            "event_type": rec["event_type"],
-            "summary": rec["summary"],
-            "severity": rec["severity"],
-            "tick_id": rec["tick_id"],
-        }
-        async for rec in result
-    ]
 
 
 async def count_completed_quests_since_tick(

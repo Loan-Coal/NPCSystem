@@ -21,7 +21,6 @@ from npc_engine.graph.economy.item_queries import (
     CYPHER_ATTACH_ITEM_OWNER,
     CYPHER_CREATE_ITEM_NODE,
     CYPHER_DETACH_ITEM_OWNER,
-    get_item_by_id,
     get_items_for_character,
 )
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
@@ -101,23 +100,6 @@ async def get_items_for_character_svc(
         List of item property dicts.
     """
     return await get_items_for_character(session, character_id=character_id)
-
-
-async def get_item_by_id_svc(
-    session: AsyncSession,
-    *,
-    item_id: str,
-) -> dict[str, Any] | None:
-    """Fetch a single item by its ID.
-
-    Args:
-        session: Active Neo4j async session.
-        item_id: ID of the Item node.
-
-    Returns:
-        Item property dict, or None if not found.
-    """
-    return await get_item_by_id(session, item_id=item_id)
 
 
 async def delete_item(session: AsyncSession, *, item_id: str) -> None:

@@ -20,10 +20,8 @@ from npc_engine.graph.group.group_queries import (
     CYPHER_CREATE_GROUP,
     CYPHER_DISSOLVE_GROUP,
     CYPHER_REMOVE_MEMBER,
-    get_group_goals,
     get_groups_for_character,
     get_members,
-    get_shared_secrets,
 )
 
 
@@ -166,37 +164,3 @@ async def dissolve_group(
         tick: Game tick at which the group dissolved.
     """
     await session.run(CYPHER_DISSOLVE_GROUP, group_id=group_id, tick=tick)
-
-
-async def get_shared_secrets_svc(
-    session: AsyncSession,
-    *,
-    group_id: str,
-) -> list[dict[str, Any]]:
-    """Fetch secrets shared within a group.
-
-    Args:
-        session: Active Neo4j async session.
-        group_id: ID of the Group node.
-
-    Returns:
-        List of secret dicts.
-    """
-    return await get_shared_secrets(session, group_id=group_id)
-
-
-async def get_group_goals_svc(
-    session: AsyncSession,
-    *,
-    group_id: str,
-) -> list[dict[str, Any]]:
-    """Fetch goals pursued by a group.
-
-    Args:
-        session: Active Neo4j async session.
-        group_id: ID of the Group node.
-
-    Returns:
-        List of goal dicts with priority.
-    """
-    return await get_group_goals(session, group_id=group_id)

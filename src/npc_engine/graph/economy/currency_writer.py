@@ -35,7 +35,7 @@ from npc_engine.utils.errors import CurrencyInsufficientFundsError, CurrencyVali
 CURRENCY_ERR_TRANSFER_FAILED = "CURRENCY_TRANSFER_FAILED"
 
 
-class CurrencyTransferWriteResult(BaseModel):
+class _CurrencyTransferWriteResult(BaseModel):
     """Stable return payload for currency writes."""
 
     request_id: str
@@ -50,7 +50,7 @@ class CurrencyTransferWriteResult(BaseModel):
 async def execute_currency_transfer_in_tx(
     tx: AsyncTransaction, *, settings: Settings, source_id: str, destination_id: str,
     amount: int, reason: str, request_id: str, idempotency_key: str, session_scope: str, transfer_kind: str,
-) -> CurrencyTransferWriteResult:
+) -> _CurrencyTransferWriteResult:
     """Execute a validated currency transfer in an open transaction (idempotent via replay).
 
     Raises:
@@ -72,7 +72,7 @@ async def execute_currency_transfer_in_tx(
         idempotency_key=idempotency_key, session_scope=transfer_command.session_scope,
         transfer_kind=transfer_command.transfer_kind,
     )
-    return CurrencyTransferWriteResult(
+    return _CurrencyTransferWriteResult(
         request_id=request_id, amount=amount,
         source_balance=int(record["source_balance"]), destination_balance=int(record["destination_balance"]),
         replayed=False,
@@ -129,13 +129,13 @@ async def get_character_balance(session: AsyncSession, *, character_id: str) -> 
 async def transfer_currency_atomic(
     session: AsyncSession, *, source_id: str, destination_id: str,
     amount: int, reason: str, request_id: str, idempotency_key: str, session_scope: str, transfer_kind: str,
-) -> CurrencyTransferWriteResult:
+) -> _CurrencyTransferWriteResult:
     """Execute atomic debit/credit and audit edge write in one transaction (idempotent).
 
     Raises:
         NodeNotFoundError, CurrencyInsufficientFundsError, CurrencyValidationError.
     """
-    async def _work(tx: AsyncTransaction) -> CurrencyTransferWriteResult:
+    async def _work(tx: AsyncTransaction) -> _CurrencyTransferWriteResult:
         replay = await _try_replay(tx=tx, source_id=source_id, destination_id=destination_id,
                                    idempotency_key=idempotency_key, session_scope=session_scope, transfer_kind=transfer_kind)
         if replay is not None:
@@ -145,7 +145,7 @@ async def transfer_currency_atomic(
             request_id=request_id, idempotency_key=idempotency_key, session_scope=session_scope,
             transfer_kind=transfer_kind,
         )
-        return CurrencyTransferWriteResult(
+        return _CurrencyTransferWriteResult(
             request_id=request_id, amount=amount,
             source_balance=int(record["source_balance"]), destination_balance=int(record["destination_balance"]),
             replayed=False,
@@ -189,7 +189,7 @@ async def _try_replay(
     idempotency_key: str,
     session_scope: str,
     transfer_kind: str,
-) -> CurrencyTransferWriteResult | None:
+) -> _CurrencyTransferWriteResult | None:
     replay_record = await load_idempotent_replay_record(
         tx=tx,
         replay_cypher=CYPHER_REPLAY_BY_IDEMPOTENCY,
@@ -205,7 +205,7 @@ async def _try_replay(
     if replay_record is None:
         return None
 
-    return CurrencyTransferWriteResult(
+    return _CurrencyTransferWriteResult(
         request_id=str(replay_record["request_id"]),
         amount=int(replay_record["amount"]),
         source_balance=int(replay_record["source_balance"]),

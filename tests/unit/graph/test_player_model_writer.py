@@ -180,8 +180,8 @@ async def test_get_player_model_returns_none_when_missing() -> None:
 
 @pytest.mark.asyncio
 async def test_get_player_model_returns_model_when_present() -> None:
-    """get_player_model returns a PlayerModelRecord when node is found."""
-    from npc_engine.graph.character.player_model_writer import PlayerModelRecord, get_player_model
+    """get_player_model returns a _PlayerModelRecord when node is found."""
+    from npc_engine.graph.character.player_model_writer import _PlayerModelRecord, get_player_model
 
     session = _FakeReadSession(
         record={
@@ -196,6 +196,6 @@ async def test_get_player_model_returns_model_when_present() -> None:
     result = await get_player_model(session=session, npc_id="npc_a", player_id="player_1")
 
     assert result is not None
-    assert isinstance(result, PlayerModelRecord)
+    assert isinstance(result, _PlayerModelRecord)
     assert result.npc_id == "npc_a"
     assert result.perceived_trust == 60

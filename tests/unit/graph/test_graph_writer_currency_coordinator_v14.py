@@ -13,8 +13,8 @@ import pytest
 pytest.importorskip("neo4j")
 
 from npc_engine.config import Settings
-from npc_engine.graph.infra.transfer_validators import CurrencyTransferCommand
-from npc_engine.graph.economy.currency_writer import CurrencyTransferWriteResult
+from npc_engine.graph.infra.transfer_validators import _CurrencyTransferCommand
+from npc_engine.graph.economy.currency_writer import _CurrencyTransferWriteResult
 from npc_engine.graph.graph_writer import apply_buy_sell_currency_transfer
 from npc_engine.utils.errors import CurrencyValidationError
 
@@ -31,10 +31,10 @@ async def test_buy_transfer_routes_through_single_coordinator_path(monkeypatch) 
         captured["source_for_total"] = source_id
         return 20
 
-    def fake_build_command(**kwargs) -> CurrencyTransferCommand:
+    def fake_build_command(**kwargs) -> _CurrencyTransferCommand:
         captured["source"] = kwargs["source_id"]
         captured["destination"] = kwargs["destination_id"]
-        return CurrencyTransferCommand(
+        return _CurrencyTransferCommand(
             source_id=kwargs["source_id"],
             destination_id=kwargs["destination_id"],
             amount=kwargs["amount"],
@@ -43,10 +43,10 @@ async def test_buy_transfer_routes_through_single_coordinator_path(monkeypatch) 
             transfer_kind=kwargs["transfer_kind"],
         )
 
-    async def fake_transfer_atomic(**kwargs) -> CurrencyTransferWriteResult:
+    async def fake_transfer_atomic(**kwargs) -> _CurrencyTransferWriteResult:
         captured["writer_source"] = kwargs["source_id"]
         captured["writer_destination"] = kwargs["destination_id"]
-        return CurrencyTransferWriteResult(
+        return _CurrencyTransferWriteResult(
             request_id="req-1",
             amount=kwargs["amount"],
             source_balance=10,
@@ -85,10 +85,10 @@ async def test_sell_transfer_routes_through_single_coordinator_path(monkeypatch)
     async def fake_get_total(*, session, source_id: str, session_scope: str, transfer_kind: str) -> int:
         return 20
 
-    def fake_build_command(**kwargs) -> CurrencyTransferCommand:
+    def fake_build_command(**kwargs) -> _CurrencyTransferCommand:
         captured["source"] = kwargs["source_id"]
         captured["destination"] = kwargs["destination_id"]
-        return CurrencyTransferCommand(
+        return _CurrencyTransferCommand(
             source_id=kwargs["source_id"],
             destination_id=kwargs["destination_id"],
             amount=kwargs["amount"],
@@ -97,8 +97,8 @@ async def test_sell_transfer_routes_through_single_coordinator_path(monkeypatch)
             transfer_kind=kwargs["transfer_kind"],
         )
 
-    async def fake_transfer_atomic(**kwargs) -> CurrencyTransferWriteResult:
-        return CurrencyTransferWriteResult(
+    async def fake_transfer_atomic(**kwargs) -> _CurrencyTransferWriteResult:
+        return _CurrencyTransferWriteResult(
             request_id="req-2",
             amount=kwargs["amount"],
             source_balance=80,
@@ -134,12 +134,12 @@ async def test_buy_sell_coordinator_stops_before_writer_when_validation_fails(mo
     async def fake_get_total(*, session, source_id: str, session_scope: str, transfer_kind: str) -> int:
         return 0
 
-    def fake_build_command(**kwargs) -> CurrencyTransferCommand:
+    def fake_build_command(**kwargs) -> _CurrencyTransferCommand:
         raise CurrencyValidationError(code="CURRENCY_PER_TRANSACTION_LIMIT", detail="too much")
 
-    async def fake_transfer_atomic(**kwargs) -> CurrencyTransferWriteResult:
+    async def fake_transfer_atomic(**kwargs) -> _CurrencyTransferWriteResult:
         writer_called["value"] = True
-        return CurrencyTransferWriteResult(
+        return _CurrencyTransferWriteResult(
             request_id="req-3",
             amount=1,
             source_balance=0,

@@ -26,11 +26,6 @@ WHERE ev.links_to_event_id = $event_id
 RETURN properties(ev) AS evidence
 """
 
-_CYPHER_IMPLICATES_FOR_EVIDENCE = """
-MATCH (ev:Evidence {id: $evidence_id})-[r:IMPLICATES]->(c:Character)
-RETURN properties(c) AS character, r.weight AS weight, r.is_misleading AS is_misleading
-"""
-
 _CYPHER_EVIDENCE_AT_LOCATION = """
 MATCH (ev:Evidence)-[:PRESENT_AT]->(loc:Location {id: $location_id})
 RETURN properties(ev) AS evidence
@@ -52,30 +47,6 @@ async def get_evidence_for_event(
     """
     result = await session.run(_CYPHER_EVIDENCE_FOR_EVENT, event_id=event_id)
     return [dict(r["evidence"]) async for r in result]
-
-
-async def get_suspects_for_evidence(
-    session: AsyncSession,
-    evidence_id: str,
-) -> list[dict[str, Any]]:
-    """Return characters implicated by a specific evidence node.
-
-    Args:
-        session: Active Neo4j async session.
-        evidence_id: ID of the Evidence node.
-
-    Returns:
-        List of dicts with keys: character, weight, is_misleading.
-    """
-    result = await session.run(_CYPHER_IMPLICATES_FOR_EVIDENCE, evidence_id=evidence_id)
-    return [
-        {
-            "character": dict(r["character"]),
-            "weight": r["weight"],
-            "is_misleading": r["is_misleading"],
-        }
-        async for r in result
-    ]
 
 
 # ---------------------------------------------------------------------------

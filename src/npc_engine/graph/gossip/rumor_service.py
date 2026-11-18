@@ -18,9 +18,7 @@ from neo4j import AsyncSession
 
 from npc_engine.graph.gossip.rumor_queries import (
     CYPHER_BELIEVE_RUMOR,
-    CYPHER_CREATE_DERIVED_RUMOR,
     CYPHER_MERGE_ROOT_RUMOR,
-    get_rumor_believers,
     get_rumor_tree,
     get_rumors_about_event,
     get_rumors_for_character,
@@ -69,38 +67,6 @@ async def create_rumor(
         created_at_tick=created_at_tick,
         severity=severity,
         is_fabricated=is_fabricated,
-    )
-    return rumor_id
-
-
-async def create_derived_rumor(
-    session: AsyncSession,
-    *,
-    parent_rumor_id: str,
-    content: str,
-    mutation_type: str,
-    created_at_tick: int,
-) -> str:
-    """Create a derived Rumor node linked by DERIVED_FROM to its parent.
-
-    Args:
-        session: Active Neo4j async session.
-        parent_rumor_id: ID of the parent Rumor node.
-        content: Derived rumor text content.
-        mutation_type: Type of distortion applied (omission, exaggeration, etc.).
-        created_at_tick: Game tick at which the derived rumor was created.
-
-    Returns:
-        New Rumor node ID string.
-    """
-    rumor_id = str(uuid.uuid4())
-    await session.run(
-        CYPHER_CREATE_DERIVED_RUMOR,
-        rumor_id=rumor_id,
-        parent_rumor_id=parent_rumor_id,
-        content=content,
-        mutation_type=mutation_type,
-        created_at_tick=created_at_tick,
     )
     return rumor_id
 
@@ -170,23 +136,6 @@ async def get_rumor_tree_svc(
         List of derived rumor dicts ordered by depth.
     """
     return await get_rumor_tree(session, rumor_id=rumor_id)
-
-
-async def get_rumor_believers_svc(
-    session: AsyncSession,
-    *,
-    rumor_id: str,
-) -> list[dict[str, Any]]:
-    """Fetch characters who believe a rumor.
-
-    Args:
-        session: Active Neo4j async session.
-        rumor_id: ID of the Rumor node.
-
-    Returns:
-        List of believer dicts.
-    """
-    return await get_rumor_believers(session, rumor_id=rumor_id)
 
 
 async def get_rumors_about_event_svc(

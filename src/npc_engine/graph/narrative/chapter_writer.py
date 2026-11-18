@@ -33,15 +33,6 @@ MATCH (c:Chapter {id: $chapter_id})
 SET c.ended_at_tick = $ended_at_tick, c.status = 'closed'
 """
 
-CYPHER_CREATE_NARRATIVE_BEAT = """
-MERGE (nb:NarrativeBeat {id: $id})
-  ON CREATE SET
-    nb.kind = $kind,
-    nb.intensity = $intensity,
-    nb.chapter_id = $chapter_id
-RETURN nb.id AS beat_id
-"""
-
 CYPHER_LINK_EVENT_TO_CHAPTER = """
 MATCH (e:Event {id: $event_id}), (c:Chapter {id: $chapter_id})
 MERGE (e)-[r:PART_OF_CHAPTER]->(c)
@@ -102,36 +93,6 @@ async def close_chapter(
         ended_at_tick=ended_at_tick,
     )
     LOGGER.info("Closed chapter %s at tick %d", chapter_id, ended_at_tick)
-
-
-async def create_narrative_beat(
-    session: AsyncSession,
-    *,
-    beat_id: str,
-    kind: str,
-    intensity: int,
-    chapter_id: str,
-) -> str:
-    """Create a NARRATIVE_BEAT node linked to a chapter.
-
-    Args:
-        session: Active Neo4j async session.
-        beat_id: Unique beat ID.
-        kind: Beat type — one of rising | climax | falling | denouement.
-        intensity: Beat intensity (0–100).
-        chapter_id: ID of the owning chapter.
-
-    Returns:
-        The beat ID (same as input beat_id).
-    """
-    await session.run(
-        CYPHER_CREATE_NARRATIVE_BEAT,
-        id=beat_id,
-        kind=kind,
-        intensity=intensity,
-        chapter_id=chapter_id,
-    )
-    return beat_id
 
 
 async def link_event_to_chapter(

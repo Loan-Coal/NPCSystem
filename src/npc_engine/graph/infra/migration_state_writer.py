@@ -41,11 +41,6 @@ SET m.direction = $direction,
 RETURN m.id AS id
 """
 
-CYPHER_READ_APPLIED = f"""
-MATCH (m:{SCHEMA_MIGRATION_LABEL} {{id: $id}})
-RETURN m.direction AS direction
-"""
-
 
 async def ensure_ledger_constraint(session: AsyncSession) -> None:
     """Create the ledger's uniqueness constraint if it does not exist.
@@ -68,18 +63,3 @@ async def record_migration(session: AsyncSession, record: MigrationRecord) -> No
         "migration_recorded",
         extra={"migration_id": record.id, "direction": record.direction},
     )
-
-
-async def applied_direction(session: AsyncSession, migration_id: str) -> str | None:
-    """Return the last recorded direction for a migration, or None if never recorded.
-
-    Args:
-        session: Active Neo4j async session.
-        migration_id: Migration module stem.
-
-    Returns:
-        "up", "down", or None when the ledger holds no entry for this migration.
-    """
-    result = await session.run(CYPHER_READ_APPLIED, id=migration_id)
-    record = await result.single()
-    return None if record is None else str(record["direction"])

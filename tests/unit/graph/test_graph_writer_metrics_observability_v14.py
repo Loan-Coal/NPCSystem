@@ -47,7 +47,7 @@ async def test_currency_transfer_emits_graph_and_currency_metrics(monkeypatch) -
 
     settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")
 
-    result = await graph_writer.apply_currency_transfer(
+    result = await graph_writer._apply_currency_transfer(
         session=None,  # type: ignore[arg-type]
         settings=settings,
         source_id="npc_1",
@@ -86,7 +86,7 @@ async def test_currency_transfer_prevalidation_failure_emits_failure_metrics(mon
     settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")
 
     with pytest.raises(ValueError):
-        await graph_writer.apply_currency_transfer(
+        await graph_writer._apply_currency_transfer(
             session=None,  # type: ignore[arg-type]
             settings=settings,
             source_id="npc_1",

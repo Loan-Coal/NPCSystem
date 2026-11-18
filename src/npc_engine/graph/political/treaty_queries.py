@@ -64,11 +64,6 @@ MATCH (f:Faction)-[:BOUND_BY]->(t:Treaty {id: $treaty_id})
 RETURN f.id AS faction_id
 """
 
-CYPHER_GET_ALL_ACTIVE_TREATY_IDS = """
-MATCH (t:Treaty {status: 'active'})
-RETURN t.id AS id
-"""
-
 CYPHER_GET_FACTION_TREASURY = """
 MATCH (f:Faction {id: $faction_id})
 RETURN coalesce(f.treasury, 0) AS treasury
@@ -155,19 +150,6 @@ async def get_treaty_parties(
     """
     result = await session.run(CYPHER_GET_TREATY_PARTIES, treaty_id=treaty_id)
     return [record["faction_id"] async for record in result]
-
-
-async def get_all_active_treaty_ids(session: AsyncSession) -> list[str]:
-    """Return IDs of all active treaties.
-
-    Args:
-        session: Active Neo4j async session.
-
-    Returns:
-        List of treaty ID strings.
-    """
-    result = await session.run(CYPHER_GET_ALL_ACTIVE_TREATY_IDS)
-    return [record["id"] async for record in result]
 
 
 async def get_faction_treasury(session: AsyncSession, *, faction_id: str) -> int:

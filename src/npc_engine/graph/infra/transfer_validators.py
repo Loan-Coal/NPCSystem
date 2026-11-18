@@ -21,7 +21,7 @@ CURRENCY_ERR_PER_TRANSACTION_LIMIT = "CURRENCY_PER_TRANSACTION_LIMIT"
 CURRENCY_ERR_PER_SESSION_LIMIT = "CURRENCY_PER_SESSION_LIMIT"
 
 
-class CurrencyTransferCommand(BaseModel):
+class _CurrencyTransferCommand(BaseModel):
     """Validated transfer command for graph writer execution."""
 
     source_id: str
@@ -34,7 +34,7 @@ class CurrencyTransferCommand(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
-class ItemTransferCommand(BaseModel):
+class _ItemTransferCommand(BaseModel):
     """Validated command payload for one item transfer write."""
 
     source_id: str
@@ -57,7 +57,7 @@ def build_currency_transfer_command(
     session_scope: str,
     transfer_kind: str,
     current_session_total: int,
-) -> CurrencyTransferCommand:
+) -> _CurrencyTransferCommand:
     """Validate transfer bounds and return an immutable currency transfer command.
 
     Args:
@@ -71,7 +71,7 @@ def build_currency_transfer_command(
         current_session_total: Sum of outbound transfers already applied this session.
 
     Returns:
-        Immutable CurrencyTransferCommand ready for the graph writer.
+        Immutable _CurrencyTransferCommand ready for the graph writer.
 
     Raises:
         CurrencyValidationError: If amount is non-positive, source equals destination,
@@ -107,7 +107,7 @@ def build_currency_transfer_command(
             ),
         )
 
-    return CurrencyTransferCommand(
+    return _CurrencyTransferCommand(
         source_id=source_id,
         destination_id=destination_id,
         amount=amount,
@@ -125,7 +125,7 @@ def build_item_transfer_command(
     quantity: int,
     reason: str,
     transfer_kind: str,
-) -> ItemTransferCommand:
+) -> _ItemTransferCommand:
     """Validate item transfer request and return an immutable command payload.
 
     Args:
@@ -137,7 +137,7 @@ def build_item_transfer_command(
         transfer_kind: Transfer classification label (e.g. "trade", "quest_reward").
 
     Returns:
-        Immutable ItemTransferCommand ready for the graph writer.
+        Immutable _ItemTransferCommand ready for the graph writer.
 
     Raises:
         ItemTransferValidationError: If item_id is empty, quantity is non-positive,
@@ -153,7 +153,7 @@ def build_item_transfer_command(
             detail="Source and destination must differ for item transfer",
         )
 
-    return ItemTransferCommand(
+    return _ItemTransferCommand(
         source_id=source_id,
         destination_id=destination_id,
         item_id=item_id,

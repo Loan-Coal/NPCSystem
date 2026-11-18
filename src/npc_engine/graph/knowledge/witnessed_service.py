@@ -18,7 +18,6 @@ from neo4j import AsyncSession
 from npc_engine.graph.knowledge.witnessed_queries import (
     CYPHER_CREATE_WITNESSED,
     CYPHER_MARK_DISCLOSED,
-    get_undisclosed_witnesses,
     get_witnessed_by,
     get_witnesses_of_event,
 )
@@ -93,23 +92,6 @@ async def get_witnessed_by_svc(
         List of witness records ordered by most recent first.
     """
     return await get_witnessed_by(session, subject_id=subject_id, limit=limit)
-
-
-async def get_undisclosed_witnesses_svc(
-    session: AsyncSession,
-    *,
-    npc_id: str,
-) -> list[dict[str, Any]]:
-    """Return WITNESSED edges for npc_id where disclosed=False.
-
-    Args:
-        session: Active Neo4j async session.
-        npc_id: ID of the witness character.
-
-    Returns:
-        List of undisclosed witness records.
-    """
-    return await get_undisclosed_witnesses(session, npc_id=npc_id)
 
 
 async def mark_disclosed(

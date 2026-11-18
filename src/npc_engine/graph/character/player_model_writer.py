@@ -45,7 +45,7 @@ RETURN pm.id, pm.npc_id, pm.player_id,
 # ---------------------------------------------------------------------------
 
 
-class PlayerModelRecord(BaseModel):
+class _PlayerModelRecord(BaseModel):
     """Graph record returned by get_player_model.
 
     Attributes:
@@ -120,7 +120,7 @@ async def get_player_model(
     session: AsyncSession,
     npc_id: str,
     player_id: str,
-) -> PlayerModelRecord | None:
+) -> _PlayerModelRecord | None:
     """Fetch an NPC's PlayerModel for a given player.
 
     Returns None if no HAS_PLAYER_MODEL edge and PlayerModel node exist.
@@ -131,7 +131,7 @@ async def get_player_model(
         player_id: Player whose model to retrieve.
 
     Returns:
-        PlayerModelRecord if found, None otherwise.
+        _PlayerModelRecord if found, None otherwise.
 
     Raises:
         neo4j.exceptions.Neo4jError: On graph connectivity or query execution failure.
@@ -145,7 +145,7 @@ async def get_player_model(
     if record is None:
         return None
     data = record.data()
-    return PlayerModelRecord(
+    return _PlayerModelRecord(
         id=data["pm.id"],
         npc_id=data["pm.npc_id"],
         player_id=data["pm.player_id"],

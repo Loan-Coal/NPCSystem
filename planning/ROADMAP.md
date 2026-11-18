@@ -1318,7 +1318,7 @@ LOC: 0 non-test. Phase T26 total ≈ −340. ✅ AUTO (T26.6, 2026-11-18)
 
 ### Phase T28
 
-- [ ] **T28.1** Delete the dead public symbols in `graph/`
+- [x] **T28.1** Delete the dead public symbols in `graph/`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/graph/**`, the matching tests, and `scripts/rules_baseline.txt` if rows resolve.
 **Excludes** the three political writer files, which T29.1 handles.
@@ -1343,7 +1343,7 @@ Done when:
 - the phase's running LOC is at least 500 below its start;
 - `make check` is green.
 
-LOC: about −600 non-test (src).
+LOC: about −600 non-test (src). ✅ AUTO (T28.1, 2026-11-18)
 
 - [ ] **T28.2** One LLM-fallback path, one default payload
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311

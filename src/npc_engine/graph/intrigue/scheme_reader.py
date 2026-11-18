@@ -110,7 +110,7 @@ class ActiveSchemeProgress(BaseModel):
     step_count: int
 
 
-class SchemeStepView(BaseModel):
+class _SchemeStepView(BaseModel):
     """One covert step of a scheme, ordered by step_order.
 
     Attributes:
@@ -139,7 +139,7 @@ class SchemeWithSteps(BaseModel):
     goal: str
     status: SchemeStatus | None = None
     discovered: bool = False
-    steps: list[SchemeStepView] = []
+    steps: list[_SchemeStepView] = []
 
 
 # ---------------------------------------------------------------------------
@@ -238,8 +238,8 @@ async def get_discoverable_scheme_ids(
     return [row.data()["scheme_id"] async for row in result]
 
 
-def _to_step_views(raw_steps: list[dict[str, Any]]) -> list[SchemeStepView]:
-    """Convert raw step maps to SchemeStepView, dropping null placeholders.
+def _to_step_views(raw_steps: list[dict[str, Any]]) -> list[_SchemeStepView]:
+    """Convert raw step maps to _SchemeStepView, dropping null placeholders.
 
     A scheme with no steps yields a single map whose step_order is None (from the
     OPTIONAL MATCH); such rows are filtered out.
@@ -248,10 +248,10 @@ def _to_step_views(raw_steps: list[dict[str, Any]]) -> list[SchemeStepView]:
         raw_steps: List of {step_order, completed, summary} maps from the query.
 
     Returns:
-        Ordered list of SchemeStepView (may be empty).
+        Ordered list of _SchemeStepView (may be empty).
     """
     views = [
-        SchemeStepView(
+        _SchemeStepView(
             step_order=int(step["step_order"]),
             completed=bool(step.get("completed")),
             summary=step.get("summary"),

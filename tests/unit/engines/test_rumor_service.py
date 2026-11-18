@@ -10,9 +10,7 @@ import pytest
 
 from npc_engine.graph.gossip.rumor_service import (
     believe_rumor,
-    create_derived_rumor,
     create_rumor,
-    get_rumor_believers_svc,
     get_rumor_tree_svc,
     get_rumors_about_event_svc,
     get_rumors_for_character_svc,
@@ -75,40 +73,6 @@ async def test_create_rumor_calls_session_run():
         session, content="Test", origin_event_id="evt-1", created_at_tick=3, severity=50
     )
     session.run.assert_called_once()
-
-
-# ---------------------------------------------------------------------------
-# create_derived_rumor
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_create_derived_rumor_returns_uuid():
-    session = AsyncMock()
-    derived_id = await create_derived_rumor(
-        session,
-        parent_rumor_id="rumor:root:event-1",
-        content="Distorted version",
-        mutation_type="exaggeration",
-        created_at_tick=7,
-    )
-    assert isinstance(derived_id, str) and len(derived_id) == 36
-
-
-@pytest.mark.asyncio
-async def test_create_derived_rumor_passes_correct_params():
-    session = AsyncMock()
-    await create_derived_rumor(
-        session,
-        parent_rumor_id="parent-id",
-        content="Distorted",
-        mutation_type="omission",
-        created_at_tick=9,
-    )
-    call_kwargs = session.run.call_args.kwargs
-    assert call_kwargs["parent_rumor_id"] == "parent-id"
-    assert call_kwargs["mutation_type"] == "omission"
-    assert call_kwargs["created_at_tick"] == 9
 
 
 # ---------------------------------------------------------------------------

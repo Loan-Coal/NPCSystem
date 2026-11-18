@@ -19,7 +19,7 @@ from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.utils.errors import ItemTransferValidationError, NodeNotFoundError
 
 
-class ItemTransferWriteResult(BaseModel):
+class _ItemTransferWriteResult(BaseModel):
     """Stable return payload for item transfer writes."""
 
     request_id: str
@@ -41,7 +41,7 @@ async def execute_item_transfer_in_tx(
     request_id: str,
     idempotency_key: str,
     transfer_kind: str,
-) -> ItemTransferWriteResult:
+) -> _ItemTransferWriteResult:
     """Execute item ownership transfer within an already-open transaction.
 
     The caller owns the transaction lifecycle (commit/rollback). This function
@@ -59,7 +59,7 @@ async def execute_item_transfer_in_tx(
         transfer_kind: Transfer classification label persisted on the audit edge.
 
     Returns:
-        ItemTransferWriteResult with confirmed item/quantity and replay flag.
+        _ItemTransferWriteResult with confirmed item/quantity and replay flag.
 
     Raises:
         NodeNotFoundError: If source or destination character nodes are missing.
@@ -93,7 +93,7 @@ async def execute_item_transfer_in_tx(
         await _raise_item_transfer_failure(tx=tx, source_id=source_id, destination_id=destination_id)
     assert record is not None
 
-    return ItemTransferWriteResult(
+    return _ItemTransferWriteResult(
         request_id=request_id,
         item_id=str(record["item_id"]),
         quantity=int(record["quantity"]),
@@ -112,7 +112,7 @@ async def transfer_item_atomic(
     request_id: str,
     idempotency_key: str,
     transfer_kind: str,
-) -> ItemTransferWriteResult:
+) -> _ItemTransferWriteResult:
     """Execute atomic item ownership transfer with idempotent replay handling.
 
     Args:
@@ -127,13 +127,13 @@ async def transfer_item_atomic(
         transfer_kind: Transfer classification label persisted on the audit edge.
 
     Returns:
-        ItemTransferWriteResult with confirmed item/quantity and replay flag.
+        _ItemTransferWriteResult with confirmed item/quantity and replay flag.
 
     Raises:
         NodeNotFoundError: If source or destination character nodes are missing.
         ItemTransferValidationError: If the item transfer fails write-guard conditions.
     """
-    async def _work(tx: AsyncTransaction) -> ItemTransferWriteResult:
+    async def _work(tx: AsyncTransaction) -> _ItemTransferWriteResult:
         return await execute_item_transfer_in_tx(
             tx,
             source_id=source_id,
@@ -175,7 +175,7 @@ async def _try_replay(
     idempotency_key: str,
     transfer_kind: str,
     item_id: str,
-) -> ItemTransferWriteResult | None:
+) -> _ItemTransferWriteResult | None:
     replay_record = await load_idempotent_replay_record(
         tx=tx,
         replay_cypher=CYPHER_REPLAY_ITEM_TRANSFER,
@@ -190,7 +190,7 @@ async def _try_replay(
     )
     if replay_record is None:
         return None
-    return ItemTransferWriteResult(
+    return _ItemTransferWriteResult(
         request_id=str(replay_record["request_id"]),
         item_id=str(replay_record["item_id"]),
         quantity=int(replay_record["quantity"]),

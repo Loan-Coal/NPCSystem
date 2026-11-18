@@ -20,18 +20,15 @@ from neo4j import AsyncSession, AsyncTransaction
 
 from npc_engine.config import Settings
 from npc_engine.graph.economy.currency_writer import get_outbound_session_total, transfer_currency_atomic
-from npc_engine.graph.economy.item_writer import transfer_item_atomic
 from npc_engine.graph.relations.relation_delta_writer import apply_relation_delta as apply_relation_delta
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
-from npc_engine.graph.infra.transfer_validators import build_currency_transfer_command, build_item_transfer_command
+from npc_engine.graph.infra.transfer_validators import build_currency_transfer_command
 from npc_engine.graph.infra.write_metrics import CURRENCY_TRANSFERS_METRIC, record_graph_write_metrics
 from npc_engine.utils.errors import NodeNotFoundError
 from npc_engine.utils.metrics import increment_metric
 
 __all__ = [
     "apply_buy_sell_currency_transfer",
-    "apply_currency_transfer",
-    "apply_item_transfer",
     "apply_relation_delta",
     "ensure_relation_edge",
 ]
@@ -129,7 +126,7 @@ async def apply_buy_sell_currency_transfer(
     """
     source_id = player_id if action_type == "buy_item" else counterparty_id
     destination_id = counterparty_id if action_type == "buy_item" else player_id
-    return await apply_currency_transfer(
+    return await _apply_currency_transfer(
         session=session,
         settings=settings,
         source_id=source_id,
@@ -143,7 +140,7 @@ async def apply_buy_sell_currency_transfer(
     )
 
 
-async def apply_currency_transfer(
+async def _apply_currency_transfer(
     *,
     session: AsyncSession,
     settings: Settings,
@@ -219,64 +216,4 @@ async def apply_currency_transfer(
             labels={"kind": transfer_kind.lower(), "result": "failure"},
         )
         record_graph_write_metrics(operation="currency_transfer", result="failure", started_at=started_at)
-        raise
-
-
-async def apply_item_transfer(
-    *,
-    session: AsyncSession,
-    source_id: str,
-    destination_id: str,
-    item_id: str,
-    quantity: int,
-    reason: str,
-    request_id: str,
-    idempotency_key: str,
-    transfer_kind: str,
-) -> dict[str, str | int | bool]:
-    """Apply one validated item transfer through the shared trading coordinator path.
-
-    Args:
-        session: Active Neo4j async session.
-        source_id: ID of the character giving the item; "system" triggers grant path.
-        destination_id: ID of the character receiving the item.
-        item_id: Identifier of the item being transferred.
-        quantity: Positive integer count of items.
-        reason: Human-readable description persisted on the audit edge.
-        request_id: Stable request identifier stored on the audit edge.
-        idempotency_key: Client-supplied key for replay detection.
-        transfer_kind: Transfer classification label persisted on the audit edge.
-
-    Returns:
-        Dict containing request_id, item_id, quantity, and replayed flag.
-
-    Raises:
-        NodeNotFoundError: If source or destination character nodes are missing.
-        ItemTransferValidationError: If the item transfer fails write-guard conditions.
-    """
-    started_at = perf_counter()
-    try:
-        transfer_command = build_item_transfer_command(
-            source_id=source_id,
-            destination_id=destination_id,
-            item_id=item_id,
-            quantity=quantity,
-            reason=reason,
-            transfer_kind=transfer_kind,
-        )
-        transfer_result = await transfer_item_atomic(
-            session=session,
-            source_id=transfer_command.source_id,
-            destination_id=transfer_command.destination_id,
-            item_id=transfer_command.item_id,
-            quantity=transfer_command.quantity,
-            reason=transfer_command.reason,
-            request_id=request_id,
-            idempotency_key=idempotency_key,
-            transfer_kind=transfer_command.transfer_kind,
-        )
-        record_graph_write_metrics(operation="item_transfer", result="success", started_at=started_at)
-        return transfer_result.model_dump(mode="python")
-    except Exception:
-        record_graph_write_metrics(operation="item_transfer", result="failure", started_at=started_at)
         raise

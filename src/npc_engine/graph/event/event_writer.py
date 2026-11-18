@@ -52,7 +52,7 @@ async def upsert_event(tx: AsyncTransaction, event: _EventNode) -> None:
     )
 
 
-def ensure_quest_event_provenance(*, event: _EventNode) -> None:
+def _ensure_quest_event_provenance(*, event: _EventNode) -> None:
     """Ensure quest lifecycle events include required provenance metadata.
 
     Args:
@@ -102,5 +102,5 @@ async def upsert_quest_lifecycle_event(*, tx: AsyncTransaction, event: _EventNod
         QuestProvenanceError: If required provenance metadata is absent or blank.
     """
 
-    ensure_quest_event_provenance(event=event)
+    _ensure_quest_event_provenance(event=event)
     await upsert_event(tx=tx, event=event)

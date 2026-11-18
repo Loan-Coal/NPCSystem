@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from npc_engine.graph.event.event_writer import ensure_quest_event_provenance
+from npc_engine.graph.event.event_writer import _ensure_quest_event_provenance
 from npc_engine.schema.schema_loader import load_game_schema
 from npc_engine.type_registry.registry import build_type_registry
 from npc_engine.utils.errors import QuestProvenanceError
@@ -37,14 +37,14 @@ def _base_event():
         is_public=True,
         last_graph_updated_at=datetime.now(timezone.utc).isoformat(),
     )
-def test_ensure_quest_event_provenance_rejects_missing_fields() -> None:
+def test__ensure_quest_event_provenance_rejects_missing_fields() -> None:
     event = _base_event()
 
     with pytest.raises(QuestProvenanceError):
-        ensure_quest_event_provenance(event=event)
+        _ensure_quest_event_provenance(event=event)
 
 
-def test_ensure_quest_event_provenance_accepts_complete_payload() -> None:
+def test__ensure_quest_event_provenance_accepts_complete_payload() -> None:
     event = _base_event().model_copy(
         update={
             "producer": "quest_lifecycle_engine",
@@ -60,10 +60,10 @@ def test_ensure_quest_event_provenance_accepts_complete_payload() -> None:
         }
     )
 
-    assert ensure_quest_event_provenance(event=event) is None
+    assert _ensure_quest_event_provenance(event=event) is None
 
 
-def test_ensure_quest_event_provenance_rejects_none_provenance_values() -> None:
+def test__ensure_quest_event_provenance_rejects_none_provenance_values() -> None:
     event = _base_event().model_copy(
         update={
             "producer": "quest_lifecycle_engine",
@@ -80,4 +80,4 @@ def test_ensure_quest_event_provenance_rejects_none_provenance_values() -> None:
     )
 
     with pytest.raises(QuestProvenanceError):
-        ensure_quest_event_provenance(event=event)
+        _ensure_quest_event_provenance(event=event)

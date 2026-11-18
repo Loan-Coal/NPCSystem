@@ -22,7 +22,6 @@ from npc_engine.graph.infra.migration_state_models import (
     MigrationRecord,
 )
 from npc_engine.graph.infra.migration_state_writer import (
-    applied_direction,
     ensure_ledger_constraint,
     record_migration,
 )
@@ -90,18 +89,6 @@ async def test_record_migration_binds_every_model_field() -> None:
     await record_migration(session, record)  # type: ignore[arg-type]
     _, params = session.calls[0]
     assert params == record.model_dump()
-
-
-@pytest.mark.asyncio
-async def test_applied_direction_returns_none_when_never_recorded() -> None:
-    session = _RecordingSession(record=None)
-    assert await applied_direction(session, "add_social_schema") is None  # type: ignore[arg-type]
-
-
-@pytest.mark.asyncio
-async def test_applied_direction_reports_the_recorded_direction() -> None:
-    session = _RecordingSession(record={"direction": "down"})
-    assert await applied_direction(session, "add_social_schema") == "down"  # type: ignore[arg-type]
 
 
 def test_migration_record_rejects_an_unknown_direction() -> None:

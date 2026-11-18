@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from npc_engine.api.routes.faction_politics import schemes as route_mod
 from npc_engine.api.dependencies import get_db_session
-from npc_engine.graph.intrigue.scheme_reader import SchemeStepView, SchemeWithSteps
+from npc_engine.graph.intrigue.scheme_reader import _SchemeStepView, SchemeWithSteps
 
 
 def _client(schemes: list[SchemeWithSteps], monkeypatch) -> TestClient:
@@ -32,8 +32,8 @@ def test_returns_schemes_with_steps_and_discovered_flag(monkeypatch) -> None:
             scheme_id="lira__abc", goal="rob the vault", status="discovered",
             discovered=True,
             steps=[
-                SchemeStepView(step_order=1, completed=True, summary="cased the vault"),
-                SchemeStepView(step_order=2, completed=True, summary="bribed the guard"),
+                _SchemeStepView(step_order=1, completed=True, summary="cased the vault"),
+                _SchemeStepView(step_order=2, completed=True, summary="bribed the guard"),
             ],
         ),
         SchemeWithSteps(

@@ -15,10 +15,10 @@ from fastapi.testclient import TestClient
 
 from npc_engine.api.routes.social import player_model as route_mod
 from npc_engine.api.dependencies import get_db_session
-from npc_engine.graph.character.player_model_writer import PlayerModelRecord
+from npc_engine.graph.character.player_model_writer import _PlayerModelRecord
 
 
-def _client(record: PlayerModelRecord | None, monkeypatch) -> TestClient:
+def _client(record: _PlayerModelRecord | None, monkeypatch) -> TestClient:
     async def _fake_get(session, npc_id, player_id):
         return record
 
@@ -31,7 +31,7 @@ def _client(record: PlayerModelRecord | None, monkeypatch) -> TestClient:
 
 def test_returns_perceived_trust_and_intent(monkeypatch) -> None:
     """The route surfaces the NPC's perceived_trust + perceived_intent for the player."""
-    record = PlayerModelRecord(
+    record = _PlayerModelRecord(
         id="npc_a__player_1", npc_id="npc_a", player_id="player_1",
         perceived_trust=85, perceived_intent="friendly", last_updated_at="12",
     )
