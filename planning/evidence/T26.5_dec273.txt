@@ -1,0 +1,510 @@
+# T26.5 DEC-273 Re-measurement Evidence
+# Task: T26.5 — Re-measure DEC-273 on the stack, with the raw output committed
+# Date: 2026-11-18
+# Stack: bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed
+# Method: tick frozen (TICK_AUTOPILOT_ENABLED=false via docker-compose.freeze.yml),
+#         one session (measure_t26_5_evidence), 4 dialogue turns, NPC captain_sorn, player player_demo
+# 
+## GET /health (before turns)
+{
+  "success": true,
+  "data": {
+    "status": "ok",
+    "version": "ab368391",
+    "contract_version": 1
+  },
+  "meta": null
+}
+
+## GET /v1/admin/system/metrics (before turns)
+{
+  "success": true,
+  "data": {
+    "counters": {
+      "llm_backend_calls_total|backend=ollama,engine=dialogue,mode=generate,model=qwen2_5_7b": 1.0,
+      "http_requests_total|method=get,result=success,route=health": 42.0,
+      "http_requests_total|method=get,result=client_error,route=graph": 220.0,
+      "http_requests_total|method=post,result=success,route=graph": 221.0,
+      "graph_warnings_total|route=graph,warning_code=missing_extension_value": 20.0,
+      "http_requests_total|method=post,result=success,route=admin": 98.0,
+      "http_requests_total|method=patch,result=success,route=graph": 1.0,
+      "http_requests_total|method=get,result=success,route=graph": 5.0,
+      "http_requests_total|method=post,result=success,route=quest": 1.0,
+      "http_requests_total|method=get,result=success,route=admin": 5.0,
+      "validation_failures_total|reason=unauthorized,route=admin,status=401": 1.0,
+      "http_requests_total|method=get,result=client_error,route=admin": 1.0,
+      "dialogue_context_cache_misses_total|npc_id=captain_sorn": 2.0,
+      "context_items_selected_total|tier=tier0": 21.0,
+      "context_tier_tokens|tier=tier0": 651.0,
+      "context_items_selected_total|tier=tiera": 60.0,
+      "context_tier_tokens|tier=tiera": 5308.0,
+      "context_items_selected_total|tier=tierb": 17.0,
+      "context_tier_tokens|tier=tierb": 627.0,
+      "context_tier_tokens|tier=tierc": 675.0,
+      "llm_calls_total|backend=qwen2_5_7b,engine=dialogue,mode=structured": 7.0,
+      "llm_tokens_in_total|backend=qwen2_5_7b,engine=dialogue,mode=structured": 49868.0,
+      "llm_backend_calls_total|backend=ollama,engine=dialogue,mode=structured,model=qwen2_5_7b": 7.0,
+      "llm_tokens_out_total|backend=qwen2_5_7b,engine=dialogue,mode=structured": 542.0,
+      "dialogue_degradation_level_total|level=full": 7.0,
+      "graph_writes_total|operation=relation_delta,result=failure": 3.0,
+      "http_requests_total|method=post,result=client_error,route=dialogue": 2.0,
+      "dialogue_context_cache_hits_total|npc_id=captain_sorn": 5.0,
+      "context_items_selected_total|tier=tierc": 15.0,
+      "graph_writes_total|operation=relation_delta,result=success": 5.0,
+      "http_requests_total|method=post,result=success,route=dialogue": 5.0,
+      "llm_tokens_out_total|backend=qwen2_5_7b,engine=dialogue,fallback=request_error,mode=structured": 62.0
+    },
+    "observations": {
+      "llm_backend_queue_wait_seconds|class=interactive": {
+        "count": 8.0,
+        "sum": 5.7142000059684506e-05,
+        "min": 5.389999842009274e-06,
+        "max": 1.1442999948485522e-05
+      },
+      "llm_backend_load_latency_seconds|backend=ollama,engine=dialogue,mode=generate,model=qwen2_5_7b": {
+        "count": 1.0,
+        "sum": 8.1971678,
+        "min": 8.1971678,
+        "max": 8.1971678
+      },
+      "http_request_latency_seconds|method=get,result=success,route=health": {
+        "count": 42.0,
+        "sum": 0.04199237400075617,
+        "min": 0.0006904780000240862,
+        "max": 0.0032074989999273384
+      },
+      "http_request_latency_seconds|method=get,result=client_error,route=graph": {
+        "count": 220.0,
+        "sum": 4.50339185999951,
+        "min": 0.00473166200004016,
+        "max": 0.1778794710000966
+      },
+      "http_request_latency_seconds|method=post,result=success,route=graph": {
+        "count": 221.0,
+        "sum": 5.954411441999582,
+        "min": 0.008406082999954378,
+        "max": 0.20710368899995046
+      },
+      "http_request_latency_seconds|method=post,result=success,route=admin": {
+        "count": 98.0,
+        "sum": 3.2845663990001412,
+        "min": 0.009487701000125526,
+        "max": 0.18769446999999673
+      },
+      "http_request_latency_seconds|method=patch,result=success,route=graph": {
+        "count": 1.0,
+        "sum": 0.0518853549999676,
+        "min": 0.0518853549999676,
+        "max": 0.0518853549999676
+      },
+      "http_request_latency_seconds|method=get,result=success,route=graph": {
+        "count": 5.0,
+        "sum": 0.18838129100004153,
+        "min": 0.02224904600006994,
+        "max": 0.0659796100001131
+      },
+      "http_request_latency_seconds|method=post,result=success,route=quest": {
+        "count": 1.0,
+        "sum": 0.16896589300017695,
+        "min": 0.16896589300017695,
+        "max": 0.16896589300017695
+      },
+      "http_request_latency_seconds|method=get,result=success,route=admin": {
+        "count": 5.0,
+        "sum": 0.1623241240004063,
+        "min": 0.0011963269998886972,
+        "max": 0.08929198400005589
+      },
+      "http_request_latency_seconds|method=get,result=client_error,route=admin": {
+        "count": 1.0,
+        "sum": 0.0001837299998896924,
+        "min": 0.0001837299998896924,
+        "max": 0.0001837299998896924
+      },
+      "llm_backend_load_latency_seconds|backend=ollama,engine=dialogue,mode=structured,model=qwen2_5_7b": {
+        "count": 7.0,
+        "sum": 0.0742749,
+        "min": 0.0092101,
+        "max": 0.0130633
+      },
+      "graph_write_latency_seconds|operation=relation_delta,result=failure": {
+        "count": 3.0,
+        "sum": 0.06488439200006724,
+        "min": 0.0061557700000776094,
+        "max": 0.05201562299998841
+      },
+      "http_request_latency_seconds|method=post,result=client_error,route=dialogue": {
+        "count": 2.0,
+        "sum": 7.625882144000116,
+        "min": 2.042374711000093,
+        "max": 5.5835074330000225
+      },
+      "graph_write_latency_seconds|operation=relation_delta,result=success": {
+        "count": 5.0,
+        "sum": 0.27736487999982273,
+        "min": 0.020387974999721337,
+        "max": 0.15443001899984665
+      },
+      "http_request_latency_seconds|method=post,result=success,route=dialogue": {
+        "count": 5.0,
+        "sum": 11.934686770000098,
+        "min": 1.995776535999994,
+        "max": 2.963159917000212
+      }
+    },
+    "gauges": {},
+    "histograms": {
+      "llm_backend_latency_seconds|backend=ollama,engine=dialogue,mode=generate,model=qwen2_5_7b": {
+        "count": 1.0,
+        "sum": 8.36709403399982,
+        "min": 8.36709403399982,
+        "max": 8.36709403399982,
+        "buckets": {
+          "0.5": 0.0,
+          "1.0": 0.0,
+          "2.0": 0.0,
+          "3.0": 0.0,
+          "5.0": 0.0,
+          "7.0": 0.0,
+          "10.0": 1.0,
+          "15.0": 1.0,
+          "30.0": 1.0
+        }
+      },
+      "llm_backend_latency_seconds|backend=ollama,engine=dialogue,mode=structured,model=qwen2_5_7b": {
+        "count": 7.0,
+        "sum": 16.316471087999616,
+        "min": 1.858207461999882,
+        "max": 3.4924946440000895,
+        "buckets": {
+          "0.5": 0.0,
+          "1.0": 0.0,
+          "2.0": 3.0,
+          "3.0": 6.0,
+          "5.0": 7.0,
+          "7.0": 7.0,
+          "10.0": 7.0,
+          "15.0": 7.0,
+          "30.0": 7.0
+        }
+      }
+    }
+  },
+  "meta": null
+}
+
+## POST /v1/dialogue turn 1
+# player_message: 'Tell me about the northern border.'
+# wall_time_s: 4.450
+{
+  "npc_response": "The northern armies continue their advance, their numbers swelling daily. The Iron Legion is hard-pressed but holding strong. We must remain vigilant.",
+  "relation_deltas": {
+    "trust": 0,
+    "fear": 0,
+    "affection": 0
+  },
+  "mood_update": "neutral",
+  "emotion": "neutral",
+  "action": {
+    "type": "speak",
+    "target_id": "",
+    "parameters": {}
+  },
+  "facial_expression": {
+    "type": "neutral",
+    "intensity": 0
+  },
+  "learned_facts": [
+    "The northern armies have crossed the border. We are at war."
+  ],
+  "memories_recalled": [],
+  "session_id": "measure_t26_5_evidence",
+  "cached": false,
+  "degradation_level": "full",
+  "audio_bytes": null,
+  "context_receipt": null
+}
+
+## POST /v1/dialogue turn 2
+# player_message: 'What is the Iron Legion doing?'
+# wall_time_s: 4.470
+{
+  "npc_response": "The Iron Legion is reinforcing the northern front, their numbers growing daily. They face a formidable challenge but hold their ground with determination.",
+  "relation_deltas": {
+    "trust": 0,
+    "fear": 0,
+    "affection": 0
+  },
+  "mood_update": "neutral",
+  "emotion": "neutral",
+  "action": {
+    "type": "speak",
+    "target_id": "",
+    "parameters": {}
+  },
+  "facial_expression": {
+    "type": "neutral",
+    "intensity": 0
+  },
+  "learned_facts": [
+    "The Iron Legion is reinforcing the northern front, their numbers growing daily."
+  ],
+  "memories_recalled": [],
+  "session_id": "measure_t26_5_evidence",
+  "cached": false,
+  "degradation_level": "full",
+  "audio_bytes": null,
+  "context_receipt": null
+}
+
+## POST /v1/dialogue turn 3
+# player_message: 'How many soldiers do we have here at the barracks?'
+# wall_time_s: 4.115
+{
+  "npc_response": "We have a company of fifty men here at the barracks, ready for duty.",
+  "relation_deltas": {
+    "trust": 0,
+    "fear": 0,
+    "affection": 0
+  },
+  "mood_update": "neutral",
+  "emotion": "neutral",
+  "action": {
+    "type": "speak",
+    "target_id": "",
+    "parameters": {}
+  },
+  "facial_expression": {
+    "type": "neutral",
+    "intensity": 0
+  },
+  "learned_facts": [
+    "50 soldiers at the barracks"
+  ],
+  "memories_recalled": [],
+  "session_id": "measure_t26_5_evidence",
+  "cached": false,
+  "degradation_level": "full",
+  "audio_bytes": null,
+  "context_receipt": null
+}
+
+## POST /v1/dialogue turn 4
+# player_message: 'What do you think of the current situation?'
+# wall_time_s: 4.486
+{
+  "npc_response": "The northern armies continue their advance, their numbers swelling daily. The Iron Legion is hard-pressed but holding strong. We must remain vigilant.",
+  "relation_deltas": {
+    "trust": 0,
+    "fear": 0,
+    "affection": 0
+  },
+  "mood_update": "neutral",
+  "emotion": "neutral",
+  "action": {
+    "type": "speak",
+    "target_id": "",
+    "parameters": {}
+  },
+  "facial_expression": {
+    "type": "neutral",
+    "intensity": 0
+  },
+  "learned_facts": [
+    "What do you think of the current situation?"
+  ],
+  "memories_recalled": [],
+  "session_id": "measure_t26_5_evidence",
+  "cached": false,
+  "degradation_level": "full",
+  "audio_bytes": null,
+  "context_receipt": null
+}
+
+## GET /health (after turns)
+{
+  "success": true,
+  "data": {
+    "status": "ok",
+    "version": "ab368391",
+    "contract_version": 1
+  },
+  "meta": null
+}
+
+## GET /v1/admin/system/metrics (after turns)
+{
+  "success": true,
+  "data": {
+    "counters": {
+      "llm_backend_calls_total|backend=ollama,engine=dialogue,mode=generate,model=qwen2_5_7b": 1.0,
+      "http_requests_total|method=get,result=success,route=health": 44.0,
+      "http_requests_total|method=get,result=client_error,route=graph": 220.0,
+      "http_requests_total|method=post,result=success,route=graph": 221.0,
+      "graph_warnings_total|route=graph,warning_code=missing_extension_value": 20.0,
+      "http_requests_total|method=post,result=success,route=admin": 98.0,
+      "http_requests_total|method=patch,result=success,route=graph": 1.0,
+      "http_requests_total|method=get,result=success,route=graph": 5.0,
+      "http_requests_total|method=post,result=success,route=quest": 1.0,
+      "http_requests_total|method=get,result=success,route=admin": 6.0,
+      "validation_failures_total|reason=unauthorized,route=admin,status=401": 1.0,
+      "http_requests_total|method=get,result=client_error,route=admin": 1.0,
+      "dialogue_context_cache_misses_total|npc_id=captain_sorn": 2.0,
+      "context_items_selected_total|tier=tier0": 33.0,
+      "context_tier_tokens|tier=tier0": 1023.0,
+      "context_items_selected_total|tier=tiera": 96.0,
+      "context_tier_tokens|tier=tiera": 9046.0,
+      "context_items_selected_total|tier=tierb": 29.0,
+      "context_tier_tokens|tier=tierb": 1092.0,
+      "context_tier_tokens|tier=tierc": 1230.0,
+      "llm_calls_total|backend=qwen2_5_7b,engine=dialogue,mode=structured": 11.0,
+      "llm_tokens_in_total|backend=qwen2_5_7b,engine=dialogue,mode=structured": 79315.0,
+      "llm_backend_calls_total|backend=ollama,engine=dialogue,mode=structured,model=qwen2_5_7b": 11.0,
+      "llm_tokens_out_total|backend=qwen2_5_7b,engine=dialogue,mode=structured": 975.0,
+      "dialogue_degradation_level_total|level=full": 11.0,
+      "graph_writes_total|operation=relation_delta,result=failure": 3.0,
+      "http_requests_total|method=post,result=client_error,route=dialogue": 2.0,
+      "dialogue_context_cache_hits_total|npc_id=captain_sorn": 9.0,
+      "context_items_selected_total|tier=tierc": 27.0,
+      "graph_writes_total|operation=relation_delta,result=success": 9.0,
+      "http_requests_total|method=post,result=success,route=dialogue": 9.0,
+      "llm_tokens_out_total|backend=qwen2_5_7b,engine=dialogue,fallback=request_error,mode=structured": 62.0
+    },
+    "observations": {
+      "llm_backend_queue_wait_seconds|class=interactive": {
+        "count": 12.0,
+        "sum": 8.109800046440796e-05,
+        "min": 5.230000169831328e-06,
+        "max": 1.1442999948485522e-05
+      },
+      "llm_backend_load_latency_seconds|backend=ollama,engine=dialogue,mode=generate,model=qwen2_5_7b": {
+        "count": 1.0,
+        "sum": 8.1971678,
+        "min": 8.1971678,
+        "max": 8.1971678
+      },
+      "http_request_latency_seconds|method=get,result=success,route=health": {
+        "count": 44.0,
+        "sum": 0.04391025400059334,
+        "min": 0.0006904780000240862,
+        "max": 0.0032074989999273384
+      },
+      "http_request_latency_seconds|method=get,result=client_error,route=graph": {
+        "count": 220.0,
+        "sum": 4.50339185999951,
+        "min": 0.00473166200004016,
+        "max": 0.1778794710000966
+      },
+      "http_request_latency_seconds|method=post,result=success,route=graph": {
+        "count": 221.0,
+        "sum": 5.954411441999582,
+        "min": 0.008406082999954378,
+        "max": 0.20710368899995046
+      },
+      "http_request_latency_seconds|method=post,result=success,route=admin": {
+        "count": 98.0,
+        "sum": 3.2845663990001412,
+        "min": 0.009487701000125526,
+        "max": 0.18769446999999673
+      },
+      "http_request_latency_seconds|method=patch,result=success,route=graph": {
+        "count": 1.0,
+        "sum": 0.0518853549999676,
+        "min": 0.0518853549999676,
+        "max": 0.0518853549999676
+      },
+      "http_request_latency_seconds|method=get,result=success,route=graph": {
+        "count": 5.0,
+        "sum": 0.18838129100004153,
+        "min": 0.02224904600006994,
+        "max": 0.0659796100001131
+      },
+      "http_request_latency_seconds|method=post,result=success,route=quest": {
+        "count": 1.0,
+        "sum": 0.16896589300017695,
+        "min": 0.16896589300017695,
+        "max": 0.16896589300017695
+      },
+      "http_request_latency_seconds|method=get,result=success,route=admin": {
+        "count": 6.0,
+        "sum": 0.1636662800005979,
+        "min": 0.0011963269998886972,
+        "max": 0.08929198400005589
+      },
+      "http_request_latency_seconds|method=get,result=client_error,route=admin": {
+        "count": 1.0,
+        "sum": 0.0001837299998896924,
+        "min": 0.0001837299998896924,
+        "max": 0.0001837299998896924
+      },
+      "llm_backend_load_latency_seconds|backend=ollama,engine=dialogue,mode=structured,model=qwen2_5_7b": {
+        "count": 11.0,
+        "sum": 0.11367959999999999,
+        "min": 0.0085275,
+        "max": 0.0130633
+      },
+      "graph_write_latency_seconds|operation=relation_delta,result=failure": {
+        "count": 3.0,
+        "sum": 0.06488439200006724,
+        "min": 0.0061557700000776094,
+        "max": 0.05201562299998841
+      },
+      "http_request_latency_seconds|method=post,result=client_error,route=dialogue": {
+        "count": 2.0,
+        "sum": 7.625882144000116,
+        "min": 2.042374711000093,
+        "max": 5.5835074330000225
+      },
+      "graph_write_latency_seconds|operation=relation_delta,result=success": {
+        "count": 9.0,
+        "sum": 0.441784459000246,
+        "min": 0.020387974999721337,
+        "max": 0.15443001899984665
+      },
+      "http_request_latency_seconds|method=post,result=success,route=dialogue": {
+        "count": 9.0,
+        "sum": 21.219433044999732,
+        "min": 1.995776535999994,
+        "max": 2.963159917000212
+      }
+    },
+    "gauges": {},
+    "histograms": {
+      "llm_backend_latency_seconds|backend=ollama,engine=dialogue,mode=generate,model=qwen2_5_7b": {
+        "count": 1.0,
+        "sum": 8.36709403399982,
+        "min": 8.36709403399982,
+        "max": 8.36709403399982,
+        "buckets": {
+          "0.5": 0.0,
+          "1.0": 0.0,
+          "2.0": 0.0,
+          "3.0": 0.0,
+          "5.0": 0.0,
+          "7.0": 0.0,
+          "10.0": 1.0,
+          "15.0": 1.0,
+          "30.0": 1.0
+        }
+      },
+      "llm_backend_latency_seconds|backend=ollama,engine=dialogue,mode=structured,model=qwen2_5_7b": {
+        "count": 11.0,
+        "sum": 24.904339818999688,
+        "min": 1.858207461999882,
+        "max": 3.4924946440000895,
+        "buckets": {
+          "0.5": 0.0,
+          "1.0": 0.0,
+          "2.0": 4.0,
+          "3.0": 10.0,
+          "5.0": 11.0,
+          "7.0": 11.0,
+          "10.0": 11.0,
+          "15.0": 11.0,
+          "30.0": 11.0
+        }
+      }
+    }
+  },
+  "meta": null
+}

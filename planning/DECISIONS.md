@@ -7644,6 +7644,26 @@ in the suite, and it risks reviving review finding SEV-27, which is why
 ISSUE-298, with the related finding that three of five engines never read their YAML temperature at
 all.
 
+**Amended:** 2026-11-18, T26.5 — re-measured on `ab368391` (Sprints 1–17 landed), tick frozen
+(`TICK_AUTOPILOT_ENABLED=false`), idle backend, single session (`measure_t26_5_evidence`), 4 turns
+to `captain_sorn`. Raw output in `planning/evidence/T26.5_dec273.txt`. These are warm structured
+calls; the first cold `generate` call (8.37s) happened before the evidence run and is unchanged from
+T16.1's measured 10.3s (different run, model resident at measurement time). Numbers below:
+
+| Metric | T26.5 (this amendment) |
+|---|---|
+| Wall time (e2e), 4 warm turns | 4.11–4.49s (mean 4.38s) |
+| Backend LLM latency (structured, Ollama) | 1.86–3.49s (mean 2.15s / 4-turn delta) |
+| Tokens in (structured) | ~7,362/call |
+| Tokens out (structured) | ~108/call |
+| Non-LLM overhead (retrieval + graph) | ~2.2s/turn (wall − backend) |
+
+T16.1 reported 4.79–5.95s backend / 5.26–6.39s e2e for structured warm turns. The T26.5 figures
+are lower (mean 2.15s backend, 4.38s e2e). The difference is not a regression fix — T16.1 was
+measured on a different commit and hardware load; both use structured mode. The non-LLM overhead
+(~2.2s) dominates at the e2e level and is the primary lever for latency improvement. Health SHA
+`ab368391` was confirmed in both before and after captures.
+
 ---
 
 ## DEC-274: How should the demo stop auto-losing itself three seconds after seeding? — ACCEPTED

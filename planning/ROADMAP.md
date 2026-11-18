@@ -1261,7 +1261,7 @@ Done when: the test passes, `contracts/openapi_v1.json` shows `contract_version`
 `make check` is green.
 LOC: about +20 non-test. ✅ AUTO (T26.4, 2026-11-17)
 
-- [ ] **T26.5** Re-measure DEC-273 on the stack, with the raw output committed
+- [x] **T26.5** Re-measure DEC-273 on the stack, with the raw output committed
 Files: `planning/DECISIONS.md` (DEC-273) and a new `planning/evidence/T26.5_dec273.txt`.
 Spec: DEC-308 and DEC-318 re-issue T16.1. T16.1's numbers were copied from
 `archive/review-fixes/evidence/L9.md:128-134` (review §3.1), and nothing was measured.
@@ -1282,7 +1282,7 @@ Done when:
 - DEC-273 has an amendment citing `evidence/T26.5_dec273.txt`;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T26.5, 2026-11-18)
 
 - [ ] **T26.6** Stale-image check and live `/standings` GET, with the raw output committed
 Files: a new `planning/evidence/T26.6_live_checks.txt`, and `planning/ISSUES.md` (only if a
