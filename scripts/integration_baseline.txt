@@ -4,4 +4,3 @@
 # to dodge the gate — a new failure here is a regression, not debt.
 tests/integration/test_faction_gossip_integration.py::test_hostile_pairs_rank_lower_than_neutral_pairs
 tests/integration/test_faction_gossip_integration.py::test_same_faction_pairs_rank_higher_than_strangers
-tests/integration/test_quest_lifecycle_integration_v14.py::test_quest_lifecycle_offer_to_completion_and_rewards

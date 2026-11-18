@@ -125,19 +125,19 @@ def test_a_missing_baseline_is_strictest(tmp_path: Path) -> None:
 
 
 def test_the_committed_baseline_matches_the_measured_failures() -> None:
-    """The shipped allowlist holds the 3 remaining after R3 close-out (was 8; ISSUE-233).
+    """The shipped allowlist holds the 2 remaining after R3 close-out (was 8; ISSUE-233).
 
     R3 fixed four of the eight: both faction remove-path contracts (a bare count()
     aggregate made their raise guards unreachable) and both scheme tick tests. R3's
     close-out fixed a fifth, the reputation label boundary, once DEC-252 settled that
     standing 50 is `allied` (ISSUE-261). _NODE_A and _NODE_B are both among the fixed and
     are asserted ABSENT; they survive above only as synthetic ids for the parsing tests.
-    The three that remain are ISSUE-259 (a test targeting a removed API) and ISSUE-260
-    (faction gossip pair truncation, two tests) -- explained, not unexplained, which is
-    DEC-250's exit condition.
+    The two that remain are ISSUE-260 (faction gossip pair truncation) -- explained, not
+    unexplained, which is DEC-250's exit condition. The third, ISSUE-259 (a test targeting
+    a removed API), was deleted 2026-11-18; its replacement is ISSUE-394.
     """
     baseline = load_baseline()
-    assert len(baseline) == 3
+    assert len(baseline) == 2
     assert _NODE_A not in baseline
     assert _NODE_B not in baseline
     assert all(node.startswith("tests/integration/") for node in baseline)

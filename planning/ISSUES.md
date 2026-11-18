@@ -1166,3 +1166,18 @@ the reset. Any developer or session running `make check` with a dirty frozen fil
 **To fix:** Run the harness in a throwaway `git init` repo (as `test_expand_loop_frozen_paths.py` does),
 or stub `check_frozen_paths` in the harness. Add a regression test that runs the harness with a dirty
 frozen path in a temp repo and asserts the caller's tree is untouched.
+
+## ISSUE-394: No live-Neo4j integration test of the quest lifecycle engine
+**Found:** 2026-11-18, while finishing T28.2 after the overnight halt
+**Severity:** P3 (nice-to-fix)
+**Where:** `tests/integration/` (deleted `test_quest_lifecycle_integration_v14.py`)
+**Description:** The only integration test driving `QuestLifecycleEngine` offer→accept→complete→rewards
+against a real Neo4j built the engine with `settings` alone. The constructor has since required
+`registry`, `quest_repo` and `clock` (`engines/quest/quest_lifecycle_engine.py:74-80`), so the test
+raised `ValueError` before touching the graph and sat on `scripts/integration_baseline.txt` as known
+debt. It was deleted by owner request because it red-flagged every task once the loop ran with
+`--with-services`. Unit tests (`tests/unit/engines/test_quest_lifecycle_engine*.py`) still cover the
+engine with fakes; `test_quest_repository_integration.py` covers the repository layer.
+**Why deferred:** Owner chose deletion to unblock the overnight loop; a correct rewrite needs real wiring. Successor to the closed ISSUE-259, which already found the test targeted removed methods (`offer_quest` moved to `QuestOfferService`).
+**To fix:** Write a new integration test that builds the engine as `api/dependencies_engines/quest.py:65`
+does (real `TypeRegistry`, Neo4j-backed `quest_repo`, `GameClock`) and walks the full lifecycle.

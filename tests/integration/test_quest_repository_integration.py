@@ -2,9 +2,8 @@
 test_quest_repository_integration.py — Integration tests for Neo4jQuestLifecycleRepository,
 Neo4jQuestOfferRepository, Neo4jQuestChainRepository, and Neo4jQuestRewardRepository.
 
-Covers 15 public methods T11.2 identified as having no unit-or-integration path. The existing
-test_quest_lifecycle_integration_v14 exercises the engine layer; this file exercises the
-repository layer directly against real Cypher.
+Covers 15 public methods T11.2 identified as having no unit-or-integration path. It exercises the
+repository layer directly against real Cypher; the engine layer has no live-Neo4j test (ISSUE-394).
 
 Read methods are tested on the positive path: each test seeds uniquely-id'd rows through inline
 Cypher, calls the repository, and asserts the exact values returned (ids, statuses, counts, field
