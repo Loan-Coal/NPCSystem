@@ -17,9 +17,6 @@ from npc_engine.retrieval.context import (
 )
 from npc_engine.retrieval.context import ContextItem, MergedContext
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
-from npc_engine.utils.errors import TokenBudgetExceededError
-
-
 def _llm_config() -> LLMConfig:
     return LLMConfig(
         prompt_schema_version="v1.4",

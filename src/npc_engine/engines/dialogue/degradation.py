@@ -15,7 +15,7 @@ import logging
 import random
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 
@@ -25,6 +25,14 @@ from npc_engine.utils.metrics import increment_metric
 
 
 _logger = logging.getLogger(__name__)
+
+DEFAULT_FALLBACK_PAYLOAD: dict[str, Any] = {
+    "npc_response": "I need a moment to think.",
+    "relation_deltas": {"trust": 0, "fear": 0, "affection": 0},
+    "mood_update": None,
+    "action": {"type": "speak", "target_id": None, "parameters": {}},
+    "facial_expression": {"type": "neutral", "intensity": 20},
+}
 
 DegradationLevel = Literal["full", "graph_only", "canned"]
 DEGRADATION_METRIC = "dialogue_degradation_level_total"
@@ -56,7 +64,7 @@ def _load_canned_text(archetype: str, canned_dir: Path) -> str:
                     "canned_response_load_failed",
                     extra={"archetype": name, "path": str(candidate), "error": str(exc)},
                 )
-    return "I need a moment to think."
+    return str(DEFAULT_FALLBACK_PAYLOAD["npc_response"])
 
 
 def _canned_dialogue_response(archetype: str, canned_dir: Path) -> DialogueResponse:

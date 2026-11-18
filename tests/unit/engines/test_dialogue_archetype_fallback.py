@@ -8,24 +8,20 @@ Does NOT: hit Neo4j or a real LLM (adapter + session are mocked).
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import cast
 
 import pytest
 from neo4j import AsyncSession
 
+from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
 from npc_engine.graph.graph_reader import get_npc_archetype
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_FALLBACK_PATH = str(_REPO_ROOT / "src" / "npc_engine" / "data" / "fallback_responses.json")
 
 
 def _make_client() -> DialogueLLMClient:
     return DialogueLLMClient(
         llm_client=MockLLMAdapter(),
-        fallback_path=_FALLBACK_PATH,
         max_tokens=256,
         temperature=0.7,
         top_p=0.95,
@@ -34,22 +30,21 @@ def _make_client() -> DialogueLLMClient:
     )
 
 
-def test_fallback_payload_uses_archetype_line() -> None:
-    client = _make_client()
-    payload = client.fallback_response_payload(archetype="guard")
-    assert payload["npc_response"] == "Move along, citizen."
-
-
-def test_fallback_payload_defaults_when_archetype_unknown() -> None:
-    client = _make_client()
-    payload = client.fallback_response_payload(archetype="nonexistent_archetype")
-    assert payload["npc_response"] == "I need a moment to think."
-
-
-def test_fallback_payload_defaults_when_no_archetype_given() -> None:
+def test_fallback_payload_returns_unified_default() -> None:
+    """LLM client fallback always returns DEFAULT_FALLBACK_PAYLOAD regardless of archetype."""
     client = _make_client()
     payload = client.fallback_response_payload()
-    assert payload["npc_response"] == "I need a moment to think."
+    assert payload["npc_response"] == DEFAULT_FALLBACK_PAYLOAD["npc_response"]
+    assert payload["relation_deltas"] == DEFAULT_FALLBACK_PAYLOAD["relation_deltas"]
+
+
+def test_fallback_payload_is_a_copy() -> None:
+    """fallback_response_payload must return a copy, not the shared dict."""
+    client = _make_client()
+    p1 = client.fallback_response_payload()
+    p1["npc_response"] = "mutated"
+    p2 = client.fallback_response_payload()
+    assert p2["npc_response"] == DEFAULT_FALLBACK_PAYLOAD["npc_response"]
 
 
 # ---------------------------------------------------------------------------

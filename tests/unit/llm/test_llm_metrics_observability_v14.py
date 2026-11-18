@@ -6,12 +6,9 @@ Does NOT: call external LLM backends.
 Dependencies injected: Fake LLM client.
 """
 
-from pathlib import Path
 from typing import Any
 
 import pytest
-
-_FALLBACK_PATH = str(Path(__file__).resolve().parents[3] / "src" / "npc_engine" / "data" / "fallback_responses.json")
 
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.utils.errors import LLMRequestError
@@ -65,7 +62,7 @@ def setup_function() -> None:
 async def test_dialogue_llm_client_emits_call_and_token_metrics() -> None:
     """Structured LLM generation should emit call and token counters."""
 
-    client = DialogueLLMClient(llm_client=FakeLLMClient(), fallback_path=_FALLBACK_PATH, max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
+    client = DialogueLLMClient(llm_client=FakeLLMClient(), max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
 
     await client.generate_response(prompt="player says hello")
 
@@ -86,7 +83,7 @@ async def test_dialogue_llm_client_emits_call_and_token_metrics() -> None:
 async def test_dialogue_llm_generate_response_falls_back_on_request_error() -> None:
     """Structured request failures should produce deterministic fallback payloads."""
 
-    client = DialogueLLMClient(llm_client=RequestErrorLLMClient(), fallback_path=_FALLBACK_PATH, max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
+    client = DialogueLLMClient(llm_client=RequestErrorLLMClient(), max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
 
     response = await client.generate_response(prompt="player says hello")
 
@@ -103,7 +100,7 @@ async def test_dialogue_llm_generate_response_falls_back_on_request_error() -> N
 async def test_dialogue_llm_generate_response_falls_back_on_invalid_structured_payload() -> None:
     """Invalid structured payloads should degrade to fallback dialogue responses."""
 
-    client = DialogueLLMClient(llm_client=InvalidStructuredLLMClient(), fallback_path=_FALLBACK_PATH, max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
+    client = DialogueLLMClient(llm_client=InvalidStructuredLLMClient(), max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
 
     response = await client.generate_response(prompt="player says hello")
 

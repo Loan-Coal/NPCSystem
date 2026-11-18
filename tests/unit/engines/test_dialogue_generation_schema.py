@@ -121,7 +121,7 @@ async def test_the_client_sends_the_strict_grammar() -> None:
     backend.model_name.return_value = "stub"
     backend.generate_structured = AsyncMock(return_value={"npc_response": "Well met."})
     client = DialogueLLMClient(
-        llm_client=backend, fallback_path="unused.json", max_tokens=64,
+        llm_client=backend, max_tokens=64,
         temperature=0.0, top_p=1.0, stop_sequences=[],
     )
 

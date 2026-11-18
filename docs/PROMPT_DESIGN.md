@@ -88,7 +88,7 @@ This is the structured dict that `context_serializer.py` produces and
 | RAG items (Tier B) | 140 | Trimmed first overall |
 | **Total** | **800** | |
 
-If Tier 0 alone exceeds 380 tokens, raise `TokenBudgetExceededError`.
+The budget enforcer (`retrieval/context_budget_enforcer.py`) signals overruns with `ContextBudgetError`.
 
 ---
 
@@ -249,27 +249,17 @@ Example output: "The tax collector arrived months ago, they say"
 
 ## Fallback Response Format
 
-`data/fallback_responses.json` — used when LLM times out.
-Keyed by NPC archetype. Each archetype has 3–5 fallback responses.
+`prompts/canned/<archetype>.yaml` (`CANNED_RESPONSES_DIR`), read by the degradation ladder
+in `engines/dialogue/degradation.py`, which falls back to `default.yaml`. When the LLM client
+itself fails (timeout, request error, invalid output) it serves the single
+`DEFAULT_FALLBACK_PAYLOAD` defined in the same module (T28.2).
 
-```json
-{
-  "merchant": [
-    "Hmm, let me think on that. Come back later.",
-    "I'm a bit distracted today, friend. Perhaps another time.",
-    "Good question. I'll need a moment to gather my thoughts."
-  ],
-  "guard": [
-    "Move along, citizen.",
-    "Not the time for conversation. Keep moving.",
-    "I'm on duty. We can talk later."
-  ],
-  "elder": [
-    "Patience, child. These things require thought.",
-    "Hmm. The answer is not simple. Return to me at dusk.",
-    "Let an old one think. Come back."
-  ]
-}
+```yaml
+archetype: guard
+responses:
+  - "Move along, citizen."
+  - "I am on duty. Keep moving."
+  - "Not now. We can talk later."
 ```
 
 ---

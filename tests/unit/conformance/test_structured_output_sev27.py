@@ -10,14 +10,10 @@ Used by: pytest unit test suite
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_FALLBACK_PATH = str(_REPO_ROOT / "src" / "npc_engine" / "data" / "fallback_responses.json")
 
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
@@ -40,7 +36,6 @@ def _make_client(adapter: MockLLMAdapter, seed: int | None = None) -> DialogueLL
     """Construct a DialogueLLMClient wired to the given adapter."""
     return DialogueLLMClient(
         llm_client=adapter,
-        fallback_path=_FALLBACK_PATH,
         max_tokens=256,
         temperature=0.7,
         top_p=0.95,

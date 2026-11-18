@@ -57,7 +57,7 @@ These rules supplement the layer model and code-style sections above. Rules mark
 - **Never swallow errors** (strict): every `except` block must re-raise, raise a domain
   error, or log-and-re-raise. No `except: pass` or `except Exception: pass`.
 - **Engine boundary fallback contracts** (strict): LLM timeout → serve
-  `fallback_responses.json`; Neo4j unavailable → raise `GraphUnavailableError` → API 503.
+  the canned line (`prompts/canned/*.yaml`, else `DEFAULT_FALLBACK_PAYLOAD`); Neo4j unavailable → raise `GraphUnavailableError` → API 503.
   Document the fallback in the function docstring.
 - **No try/except around internal invariants** (strict): only validate at system
   boundaries. Internal calls to functions you control are covered by type hints and Pydantic.
@@ -103,7 +103,7 @@ These rules supplement the layer model and code-style sections above. Rules mark
 
 ### Prompt hygiene
 
-- **Token budget enforced** (strict): `context_builder.py` raises `TokenBudgetExceededError`
+- **Token budget enforced** (strict): `retrieval/context_budget_enforcer.py` raises `ContextBudgetError`
   if Tier 0 + Tier A alone exceed `config.PROMPT_TOKEN_BUDGET`. Tier B (RAG) items are
   always optional — trim them first.
 - **Structured output validated** (strict): all `generate_structured()` output passes

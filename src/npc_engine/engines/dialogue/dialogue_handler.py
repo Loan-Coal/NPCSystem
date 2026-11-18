@@ -177,7 +177,6 @@ class DialogueHandler:
         cfg = self._engine_model_config.llm
         return DialogueLLMClient(
             llm_client=llm_client,
-            fallback_path=self._settings.LLM_FALLBACK_PATH,
             max_tokens=cfg.max_tokens,
             temperature=cfg.temperature,
             top_p=cfg.top_p,
@@ -401,12 +400,12 @@ class DialogueHandler:
             memory_ids_out.extend(memory_ids)
         if receipt_out is not None and receipt is not None:
             receipt_out.append(receipt)
-        raw_response = await self._llm.generate_response(prompt=prompt, system=self._system_prompt, archetype=archetype)
+        raw_response = await self._llm.generate_response(prompt=prompt, system=self._system_prompt)
         try:
             return parse_dialogue_response(payload=raw_response)
         except ValidationError:
             increment_metric(metric=LLM_VALIDATION_FAILURES_METRIC, labels={"engine": "dialogue"})
-            fallback_payload = self._llm.fallback_response_payload(archetype=archetype)
+            fallback_payload = self._llm.fallback_response_payload()
             return parse_dialogue_response(payload=fallback_payload)
 
     async def _build_dialogue_prompt(

@@ -12,7 +12,6 @@ Dependencies injected: FakeLLMClient, monkeypatched metrics registry.
 
 from __future__ import annotations
 
-from pathlib import Path
 from time import perf_counter
 from typing import Any, AsyncIterator
 
@@ -22,9 +21,6 @@ from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.llm.llm_metrics import LATENCY_BUDGET_BUCKETS, record_llm_backend_metrics
 from npc_engine.utils.metrics import get_counter_value, get_metrics_registry, reset_metrics_registry
 
-_FALLBACK_PATH = str(
-    Path(__file__).resolve().parents[3] / "src" / "npc_engine" / "data" / "fallback_responses.json"
-)
 _LABELS = {"backend": "ollama", "engine": "dialogue", "model": "qwen2_5_7b", "mode": "generate"}
 
 
@@ -140,7 +136,6 @@ async def test_tokens_in_includes_system_channel() -> None:
     prompt = "p" * 40
     client = DialogueLLMClient(
         llm_client=_FakeLLMClient(),
-        fallback_path=_FALLBACK_PATH,
         max_tokens=512,
         temperature=0.7,
         top_p=0.95,
@@ -164,7 +159,6 @@ async def test_tokens_in_without_system_unchanged() -> None:
     prompt = "p" * 40
     client = DialogueLLMClient(
         llm_client=_FakeLLMClient(),
-        fallback_path=_FALLBACK_PATH,
         max_tokens=512,
         temperature=0.7,
         top_p=0.95,

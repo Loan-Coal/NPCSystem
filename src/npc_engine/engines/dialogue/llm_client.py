@@ -9,13 +9,14 @@ Dependencies injected: LLMClientProtocol.
 """
 from __future__ import annotations
 
-from typing import Any
 import json
 import logging
-from pathlib import Path
+from typing import Any
 
-from npc_engine.engines.dialogue.dialogue_models import DialogueGeneration, generation_json_schema
 from pydantic import ValidationError
+
+from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD
+from npc_engine.engines.dialogue.dialogue_models import DialogueGeneration, generation_json_schema
 from npc_engine.engines.llm.llm_metrics import record_llm_input_tokens
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.retrieval.context import estimate_tokens
@@ -36,7 +37,6 @@ class DialogueLLMClient:
     def __init__(
         self,
         llm_client: LLMClientProtocol,
-        fallback_path: str,
         max_tokens: int,
         temperature: float,
         top_p: float,
@@ -48,7 +48,6 @@ class DialogueLLMClient:
 
         Args:
             llm_client: Underlying LLM adapter implementing LLMClientProtocol.
-            fallback_path: Path to the JSON fallback response file.
             max_tokens: Maximum tokens to request from the LLM per call.
             temperature: Sampling temperature forwarded to streaming calls.
             top_p: Nucleus sampling probability mass forwarded to all generation calls.
@@ -60,7 +59,6 @@ class DialogueLLMClient:
         """
 
         self._llm_client = llm_client
-        self._fallback_path = fallback_path
         self._max_tokens = max_tokens
         self._temperature = temperature
         self._top_p = top_p
@@ -68,7 +66,7 @@ class DialogueLLMClient:
         self._log_prompts = log_prompts
         self._seed = seed
 
-    async def generate_response(self, prompt: str, system: str | None = None, archetype: str = "default") -> dict[str, Any]:
+    async def generate_response(self, prompt: str, system: str | None = None) -> dict[str, Any]:
         """Request a structured dialogue response, falling back on timeout or errors.
 
         Attempts structured generation twice before serving the canned fallback.
@@ -100,14 +98,14 @@ class DialogueLLMClient:
 
         try:
             return await self._generate_with_retry(
-                prompt=prompt, schema=schema, system=system, labels=labels, archetype=archetype
+                prompt=prompt, schema=schema, system=system, labels=labels
             )
         except LLMTimeoutError as exc:
             logger.warning("llm_timeout model=%s exc=%s", self._llm_client.model_name(), exc)
-            return self._fallback_with_metrics(labels=labels, fallback_reason="timeout", archetype=archetype)
+            return self._fallback_with_metrics(labels=labels, fallback_reason="timeout")
         except LLMRequestError as exc:
             logger.warning("llm_request_error model=%s exc=%s", self._llm_client.model_name(), exc)
-            return self._fallback_with_metrics(labels=labels, fallback_reason="request_error", archetype=archetype)
+            return self._fallback_with_metrics(labels=labels, fallback_reason="request_error")
 
     async def _generate_with_retry(
         self,
@@ -115,7 +113,6 @@ class DialogueLLMClient:
         schema: dict[str, Any],
         system: str | None,
         labels: dict[str, str],
-        archetype: str = "default",
     ) -> dict[str, Any]:
         """Attempt structured generation up to two times before serving the canned fallback.
 
@@ -161,32 +158,15 @@ class DialogueLLMClient:
             "structured_output_fallback_served",
             extra={"model": self._llm_client.model_name()},
         )
-        return self._fallback_with_metrics(labels=labels, fallback_reason="validation_error", archetype=archetype)
+        return self._fallback_with_metrics(labels=labels, fallback_reason="validation_error")
 
-    def fallback_response_payload(self, archetype: str = "default") -> dict[str, Any]:
-        """Return a deterministic fallback payload for callers that need safe recovery.
-
-        Args:
-            archetype: NPC archetype key; falls back to "default" if not present.
+    def fallback_response_payload(self) -> dict[str, Any]:
+        """Return the deterministic fallback payload for callers that need safe recovery.
 
         Returns:
-            Dict loaded from the configured fallback JSON file.
+            DEFAULT_FALLBACK_PAYLOAD — the unified fallback dict shared across all LLM clients.
         """
-
-        return self._load_fallback_dialogue(archetype=archetype)
-
-    def _load_fallback_dialogue(self, archetype: str = "default") -> dict[str, Any]:
-        """Load the archetype-keyed fallback dialogue response (defaulting if absent)."""
-
-        fallback_map = json.loads(Path(self._fallback_path).read_text(encoding="utf-8"))
-        responses = fallback_map.get(archetype) or fallback_map.get("default", ["I need a moment to think."])
-        return {
-            "npc_response": responses[0],
-            "relation_deltas": {"trust": 0, "fear": 0, "affection": 0},
-            "mood_update": None,
-            "action": {"type": "speak", "target_id": None, "parameters": {}},
-            "facial_expression": {"type": "neutral", "intensity": 20},
-        }
+        return dict(DEFAULT_FALLBACK_PAYLOAD)
 
     def _emit_tokens_out(
         self, *, text: str, labels: dict[str, str], fallback_reason: str | None = None
@@ -200,10 +180,10 @@ class DialogueLLMClient:
             labels=metric_labels,
         )
 
-    def _fallback_with_metrics(self, labels: dict[str, str], fallback_reason: str, archetype: str = "default") -> dict[str, Any]:
-        """Emit fallback token metrics and return the archetype-keyed payload."""
+    def _fallback_with_metrics(self, labels: dict[str, str], fallback_reason: str) -> dict[str, Any]:
+        """Emit fallback token metrics and return DEFAULT_FALLBACK_PAYLOAD."""
 
-        fallback = self._load_fallback_dialogue(archetype=archetype)
+        fallback = dict(DEFAULT_FALLBACK_PAYLOAD)
         self._emit_tokens_out(
             text=json.dumps(fallback, sort_keys=True, ensure_ascii=True),
             labels=labels,

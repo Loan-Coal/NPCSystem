@@ -31,7 +31,6 @@ from npc_engine.engines.llm_runtime_config import get_config
 
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_FALLBACK_PATH = str(_REPO_ROOT / "src" / "npc_engine" / "data" / "fallback_responses.json")
 _CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 
@@ -134,7 +133,7 @@ def _build_handler(adapter: _CapturingLLMClient, config: EngineModelConfig) -> D
     dialogue_context = AsyncMock()
     dialogue_context.build_context = AsyncMock(return_value=("{}", [], None))
     return DialogueHandler(
-        settings=SimpleNamespace(LLM_FALLBACK_PATH=_FALLBACK_PATH, CANNED_RESPONSES_DIR=_CANNED_DIR, LOG_LLM_PROMPTS=False),
+        settings=SimpleNamespace(CANNED_RESPONSES_DIR=_CANNED_DIR, LOG_LLM_PROMPTS=False),
         llm_client=adapter,
         llm_config=SimpleNamespace(),
         engine_model_config=config,

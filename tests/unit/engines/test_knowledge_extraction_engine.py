@@ -28,7 +28,6 @@ import pytest
 pytest.importorskip("neo4j")
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_FALLBACK_PATH = str(_REPO_ROOT / "src" / "npc_engine" / "data" / "fallback_responses.json")
 _CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 
@@ -272,7 +271,6 @@ def _make_handler(knowledge_engine=None, knowledge_learning_enabled: bool = Fals
     from npc_engine.services.output_moderation import build_output_moderation_service
 
     settings = SimpleNamespace(
-        LLM_FALLBACK_PATH=_FALLBACK_PATH,
         CANNED_RESPONSES_DIR=_CANNED_DIR,
         LOG_LLM_PROMPTS=False,
         ENV="dev",

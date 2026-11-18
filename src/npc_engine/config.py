@@ -129,7 +129,6 @@ class Settings(BaseSettings):
     # Must be >= 2. Raise if more background concurrency is needed once T8.2 per-engine timeouts
     # are in place — longer background timeouts are only safe after shedding is wired (T8.1).
     LLM_ADMISSION_MAX_CONCURRENT: int = 2
-    LLM_FALLBACK_PATH: str = "data/fallback_responses.json"
     CANNED_RESPONSES_DIR: str = "prompts/canned"
     OLLAMA_API_URL: str = "http://localhost:11434"
     # SHIP-02 / DEC-126: BYO-API-key path. OpenAI-compatible /chat/completions base URL
@@ -300,7 +299,6 @@ class Settings(BaseSettings):
     WS_DIALOGUE_RATE_LIMIT_TURNS_BURST: int = Field(default=10, gt=0)
 
     WITNESSED_MAX_PER_EVENT: int = 10
-    CLIQUE_FORMATION_TICK_INTERVAL: int = 10
     CROSS_ENCODER_ENABLED: bool = False
     GRAPH_RAG_ENABLED: bool = False
     RUMOR_DISTORTION_THRESHOLD: int = 50
@@ -500,12 +498,6 @@ class Settings(BaseSettings):
     def validate_currency_transfer_limits(cls, value: int) -> int:
         """Delegate to check_currency_transfer_limit."""
         return check_currency_transfer_limit(value)
-
-    @field_validator("LLM_FALLBACK_PATH")
-    @classmethod
-    def validate_llm_fallback_path(cls, value: str) -> str:
-        """Delegate to check_package_data_path."""
-        return check_package_data_path(value, _PROJECT_ROOT)
 
     @field_validator("EVENT_POOL_PATH")
     @classmethod

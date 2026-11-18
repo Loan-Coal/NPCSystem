@@ -16,7 +16,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_FALLBACK_PATH = str(_REPO_ROOT / "src" / "npc_engine" / "data" / "fallback_responses.json")
 _CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 from npc_engine.api.schemas import DialogueRequest
@@ -109,7 +108,6 @@ def _make_handler(
 ) -> DialogueHandler:
     """Build a minimal DialogueHandler for tests."""
     settings_ns = {
-        "LLM_FALLBACK_PATH": _FALLBACK_PATH,
         "CANNED_RESPONSES_DIR": _CANNED_DIR,
         "LOG_LLM_PROMPTS": False,
     }
@@ -167,12 +165,13 @@ async def test_dialogue_handler_recovers_from_validation_failure(
 
 
 @pytest.mark.asyncio
-async def test_validation_fallback_uses_npc_archetype_line(
+async def test_validation_fallback_returns_unified_default(
     mock_dialogue_repo,
     mock_dialogue_context,
     monkeypatch,
 ) -> None:
-    """A non-default archetype NPC in the validation-fallback path returns its archetype line."""
+    """Validation fallback always returns DEFAULT_FALLBACK_PAYLOAD regardless of archetype."""
+    from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD
     mock_dialogue_repo.get_npc_archetype = AsyncMock(return_value="guard")
     monkeypatch.setattr(
         "npc_engine.engines.dialogue.dialogue_handler.build_dialogue_prompt",
@@ -191,7 +190,7 @@ async def test_validation_fallback_uses_npc_archetype_line(
         )
     )
 
-    assert response.npc_response == "Move along, citizen."
+    assert response.npc_response == DEFAULT_FALLBACK_PAYLOAD["npc_response"]
 
 
 @pytest.mark.asyncio

@@ -93,7 +93,6 @@ def minimal_handler_with_tts():
 
     mock_settings = MagicMock()
     mock_settings.TTS_ENABLED = True
-    mock_settings.LLM_FALLBACK_PATH = "data/fallback_responses.json"
     mock_settings.LOG_LLM_PROMPTS = False
     mock_settings.WORLD_ID = "world_demo"
     mock_settings.CANNED_RESPONSES_DIR = "data/canned_responses"

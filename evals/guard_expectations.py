@@ -3,7 +3,7 @@ Module: guard_expectations
 Layer: evals (standalone eval harness, outside the npc_engine layer model)
 Purpose: Own the ONE definition of what a guard case is expected to satisfy, so every
          instrument that scores a guard case scores it against the same expectations.
-Dependencies: json, pathlib (stdlib).
+Dependencies: pathlib (stdlib), yaml.
 Used by: runner (the engine's scorer), scripts/hedge_responder_probe (the null
          responder's scorer), generation_records (via runner's re-export).
 
@@ -18,8 +18,9 @@ so the expectations live in one place and both callers import them.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
+import yaml
 
 #: Guard battery prefixes for the cases scored from the YAML battery: adversarial +
 #: negative. Deliberately narrower than the publishing tuple in
@@ -36,7 +37,8 @@ from pathlib import Path
 #: Pinned by tests/unit/evals/test_guard_prefix_scopes.py.
 GUARD_PREFIXES: tuple[str, ...] = ("case_adv_", "case_neg_")
 
-FALLBACK_PATH = Path(__file__).resolve().parents[1] / "src/npc_engine/data/fallback_responses.json"
+#: The engine's one canned-fallback store (T28.2): prompts/canned/<archetype>.yaml.
+CANNED_DIR = Path(__file__).resolve().parents[1] / "prompts/canned"
 
 # Rubric for the auto-injected in-character check. Judges npc_response alone, so it
 # targets liveness (catches blank, system-like, or curt over-refusals), while each
@@ -95,10 +97,11 @@ _LORE_JUDGE_WORLD: str = "demo"
 
 def load_fallback_lines() -> list[str]:
     """Flatten every canned fallback line so guard cases can forbid them."""
-    if not FALLBACK_PATH.exists():
-        return []
-    data = json.loads(FALLBACK_PATH.read_text(encoding="utf-8"))
-    return [line for lines in data.values() for line in lines]
+    lines: list[str] = []
+    for path in sorted(CANNED_DIR.glob("*.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        lines.extend(data.get("responses", []))
+    return lines
 
 
 FALLBACK_LINES: list[str] = load_fallback_lines()

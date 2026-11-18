@@ -1345,7 +1345,7 @@ Done when:
 
 LOC: about −600 non-test (src). ✅ AUTO (T28.1, 2026-11-18)
 
-- [ ] **T28.2** One LLM-fallback path, one default payload
+- [x] **T28.2** One LLM-fallback path, one default payload
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files:
 - `src/npc_engine/config.py` :128-129 (the two settings), :299 (`CLIQUE_FORMATION_TICK_INTERVAL`) and :500

@@ -12,16 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD as DEFAULT_RESPONSE
 from npc_engine.engines.llm.protocols import LLMClientProtocol
-
-
-DEFAULT_RESPONSE: dict[str, Any] = {
-    "npc_response": "I hear you.",
-    "relation_deltas": {"trust": 0, "fear": 0, "affection": 0},
-    "mood_update": None,
-    "action": {"type": "speak", "target_id": None, "parameters": {}},
-    "facial_expression": {"type": "neutral", "intensity": 20},
-}
 
 _GARBAGE_RESPONSE: dict[str, Any] = {"__garbage__": True}
 

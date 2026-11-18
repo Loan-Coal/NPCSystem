@@ -21,7 +21,6 @@ from unittest.mock import AsyncMock
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_FALLBACK_PATH = str(_REPO_ROOT / "src" / "npc_engine" / "data" / "fallback_responses.json")
 _CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 from npc_engine.api.schemas import DialogueRequest
@@ -105,7 +104,6 @@ def _make_handler(*, clock: GameClock, emotion_updater, repo) -> DialogueHandler
     """Build a minimal DialogueHandler wired to a real GameClock."""
     return DialogueHandler(
         settings=SimpleNamespace(
-            LLM_FALLBACK_PATH=_FALLBACK_PATH,
             CANNED_RESPONSES_DIR=_CANNED_DIR,
             LOG_LLM_PROMPTS=False,
         ),

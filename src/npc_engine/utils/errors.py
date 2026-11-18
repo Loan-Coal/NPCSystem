@@ -305,10 +305,6 @@ class ContentRatingViolationError(StructuredNPCSystemError):
     rating: str
 
 
-class TokenBudgetExceededError(StructuredNPCSystemError):
-    """Raised when mandatory tier0 context alone exceeds the token budget."""
-
-
 @dataclass(frozen=True)
 class RetrievalProfileNotFoundError(StructuredNPCSystemError):
     """Raised when a requested retrieval profile name is not declared anywhere.

@@ -31,7 +31,6 @@ class DashboardConfigView(BaseModel):
     gossip_tick_interval: int
     event_tick_interval: int
     chapter_tick_interval: int
-    clique_formation_tick_interval: int
     max_concurrent_ticks: int
     consolidation_turn_threshold: int
     dialogue_stream_enabled: bool
@@ -59,7 +58,6 @@ class DashboardConfigView(BaseModel):
             gossip_tick_interval=settings.GOSSIP_TICK_INTERVAL,
             event_tick_interval=settings.EVENT_TICK_INTERVAL,
             chapter_tick_interval=settings.CHAPTER_TICK_INTERVAL,
-            clique_formation_tick_interval=settings.CLIQUE_FORMATION_TICK_INTERVAL,
             max_concurrent_ticks=settings.MAX_CONCURRENT_TICKS,
             consolidation_turn_threshold=settings.CONSOLIDATION_TURN_THRESHOLD,
             dialogue_stream_enabled=settings.DIALOGUE_STREAM_ENABLED,
