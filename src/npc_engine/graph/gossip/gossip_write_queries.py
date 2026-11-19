@@ -6,7 +6,7 @@ Purpose: Write-side Cypher for gossip — knowledge propagation, secret propagat
 Does NOT: open transactions; each function accepts an AsyncSession from the caller.
 Dependencies injected: AsyncSession (passed per call)
 Dependencies: neo4j, graph.labels, graph.relationships
-Used by: engines/gossip/knowledge_propagator, engines/gossip/edge_updater
+Used by: engines/gossip/edge_updater
 """
 from __future__ import annotations
 

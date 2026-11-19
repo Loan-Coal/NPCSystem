@@ -1529,7 +1529,7 @@ DEC-306, DEC-307). Rule 16 vs Rule 2 (T19.1) was decided on 2026-11-16 (DEC-358)
 
 ### Phase T19
 
-- [ ] **T19.2** Delete the dead public symbols outside `graph/`
+- [x] **T19.2** Delete the dead public symbols outside `graph/`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/{engines,retrieval,services,api,cache,utils}/**`, the matching tests, and
 `scripts/rules_baseline.txt` if rows resolve.
@@ -1547,7 +1547,7 @@ Done when:
 - the phase's running LOC is at least 250 below its start;
 - `make check` is green.
 
-LOC: about −300 non-test.
+LOC: about −300 non-test. ✅ AUTO (T19.2, 2026-11-19)
 
 - [ ] **T19.3** Renumber the two rule 17s, and rewrite Rule 11's trigger (DEC-305, DEC-306)
 Files:

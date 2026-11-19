@@ -40,7 +40,6 @@ from npc_engine.engines.interaction.negotiation_store import NegotiationStore
 from npc_engine.engines.interaction.trade_handler_sync import NegotiationBackedSyncTradeHandler
 from npc_engine.config import Settings, get_settings as get_settings
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
-from npc_engine.services.content_rating_resolver import ContentRatingResolver
 from npc_engine.services.input_moderation import InputModerationService, build_input_moderation_service
 from npc_engine.services.output_moderation import OutputModerationService, build_output_moderation_service
 from npc_engine.engines.llm.factory import create_llm_client_for_engine
@@ -104,16 +103,6 @@ def get_output_moderation_service() -> OutputModerationService:
         OutputModerationService wired to the global content rating ceiling.
     """
     return build_output_moderation_service(get_settings().CONTENT_RATING)
-
-
-@lru_cache
-def get_content_rating_resolver() -> ContentRatingResolver:
-    """Return the singleton ContentRatingResolver for the process lifetime.
-
-    Returns:
-        ContentRatingResolver seeded from Settings.CONTENT_RATING.
-    """
-    return ContentRatingResolver(default_rating=get_settings().CONTENT_RATING)
 
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:

@@ -6,8 +6,8 @@ Purpose: Canonical KnowledgeState Literal + named constants for the "knows"/"rum
 Does NOT: read the graph, instantiate engines, or perform I/O.
 Dependencies: None (zero-dep shared contract).
 Dependencies injected: None.
-Used by: engines.gossip.knowledge_propagator, engines.gossip.gossip_handler,
-         engines.dialogue.prompt_builder, graph.gossip_spread_service.
+Used by: engines.gossip.gossip_handler, engines.dialogue.prompt_builder,
+         graph.gossip_spread_service.
 """
 
 from __future__ import annotations

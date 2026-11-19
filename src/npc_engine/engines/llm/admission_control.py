@@ -251,7 +251,6 @@ def get_default_gate(max_concurrent: int = 2) -> LLMAdmissionGate:
 
     Args:
         max_concurrent: Passed only on the first call; ignored on subsequent calls.
-            Use ``reset_default_gate()`` in tests to reset this.
 
     Returns:
         The shared LLMAdmissionGate instance.
@@ -260,9 +259,3 @@ def get_default_gate(max_concurrent: int = 2) -> LLMAdmissionGate:
     if _default_gate is None:
         _default_gate = LLMAdmissionGate(max_concurrent=max_concurrent)
     return _default_gate
-
-
-def reset_default_gate() -> None:
-    """Replace the default gate with a fresh instance. Test isolation only."""
-    global _default_gate
-    _default_gate = None

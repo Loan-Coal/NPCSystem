@@ -306,11 +306,6 @@ class Settings(BaseSettings):
 
     KNOWLEDGE_LEARNING_ENABLED: bool = False
 
-    # EXP-212: salience threshold below which a memory is considered forgettable.
-    # Salience is computed from vividness (40 %), emotional_charge (40 %), and
-    # recall_count (20 %). A value of 20 means low-activity memories are prunable.
-    MEMORY_FORGET_THRESHOLD: float = Field(default=20.0, ge=0.0, le=100.0)
-
     # F1.6 / DEC-107 (Option A): scheme auto-advance cadence + caps.
     # Advance active schemes once every N ticks (self-gated in SchemeAdvanceTick).
     SCHEME_ADVANCE_TICK_INTERVAL: int = Field(default=5, ge=1, le=1000)

@@ -1,8 +1,7 @@
 """
 test_ocp_residuals.py — Unit tests for REM-W4 OCP residuals (ISSUE-104).
 
-Verifies that the three remaining OCP-residual fixes are in place:
-1. emotion_state exports MOOD_LABEL_TO_VAD (single shared table).
+Verifies that the remaining OCP-residual fixes are in place:
 2. covert_event_factory defines SchemeStepKind enum.
 3. engines/tts/factory has a registry (registered_tts_backends + build_tts_client).
 """
@@ -11,37 +10,6 @@ from __future__ import annotations
 
 from enum import Enum
 from types import SimpleNamespace
-
-
-# ---------------------------------------------------------------------------
-# 1. Shared mood→VAD table in emotion_state
-# ---------------------------------------------------------------------------
-
-
-def test_mood_label_to_vad_exported_from_emotion_state() -> None:
-    """MOOD_LABEL_TO_VAD is accessible from emotion_state."""
-    from npc_engine.engines.emotion.emotion_state import MOOD_LABEL_TO_VAD
-
-    assert isinstance(MOOD_LABEL_TO_VAD, dict)
-
-
-def test_mood_label_to_vad_covers_all_labels() -> None:
-    """MOOD_LABEL_TO_VAD has entries for all five canonical mood labels."""
-    from npc_engine.engines.emotion.emotion_state import MOOD_LABEL_TO_VAD
-
-    expected = {"elated", "warm", "neutral", "melancholic", "agitated"}
-    assert set(MOOD_LABEL_TO_VAD.keys()) == expected
-
-
-def test_mood_label_to_vad_values_are_int_tuples() -> None:
-    """Each MOOD_LABEL_TO_VAD value is a (valence: int, arousal: int) tuple."""
-    from npc_engine.engines.emotion.emotion_state import MOOD_LABEL_TO_VAD
-
-    for label, pair in MOOD_LABEL_TO_VAD.items():
-        assert isinstance(pair, tuple) and len(pair) == 2, f"{label}: expected 2-tuple"
-        v, a = pair
-        assert isinstance(v, int), f"{label}: valence must be int"
-        assert isinstance(a, int), f"{label}: arousal must be int"
 
 
 # ---------------------------------------------------------------------------

@@ -18,8 +18,9 @@ from typing import Any
 
 import yaml
 
+import npc_engine.engines.llm.admission_control as _ac
+
 from npc_engine.config import Settings
-from npc_engine.engines.llm.admission_control import reset_default_gate
 from npc_engine.engines.llm.factory import create_llm_client_for_engine
 from npc_engine.engines.llm_config_models import (
     EngineModelConfig,
@@ -47,7 +48,7 @@ _BASE_SETTINGS: dict[str, Any] = {
 
 def setup_function() -> None:
     """Reset the admission gate before each test to avoid cross-test state."""
-    reset_default_gate()
+    _ac._default_gate = None
 
 
 def _ollama_config(full_ms: int, engine: str = "test") -> EngineModelConfig:

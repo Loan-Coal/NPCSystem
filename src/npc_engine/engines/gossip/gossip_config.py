@@ -34,7 +34,7 @@ class GossipWeightConfig:
 
 
 # Secrets propagate with lower base probability and higher distortion chance
-# than standard events (formerly in knowledge_propagator.py).
+# than standard events.
 SECRET_BASE_PROBABILITY: float = 0.2
 SECRET_DISTORTION_CHANCE: float = 0.5
 

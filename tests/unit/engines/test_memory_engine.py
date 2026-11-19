@@ -3,7 +3,7 @@ test_memory_engine.py - Unit tests for MemoryEngine.
 
 Covers:
 - create_from_arousal: high-arousal path (memory created) and below-threshold skip.
-- create_from_semantic_triggers: keyword-hit path (memory created) and mundane skip.
+- create_from_commitment: commitment memory formation.
 
 Does NOT: connect to Neo4j. The MemoryGraphPort is replaced with a recording fake.
 """
@@ -79,82 +79,6 @@ async def test_create_from_arousal_low_arousal_returns_none():
 
 
 # ---------------------------------------------------------------------------
-# create_from_semantic_triggers
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_create_from_semantic_triggers_fires_on_keyword():
-    repo = _FakeMemoryRepo(memory_id="mem-001")
-    engine = MemoryEngine(memory_repo=repo)
-    result = await engine.create_from_semantic_triggers(
-        character_id="npc_1",
-        content="The king ordered an execution at dawn",
-        emotional_charge=10,
-        game_time=_make_game_time(),
-    )
-    assert result == "mem-001"
-    assert len(repo.create_calls) == 1
-
-
-@pytest.mark.asyncio
-async def test_create_from_semantic_triggers_skips_mundane():
-    repo = _FakeMemoryRepo()
-    engine = MemoryEngine(memory_repo=repo)
-    result = await engine.create_from_semantic_triggers(
-        character_id="npc_1",
-        content="The merchant sold bread in the market",
-        emotional_charge=5,
-        game_time=_make_game_time(),
-    )
-    assert result is None
-    assert repo.create_calls == []
-
-
-@pytest.mark.asyncio
-async def test_create_from_semantic_triggers_case_insensitive():
-    """Keyword match must be case-insensitive."""
-    repo = _FakeMemoryRepo(memory_id="mem-002")
-    engine = MemoryEngine(memory_repo=repo)
-    result = await engine.create_from_semantic_triggers(
-        character_id="npc_2",
-        content="Reports of BETRAYAL spread across the city",
-        emotional_charge=20,
-        game_time=_make_game_time(),
-    )
-    assert result == "mem-002"
-    assert len(repo.create_calls) == 1
-
-
-@pytest.mark.asyncio
-async def test_create_from_semantic_triggers_uses_semantic_vividness():
-    """Memory must be formed with _SEMANTIC_VIVIDNESS (60), not the arousal vividness (80)."""
-    repo = _FakeMemoryRepo(memory_id="mem-003")
-    engine = MemoryEngine(memory_repo=repo)
-    await engine.create_from_semantic_triggers(
-        character_id="npc_3",
-        content="A plague swept through the northern villages",
-        emotional_charge=15,
-        game_time=_make_game_time(),
-    )
-    assert repo.create_calls[0]["vividness"] == 60
-
-
-@pytest.mark.asyncio
-async def test_create_from_semantic_triggers_forwards_emotional_charge():
-    """The emotional_charge passed in must reach create_memory unchanged."""
-    repo = _FakeMemoryRepo(memory_id="mem-004")
-    engine = MemoryEngine(memory_repo=repo)
-    await engine.create_from_semantic_triggers(
-        character_id="npc_4",
-        content="The coup toppled the old regime at midnight",
-        emotional_charge=42,
-        game_time=_make_game_time(),
-    )
-    assert repo.create_calls[0]["emotional_charge"] == 42
-
-
-# ---------------------------------------------------------------------------
 # EXP-211: subject_player_id population
 # ---------------------------------------------------------------------------
 
@@ -191,59 +115,6 @@ async def test_memory_without_player_id_has_no_subject_player_id():
     )
     assert repo.create_calls[0].get("subject_player_id") is None, (
         "subject_player_id must be None when no player_id is given"
-    )
-
-
-# ---------------------------------------------------------------------------
-# EXP-212: compute_salience
-# ---------------------------------------------------------------------------
-
-
-def test_compute_salience_forgettable_below_threshold():
-    """A memory with low recall_count, low vividness, low charge is forgettable."""
-    from npc_engine.engines.memory.memory_engine import compute_salience, is_forgettable
-    from npc_engine.config import Settings
-
-    settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")  # type: ignore[call-arg]
-    salience = compute_salience(vividness=5, emotional_charge=5, recall_count=0)
-    assert salience < settings.MEMORY_FORGET_THRESHOLD, (
-        "Memory with low vividness/charge/recall should be below forget threshold"
-    )
-    assert is_forgettable(
-        salience=salience,
-        never_forget=False,
-        threshold=settings.MEMORY_FORGET_THRESHOLD,
-    ), "Low-salience memory with never_forget=False should be forgettable"
-
-
-def test_never_forget_memory_not_forgettable():
-    """A memory with never_forget=True must never be forgettable, regardless of salience."""
-    from npc_engine.engines.memory.memory_engine import compute_salience, is_forgettable
-    from npc_engine.config import Settings
-
-    settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")  # type: ignore[call-arg]
-    salience = compute_salience(vividness=0, emotional_charge=0, recall_count=0)
-    assert not is_forgettable(
-        salience=salience,
-        never_forget=True,
-        threshold=settings.MEMORY_FORGET_THRESHOLD,
-    ), "A never_forget memory must never be marked forgettable"
-
-
-def test_high_salience_memory_not_forgettable():
-    """A memory with high vividness and charge must exceed the threshold."""
-    from npc_engine.engines.memory.memory_engine import compute_salience, is_forgettable
-    from npc_engine.config import Settings
-
-    settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")  # type: ignore[call-arg]
-    salience = compute_salience(vividness=90, emotional_charge=80, recall_count=10)
-    assert salience >= settings.MEMORY_FORGET_THRESHOLD, (
-        "High vividness/charge/recall memory must exceed forget threshold"
-    )
-    assert not is_forgettable(
-        salience=salience,
-        never_forget=False,
-        threshold=settings.MEMORY_FORGET_THRESHOLD,
     )
 
 

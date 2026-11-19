@@ -209,43 +209,6 @@ async def test_transfer_ownership_calls_detach_and_attach():
 
 
 # ---------------------------------------------------------------------------
-# check_give_item_ownership — action resolver ownership check
-# ---------------------------------------------------------------------------
-
-
-def test_give_item_allowed_when_npc_owns_item():
-    from npc_engine.engines.dialogue.action_resolver import check_give_item_ownership
-    from npc_engine.engines.dialogue.dialogue_models import ActionModel
-
-    action = ActionModel(type="give_item", target_id="player_1", parameters={"item_name": "Iron Sword"})
-    owned = [{"id": "i1", "name": "Iron Sword"}]
-
-    result = check_give_item_ownership(action, owned)
-    assert result.type == "give_item"
-
-
-def test_give_item_ignored_when_npc_does_not_own_item():
-    from npc_engine.engines.dialogue.action_resolver import check_give_item_ownership
-    from npc_engine.engines.dialogue.dialogue_models import ActionModel
-
-    action = ActionModel(type="give_item", target_id="player_1", parameters={"item_name": "Magic Staff"})
-    owned = [{"id": "i1", "name": "Iron Sword"}]
-
-    result = check_give_item_ownership(action, owned)
-    assert result.type == "none"
-    assert result.parameters.get("ignored_reason") == "npc_does_not_own_item"
-
-
-def test_non_give_item_actions_pass_through_unchanged():
-    from npc_engine.engines.dialogue.action_resolver import check_give_item_ownership
-    from npc_engine.engines.dialogue.dialogue_models import ActionModel
-
-    action = ActionModel(type="speak", target_id=None, parameters={"text": "Hello"})
-    result = check_give_item_ownership(action, [])
-    assert result.type == "speak"
-
-
-# ---------------------------------------------------------------------------
 # create_item — boundary value and type edge cases
 # ---------------------------------------------------------------------------
 

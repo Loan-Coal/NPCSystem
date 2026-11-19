@@ -21,7 +21,6 @@ from npc_engine.utils.metrics import increment_metric
 
 CONTEXT_ITEMS_SELECTED_METRIC = "context_items_selected_total"
 CONTEXT_TIER_TOKENS_METRIC = "context_tier_tokens"
-CONTEXT_BUDGET_ERRORS_METRIC = "context_budget_errors_total"
 CONTEXT_ITEMS_DROPPED_METRIC = "context_items_dropped_total"
 LLM_COMPRESSIONS_METRIC = "llm_compressions_total"
 CONTEXT_CACHE_HITS_METRIC = "dialogue_context_cache_hits_total"

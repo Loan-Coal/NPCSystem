@@ -154,18 +154,3 @@ def rerank_by_keyword(items: list[dict[str, Any]], field: str, query: str, top_k
     """
 
     return sorted(items, key=lambda item: keyword_overlap(item.get(field, ""), query), reverse=True)[:top_k]
-
-
-def enforce_final_serialized_budget(context: MergedContext, budget: int) -> str:
-    """Trim and serialize context to fit within budget.
-
-    Args:
-        context: Merged context to trim.
-        budget: Maximum token count for the serialized prompt.
-
-    Returns:
-        Serialized JSON string within budget.
-    """
-
-    _, serialized = enforce_final_serialized_budget_with_context(context=context, budget=budget)
-    return serialized

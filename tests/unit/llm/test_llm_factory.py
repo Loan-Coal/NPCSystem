@@ -6,8 +6,10 @@ Does NOT: call external LLM services.
 Dependencies injected: None.
 """
 
+import npc_engine.engines.llm.admission_control as _ac
+
 from npc_engine.config import Settings
-from npc_engine.engines.llm.admission_control import GatedLLMAdapter, reset_default_gate
+from npc_engine.engines.llm.admission_control import GatedLLMAdapter
 from npc_engine.engines.llm.factory import create_llm_client_for_engine
 from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
 from npc_engine.engines.llm.ollama_adapter import OllamaAdapter
@@ -22,7 +24,7 @@ from npc_engine.engines.llm_config_models import (
 
 
 def setup_function() -> None:
-    reset_default_gate()
+    _ac._default_gate = None
 
 
 def _base_settings() -> dict:

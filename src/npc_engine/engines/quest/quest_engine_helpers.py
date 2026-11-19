@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from npc_engine.engines.quest.models import QuestRewardItem, QuestTransitionMeta
+from npc_engine.engines.quest.models import QuestTransitionMeta
 from npc_engine.type_registry.contracts import TypeRegistry
 from npc_engine.type_registry.node_validator import validate_node_write
 
@@ -32,25 +32,6 @@ def is_trusted_reward_source(reward_source_id: str) -> bool:
         True when ``reward_source_id`` is ``"system"`` or a non-empty character ID.
     """
     return bool(reward_source_id) and reward_source_id != ""
-
-
-def normalize_item_rewards(item_rewards: list[QuestRewardItem]) -> list[QuestRewardItem]:
-    """Deduplicate and sum item rewards by item_id.
-
-    Args:
-        item_rewards: Raw list of item reward entries (may contain duplicates).
-
-    Returns:
-        Sorted, deduplicated list with quantities summed per item_id.
-    """
-
-    quantity_by_item_id: dict[str, int] = {}
-    for reward in item_rewards:
-        quantity_by_item_id[reward.item_id] = quantity_by_item_id.get(reward.item_id, 0) + reward.quantity
-    return [
-        QuestRewardItem(item_id=item_id, quantity=quantity)
-        for item_id, quantity in sorted(quantity_by_item_id.items())
-    ]
 
 
 def build_lifecycle_event(

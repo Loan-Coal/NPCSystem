@@ -26,7 +26,6 @@ STATUS_OPEN = "open"
 STATUS_PENDING = "pending"
 STATUS_PENDING_CONFIRM = "pending_confirm"
 STATUS_ACCEPTED = "accepted"
-STATUS_DECLINED = "declined"
 
 
 class InteractionProposal(BaseModel):
