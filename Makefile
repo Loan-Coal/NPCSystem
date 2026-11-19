@@ -22,7 +22,7 @@ API_KEY  ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)'
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
         test-cov-evals test-integration check-integration-baseline check-integration-baseline-update \
         openapi harness-status check-readme-paths check-label-adequacy \
-        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-adjudicate eval-retrieval eval-arm-probe eval-supply-report probe-inner-life probe-ceiling eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity label-export-stratified label-import prelabel adjudication-yield scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined draft-cases hedge-probe seed-probe seed-api smoke \
+        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-adjudicate eval-retrieval eval-arm-probe eval-supply-report probe-inner-life probe-ceiling eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity label-export-stratified label-import prelabel adjudication-yield scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
         demo-snapshot demo-restore eval-world-reset restore-with-app-stopped \
         seed-tavern-world seed-village-world package eval-dashboard verify-rag bench-nfr \
@@ -725,17 +725,6 @@ label-import:
 
 # eval-combined: one command that runs dialogue evals + retrieval evals and prints both summaries
 eval-combined: eval eval-retrieval
-
-# draft-cases: generate draft capability cases from the live graph into evals/cases/_drafts/.
-# Requires: running engine (make docker-compose up -d && make demo-seed).
-# Usage: make draft-cases [NPC_IDS="npc_a npc_b"] [REQUIRES_WORLD=demo] [OVERWRITE=1]
-draft-cases:
-	$(PYTHON) -m evals draft-cases \
-		--base-url $(BASE_URL) \
-		--drafts-dir evals/cases/_drafts \
-		--requires-world $(or $(REQUIRES_WORLD),demo) \
-		$(if $(NPC_IDS),--npc-ids $(NPC_IDS),) \
-		$(if $(OVERWRITE),--overwrite,)
 
 # hedge-probe: score the capability battery against a scripted always-hedge responder
 # (EVAL-P20.2 validation 2). Offline — no engine, no Neo4j; judges call Ollama only if a

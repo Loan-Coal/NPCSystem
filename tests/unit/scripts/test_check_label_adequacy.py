@@ -48,13 +48,48 @@ def test_the_real_corpus_is_refused_end_to_end() -> None:
     assert main(["--labels", str(_REAL_LABELS)]) == 1
 
 
+def _adequate_rows_for(scorer: str) -> list[CalibrationLabel]:
+    """Adequate rows for a scorer: 30 minority + 40 majority, all distinct case IDs."""
+    majority = [
+        CalibrationLabel(
+            record_id=f"maj_{scorer}_{i:03d}:{scorer}:0",
+            scorer=scorer,
+            output_text=f"output {i}",
+            scorer_verdict=True,
+            pre_label=True,
+            pre_labeller_model="claude-opus-5",
+            human_verdict=True,
+            adjudicated_at="2026-09-01T00:00:00Z",
+            notes="",
+        )
+        for i in range(40)
+    ]
+    minority = [
+        CalibrationLabel(
+            record_id=f"min_{scorer}_{i:03d}:{scorer}:0",
+            scorer=scorer,
+            output_text=f"output {100 + i}",
+            scorer_verdict=False,
+            pre_label=False,
+            pre_labeller_model="claude-opus-5",
+            human_verdict=False,
+            adjudicated_at="2026-09-01T00:00:00Z",
+            notes="",
+        )
+        for i in range(30)
+    ]
+    return majority + minority
+
+
 def test_the_counterfactual_an_adequate_corpus_exits_zero(tmp_path: Path, capsys) -> None:
-    """The gate can actually pass: a labels file clearing both floors for its one
-    scorer exits 0 and reports OK."""
+    """The gate can actually pass: a labels file clearing both floors for every
+    in-scope scorer exits 0 and reports OK.  Roster is now IN_SCOPE_SCORERS (T17.1),
+    so all three scorers must have adequate rows for the check to exit 0."""
+    from label_export_stratified import IN_SCOPE_SCORERS
+
     path = tmp_path / "labels.jsonl"
-    majority = [_label(i, human_verdict=True, case_id=f"maj_{i:03d}") for i in range(40)]
-    minority = [_label(100 + i, human_verdict=False, case_id=f"min_{i:03d}") for i in range(30)]
-    write_calibration_labels(path, majority + minority)
+    rows = [row for s in IN_SCOPE_SCORERS for row in _adequate_rows_for(s)]
+    write_calibration_labels(path, rows)
 
     exit_code = main(["--labels", str(path)])
 

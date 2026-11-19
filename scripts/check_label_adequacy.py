@@ -6,7 +6,7 @@ Purpose: CLI wrapper around evals/label_adequacy.py — reports, per scorer, whe
          Exits non-zero when any scorer in the labels file is refused, so the check
          is usable as a standalone gate even though it is not wired into `make check`
          (see the Makefile comment on check-label-adequacy for why).
-Dependencies: argparse, pathlib, sys; evals/label_adequacy, evals/calibration_records
+Dependencies: argparse, pathlib, sys; evals/label_adequacy, evals/calibration_records, evals/label_export_stratified
 Used by: make check-label-adequacy
 """
 
@@ -20,6 +20,7 @@ from typing import Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
 from calibration_records import LABELS_FILE, read_calibration_labels  # noqa: E402
 from label_adequacy import check_label_adequacy  # noqa: E402
+from label_export_stratified import IN_SCOPE_SCORERS  # noqa: E402
 
 
 def _force_utf8_streams() -> None:
@@ -65,7 +66,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
 
     rows = read_calibration_labels(args.labels)
-    scorers = sorted({r.scorer for r in rows})
+    scorers = sorted(IN_SCOPE_SCORERS)
     refused = 0
     for scorer in scorers:
         refusal = check_label_adequacy(scorer, rows)

@@ -6,7 +6,7 @@ Purpose: Per-scorer calibration reports with two confusion matrices each: a head
          each with Cohen's κ, a seeded cluster-bootstrap CI, and a Holm-Bonferroni
          companion interval. Prints one pair of matrices per scorer — never a single
          aggregate. Called by `make eval-calibrate`.
-Dependencies: calibration_records, dataclasses, label_adequacy, logging, math, random, pathlib, sys, typing
+Dependencies: calibration_records, dataclasses, label_adequacy, label_export_stratified, logging, math, random, pathlib, sys, typing
 Used by: make eval-calibrate (CLI), tests/unit/evals/test_calibration.py
 
 NOTE: This file exceeds the 300-line limit (DEC-169). Split would be artificial because
@@ -32,6 +32,7 @@ from calibration_records import (
     read_calibration_labels,
 )
 from label_adequacy import check_label_adequacy
+from label_export_stratified import IN_SCOPE_SCORERS
 from paired_stats import boundary_ci_note, is_boundary_ci
 from scorer_trust_policy import PUBLISH_THRESHOLD, check_publication
 
@@ -814,16 +815,14 @@ def run_calibration(
     Returns:
         List of ScorerReport, one per scorer whose labels clear label_adequacy's floor.
     """
-    scorers = list(dict.fromkeys(r.scorer for r in all_rows))
-    eligible = [
-        s for s in scorers
-        if sum(1 for r in all_rows if r.scorer == s and r.human_verdict is not None) >= 2
-    ]
+    scorers = list(IN_SCOPE_SCORERS)
+    scorer_rows = {s: [r for r in all_rows if r.scorer == s] for s in scorers}
+    eligible = [s for s in scorers if check_label_adequacy(s, scorer_rows[s]) is None]
     family_size = INTERVALS_PER_SCORER * len(eligible)
     _print_family_disclosure(len(eligible), family_size, print_fn)
     reports: list[ScorerReport] = []
     for scorer in scorers:
-        refusal = check_label_adequacy(scorer, [r for r in all_rows if r.scorer == scorer])
+        refusal = check_label_adequacy(scorer, scorer_rows[scorer])
         if refusal is not None:
             print_fn(f"\n[REFUSED] {scorer}: {refusal.reason}")
             continue

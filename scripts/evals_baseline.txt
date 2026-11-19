@@ -10,7 +10,6 @@ R002|evals/arm_probe.py
 R002|evals/arm_probe_report.py
 R002|evals/arm_supply.py
 R002|evals/calibration.py
-R002|evals/case_drafts.py
 R002|evals/compare.py
 R002|evals/criteria_replay.py
 R002|evals/deterministic_pass.py
@@ -31,10 +30,6 @@ R006|evals/adjudicate.py::apply_verdict
 R006|evals/adjudicate.py::run_adjudication
 R006|evals/anti_hallucination_runner.py::_classify_case
 R006|evals/anti_hallucination_runner.py::run
-R006|evals/case_drafts.py::_build_draft_yaml
-R006|evals/case_drafts.py::_fetch_grounded_edges
-R006|evals/case_drafts.py::generate_drafts
-R006|evals/case_drafts.py::main
 R006|evals/compare.py::compare_runs
 R006|evals/dashboard/app.py::make_app
 R006|evals/dashboard/headline.py::render_headline_card
@@ -59,7 +54,6 @@ R006|evals/run_config.py::resolve_run_config
 R006|evals/runner.py::_run_case
 R006|evals/runner.py::main
 R006|evals/scenario_adapters_extra.py::make_memory_consolidation
-R006|evals/scenario_adapters_extra.py::make_mood_contagion
 R006|evals/scenario_adapters_extra.py::make_time_passage
 R006|evals/sequence_order_effect.py::order_effect_check
 R006|evals/sequence_runner.py::run_sequence

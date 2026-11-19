@@ -20,8 +20,8 @@ A `case_pos_*` case must satisfy all three of the following:
    > **Corrected 2026-08-10.** This list previously read `HAS_MEMORY`, `HAS_GOAL` and
    > `HAS_SECRET`. Those three relationship types do not exist — the registry
    > (`GET /v1/admin/schema/registry`) names them `REMEMBERS`, `PURSUES` and
-   > `KNOWS_SECRET`. `evals/case_drafts.py::GROUNDED_EDGE_TYPES` still carries the wrong
-   > three and returns HTTP 422 for them; see ISSUE-148.
+   > `KNOWS_SECRET`. The `make draft-cases` tool that carried the wrong three was deleted
+   > in T17.1 (ISSUE-148).
 
    **Read the grounding through the typed admin endpoints**, not the generic graph
    reader: `GET /v1/admin/{beliefs,goals,memories,secrets}/{npc_id}`. The generic

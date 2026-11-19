@@ -1430,7 +1430,7 @@ failure-designed cases waits for the owner (DEC-322). The owner's labelling, T18
 
 ### Phase T17
 
-- [ ] **T17.1** Fix the scorer roster and delete the dead draft-case path (ISSUE-295, ISSUE-282, ISSUE-148)
+- [x] **T17.1** Fix the scorer roster and delete the dead draft-case path (ISSUE-295, ISSUE-282, ISSUE-148)
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files:
 - delete `evals/case_drafts.py` (359) and its tests;

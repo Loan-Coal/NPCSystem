@@ -312,34 +312,6 @@ the case-set contradictions, and to the EVAL-P20.4 regeneration that follows it.
 `case_pos_lira_fence_trade`'s judge with one that cannot be satisfied by the prompt, then
 delete each repaired id from `GAMEABLE_BASELINE` and confirm `make hedge-probe` exits 0.
 
-## ISSUE-148: `make draft-cases` cannot reach the grounded edges it exists to read
-**Found:** 2026-08-10, during EVAL-P20.2
-**Severity:** P2 (annoying)
-**Where:** `evals/case_drafts.py:27-33` (`GROUNDED_EDGE_TYPES`), `:342` (`httpx.Client()`), `Makefile` `draft-cases`
-**Description:** Three independent faults, each sufficient on its own to make the tool
-return nothing:
-1. **No auth.** `case_drafts.py:342` builds `httpx.Client()` with no `Authorization`
-   header and the CLI exposes no `--api-key`, so every request 401s at
-   `_fetch_grounded_edges`'s `raise_for_status()`. The Makefile target has `$(API_KEY)`
-   available and does not pass it.
-2. **Two-thirds of the edge types do not exist.** `GROUNDED_EDGE_TYPES` names
-   `HAS_MEMORY`, `HAS_GOAL` and `HAS_SECRET`. The registry
-   (`GET /v1/admin/schema/registry`) has `REMEMBERS`, `PURSUES` and `KNOWS_SECRET`;
-   the three wrong names return HTTP 422.
-3. **The generic graph reader is blind to inner life even for the correct names.**
-   `GET /v1/graph/edges/BELIEVES?src_id=bren_smith` returns `[]` and
-   `GET /v1/graph/nodes/Belief` returns a single unrelated node, while
-   `GET /v1/admin/beliefs/bren_smith` returns the two seeded beliefs. Same for goals,
-   memories and secrets. This may share a root cause with ISSUE-145.
-
-EVAL-P20.2 was authored against the typed admin endpoints instead; the tool produced no
-usable draft.
-**Why deferred:** `make draft-cases` is EVAL-P9.2's deliverable, and (3) is likely the
-same defect as ISSUE-145 — fixing the tool before the reader would be repairing a symptom.
-**To fix:** settle ISSUE-145 first, then add `--api-key` (defaulting to `$API_KEY_SECRET`)
-and wire `--api-key $(API_KEY)` into the Makefile target, correct `GROUNDED_EDGE_TYPES` to
-the registry names, and add a test that fails when a name in it is absent from
-`GET /v1/admin/schema/registry`.
 
 ## [WONTFIX] ISSUE-051: Dashboard S12.4 engine cadence/cost controls are read-only (no live mutation)
 **Found:** 2026-06-03, during S12.4
@@ -901,37 +873,6 @@ model to read it, or flip `default_enabled=False` in `context_slots.py` and let
 dialogue probe reports `slot_inclusion:<prefix>` for exactly the slots that DID reach a
 turn's `item_keys` — comparing that list against this issue's 5 names is the check.
 
-## ISSUE-295: the calibration population is derived from the labels file, so retired scorers are still calibrated
-**Found:** 2026-09-07, during measurement-remediation Phase 5 (DEC-272)
-**Severity:** P3 (nice-to-fix — noise in a report, not a wrong number; every affected scorer
-is REFUSED anyway, so nothing untrustworthy is published as a result)
-**Where:** `evals/calibration.py:817` (`scorers = list(dict.fromkeys(r.scorer for r in all_rows))`);
-the same derivation in `scripts/check_label_adequacy.py:69`
-**Description:** `run_calibration` derives which scorers to calibrate from the distinct
-`scorer` values present in `labels_v1.jsonl`, not from any roster. Retiring a scorer in the
-engine therefore does not remove it from calibration, because its historical labels stay in
-the file (correctly — they are evidence about a real past run and DEC-130's never-delete rule
-applies). So `python -m evals calibrate` today iterates **five** scorers: the three in scope
-after DEC-269 (`tone_judge`, `affirms_judge`, `commits_judge`) plus `refusal_judge`, retired
-into `affirms_judge` by DEC-269/ISSUE-276, and `anti_hallucination_grounded`, which is not in
-`label_export_stratified.IN_SCOPE_SCORERS` and so can never be given fresh labels by the only
-export verb that exists. Both print a `[REFUSED]` line on every run and always will. The
-measurement-remediation plan's "3 scorers" framing is therefore true of the exporter
-(`IN_SCOPE_SCORERS`) but not of the calibrator, which is the surface an operator actually
-reads.
-**Why deferred:** it is a change to what calibration reports, and the honest fix is a decision
-about where the scorer roster lives, not a filter bolted onto one function. Phase 5's scope was
-the labelling push's tooling; changing the calibrated population mid-push would also change the
-family-size used for the Holm disclosure (`calibration.py:818-822`), which is a live number in
-every published report.
-**To fix:** decide whether the roster is declared (a constant, like
-**Theme:** T17
-`label_export_stratified.IN_SCOPE_SCORERS` or `battery_trust.BATTERY_JUDGED_SCORERS` — note
-those two already disagree with each other on `anti_hallucination_grounded`) or derived with a
-retirement list, then have `run_calibration` take the population as a parameter rather than
-deriving it inline. Whichever is chosen, make the Holm `family_size` follow the same
-population, and add a test that a retired scorer's historical labels stay readable while
-dropping out of the report.
 
 ## ISSUE-297: two divergent `.env.example` files, neither gated, both drifted from the shipped defaults
 **Found:** 2026-09-07, during the dialogue-latency work (DEC-273)

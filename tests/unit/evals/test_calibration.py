@@ -35,6 +35,40 @@ _LABELLER = "claude-opus-5"
 # ---------------------------------------------------------------------------
 
 
+def _make_adequate_calibration_rows(scorer: str) -> list[CalibrationLabel]:
+    """Build adequate CalibrationLabel rows for a scorer (passes check_label_adequacy).
+
+    30 minority (human=False) across 30 clusters + 40 majority (human=True) across 40 clusters.
+    Distinct case IDs ensure _cluster_count returns 70, well above MIN_CASE_CLUSTERS=10.
+    """
+    rows: list[CalibrationLabel] = []
+    for i in range(40):
+        rows.append(CalibrationLabel(
+            record_id=f"maj_case_{i:03d}:{scorer}:0",
+            scorer=scorer,
+            output_text=f"output {i}",
+            scorer_verdict=True,
+            pre_label=True,
+            pre_labeller_model=_LABELLER,
+            human_verdict=True,
+            adjudicated_at="2026-09-01T00:00:00Z",
+            notes="",
+        ))
+    for i in range(30):
+        rows.append(CalibrationLabel(
+            record_id=f"min_case_{i:03d}:{scorer}:0",
+            scorer=scorer,
+            output_text=f"output {100 + i}",
+            scorer_verdict=False,
+            pre_label=False,
+            pre_labeller_model=_LABELLER,
+            human_verdict=False,
+            adjudicated_at="2026-09-01T00:00:00Z",
+            notes="",
+        ))
+    return rows
+
+
 def _label(
     i: int,
     *,
@@ -404,12 +438,13 @@ def test_recall_returns_none_on_empty_denominator() -> None:
 def test_calibration_report_names_family_size_and_holm_ci() -> None:
     """run_calibration output names the family size and Holm-adjusted companion CIs.
 
-    One scorer → family_size = 2 (headline κ CI + secondary κ CI).
+    One adequate scorer → family_size = 2 (headline κ CI + secondary κ CI).
     Output must include 'family' and 'holm' (case-insensitive).
+    Uses adequate rows so the scorer passes check_label_adequacy (T17.1 roster fix).
     """
     from calibration import run_calibration
 
-    rows = _make_rows_from_matrix(tp=4, fp=1, fn=2, tn=3)
+    rows = _make_adequate_calibration_rows("tone_judge")
     lines: list[str] = []
     run_calibration(rows, print_fn=lines.append)
     full_output = "\n".join(lines)
@@ -436,4 +471,58 @@ def test_holm_ci_is_wider_than_nominal() -> None:
     )
     assert ci.holm_hi >= ci.hi, (
         f"holm_hi ({ci.holm_hi:.3f}) must be ≥ nominal hi ({ci.hi:.3f})"
+    )
+
+
+# ---------------------------------------------------------------------------
+# T17.1 RED anchors — scorer roster fixed to IN_SCOPE_SCORERS
+# ---------------------------------------------------------------------------
+
+
+def test_retired_scorer_not_in_adequacy_roster() -> None:
+    """RED anchor (T17.1). A labels fixture holding a retired scorer (refusal_judge)
+    must not appear in run_calibration output — roster comes from IN_SCOPE_SCORERS,
+    not from the rows' scorer set (ISSUE-295).
+    """
+    from calibration import run_calibration
+    from label_export_stratified import IN_SCOPE_SCORERS
+
+    assert "refusal_judge" not in IN_SCOPE_SCORERS, (
+        "refusal_judge must be absent from IN_SCOPE_SCORERS for this test to be meaningful"
+    )
+    retired_rows = _make_rows_from_matrix(tp=4, fp=1, fn=2, tn=3, scorer="refusal_judge")
+    in_scope_rows = _make_adequate_calibration_rows("affirms_judge")
+
+    lines: list[str] = []
+    run_calibration(retired_rows + in_scope_rows, print_fn=lines.append)
+    full_output = "\n".join(lines)
+
+    assert "refusal_judge" not in full_output, (
+        "refusal_judge is a retired scorer and must not appear in calibration output; "
+        f"got:\n{full_output}"
+    )
+
+
+def test_family_size_counts_only_adequacy_passing_scorers() -> None:
+    """RED anchor (T17.1). family_size in run_calibration must count scorers that pass
+    check_label_adequacy, not all scorers with >=2 human verdicts (ISSUE-295, ISSUE-282).
+
+    1 adequate + 2 inadequate in-scope scorers → family_size must equal INTERVALS_PER_SCORER * 1.
+    """
+    from calibration import run_calibration, INTERVALS_PER_SCORER
+
+    adequate_rows = _make_adequate_calibration_rows("affirms_judge")
+    inadequate_rows = (
+        _make_rows_from_matrix(tp=2, fp=1, fn=1, tn=2, scorer="commits_judge")
+        + _make_rows_from_matrix(tp=2, fp=1, fn=1, tn=2, scorer="tone_judge")
+    )
+
+    lines: list[str] = []
+    run_calibration(adequate_rows + inadequate_rows, print_fn=lines.append)
+    full_output = "\n".join(lines)
+
+    expected = INTERVALS_PER_SCORER * 1
+    assert f"{expected} simultaneous intervals" in full_output, (
+        f"Expected family_size={expected} (1 adequate scorer × {INTERVALS_PER_SCORER} intervals); "
+        f"got:\n{full_output}"
     )
