@@ -183,6 +183,15 @@ compat_services_up() {
   return 1
 }
 
+compat_services_down() {
+  # Stop what the loop brought up: its neo4j (compat_compose) and the live-check eval stack
+  # (scripts/eval_stack_at.sh, project npcsystem-eval). No -v: data volumes survive. Docker
+  # Desktop itself stays running. Never fails — teardown runs from an exit trap.
+  compat_compose down >/dev/null 2>&1 || true
+  docker compose -p npcsystem-eval down >/dev/null 2>&1 || true
+  return 0
+}
+
 compat_ollama_ready() {
   curl -s -m 5 http://localhost:11434/api/tags >/dev/null 2>&1
 }

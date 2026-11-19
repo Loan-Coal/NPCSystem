@@ -121,6 +121,19 @@ STOP_EPOCH=""
 # the running session cannot edit the list it is checked against.
 TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|gate_attribution\.py|gate_confirm\.py|classify_gate_failure\.py|worktree_guard\.py|_roadmap_cursor_core\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-next\.md$|\.claude/settings)'
 
+KEEP_SERVICES="${KEEP_SERVICES:-0}"
+
+# Exit trap. --with-services brought the containers up, so the loop takes them down
+# (compat_services_down; no volumes removed) unless --keep-services. The lock always goes.
+on_loop_exit() {
+  if [ "$WITH_SERVICES" = "1" ] && [ "$KEEP_SERVICES" != "1" ]; then
+    log "exit: stopping loop docker services (--keep-services to leave them up)"
+    compat_services_down
+  fi
+  compat_lock_release "$LOCK_DIR"
+  return 0
+}
+
 usage() {
   # Prints the header block: every comment line after the shebang, stopping at the first
   # line that is not a comment. A hardcoded range silently truncated whenever the header
@@ -145,6 +158,7 @@ while [ $# -gt 0 ]; do
     --max-red-commits)  MAX_RED_COMMITS="$2"; shift 2 ;;
     --with-services)    WITH_SERVICES=1; shift ;;
     --no-services)      WITH_SERVICES=0; shift ;;
+    --keep-services)    KEEP_SERVICES=1; shift ;;
     --no-autofix)       AUTOFIX_ENABLED=0; shift ;;
     --no-review)        SOFT_REVIEW_ENABLED=0; shift ;;
     --no-sleep)         NO_SLEEP=1; shift ;;
@@ -237,7 +251,11 @@ preflight() {
   pid was reused), check with:  ps -p $(cat "$LOCK_DIR/pid" 2>/dev/null || echo PID)
   then recover with:             rm -rf \"$LOCK_DIR\"   and relaunch."
   fi
-  trap 'compat_lock_release "$LOCK_DIR"' EXIT INT TERM
+  # HUP too: closing the PowerShell window must still tear down. exec (usage-limit restart)
+  # does not fire EXIT, so containers survive a re-exec. taskkill /F cannot be trapped.
+  trap on_loop_exit EXIT
+  trap 'exit 130' INT HUP
+  trap 'exit 143' TERM
 
   command -v claude >/dev/null 2>&1 || fatal "claude CLI not on PATH"
   command -v make   >/dev/null 2>&1 || fatal "make not on PATH"

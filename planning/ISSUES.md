@@ -1122,3 +1122,36 @@ engine with fakes; `test_quest_repository_integration.py` covers the repository 
 **Why deferred:** Owner chose deletion to unblock the overnight loop; a correct rewrite needs real wiring. Successor to the closed ISSUE-259, which already found the test targeted removed methods (`offer_quest` moved to `QuestOfferService`).
 **To fix:** Write a new integration test that builds the engine as `api/dependencies_engines/quest.py:65`
 does (real `TypeRegistry`, Neo4j-backed `quest_repo`, `GameClock`) and walks the full lifecycle.
+
+## ISSUE-395: `demo-run-live` reports STACK_UNAVAILABLE after a successful build and seed
+**Found:** 2026-11-19, during the post-halt recovery of the 2026-11-19 loop night
+**Severity:** P2 (annoying)
+**Where:** `scripts/expand_loop.sh` demo-run-live step (~:322-345); log `planning/.loop-logs/demo-run-live-20261119-094351.log`
+**Description:** The morning report said `DEMO_LIVE=STACK_UNAVAILABLE reason=eval-stack rebuild or seed failed`,
+but the log shows the image built, boot-check PASS at SHA 4634b81b, and `Seed complete — created=301 skipped=0`.
+The wrapper's success detection misreads a good run as a failed one, so the morning demo signal is wrong.
+**Why deferred:** found while finishing T17.1; not in that task's scope.
+**To fix:** find which check in the demo-run-live wrapper decides "seed failed" (exit code of the
+`bash -c` under `compat_run_timeout`, or a grep on the log), reproduce against the saved log, fix, add a test.
+
+## ISSUE-396: an expired `claude` login halts the loop as "no status token"
+**Found:** 2026-11-19, during the post-halt recovery of the 2026-11-19 loop night
+**Severity:** P2 (annoying)
+**Where:** `scripts/expand_loop.sh` `run_claude_session` / status-token handling
+**Description:** Task T17.1's whole log was `Not logged in · Please run /login`. The loop reported
+`FLAGGED FOR HUMAN: no status token` and halted, which hides the cause. The task also ran 14:19 → 09:43
+(19h) before halting, which means `CLAUDE_TIMEOUT` did not bound it (probably the machine slept).
+**Why deferred:** found while finishing T17.1; not in that task's scope.
+**To fix:** match `Not logged in` in the task log and halt with an explicit `HALT: claude auth expired —
+run claude /login` line; add a preflight auth probe; check `compat_run_timeout` against wall-clock across sleep.
+
+## ISSUE-397: `test_expand_loop_execution_error` resets the real worktree when a loop script is dirty
+**Found:** 2026-11-19, while adding the loop docker teardown
+**Severity:** P2 (annoying)
+**Where:** `tests/unit/scripts/test_expand_loop_execution_error.py` (`_run_task` drives `run_one_task` against `_REPO_ROOT`)
+**Description:** With uncommitted edits to `scripts/expand_loop.sh` / `scripts/loop_compat.sh` (frozen paths,
+DEC-316), the harness's `run_one_task` saw them as "frozen path written by TASK" and ran its revert path
+(`git reset --hard` + clean) on the **real** worktree, deleting the uncommitted edits and a new untracked test file.
+A clean tree is unaffected, which is why `make check` has not tripped on it.
+**Why deferred:** not blocking: commit loop-script edits before running the suite.
+**To fix:** run the harness in a throwaway `git init` repo under `tmp_path` (copy the scripts in) instead of `_REPO_ROOT`.
