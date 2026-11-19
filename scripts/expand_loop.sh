@@ -59,6 +59,13 @@
 #   bash scripts/expand_loop.sh --stop-at none           # run the queue out, any hour
 #   bash scripts/expand_loop.sh --dry-run                # no model calls at all
 #
+# Pause / resume a RUNNING loop (e.g. before losing wifi). Run from any cwd:
+#   bash scripts/expand_loop.sh --pause         # idle after the current task finishes
+#   bash scripts/expand_loop.sh --pause-status  # wait for "paused (idle ...)" to unplug
+#   bash scripts/expand_loop.sh --resume        # carry on with the next task
+# A pause keeps the lock, docker services, counters and stop deadline. The request file
+# survives a restart: a loop launched while it exists idles until --resume.
+#
 # Stale lock: a killed run can leave the lock dir behind. A dead holder is reclaimed
 # automatically; a holder pid that is still alive (a reused MSYS pid) is not, and the run
 # aborts with "FATAL: another loop holds ...". Confirm no loop is running, then:
@@ -71,7 +78,9 @@
 
 set -uo pipefail
 
-REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+# Anchored on the script's own directory, not the cwd, so `--pause` invoked by absolute
+# path from any checkout reaches THIS worktree's state dir.
+REPO_ROOT="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)" || {
   echo "FATAL: not inside a git repository" >&2; exit 1; }
 cd "$REPO_ROOT" || exit 1
 
@@ -130,8 +139,35 @@ on_loop_exit() {
     log "exit: stopping loop docker services (--keep-services to leave them up)"
     compat_services_down
   fi
+  # The ack means "this loop is idle"; a dead loop is not. The REQUEST is the operator's.
+  rm -f "$PAUSE_ACK_FILE"
   compat_lock_release "$LOCK_DIR"
   return 0
+}
+
+# Operator pause protocol: PAUSE_FILE is the request (operator-owned), PAUSE_ACK_FILE is
+# written by the loop only while it is actually idle — the safe-to-disconnect signal.
+PAUSE_FILE="$LOOP_STATE_DIR/pause"
+PAUSE_ACK_FILE="$LOOP_STATE_DIR/paused"
+
+pause_ctl() {
+  # Usage: pause_ctl pause|resume|status. Acts on the state dir and exits; never preflights.
+  mkdir -p "$LOOP_STATE_DIR"
+  case "$1" in
+    pause)  touch "$PAUSE_FILE"
+            echo "pause requested — the loop idles after its current task (check --pause-status)" ;;
+    resume) rm -f "$PAUSE_FILE"; echo "resume requested — the loop starts its next task within ${PAUSE_POLL_SECS}s" ;;
+    status)
+      if [ ! -d "$LOCK_DIR" ]; then echo "no loop running (no lock at $LOCK_DIR)"; fi
+      if [ -f "$PAUSE_FILE" ] && [ -f "$PAUSE_ACK_FILE" ]; then
+        echo "paused (idle — safe to disconnect)"
+      elif [ -f "$PAUSE_FILE" ]; then
+        echo "pause requested (task still running — do not disconnect yet)"
+      else
+        echo "running"
+      fi ;;
+  esac
+  exit 0
 }
 
 usage() {
@@ -168,6 +204,9 @@ while [ $# -gt 0 ]; do
     --commit-dirty)     COMMIT_DIRTY=1; shift ;;
     --dry-run)          DRY_RUN=1; shift ;;
     --ack)              ACK_UNVERIFIED=1; shift ;;
+    --pause)            pause_ctl pause ;;
+    --resume)           pause_ctl resume ;;
+    --pause-status)     pause_ctl status ;;
     -h|--help)          usage ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
@@ -256,6 +295,8 @@ preflight() {
   trap on_loop_exit EXIT
   trap 'exit 130' INT HUP
   trap 'exit 143' TERM
+
+  [ -f "$PAUSE_FILE" ] && log "WARNING: a pause request is pending — the loop will idle until --resume"
 
   command -v claude >/dev/null 2>&1 || fatal "claude CLI not on PATH"
   command -v make   >/dev/null 2>&1 || fatal "make not on PATH"
@@ -383,6 +424,25 @@ resolve_stop_deadline() {
   else
     log "stop deadline: disabled (--stop-at $STOP_AT) — running until the queue drains"
   fi
+}
+
+wait_while_paused() {
+  # Called before each task. Idles while the operator's pause request exists, writing the
+  # ack so --pause-status can say it is safe to disconnect. Never interrupts running work.
+  [ -f "$PAUSE_FILE" ] || return 0
+  local started last_beat now
+  started="$(date +%s)"; last_beat="$started"
+  touch "$PAUSE_ACK_FILE"
+  log "PAUSED — idle until: bash scripts/expand_loop.sh --resume"
+  while [ -f "$PAUSE_FILE" ]; do
+    sleep "$PAUSE_POLL_SECS"
+    now="$(date +%s)"
+    if [ $((now - last_beat)) -ge "$PAUSE_HEARTBEAT_SECS" ]; then
+      log "still paused ($((now - started))s)"; last_beat="$now"
+    fi
+  done
+  rm -f "$PAUSE_ACK_FILE"
+  log "RESUMED after $(( $(date +%s) - started ))s"
 }
 
 past_stop_deadline() {
@@ -865,6 +925,8 @@ main() {
 
   local next phase task rc
   while :; do
+    # First, so a pause that outlives the stop deadline ends the run cleanly on resume.
+    wait_while_paused
     if past_stop_deadline; then
       log "reached the $STOP_AT stop deadline — not starting new work"; break
     fi

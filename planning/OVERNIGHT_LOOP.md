@@ -67,6 +67,27 @@ rm -rf planning/.loop-state/loop.lock               # only if no loop is running
 
 The FATAL message and `bash scripts/expand_loop.sh --help` print the same recovery.
 
+## Pausing (going offline)
+
+To lose network without killing the run, pause it. The pause takes effect **between**
+tasks and never interrupts one that is running. Use these from PowerShell, from any
+directory. Git Bash must be called by its full path, because bare `bash` is the WSL shim:
+
+```powershell
+$loop = 'C:\Users\lohan\Documents\hackathons\NPCSystem-loop\scripts\expand_loop.sh'
+& 'C:\Program Files\Git\bin\bash.exe' $loop --pause         # request the pause
+& 'C:\Program Files\Git\bin\bash.exe' $loop --pause-status  # repeat until it says idle
+& 'C:\Program Files\Git\bin\bash.exe' $loop --resume        # back online
+```
+
+- `pause requested (task still running …)` means **do not disconnect yet**. A task that
+  loses network mid-session ends with no status token and halts the run.
+- `paused (idle — safe to disconnect)` means the loop has written `.loop-state/paused` and is
+  checking every `PAUSE_POLL_SECS`. The lock, docker services, counters and stop deadline are
+  all kept.
+- The request (`.loop-state/pause`) survives a restart. A loop launched while it exists
+  logs a warning and idles until `--resume`.
+
 ## The pieces
 
 | File | Role |
@@ -129,7 +150,8 @@ or `⏸️`. Today that is EVAL-P0.3, EVAL-P0.4, EVAL-P1.2, EVAL-P6.3.
 `--max-tasks N` · `--max-phases N` · `--start-at HH:MM` · `--stop-at HH:MM` ·
 `--timeout-secs N` · `--model M` · `--sleep-secs N` · `--no-sleep` · `--no-autofix` ·
 `--no-review` · `--with-services` · `--push` · `--allow-main` · `--commit-dirty` ·
-`--phase ID` · `--dry-run`
+`--phase ID` · `--dry-run` · control-only (act and exit): `--pause` · `--resume` ·
+`--pause-status`
 
 ## Tolerances (why one bad test does not cost the night)
 

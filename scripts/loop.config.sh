@@ -57,6 +57,10 @@ REVIEW_SESSION_TIMEOUT="${REVIEW_SESSION_TIMEOUT:-600}"
 PHASE_SLEEP_SECS="${PHASE_SLEEP_SECS:-400}"
 # Short breather between tasks.
 TASK_SLEEP_SECS="${TASK_SLEEP_SECS:-20}"
+# While paused (expand_loop.sh --pause): how often to re-check the request, and how often
+# to log a "still paused" heartbeat.
+PAUSE_POLL_SECS="${PAUSE_POLL_SECS:-30}"
+PAUSE_HEARTBEAT_SECS="${PAUSE_HEARTBEAT_SECS:-600}"
 # Wait before the single retry of a session that printed only "Execution error" (ISSUE-370).
 TRANSIENT_RETRY_SLEEP_SECS="${TRANSIENT_RETRY_SLEEP_SECS:-60}"
 
