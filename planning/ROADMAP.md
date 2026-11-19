@@ -1494,7 +1494,7 @@ Done when: `grep -c "== 7\|== 45" tests/unit/evals/test_label_adequacy.py` is 0,
 and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T17.2, 2026-11-19)
 
-- [ ] **T17.3** Update LOC baseline — phase last
+- [x] **T17.3** Update LOC baseline — phase last
 *Amended by DEC-336 (audit-2026-11): no new labelling batch needed. Ground truth is the existing
 `evals/calibration/labels_v1.jsonl`; T30.2 (deletion) and T31.4 (rebuild) handle the calibration
 machinery. The phase-last ratchet update is preserved.*
@@ -1513,7 +1513,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T17 total ≈ −340.
+LOC: 0 non-test. Phase T17 total ≈ −340. ✅ AUTO (T17.3, 2026-11-19)
 
 ---
 
