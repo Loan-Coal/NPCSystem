@@ -1582,7 +1582,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T19.3, 2026-11-19)
 
-- [ ] **T19.4** Give the prompt guidance for every field the model generates
+- [x] **T19.4** Give the prompt guidance for every field the model generates
 Files: `src/npc_engine/prompts/dialogue/system_v1.yaml` (Output rules, :308-337), and tests.
 Spec: review §9 T9. Of the 6 fields the model generates, `facial_expression` and `mood_update` get
 **zero** guidance. (`relation_deltas.fear` already has its line, `system_v1.yaml:319-321`.)
@@ -1598,7 +1598,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T19.4, 2026-11-19)
 
 - [ ] **T19.5** Resolve the tone band server-side: one system, not two (ISSUE-328, DEC-358)
 Pre-approved: public-interface · owner 2026-10-21 · DEC-311

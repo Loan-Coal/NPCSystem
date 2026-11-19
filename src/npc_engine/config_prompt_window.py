@@ -37,7 +37,7 @@ __all__ = [
 ]
 
 
-SYSTEM_PROMPT_TOKEN_RESERVE = 5950
+SYSTEM_PROMPT_TOKEN_RESERVE = 6100
 """Tokens reserved for the ASSEMBLED dialogue system prompt, worst content rating.
 
 Measured 2026-08-26: build_system_prompt() returned 5,249 tokens at 'mature', 5,473 with
@@ -54,6 +54,10 @@ PROMPT_TOKEN_BUDGET 250 tokens. This is the re-measurement P10 gate 12 calls for
 Re-measured 2026-10-22 (T25.5): 5,917 at 'everyone' after expanding the relation_deltas
 output rule to include `fear` with per-field examples. Raised 5850 -> 5950 (+100), which
 costs PROMPT_TOKEN_BUDGET 100 tokens.
+
+Re-measured 2026-11-19 (T19.4): 6,059 at 'everyone' after adding one guidance line each
+for mood_update and facial_expression — two DialogueGeneration fields that had zero Output
+rules coverage. Raised 5950 -> 6100 (+150), costs PROMPT_TOKEN_BUDGET 150 tokens.
 
 This replaces MEASURED_SYSTEM_PROMPT_TOKENS = 21707 // 4, which measured the BYTE SIZE OF
 THE YAML FILE -- including the `system:` key and every line's indentation -- an artifact
