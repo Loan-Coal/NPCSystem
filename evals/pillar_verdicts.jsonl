@@ -1,5 +1,5 @@
-{"pillar": "FEEL", "verdict": "green", "repeats": 1, "evidence": "aldric_merchant valence/arousal 0/0 -> -18/28", "sha": "0371fe3c"}
-{"pillar": "REMEMBER", "verdict": "green", "repeats": 1, "evidence": "delta: trust/fear/affection (0, 0, 0) -> (0, 0, 6); memory: memory_id='deaa0406-f2df-4a82-8172-19ceee65ce52'", "sha": "0371fe3c"}
-{"pillar": "GOSSIP", "verdict": "green", "repeats": 1, "evidence": "9 engine hop(s); e.g. old_henryk->aldric_merchant on northern_war_begins at 70 >= source 70", "sha": "0371fe3c"}
-{"pillar": "WORLD", "verdict": "green", "repeats": 1, "evidence": "all 8 started where seeded; moved with an arrival tick: ['nel_pickpocket']", "sha": "0371fe3c"}
-{"pillar": "DETERMINISM", "verdict": "green", "repeats": 1, "evidence": "seeds match (1 pairs)", "sha": "0371fe3c"}
+{"pillar": "FEEL", "verdict": "green", "repeats": 1, "evidence": "aldric_merchant valence/arousal 0/0 -> -20/35", "sha": "cef9f254"}
+{"pillar": "REMEMBER", "verdict": "green", "repeats": 1, "evidence": "delta: trust/fear/affection (0, 0, 0) -> (0, 0, 3); memory: memory_id='fc781233-105f-4ed0-a8de-6a9debf8640f'", "sha": "cef9f254"}
+{"pillar": "GOSSIP", "verdict": "green", "repeats": 1, "evidence": "9 engine hop(s); e.g. old_henryk->aldric_merchant on northern_war_begins at 70 >= source 70", "sha": "cef9f254"}
+{"pillar": "WORLD", "verdict": "green", "repeats": 1, "evidence": "all 8 started where seeded; moved with an arrival tick: ['nel_pickpocket']", "sha": "cef9f254"}
+{"pillar": "DETERMINISM", "verdict": "green", "repeats": 1, "evidence": "seeds match (1 pairs)", "sha": "cef9f254"}
