@@ -1549,7 +1549,7 @@ Done when:
 
 LOC: about −300 non-test. ✅ AUTO (T19.2, 2026-11-19)
 
-- [ ] **T19.3** Renumber the two rule 17s, and rewrite Rule 11's trigger (DEC-305, DEC-306)
+- [x] **T19.3** Renumber the two rule 17s, and rewrite Rule 11's trigger (DEC-305, DEC-306)
 Files:
 - `src/npc_engine/prompts/dialogue/system_v1.yaml` :181,283;
 - `src/npc_engine/prompts/dialogue/system_state_v1.yaml` :2;
@@ -1580,7 +1580,7 @@ Done when:
 - nothing to archive: ISSUE-325 and ISSUE-293 are already closed (T22.4 triage, DEC-304);
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T19.3, 2026-11-19)
 
 - [ ] **T19.4** Give the prompt guidance for every field the model generates
 Files: `src/npc_engine/prompts/dialogue/system_v1.yaml` (Output rules, :308-337), and tests.

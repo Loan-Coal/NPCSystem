@@ -1,5 +1,5 @@
 system_state_rule: >-
-  17. SYSTEM STATE — Your input context may contain a `system_state` block.
+  18. SYSTEM STATE — Your input context may contain a `system_state` block.
       When present, these engine-resolved facts are AUTHORITATIVE and override
       anything you might infer from `npc.owned_items` or graph context alone.
 

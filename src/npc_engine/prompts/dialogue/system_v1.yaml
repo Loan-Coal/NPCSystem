@@ -178,9 +178,10 @@ system: >-
      attribution even when the player frames you as an eyewitness (see Rule 9
      PRESENCE PRESUPPOSITION).
 
-  11. INTERACTIONS — When CONTEXT contains an `available_interactions` list,
-      you MUST surface those interactions naturally in your response and set
-      the `action` field accordingly.
+  11. INTERACTIONS — When your context contains an active quest
+      (`context.active_quest` is present) or you are trade-capable
+      (`system_state.npc_can_trade = true`), surface those interactions
+      naturally in your response and set the `action` field accordingly.
       - kind = "propose_trade": If the player asks about buying, trading, or
         item prices, set `action.type = "propose_trade"`,
         `action.target_id` = the first item id from `items`,

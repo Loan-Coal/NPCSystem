@@ -106,7 +106,7 @@ CONTEXT_SLOTS: tuple[ContextSlot, ...] = (
                 self_state=False, default_enabled=True, severity_field=None),
     # system_state was pinned at priority 97 and then discarded at serialization: a slot
     # the budget always paid for and the model could never see. system_state_v1.yaml
-    # Rule 17 has been teaching the model to read it the whole time.
+    # Rule 18 has been teaching the model to read it the whole time.
     ContextSlot(key="system_state", tier="tier0", priority=97, pinned=True,
                 path="system_state", shape="object",
                 self_state=False, default_enabled=True, severity_field=None),
