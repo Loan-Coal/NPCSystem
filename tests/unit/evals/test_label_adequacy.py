@@ -7,7 +7,7 @@ Purpose: Unit tests for label_adequacy.py — the count-based floor that decides
          human-verdict class is too small or too concentrated in a few case
          clusters; this policy refuses calibration before that number is ever
          printed or trended, rather than after.
-Dependencies: pytest, calibration_records (CalibrationLabel), label_adequacy (evals/)
+Dependencies: pytest, calibration_records (CalibrationLabel), label_adequacy (evals/), label_export_stratified (evals/)
 Used by: pytest (make test / make check); scripts/check_label_adequacy.py
 """
 
@@ -18,7 +18,13 @@ from pathlib import Path
 import pytest
 
 from calibration_records import CalibrationLabel, read_calibration_labels
-from label_adequacy import AdequacyRefusal, check_label_adequacy
+from label_adequacy import (
+    MIN_CASE_CLUSTERS,
+    MIN_MINORITY_LABELS,
+    AdequacyRefusal,
+    check_label_adequacy,
+)
+from label_export_stratified import IN_SCOPE_SCORERS
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _LABELS_PATH = _REPO_ROOT / "evals" / "calibration" / "labels_v1.jsonl"
@@ -63,29 +69,40 @@ def _clustered_rows(
 
 
 # ---------------------------------------------------------------------------
-# RED anchor — must fail before the policy is implemented
+# Real-file invariant — not tied to today's label counts (DEC-312 #2)
 # ---------------------------------------------------------------------------
 
 
-def test_the_real_tone_judge_labels_are_refused() -> None:
-    """RED anchor. Measured 2026-09-04: tone_judge has 7 minority (human=False)
-    items across 3 of its 45 total case clusters — kappa 0.849 with a 95% CI of
-    [-0.010, 1.000]. That CI is not a bug; it correctly reports that 7 items
-    cannot support a kappa estimate. This must be refused before it is computed."""
+def test_real_labels_every_in_scope_scorer_has_verdict() -> None:
+    """Invariant over the committed labels: every in-scope scorer returns a named
+    verdict (pass or refused) and refused scorers name the floor they missed.
+
+    Not pinned to specific counts — survives labelling succeeding (DEC-312 #2).
+    """
     if not _LABELS_PATH.exists():
         pytest.skip("real committed labels not present in this checkout")
     labels = read_calibration_labels(_LABELS_PATH)
-    tone_rows = [r for r in labels if r.scorer == "tone_judge"]
+    for scorer in IN_SCOPE_SCORERS:
+        scorer_rows = [r for r in labels if r.scorer == scorer]
+        result = check_label_adequacy(scorer, scorer_rows)
+        if result is not None:
+            assert isinstance(result, AdequacyRefusal), f"{scorer}: unexpected type {type(result)}"
+            assert result.scorer == scorer
+            floor_in_reason = (
+                str(MIN_MINORITY_LABELS) in result.reason
+                or str(MIN_CASE_CLUSTERS) in result.reason
+            )
+            assert floor_in_reason, (
+                f"{scorer} refusal reason does not name a floor: {result.reason!r}"
+            )
 
-    refusal = check_label_adequacy("tone_judge", tone_rows)
 
-    assert refusal is not None, "Expected a refusal for tone_judge's real labels but got None"
-    assert isinstance(refusal, AdequacyRefusal)
-    assert refusal.scorer == "tone_judge"
-    assert refusal.minority_n == 7
-    assert refusal.n_clusters == 45
-    assert "7" in refusal.reason
-    assert "45" in refusal.reason
+def test_at_floor_fixture_passes_adequacy() -> None:
+    """A fixture with exactly 25 minority labels (== MIN_MINORITY_LABELS) across
+    exactly 10 clusters (== MIN_CASE_CLUSTERS) passes adequacy — shows the invariant
+    is not tied to today's real file counts (DEC-312 #2)."""
+    rows = _clustered_rows(majority_clusters=5, minority_clusters=5, reps_per_cluster=5)
+    assert check_label_adequacy("tone_judge", rows) is None
 
 
 # ---------------------------------------------------------------------------

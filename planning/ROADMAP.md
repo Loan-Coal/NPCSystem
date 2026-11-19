@@ -1475,7 +1475,7 @@ Done when:
 
 LOC: about −340 non-test (evals).
 
-- [ ] **T17.2** Stop `test_label_adequacy` pinning today's label counts (DEC-312 #2)
+- [x] **T17.2** Stop `test_label_adequacy` pinning today's label counts (DEC-312 #2)
 Files: `tests/unit/evals/test_label_adequacy.py` :70-89.
 Spec: `:70-89` asserts that `tone_judge` is refused with `minority_n == 7` and `n_clusters == 45` on the
 real committed labels. It goes red the moment the owner's labelling succeeds, which is a tripwire that
@@ -1492,7 +1492,7 @@ Validation:
 
 Done when: `grep -c "== 7\|== 45" tests/unit/evals/test_label_adequacy.py` is 0, the file's tests pass,
 and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T17.2, 2026-11-19)
 
 - [ ] **T17.3** Update LOC baseline — phase last
 *Amended by DEC-336 (audit-2026-11): no new labelling batch needed. Ground truth is the existing
