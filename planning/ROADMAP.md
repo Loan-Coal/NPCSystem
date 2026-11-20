@@ -1769,7 +1769,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T29.2b, 2026-11-20)
 
-- [ ] **T29.3** Stop generating after a WS client disconnects
+- [x] **T29.3** Stop generating after a WS client disconnects
 Files: `src/npc_engine/api/routes/dialogue/dialogue_ws.py` :293,316-322, and tests.
 Spec: review §4 shows 6 aborted WS turns still running their LLM calls (`llm_backend_calls_total` 11 → 26).
 `handler.handle` is awaited inline (`:293`), and disconnect is detected only after `done` (`:316-322`).
@@ -1785,7 +1785,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes, the existing WS slot tests still pass, and `make check` is green.
-LOC: about +30 non-test.
+LOC: about +30 non-test. ✅ AUTO (T29.3, 2026-11-20)
 
 - [ ] **T29.4** Measure first-turn latency against T7.5's 2x target, raw output committed
 Files: a new `planning/evidence/T29.4_first_turn.txt`, `planning/DECISIONS.md`, and

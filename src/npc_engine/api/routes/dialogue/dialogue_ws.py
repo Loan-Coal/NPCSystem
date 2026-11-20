@@ -12,6 +12,7 @@ Dependencies injected: DialogueHandler, ProactiveQueue (via get_proactive_queue 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 from collections.abc import Iterator
 import re
@@ -242,11 +243,53 @@ async def _poll_for_disconnect(websocket: WebSocket, timeout: float) -> bool:
         return False
 
 
+async def _await_handle_or_disconnect(
+    handle_task: "asyncio.Task[Any]",
+    websocket: WebSocket,
+) -> Any:
+    """Race the handle task against a disconnect probe from the client.
+
+    Creates a concurrent probe that calls ``websocket.receive()``.  If the
+    probe resolves first (client disconnected), the handle task is cancelled
+    and ``WebSocketDisconnect`` is raised.  Otherwise the probe is cancelled
+    and the handle result is returned.  Cleanup suppresses all exceptions so
+    cancelled teardown never masks the disconnect signal (T29.3).
+
+    Args:
+        handle_task: Scheduled handler coroutine task.
+        websocket: Open WebSocket connection to monitor for disconnect.
+
+    Returns:
+        Handler result when it completes before the client disconnects.
+
+    Raises:
+        WebSocketDisconnect: When the client disconnects before the handler finishes.
+        Exception: Any exception raised by the handler task (via handle_task.result()).
+    """
+    disconnect_task = asyncio.create_task(websocket.receive())
+    done, _pending = await asyncio.wait(
+        [handle_task, disconnect_task],
+        return_when=asyncio.FIRST_COMPLETED,
+    )
+    if disconnect_task in done:
+        handle_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await handle_task
+        raise WebSocketDisconnect()
+    disconnect_task.cancel()
+    with contextlib.suppress(asyncio.CancelledError, Exception):
+        await disconnect_task
+    return handle_task.result()
+
+
 async def _run_first_turn(websocket: WebSocket, settings: Any) -> str:
     """Execute the first-turn dialogue exchange and return the player_id.
 
     Receives one JSON payload, builds and runs the dialogue handler, streams
-    token chunks, and sends the ``done`` message.
+    token chunks, and sends the ``done`` message.  The handler is run as a
+    concurrent task raced against a disconnect probe (see
+    ``_await_handle_or_disconnect``) so a client that drops during the LLM
+    call does not hold its slot or consume further tokens (T29.3).
 
     Args:
         websocket: Accepted WebSocket connection.
@@ -268,7 +311,8 @@ async def _run_first_turn(websocket: WebSocket, settings: Any) -> str:
         llm_config=get_llm_config(),
         engine_model_config=engine_model_config,
     )
-    final_response = await handler.handle(request=request)
+    handle_task = asyncio.create_task(handler.handle(request=request))
+    final_response = await _await_handle_or_disconnect(handle_task, websocket)
     for chunk in _iter_token_chunks(final_response.npc_response):
         await websocket.send_json(TokenFrame(data=chunk).model_dump())
     await websocket.send_json(DoneFrame.from_response(final_response).model_dump(mode="json"))
