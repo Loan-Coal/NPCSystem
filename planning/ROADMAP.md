@@ -1751,7 +1751,7 @@ Validation:
 Done when: the test passes and `make check` is green.
 LOC: about +25 non-test. ✅ AUTO (T29.2a, 2026-11-20)
 
-- [ ] **T29.2b** Measure the quest LLM cap on the stack, raw output committed
+- [x] **T29.2b** Measure the quest LLM cap on the stack, raw output committed
 Files: a new `planning/evidence/T29.2_tick_calls.txt`; `planning/ISSUES.md` (only if the cap does not hold).
 Spec: confirm T29.2a on a live tick.
 1. Rebuild with `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`.
@@ -1767,7 +1767,7 @@ Done when:
 - the evidence file is committed and shows at most 10 quest calls on the first tick;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T29.2b, 2026-11-20)
 
 - [ ] **T29.3** Stop generating after a WS client disconnects
 Files: `src/npc_engine/api/routes/dialogue/dialogue_ws.py` :293,316-322, and tests.

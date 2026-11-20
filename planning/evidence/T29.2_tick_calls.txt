@@ -1,0 +1,52 @@
+T29.2b — Quest LLM cap measurement on live eval stack
+======================================================
+
+Stack SHA (from /health):  06dad59f
+Stack build:               bash scripts/eval_stack_at.sh HEAD --reset
+Seed:                      make eval-stack-seed
+Tick endpoint:             POST /v1/clock/advance  body={}
+Tick result:               event_quest=1 quest, need_quest=5 quests, world_state_quest=0 quests (6 total)
+Cap config:                QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK=10 (config.py:60)
+Verdict:                   PASS — first tick made exactly 10 quest LLM calls (≤ 10 cap)
+
+--- PRE-TICK metrics (llm_backend_calls_total, quest_generation engine) ---
+
+llm_backend_calls_total|backend=ollama,engine=quest_generation,...  : NOT PRESENT (0)
+
+(Only dialogue engine had a call at this point: llm_backend_calls_total|backend=ollama,engine=dialogue,... = 1.0)
+
+--- POST-TICK metrics (llm_backend_calls_total, quest_generation engine) ---
+
+llm_backend_calls_total|backend=ollama,engine=quest_generation,mode=structured,model=qwen2_5_7b : 10.0
+
+--- Delta (quest engine LLM calls this tick) ---
+
+post - pre = 10 - 0 = 10
+
+Cap limit: QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK = 10
+Result:    10 ≤ 10  →  CAP HOLDS
+
+--- Raw post-tick metrics snapshot (abbreviated, quest/LLM keys) ---
+
+counters:
+  llm_backend_calls_total|backend=ollama,engine=dialogue,mode=generate,model=qwen2_5_7b : 1.0
+  llm_backend_calls_total|backend=ollama,engine=quest_generation,mode=structured,model=qwen2_5_7b : 10.0
+  engine_ticks_total|engine=event_quest,result=success : 1.0
+  engine_ticks_total|engine=need_quest,result=success : 1.0
+  engine_ticks_total|engine=world_state_quest,result=success : 1.0
+
+observations (quest LLM latency):
+  llm_backend_load_latency_seconds|backend=ollama,engine=quest_generation,mode=structured,model=qwen2_5_7b:
+    count=10, sum=0.0848527s, min=0.0070595s, max=0.0112427s
+  llm_backend_queue_wait_seconds|class=background:
+    count=10, sum=6.355e-05s
+
+histograms (end-to-end quest LLM latency including Ollama):
+  llm_backend_latency_seconds|backend=ollama,engine=quest_generation,mode=structured,model=qwen2_5_7b:
+    count=10, sum=10.655s, min=0.263s, max=2.405s
+    buckets: ≤0.5s=4, ≤1.0s=5, ≤2.0s=9, ≤3.0s=10
+
+engine tick durations:
+  engine_tick_duration_ms|engine=event_quest  : 3154.99 ms
+  engine_tick_duration_ms|engine=need_quest   : 9355.14 ms
+  engine_tick_duration_ms|engine=world_state_quest : 0.012 ms (no quests triggered)
