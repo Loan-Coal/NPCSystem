@@ -2,7 +2,7 @@
 Module: dependencies_infra
 Layer: api
 Purpose: Singleton factory providers for infrastructure dependencies —
-         graph DB, Redis, game schema, type registry, LLM configs.
+         graph DB, game schema, type registry, LLM configs.
          Zero cross-singleton deps; everything else builds on these.
 Does NOT: create session-scoped or per-request dependencies.
 Dependencies injected: Settings (via get_settings).
@@ -16,7 +16,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TypeVar, Any
 
-from npc_engine.cache.redis_runtime import RedisRuntime
 from npc_engine.config import Settings, get_settings
 from npc_engine.engines.llm_config_models import EngineModelConfig
 from npc_engine.engines.llm_runtime_config import get_config as get_engine_model_config_for
@@ -59,16 +58,6 @@ def get_graph_db() -> GraphDB:
     """
     settings = get_settings()
     return GraphDB(settings=settings)
-
-
-@lru_cache
-def get_redis_runtime() -> RedisRuntime:
-    """Create optional Redis runtime manager for non-idempotency caches.
-
-    Returns:
-        RedisRuntime instance; connection is deferred until connect() is called.
-    """
-    return RedisRuntime(settings=get_settings())
 
 
 @lru_cache

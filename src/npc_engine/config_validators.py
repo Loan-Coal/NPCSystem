@@ -185,41 +185,6 @@ def check_idempotency_header_name(value: str) -> str:
     return header_name
 
 
-def check_redis_url(value: str) -> str:
-    """Ensure the Redis URL is non-empty.
-
-    Args:
-        value: str — raw REDIS_URL value from the environment.
-
-    Returns:
-        Stripped Redis URL string.
-
-    Raises:
-        ValueError: if the value is empty after stripping whitespace.
-    """
-    url = value.strip()
-    if not url:
-        raise ValueError("REDIS_URL cannot be empty")
-    return url
-
-
-def check_redis_connect_timeout(value: float) -> float:
-    """Ensure the Redis connection timeout is a positive number.
-
-    Args:
-        value: float — raw REDIS_CONNECT_TIMEOUT_SECONDS value from the environment.
-
-    Returns:
-        Validated timeout in seconds.
-
-    Raises:
-        ValueError: if value is not greater than zero.
-    """
-    if value <= 0:
-        raise ValueError("REDIS_CONNECT_TIMEOUT_SECONDS must be greater than 0")
-    return value
-
-
 def check_positive_idempotency_value(value: int) -> int:
     """Ensure idempotency timing values are positive integers.
 

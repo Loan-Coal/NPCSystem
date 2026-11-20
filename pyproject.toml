@@ -14,7 +14,6 @@ dependencies = [
     "PyYAML==6.0.2",
     "types-PyYAML>=6.0.12,<7",
     "neo4j==5.28.2",
-    "redis==5.2.1",
     "httpx==0.28.1",
     # Floor is the oldest release verified on this project's target: Python 3.14 (cp314)
     # and Blackwell / sm_120. Local dev runs 2.9.1+cu128; the container resolves a newer

@@ -22,7 +22,6 @@ from npc_engine.api.dependencies_infra import (
     get_game_schema,
     get_graph_db,
     get_llm_config,
-    get_redis_runtime,
     get_type_registry,
 )
 from npc_engine.api.dependencies_stores import (
@@ -96,7 +95,6 @@ __all__ = [
     "get_pricing_engine",
     "get_quest_generation_engine",
     "get_quest_lifecycle_engine",
-    "get_redis_runtime",
     "get_reindex_job_service",
     "get_routine_engine",
     "get_session_store",

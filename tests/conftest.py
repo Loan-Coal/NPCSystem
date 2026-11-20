@@ -28,7 +28,6 @@ from npc_engine.api.dependency_singletons import (
     get_pricing_engine,
     get_quest_generation_engine,
     get_quest_lifecycle_engine,
-    get_redis_runtime,
     get_reindex_job_service,
     get_routine_engine,
     get_session_store,
@@ -75,7 +74,6 @@ def _clear_all() -> None:
     get_quest_generation_engine.cache_clear()
     get_routine_engine.cache_clear()
     get_tick_scheduler.cache_clear()
-    get_redis_runtime.cache_clear()
     get_game_schema.cache_clear()
     get_type_registry.cache_clear()
     get_llm_config.cache_clear()

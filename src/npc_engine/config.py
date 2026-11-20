@@ -36,8 +36,6 @@ from npc_engine.config_validators import (
     check_optional_api_key_secret,
     check_package_data_path,
     check_positive_idempotency_value,
-    check_redis_connect_timeout,
-    check_redis_url,
     normalize_extension_sources,
 )
 from npc_engine.config_logging_validators import (
@@ -118,10 +116,6 @@ class Settings(BaseSettings):
     IDEMPOTENCY_PENDING_TIMEOUT_SECONDS: int = 30
     IDEMPOTENCY_RETENTION_HOURS: int = 24
     IDEMPOTENCY_CLEANUP_INTERVAL_SECONDS: int = 3600
-
-    REDIS_ENABLED: bool = False
-    REDIS_URL: str = "redis://localhost:6379/0"
-    REDIS_CONNECT_TIMEOUT_SECONDS: float = 1.0
 
     LLM_TIMEOUT_SECONDS: float = 10.0
     # Total LLM backend slots including the one reserved for interactive (dialogue, proactive).
@@ -459,18 +453,6 @@ class Settings(BaseSettings):
     def validate_idempotency_header_name(cls, value: str) -> str:
         """Delegate to check_idempotency_header_name."""
         return check_idempotency_header_name(value)
-
-    @field_validator("REDIS_URL")
-    @classmethod
-    def validate_redis_url(cls, value: str) -> str:
-        """Delegate to check_redis_url."""
-        return check_redis_url(value)
-
-    @field_validator("REDIS_CONNECT_TIMEOUT_SECONDS")
-    @classmethod
-    def validate_redis_connect_timeout_seconds(cls, value: float) -> float:
-        """Delegate to check_redis_connect_timeout."""
-        return check_redis_connect_timeout(value)
 
     @field_validator(
         "IDEMPOTENCY_PENDING_TIMEOUT_SECONDS",

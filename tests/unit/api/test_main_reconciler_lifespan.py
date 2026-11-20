@@ -87,18 +87,6 @@ class _IdempotencyServiceStub:
         return 0
 
 
-class _RedisRuntimeStub:
-    def __init__(self):
-        self.connected = False
-        self.closed = False
-
-    async def connect(self) -> None:
-        self.connected = True
-
-    async def close(self) -> None:
-        self.closed = True
-
-
 class _LlmProbeStub:
     async def health_check(self) -> bool:
         return True
@@ -161,7 +149,6 @@ async def test_lifespan_starts_reconciler_task(monkeypatch) -> None:
     schema_loader = _SchemaLoaderStub()
     registry_loader = _RegistryLoaderStub()
     idempotency_service = _IdempotencyServiceStub()
-    redis_runtime = _RedisRuntimeStub()
     reconciler_instance = _ReconcilerStub(graph_db=graph_db, embedding_index=_EmbeddingIndexStub(), interval_seconds=30)
 
     monkeypatch.setattr(main, "get_graph_db", lambda: graph_db)
@@ -169,7 +156,6 @@ async def test_lifespan_starts_reconciler_task(monkeypatch) -> None:
     monkeypatch.setattr(main, "get_game_schema", schema_loader)
     monkeypatch.setattr(main, "get_type_registry", registry_loader)
     monkeypatch.setattr(main, "get_idempotency_service", lambda: idempotency_service)
-    monkeypatch.setattr(main, "get_redis_runtime", lambda: redis_runtime)
     monkeypatch.setattr(main, "EmbeddingReconciler", lambda **_: reconciler_instance)
     monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)
@@ -180,7 +166,6 @@ async def test_lifespan_starts_reconciler_task(monkeypatch) -> None:
         await asyncio.sleep(0)
         assert reconciler_instance.started is True
         assert idempotency_service.constraints_ensured is True
-        assert redis_runtime.connected is True
 
 
 @pytest.mark.asyncio
@@ -189,7 +174,6 @@ async def test_lifespan_cancels_reconciler_task_on_shutdown(monkeypatch) -> None
     schema_loader = _SchemaLoaderStub()
     registry_loader = _RegistryLoaderStub()
     idempotency_service = _IdempotencyServiceStub()
-    redis_runtime = _RedisRuntimeStub()
 
     task_cancelled = {"value": False}
 
@@ -213,7 +197,6 @@ async def test_lifespan_cancels_reconciler_task_on_shutdown(monkeypatch) -> None
     monkeypatch.setattr(main, "get_game_schema", schema_loader)
     monkeypatch.setattr(main, "get_type_registry", registry_loader)
     monkeypatch.setattr(main, "get_idempotency_service", lambda: idempotency_service)
-    monkeypatch.setattr(main, "get_redis_runtime", lambda: redis_runtime)
     monkeypatch.setattr(main, "EmbeddingReconciler", lambda **_: reconciler_instance)
     monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)
@@ -224,7 +207,6 @@ async def test_lifespan_cancels_reconciler_task_on_shutdown(monkeypatch) -> None
 
     assert task_cancelled["value"] is True
     assert graph_db.closed is True
-    assert redis_runtime.closed is True
 
 
 @pytest.mark.asyncio
@@ -233,7 +215,6 @@ async def test_lifespan_closes_graph_db_when_startup_fails_after_connect(monkeyp
     schema_loader = _SchemaLoaderStub()
     registry_loader = _RegistryLoaderStub()
     idempotency_service = _IdempotencyServiceStub()
-    redis_runtime = _RedisRuntimeStub()
 
     def _raise_embedding_index_error():
         raise RuntimeError("embedding index init failed")
@@ -243,7 +224,6 @@ async def test_lifespan_closes_graph_db_when_startup_fails_after_connect(monkeyp
     monkeypatch.setattr(main, "get_type_registry", registry_loader)
     monkeypatch.setattr(main, "get_embedding_index", _raise_embedding_index_error)
     monkeypatch.setattr(main, "get_idempotency_service", lambda: idempotency_service)
-    monkeypatch.setattr(main, "get_redis_runtime", lambda: redis_runtime)
     monkeypatch.setattr(main, "EmbeddingReconciler", _ReconcilerStub)
     monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)
@@ -255,8 +235,6 @@ async def test_lifespan_closes_graph_db_when_startup_fails_after_connect(monkeyp
 
     assert graph_db.connected is True
     assert graph_db.closed is True
-    assert redis_runtime.connected is True
-    assert redis_runtime.closed is True
 
 
 # ---------------------------------------------------------------------------
@@ -272,7 +250,6 @@ def _wire_lifespan(monkeypatch, *, reconciler, hydrate: bool):
     monkeypatch.setattr(main, "get_game_schema", _SchemaLoaderStub())
     monkeypatch.setattr(main, "get_type_registry", _RegistryLoaderStub())
     monkeypatch.setattr(main, "get_idempotency_service", lambda: _IdempotencyServiceStub())
-    monkeypatch.setattr(main, "get_redis_runtime", lambda: _RedisRuntimeStub())
     monkeypatch.setattr(main, "EmbeddingReconciler", lambda **_: reconciler)
     monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)

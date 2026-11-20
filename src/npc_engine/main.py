@@ -37,7 +37,6 @@ from npc_engine.api.dependency_singletons import (
     get_pricing_engine,
     get_session_store,
     get_quest_generation_engine,
-    get_redis_runtime,
     get_routine_engine,
     get_story_pacing_engine,
     get_tick_budget_guard,
@@ -106,7 +105,6 @@ async def _hydrate_vector_store(*, reconciler: EmbeddingReconciler) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     graph_db = get_graph_db()
-    redis_runtime = get_redis_runtime()
     settings = get_settings()
     reconciler_task: asyncio.Task[None] | None = None
     idempotency_cleanup_task: asyncio.Task[None] | None = None
@@ -172,7 +170,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             game_time_seconds=persisted_world.game_time_seconds,
         )
         _logger.info("game_clock.hydrated tick_id=%s", clock_state.tick_id)
-        await redis_runtime.connect()
         _dialogue_probe_adapter = create_llm_client_for_engine(
             engine_config=dialogue_engine_config, settings=settings
         )
@@ -233,7 +230,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             with suppress(asyncio.CancelledError):
                 await reconciler_task
         await close_registered_llm_adapters()
-        await redis_runtime.close()
         if connected:
             try:
                 settings = get_settings()

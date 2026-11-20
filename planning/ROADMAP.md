@@ -1699,7 +1699,7 @@ Validation:
 Done when: the grep prints nothing and `make check` is green.
 LOC: about −200 non-test (src). ✅ AUTO (T29.1a, 2026-11-20)
 
-- [ ] **T29.1b** Remove the unused Redis runtime
+- [x] **T29.1b** Remove the unused Redis runtime
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files:
 - delete `src/npc_engine/cache/redis_runtime.py` (68);
@@ -1726,7 +1726,7 @@ Done when:
 - the eval stack's `/health` returns 200 at this commit's sha;
 - `make check` is green.
 
-LOC: about −120 non-test (src).
+LOC: about −120 non-test (src). ✅ AUTO (T29.1b, 2026-11-20)
 
 - [ ] **T29.2a** Make the per-tick quest LLM cap hold
 Files:

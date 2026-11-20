@@ -82,14 +82,6 @@ class _IdempotencyServiceStub:
         return 0
 
 
-class _RedisRuntimeStub:
-    async def connect(self) -> None:
-        pass
-
-    async def close(self) -> None:
-        pass
-
-
 class _LlmProbeStub:
     async def health_check(self) -> bool:
         return True
@@ -150,7 +142,6 @@ def _wire_lifespan(monkeypatch, *, encoder_warmup: bool, settings_overrides: dic
     monkeypatch.setattr(main, "get_game_schema", _SchemaLoaderStub())
     monkeypatch.setattr(main, "get_type_registry", _RegistryLoaderStub())
     monkeypatch.setattr(main, "get_idempotency_service", lambda: _IdempotencyServiceStub())
-    monkeypatch.setattr(main, "get_redis_runtime", lambda: _RedisRuntimeStub())
     monkeypatch.setattr(main, "EmbeddingReconciler", _ReconcilerStub)
     monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     monkeypatch.setattr(main, "create_llm_client_for_engine", lambda **_: _LlmProbeStub())

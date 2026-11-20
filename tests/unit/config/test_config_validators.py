@@ -21,8 +21,6 @@ from npc_engine.config_validators import (
     check_llm_config_path,
     check_ollama_keep_alive,
     check_positive_idempotency_value,
-    check_redis_connect_timeout,
-    check_redis_url,
     normalize_extension_sources,
 )
 from npc_engine.config_logging_validators import (
@@ -169,45 +167,6 @@ def test_check_idempotency_header_name_rejects_empty() -> None:
 
     with pytest.raises(ValueError, match="cannot be empty"):
         check_idempotency_header_name("   ")
-
-
-# ── check_redis_url ──────────────────────────────────────────────────────────
-
-
-def test_check_redis_url_accepts_valid_url() -> None:
-    """A non-empty URL should be returned stripped."""
-
-    assert check_redis_url("  redis://localhost:6379/0  ") == "redis://localhost:6379/0"
-
-
-def test_check_redis_url_rejects_empty() -> None:
-    """An empty URL should raise ValueError."""
-
-    with pytest.raises(ValueError, match="cannot be empty"):
-        check_redis_url("  ")
-
-
-# ── check_redis_connect_timeout ──────────────────────────────────────────────
-
-
-def test_check_redis_connect_timeout_accepts_positive() -> None:
-    """A positive timeout should be returned unchanged."""
-
-    assert check_redis_connect_timeout(1.5) == 1.5
-
-
-def test_check_redis_connect_timeout_rejects_zero() -> None:
-    """Zero should raise ValueError."""
-
-    with pytest.raises(ValueError, match="greater than 0"):
-        check_redis_connect_timeout(0.0)
-
-
-def test_check_redis_connect_timeout_rejects_negative() -> None:
-    """A negative timeout should raise ValueError."""
-
-    with pytest.raises(ValueError):
-        check_redis_connect_timeout(-1.0)
 
 
 # ── check_positive_idempotency_value ─────────────────────────────────────────
