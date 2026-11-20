@@ -326,8 +326,11 @@ def test_meta_records_model_digest_not_just_tag(
     matchers_path.write_text("# stub", encoding="utf-8")
 
     dialogue_prompts_dir = tmp_path / "prompts"
-    dialogue_prompts_dir.mkdir()
-    (dialogue_prompts_dir / "d.yaml").write_text("p: x", encoding="utf-8")
+    (dialogue_prompts_dir / "dialogue").mkdir(parents=True)
+    (dialogue_prompts_dir / "moderation").mkdir()
+    (dialogue_prompts_dir / "dialogue" / "system_v1.yaml").write_text("s: v1", encoding="utf-8")
+    (dialogue_prompts_dir / "dialogue" / "system_state_v1.yaml").write_text("s: ss", encoding="utf-8")
+    (dialogue_prompts_dir / "moderation" / "content_ceiling_v1.yaml").write_text("c: low", encoding="utf-8")
 
     config_a = resolve_run_config(
         config_path=tmp_llm_config,

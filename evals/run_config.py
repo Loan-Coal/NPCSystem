@@ -444,7 +444,10 @@ def resolve_run_config(
             matchers_path=matchers_path or _MATCHERS_FILE,
         ),
         case_set_version=resolve_case_set_version(resolved_cases_dir),
-        dialogue_prompt_hash=_hash_dialogue_prompts(resolved_prompts_dir),
+        dialogue_prompt_hash=_hash_dialogue_prompts(
+            resolved_prompts_dir,
+            prompt_version=str(prompt[_VERSION_KEY]),
+        ),
         engine_build_sha=build_sha_fn(),
         **corpus_fields(fetch_corpus_fingerprint),
     )

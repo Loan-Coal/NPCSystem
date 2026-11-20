@@ -8396,6 +8396,13 @@ not a zero-failure gate.
 
 **Owner notes.** None.
 
+**Migration note (T20.1).** Old `dialogue_prompt_hash` values will not reproduce under
+the new algorithm. The previous implementation hashed every `*.yaml` under
+`src/npc_engine/prompts/` recursively; runs recorded before this change carry hashes
+computed over the full tree.  The hash is not in `ComparabilityKey` (DEC-305), so no
+baseline is orphaned — stored runs remain comparable, their hashes simply cannot be
+recomputed from the new code.
+
 ## DEC-308: Ticked-but-unmet tasks — un-tick T16.1, T16.4 and T15.4; waive T7.5
 **Date:** 2026-10-21 · **Status:** ✅ ACCEPTED (owner) · **Resolves:** REVIEW_2026-10-21 D9, §3.2; theme T12
 

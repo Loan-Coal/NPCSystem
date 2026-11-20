@@ -6,6 +6,10 @@ Purpose: Content-hash helpers for run_config — golden_set_version, harness_ver
          keep that module within the 300-line limit (EVAL-P18.2).
          T16.3: harness_version covers only the instrument (matchers + prompts/eval/);
          case_set_version covers only the subject (evals/cases/).
+         T20.1 (DEC-307): dialogue_prompt_hash covers exactly four inputs —
+         dialogue/system_v1, dialogue/system_state_v1, moderation/content_ceiling_v1,
+         and prompt.version — so editing an unrelated prompt YAML does not break
+         comparability.
 Dependencies: hashlib, logging, pathlib (stdlib only).
 Used by: evals/run_config.py
 """
@@ -23,6 +27,12 @@ _HARNESS_VERSION_HEX_CHARS = 12
 _CASE_SET_VERSION_HEX_CHARS = 12
 _DIALOGUE_PROMPT_HEX_CHARS = 12
 _CASE_YAML_GLOB = "*.yaml"
+
+_DIALOGUE_PROMPT_INPUTS: tuple[Path, ...] = (
+    Path("dialogue") / "system_v1.yaml",
+    Path("dialogue") / "system_state_v1.yaml",
+    Path("moderation") / "content_ceiling_v1.yaml",
+)
 
 
 class GoldenSetVersionError(ValueError):
@@ -145,24 +155,29 @@ def resolve_harness_version(
     return digest.hexdigest()[:_HARNESS_VERSION_HEX_CHARS]
 
 
-def hash_dialogue_prompts(prompts_dir: Path) -> str:
-    """Hash all YAML runtime prompt files under prompts_dir recursively.
+def hash_dialogue_prompts(prompts_dir: Path, *, prompt_version: str) -> str:
+    """Hash exactly the four dialogue-prompt inputs (DEC-307).
+
+    Covers: dialogue/system_v1.yaml, dialogue/system_state_v1.yaml,
+    moderation/content_ceiling_v1.yaml, and the prompt.version string from
+    llm_config.yaml.  Editing any other YAML under prompts_dir does not change
+    this hash, preserving run comparability across unrelated prompt edits.
 
     Args:
         prompts_dir: Root of the runtime prompt tree (src/npc_engine/prompts/).
+        prompt_version: The ``prompt.version`` value from llm_config.yaml.
     Returns:
-        12-hex-char content hash, or '' if the directory is missing or unreadable.
+        12-hex-char content hash, or '' if any designated file is unreadable.
     """
     digest = hashlib.sha256()
-    try:
-        files = sorted(
-            (f for f in prompts_dir.rglob(_CASE_YAML_GLOB) if f.is_file()),
-            key=lambda f: str(f.relative_to(prompts_dir)),
-        )
-    except (FileNotFoundError, OSError) as exc:
-        _logger.warning("dialogue_prompt_hash: cannot list %s: %s", prompts_dir, exc)
-        return ""
-    for f in files:
-        digest.update(str(f.relative_to(prompts_dir)).encode())
-        digest.update(f.read_bytes())
+    for rel in _DIALOGUE_PROMPT_INPUTS:
+        p = prompts_dir / rel
+        try:
+            digest.update(str(rel).encode())
+            digest.update(p.read_bytes())
+        except (FileNotFoundError, OSError) as exc:
+            _logger.warning("dialogue_prompt_hash: cannot read %s: %s", p, exc)
+            return ""
+    digest.update(b"prompt.version:")
+    digest.update(prompt_version.encode())
     return digest.hexdigest()[:_DIALOGUE_PROMPT_HEX_CHARS]

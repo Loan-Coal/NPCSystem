@@ -1639,7 +1639,7 @@ Validation:
 Done when: the tests pass, ISSUE-328 is archived citing DEC-358, and `make check` is green.
 LOC: about 0 to −20 non-test (a resolver added, one rule text and the label in the prompt removed). ✅ AUTO (T19.5, 2026-11-20)
 
-- [ ] **T20.1** Hash exactly the dialogue prompt's four inputs (DEC-307)
+- [x] **T20.1** Hash exactly the dialogue prompt's four inputs (DEC-307)
 Files: `evals/_run_config_hashing.py` :25,148-167, `evals/run_config.py` :447,
 `planning/DECISIONS.md` (a migration note), and tests.
 Spec: DEC-307. `dialogue_prompt_hash` hashes every `*.yaml` under the prompts dir, so editing an unrelated
@@ -1665,7 +1665,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: about +10 non-test. Phase T19 total ≈ −320.
+LOC: about +10 non-test. Phase T19 total ≈ −320. ✅ AUTO (T20.1, 2026-11-20)
 
 ---
 
