@@ -76,6 +76,9 @@ class NeedQuestTrigger:
         Returns:
             Dict with ``tick_id``, ``quests_created`` (int), and ``quest_ids`` (list[str]).
         """
+        self._generation_engine.begin_tick(tick_id)
+        if self._llm_budget is not None and self._llm_budget.remaining == 0:
+            return {"tick_id": tick_id, "quests_created": 0, "quest_ids": []}
         needs = await self._need_trigger_repo.get_all_needs_below_threshold(threshold=self._threshold)
         capped_needs = needs[:_MAX_NEEDS_PER_TICK]
         seen_npcs: set[str] = set()
@@ -118,13 +121,6 @@ class NeedQuestTrigger:
         if character_id in seen_npcs:
             return None
         seen_npcs.add(character_id)
-
-        if self._llm_budget is not None and not self._llm_budget.consume_for_tick(tick_id):
-            _logger.info(
-                "need_quest_trigger: llm budget exhausted, skipping need",
-                extra={"character_id": character_id, "tick_id": tick_id, "duration_ms": 0},
-            )
-            return None
 
         already_has_draft = await self._need_trigger_repo.has_draft_quest(character_id=character_id)
         if already_has_draft:

@@ -43,6 +43,7 @@ async def test_five_stable_ticks_generate_one_quest() -> None:
     """
     mock_engine = AsyncMock()
     mock_engine.generate.return_value = _make_generated_quest("q-reg-001")
+    mock_engine.begin_tick = MagicMock()  # begin_tick is sync; prevent unawaited-coroutine warning
 
     world_state_repo = MagicMock()
     world_state_repo.get_world_state = AsyncMock(return_value=_war_world_state())

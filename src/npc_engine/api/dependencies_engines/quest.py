@@ -146,6 +146,7 @@ def get_quest_generation_engine() -> QuestGenerationEngine:
         max_tokens=engine_config.llm.max_tokens,
         quest_gen_repo=repo,
         slot_validation_repo=repo,
+        llm_budget=get_quest_trigger_llm_budget(),
     )
 
 

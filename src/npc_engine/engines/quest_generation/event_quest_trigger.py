@@ -81,6 +81,9 @@ class EventQuestTrigger:
         Returns:
             Dict with ``tick_id``, ``quests_created`` (int), and ``quest_ids`` (list[str]).
         """
+        self._generation_engine.begin_tick(tick_id)
+        if self._llm_budget is not None and self._llm_budget.remaining == 0:
+            return {"tick_id": tick_id, "quests_created": 0, "quest_ids": []}
         events = await self._trigger_repo.get_unprocessed_trigger_events(
             self._trigger_event_types, _MAX_EVENTS_PER_TICK
         )
@@ -117,13 +120,6 @@ class EventQuestTrigger:
             _logger.warning(
                 "event_quest_trigger: no military NPC found for event",
                 extra={"event_id": event_id, "tick_id": tick_id},
-            )
-            return None
-
-        if self._llm_budget is not None and not self._llm_budget.consume_for_tick(tick_id):
-            _logger.info(
-                "event_quest_trigger: llm budget exhausted, skipping event",
-                extra={"event_id": event_id, "tick_id": tick_id, "duration_ms": 0},
             )
             return None
 

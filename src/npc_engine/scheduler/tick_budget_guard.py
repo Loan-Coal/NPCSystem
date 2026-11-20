@@ -34,6 +34,8 @@ class TickBudgetGuard:
         """
         self._max_per_minute: int = max(1, max_per_minute)
         self._timestamps: deque[float] = deque()
+        self._current_tick_id: int | str | None = None
+        self._tick_calls: int = 0
 
     def _prune(self, now: float) -> None:
         cutoff = now - _WINDOW_SECONDS
@@ -77,6 +79,42 @@ class TickBudgetGuard:
             now: Monotonic timestamp override (for testing). Uses time.monotonic() when None.
         """
         self.record_llm_calls(1, now=now)
+
+    def begin_tick(self, tick_id: int | str) -> None:
+        """Reset per-tick call counter when a new tick starts.
+
+        Call at the start of each tick advance so that ``per_tick_calls``
+        reflects only calls made in the current tick.  Calling with the same
+        ``tick_id`` twice is a no-op.
+
+        Args:
+            tick_id: Current tick identifier.
+        """
+        if tick_id != self._current_tick_id:
+            self._current_tick_id = tick_id
+            self._tick_calls = 0
+
+    def record_tick_calls(self, count: int) -> None:
+        """Record LLM backend calls made in the current tick.
+
+        Accumulates into ``_tick_calls`` without touching the sliding-window
+        timestamps; ``record_llm_calls`` must still be called to update the
+        per-minute guard.
+
+        Args:
+            count: Number of calls to add.  Negative values are ignored.
+        """
+        if count > 0:
+            self._tick_calls += count
+
+    @property
+    def per_tick_calls(self) -> int:
+        """Return LLM backend calls recorded in the current tick.
+
+        Returns:
+            Cumulative call count since the last ``begin_tick`` call; always >= 0.
+        """
+        return self._tick_calls
 
     @property
     def remaining(self) -> int:

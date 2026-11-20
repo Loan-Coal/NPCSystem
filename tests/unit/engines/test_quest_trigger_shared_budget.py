@@ -141,16 +141,18 @@ async def test_three_triggers_respect_shared_llm_budget() -> None:
     call_counter: list[int] = [0]
     mock_llm = _make_llm_mock(call_counter)
     repo = _make_quest_gen_repo()
+
+    # All three triggers AND the generation engine share the same budget (T29.2a).
+    budget = TickLLMBudget(max_invocations=QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK)
+
     gen_engine = QuestGenerationEngine(
         llm_client=mock_llm,
         templates=[_make_template()],
         prompts_dir=_PROMPTS_DIR,
         quest_gen_repo=repo,
         slot_validation_repo=repo,
+        llm_budget=budget,
     )
-
-    # All three triggers share the same budget — this is what the test verifies.
-    budget = TickLLMBudget(max_invocations=QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK)
 
     event_trigger = EventQuestTrigger(
         generation_engine=gen_engine,

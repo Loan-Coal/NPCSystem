@@ -85,11 +85,21 @@ class WorldStateQuestTrigger:
         self._max_per_tick = max_per_tick
         self._last_triggered_tick: str | int | None = None
 
+    def _early_exit_response(self, tick_id: str | int) -> dict[str, Any] | None:
+        """Return empty tick response if budget exhausted or tick already processed, else None."""
+        _nil: dict[str, Any] = {"tick_id": tick_id, "quests_created": 0, "quest_ids": []}
+        if self._llm_budget is not None and self._llm_budget.remaining == 0:
+            return _nil
+        if self._last_triggered_tick == tick_id:
+            _logger.info(
+                "world_state_quest_trigger: skipping duplicate tick",
+                extra={"tick_id": tick_id},
+            )
+            return _nil
+        return None
+
     async def run_tick(self, *, tick_id: str | int) -> dict[str, Any]:
         """Read world state and generate a draft quest if epoch warrants one.
-
-        Skips generation (idempotency) when ``tick_id`` matches the last tick that
-        already triggered quest generation.
 
         Args:
             tick_id: Current game tick identifier (included in the return payload).
@@ -97,12 +107,10 @@ class WorldStateQuestTrigger:
         Returns:
             Dict with ``tick_id``, ``quests_created`` (int), and ``quest_ids`` (list[str]).
         """
-        if self._last_triggered_tick == tick_id:
-            _logger.info(
-                "world_state_quest_trigger: skipping duplicate tick",
-                extra={"tick_id": tick_id},
-            )
-            return {"tick_id": tick_id, "quests_created": 0, "quest_ids": []}
+        self._generation_engine.begin_tick(tick_id)
+        early = self._early_exit_response(tick_id)
+        if early is not None:
+            return early
 
         world_state = await self._world_state_repo.get_world_state()
         archetype_hint = _EPOCH_ARCHETYPE_MAP.get(world_state.epoch)
@@ -157,13 +165,6 @@ class WorldStateQuestTrigger:
             _logger.info(
                 "world_state_quest_trigger: skipping NPC with existing draft quest",
                 extra={"tick_id": tick_id, "npc_id": npc_id, "epoch": epoch, "duration_ms": 0},
-            )
-            return None
-
-        if self._llm_budget is not None and not self._llm_budget.consume_for_tick(tick_id):
-            _logger.info(
-                "world_state_quest_trigger: llm budget exhausted, skipping epoch quest",
-                extra={"tick_id": tick_id, "epoch": epoch, "duration_ms": 0},
             )
             return None
 

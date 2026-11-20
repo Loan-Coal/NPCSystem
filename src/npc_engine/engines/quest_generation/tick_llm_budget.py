@@ -15,24 +15,29 @@ _logger = logging.getLogger(__name__)
 
 
 class TickLLMBudget:
-    """Shared per-tick cap on quest trigger LLM invocations.
+    """Shared per-tick cap on quest-engine LLM backend calls.
 
     All three quest trigger engines share one instance injected at construction.
-    The budget auto-resets when a new ``tick_id`` is observed — the first trigger
-    to call ``consume_for_tick`` for a new tick resets the counter, so the object
-    is safe to use as a singleton across ticks.
+    The budget auto-resets when a new ``tick_id`` is observed — the first caller
+    with a new tick_id resets the counter, so the object is safe to use as a
+    singleton across ticks.
+
+    ``consume_for_tick`` must be called once per **LLM backend call** (not per
+    trigger invocation).  Each individual call to ``generate_structured`` costs
+    one slot.  Callers that make multiple backend calls per invocation (e.g.,
+    slot-fill + flavor) must call ``consume_for_tick`` before each one.
 
     Attributes:
-        _max: Maximum invocations allowed per tick.
+        _max: Maximum backend calls allowed per tick.
         _current_tick: The tick_id for which ``_used`` was last reset.
-        _used: Number of invocations consumed in the current tick.
+        _used: Number of backend calls consumed in the current tick.
     """
 
     def __init__(self, max_invocations: int) -> None:
         """Initialise the budget.
 
         Args:
-            max_invocations: Maximum calls to allow per tick across all triggers.
+            max_invocations: Maximum LLM backend calls to allow per tick.
         """
         self._max: int = max_invocations
         self._current_tick: int | str | None = None

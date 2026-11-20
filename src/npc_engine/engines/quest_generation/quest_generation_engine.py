@@ -41,6 +41,7 @@ from npc_engine.engines.quest_generation.slot_models import (
     SlotFill,
 )
 from npc_engine.engines.quest_generation.slot_validator import SlotValidator
+from npc_engine.engines.quest_generation.tick_llm_budget import TickLLMBudget
 from npc_engine.graph.generic.generic_graph_utils import resolve_node_label
 from npc_engine.utils.errors import LLMRequestError, LLMTimeoutError
 
@@ -48,6 +49,11 @@ _logger = logging.getLogger(__name__)
 
 _QUEST_SEED_NAMESPACE = "quest_generation"
 _MAX_RETRIES = 3
+_FLAVOR_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {"description": {"type": "string"}, "npc_plea": {"type": "string"}},
+    "required": ["description", "npc_plea"],
+}
 
 
 def _quest_rng_seed(quest_giver_id: str, world_day: int) -> int:
@@ -83,6 +89,7 @@ class QuestGenerationEngine:
         max_tokens: int = 256,
         quest_gen_repo: QuestContextGraphPort | None = None,
         slot_validation_repo: SlotValidationGraphPort | None = None,
+        llm_budget: TickLLMBudget | None = None,
     ) -> None:
         """Initialise the quest generation engine.
 
@@ -93,6 +100,7 @@ class QuestGenerationEngine:
             max_tokens: Maximum tokens to generate in LLM calls (sourced from llm_config.yaml).
             quest_gen_repo: Graph port for quest context reads and writes (DEC-122 / SEV-24); required.
             slot_validation_repo: Graph port for slot node-label and skill-threshold reads; required.
+            llm_budget: Shared per-tick call budget; checked per backend call (T29.2a).
 
         Raises:
             ValueError: If quest_gen_repo or slot_validation_repo is None.
@@ -108,6 +116,26 @@ class QuestGenerationEngine:
         self._flavor_prompt = _load_prompt(prompts_dir / "flavor_v2.yaml")
         self._quest_gen_repo = quest_gen_repo
         self._slot_validation_repo = slot_validation_repo
+        self._llm_budget: TickLLMBudget | None = llm_budget
+        self._active_tick_id: int | str | None = None
+
+    def begin_tick(self, tick_id: int | str) -> None:
+        """Scope per-call LLM budget checks to the given tick.
+
+        Args:
+            tick_id: Current game tick identifier.
+        """
+        self._active_tick_id = tick_id
+
+    def _budget_allows_call(self) -> bool:
+        """Return True if the per-call LLM budget allows the next backend call.
+
+        Returns False and consumes one slot when the budget is set and the tick
+        is active; returns True (allow) when no budget or no active tick.
+        """
+        if self._llm_budget is None or self._active_tick_id is None:
+            return True
+        return self._llm_budget.consume_for_tick(self._active_tick_id)
 
     async def generate(
         self,
@@ -222,6 +250,8 @@ class QuestGenerationEngine:
         violation_context = ""
 
         for attempt in range(_MAX_RETRIES):
+            if not self._budget_allows_call():
+                break
             fills_raw = await self._ask_llm_for_fills(
                 template, candidates, violation_context,
                 giver_name=giver_name, archetype=archetype, giver_context=giver_context,
@@ -301,7 +331,9 @@ class QuestGenerationEngine:
         default_description: str,
         giver_context: dict[str, Any] | None = None,
     ) -> str:
-        """Call LLM for flavor text grounded in NPC context; return template default on any error."""
+        """Call LLM for flavor text; return template default on exhausted budget or error."""
+        if not self._budget_allows_call():
+            return default_description
         giver_ctx_text = self._format_npc_context(giver_context) if giver_context else ""
         user_prompt = self._flavor_prompt["user_template"].format(
             template_name=template.name,
@@ -311,17 +343,9 @@ class QuestGenerationEngine:
         )
         system = self._flavor_prompt.get("system", "")
         try:
-            schema = {
-                "type": "object",
-                "properties": {
-                    "description": {"type": "string"},
-                    "npc_plea": {"type": "string"},
-                },
-                "required": ["description", "npc_plea"],
-            }
             result = await self._llm.generate_structured(
                 prompt=user_prompt,
-                schema=schema,
+                schema=_FLAVOR_SCHEMA,
                 max_tokens=self._max_tokens,
                 system=system,
             )

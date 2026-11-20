@@ -1728,7 +1728,7 @@ Done when:
 
 LOC: about −120 non-test (src). ✅ AUTO (T29.1b, 2026-11-20)
 
-- [ ] **T29.2a** Make the per-tick quest LLM cap hold
+- [x] **T29.2a** Make the per-tick quest LLM cap hold
 Files:
 - `src/npc_engine/engines/quest_generation/tick_llm_budget.py` :31;
 - `src/npc_engine/api/dependencies_engines/quest.py` :161;
@@ -1749,7 +1749,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes and `make check` is green.
-LOC: about +25 non-test.
+LOC: about +25 non-test. ✅ AUTO (T29.2a, 2026-11-20)
 
 - [ ] **T29.2b** Measure the quest LLM cap on the stack, raw output committed
 Files: a new `planning/evidence/T29.2_tick_calls.txt`; `planning/ISSUES.md` (only if the cap does not hold).
