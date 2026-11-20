@@ -371,16 +371,16 @@ def test_standing_line_in_prompt_when_relation_present_hostile() -> None:
     assert "STANDING=HOSTILE" in prompt
 
 
-def test_standing_line_absent_when_no_relation_present() -> None:
-    """STANDING line must be absent when player_relation is empty or missing."""
+def test_standing_line_neutral_when_no_relation_present() -> None:
+    """STANDING=NEUTRAL must appear in prompt when player_relation is absent (DEC-358 default)."""
     ctx_empty_relation = _json.dumps({"player_relation": {}})
     req = DialogueRequest(npc_id="mira_innkeeper", player_id="player_eval", player_message="hello")
     prompt_empty = build_dialogue_prompt(request=req, serialized_context=ctx_empty_relation)
-    assert "STANDING=" not in prompt_empty
+    assert "STANDING=NEUTRAL" in prompt_empty
 
     ctx_no_relation = _json.dumps({"world": {"epoch": "age_of_peace"}})
     prompt_no_rel = build_dialogue_prompt(request=req, serialized_context=ctx_no_relation)
-    assert "STANDING=" not in prompt_no_rel
+    assert "STANDING=NEUTRAL" in prompt_no_rel
 
 
 def test_standing_line_before_player_message() -> None:
@@ -401,14 +401,33 @@ def test_build_standing_line_neutral_for_zero_scalars() -> None:
     assert result == "STANDING=NEUTRAL\n"
 
 
-def test_build_standing_line_empty_when_no_scalars() -> None:
-    """_build_standing_line returns empty string when player_relation has no scalars."""
-    assert build_standing_line(_json.dumps({})) == ""
-    assert build_standing_line(_json.dumps({"player_relation": {}})) == ""
-    assert build_standing_line("not-json") == ""
+def test_build_standing_line_neutral_when_no_scalars() -> None:
+    """build_standing_line returns STANDING=NEUTRAL when player_relation is absent (DEC-358 default)."""
+    assert build_standing_line(_json.dumps({})) == "STANDING=NEUTRAL\n"
+    assert build_standing_line(_json.dumps({"player_relation": {}})) == "STANDING=NEUTRAL\n"
+    assert build_standing_line("not-json") == "STANDING=NEUTRAL\n"
 
 
 def test_system_prompt_contains_standing_tone_rule() -> None:
     """system_v1.yaml must contain a STANDING tone rule referencing the band."""
     result = build_system_prompt()
     assert "STANDING" in result
+
+
+def test_system_prompt_one_tone_band_no_reputation_label() -> None:
+    """system_v1.yaml must have exactly one tone-band rule; reputation band label must be gone (DEC-358)."""
+    result = build_system_prompt()
+    # Rule 2 used to define reputation bands with an explicit 'label' field.
+    # After DEC-358, that field reference is removed from the prompt instructions.
+    assert "faction_name, standing, label" not in result, (
+        "The 'label' reputation field must not appear in the system prompt (DEC-358)"
+    )
+    # Rule 2 header should be gone — only Rule 16 (unified STANDING TONE) covers tone.
+    assert "PLAYER REPUTATION" not in result, (
+        "PLAYER REPUTATION rule must be removed in favour of the unified STANDING rule (DEC-358)"
+    )
+    # Exactly one tone-band block: STANDING=ALLIED must appear exactly once (unified rule only).
+    allied_count = result.count("STANDING=ALLIED")
+    assert allied_count == 1, (
+        f"Expected exactly one tone-band definition (STANDING=ALLIED), found {allied_count}"
+    )

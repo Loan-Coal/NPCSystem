@@ -1600,7 +1600,7 @@ Validation:
 Done when: the test passes and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T19.4, 2026-11-19)
 
-- [ ] **T19.5** Resolve the tone band server-side: one system, not two (ISSUE-328, DEC-358)
+- [x] **T19.5** Resolve the tone band server-side: one system, not two (ISSUE-328, DEC-358)
 Pre-approved: public-interface · owner 2026-10-21 · DEC-311
 Files:
 - `src/npc_engine/prompts/dialogue/system_v1.yaml` :36-51 (Rule 2), :269-281 (Rule 16), and the Rule 2
@@ -1637,7 +1637,7 @@ Validation:
 - `make check`.
 
 Done when: the tests pass, ISSUE-328 is archived citing DEC-358, and `make check` is green.
-LOC: about 0 to −20 non-test (a resolver added, one rule text and the label in the prompt removed).
+LOC: about 0 to −20 non-test (a resolver added, one rule text and the label in the prompt removed). ✅ AUTO (T19.5, 2026-11-20)
 
 - [ ] **T20.1** Hash exactly the dialogue prompt's four inputs (DEC-307)
 Files: `evals/_run_config_hashing.py` :25,148-167, `evals/run_config.py` :447,

@@ -1,11 +1,12 @@
 """
 Module: standing
 Layer: engines
-Purpose: Pure function derive_standing + Standing enum for the relationship affinity engine.
-         Converts a (trust, fear, affection) vector into one of five named Standing bands.
+Purpose: Pure functions derive_standing + nudge_standing for the relationship affinity engine.
+         Converts a (trust, fear, affection) vector into one of five named Standing bands,
+         and nudges that band by one step based on faction reputation (DEC-358).
 Does NOT: perform I/O, call the graph, or invoke LLM services.
 Dependencies injected: None (pure function, no external state).
-Used by: npc_engine.api.routes.relationship, future gossip/dialogue consumers.
+Used by: npc_engine.api.routes.relationship, npc_engine.engines.dialogue.prompt_builder_standing.
 """
 
 from __future__ import annotations
@@ -58,6 +59,19 @@ class Standing(str, enum.Enum):
     ALLIED = "ALLIED"
 
 
+STANDING_ORDER: tuple[Standing, ...] = (
+    Standing.HOSTILE,
+    Standing.WARY,
+    Standing.NEUTRAL,
+    Standing.FRIENDLY,
+    Standing.ALLIED,
+)
+"""Ordered Standing bands from coldest to warmest (used by nudge_standing)."""
+
+REPUTATION_NUDGE_THRESHOLD: int = 50
+"""Absolute faction standing required to shift the band by one step (DEC-358)."""
+
+
 def derive_standing(*, trust: int, fear: int, affection: int) -> Standing:
     """Derive a Standing band from raw relation scalars.
 
@@ -84,3 +98,28 @@ def derive_standing(*, trust: int, fear: int, affection: int) -> Standing:
     if score <= ALLIED_MIN:
         return Standing.FRIENDLY
     return Standing.ALLIED
+
+
+def nudge_standing(*, base: Standing, faction_standing: int | None) -> Standing:
+    """Nudge a Standing band one step based on faction reputation (DEC-358).
+
+    A faction_standing >= REPUTATION_NUDGE_THRESHOLD moves the band one step warmer;
+    <= -REPUTATION_NUDGE_THRESHOLD moves it one step colder. Values between are no-ops.
+    The result is clamped to HOSTILE..ALLIED.
+
+    Args:
+        base: The Standing derived from the personal relation edge (or NEUTRAL when absent).
+        faction_standing: Signed reputation score from the most-significant faction, or
+            None when no faction reputation exists.
+
+    Returns:
+        The adjusted Standing band, clamped at both ends of STANDING_ORDER.
+    """
+    if faction_standing is None:
+        return base
+    idx = STANDING_ORDER.index(base)
+    if faction_standing >= REPUTATION_NUDGE_THRESHOLD:
+        idx = min(idx + 1, len(STANDING_ORDER) - 1)
+    elif faction_standing <= -REPUTATION_NUDGE_THRESHOLD:
+        idx = max(idx - 1, 0)
+    return STANDING_ORDER[idx]

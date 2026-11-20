@@ -332,14 +332,6 @@ delete each repaired id from `GAMEABLE_BASELINE` and confirm `make hedge-probe` 
 **Why deferred:** Needs a decision on where cross-session e2e runs (it needs live services).
 **To fix:** Give the scenario a collectable test entry point and put it in a suite something actually runs.
 
-## ISSUE-328: two independent 5-band tone systems do the same job from different data
-**Found:** 2026-09-07, during full-review (L12-05)
-**Severity:** P2
-**Where:** `src/npc_engine/prompts/dialogue/system_v1.yaml` (Rules 2 and 16)
-**Description:** Rule 2 (PLAYER REPUTATION) and Rule 16 (STANDING) each define a 5-band tone system from a different data source, leaving the model to reconcile them per turn. L12 recommends a structural server-side merge over prompt-side arbitration — resolve the bands in code and hand the model one answer.
-**Why deferred:** Behavioural change plus prompt-hash cost; needs sign-off.
-**To fix:** Merge the bands server-side, pass one resolved tone into the prompt, delete the second rule.
-
 ## ISSUE-132: `evals/` mixes flat and package-absolute imports
 **Found:** 2026-08-07, during EVAL-P6.3
 **Severity:** P3 (nice-to-fix — currently papered over, not breaking)

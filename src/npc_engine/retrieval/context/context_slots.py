@@ -156,6 +156,8 @@ CONTEXT_SLOTS: tuple[ContextSlot, ...] = (
     ContextSlot(key="goals", tier="tierA", priority=87, pinned=False,
                 path="npc.goals", shape="list",
                 self_state=True, default_enabled=True, severity_field="urgency"),
+    # DEC-358: player_reputation is in the context for server-side standing nudge
+    # (prompt_builder_standing reads it); no prompt rule instructs the model to use it.
     ContextSlot(key="reputation", tier="tierA", priority=85, pinned=False,
                 path="player_reputation", shape="list",
                 self_state=False, default_enabled=True, severity_field=None),

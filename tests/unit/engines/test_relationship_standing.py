@@ -1,6 +1,7 @@
 """
 Tests for the relationship standing derivation engine.
-Covers derive_standing across all 5 bands and exact boundary values.
+Covers derive_standing across all 5 bands and exact boundary values,
+and nudge_standing for the reputation-based one-step adjustment (DEC-358).
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import pytest
 from npc_engine.engines.relationship.standing import (
     Standing,
     derive_standing,
+    nudge_standing,
 )
 
 
@@ -64,5 +66,37 @@ def test_derive_standing_clamp_upper() -> None:
 def test_derive_standing_clamp_lower() -> None:
     """Extreme negative values are clamped to HOSTILE."""
     assert derive_standing(trust=0, fear=100, affection=0) == Standing.HOSTILE
+
+
+# ---------------------------------------------------------------------------
+# DEC-358 — nudge_standing: faction reputation shifts the band one step
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "base,faction_standing,expected",
+    [
+        # FRIENDLY + hostile rep → one step colder → NEUTRAL
+        (Standing.FRIENDLY, -55, Standing.NEUTRAL),
+        # WARY + allied rep → one step warmer → NEUTRAL
+        (Standing.WARY, 55, Standing.NEUTRAL),
+        # NEUTRAL + allied rep → one step warmer → FRIENDLY
+        (Standing.NEUTRAL, 55, Standing.FRIENDLY),
+        # ALLIED + neutral rep (between -50 and 50) → no change → ALLIED
+        (Standing.ALLIED, 20, Standing.ALLIED),
+        # ALLIED + allied rep → clamp at top → ALLIED
+        (Standing.ALLIED, 80, Standing.ALLIED),
+        # HOSTILE + hostile rep → clamp at bottom → HOSTILE
+        (Standing.HOSTILE, -80, Standing.HOSTILE),
+        # No reputation (None) → no change
+        (Standing.FRIENDLY, None, Standing.FRIENDLY),
+    ],
+)
+def test_nudge_standing(base: Standing, faction_standing: int | None, expected: Standing) -> None:
+    """nudge_standing returns the correct adjusted Standing band."""
+    result = nudge_standing(base=base, faction_standing=faction_standing)
+    assert result == expected, (
+        f"nudge_standing({base!r}, {faction_standing}) → {result!r}, expected {expected!r}"
+    )
 
 

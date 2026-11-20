@@ -6996,3 +6996,13 @@ retirement list, then have `run_calibration` take the population as a parameter 
 deriving it inline. Whichever is chosen, make the Holm `family_size` follow the same
 population, and add a test that a retired scorer's historical labels stay readable while
 dropping out of the report.
+
+
+## [FIXED] ISSUE-328: two independent 5-band tone systems do the same job from different data
+**Found:** 2026-09-07, during full-review (L12-05)
+**Severity:** P2
+**Where:** `src/npc_engine/prompts/dialogue/system_v1.yaml` (Rules 2 and 16)
+**Description:** Rule 2 (PLAYER REPUTATION) and Rule 16 (STANDING) each define a 5-band tone system from a different data source, leaving the model to reconcile them per turn. L12 recommends a structural server-side merge over prompt-side arbitration — resolve the bands in code and hand the model one answer.
+**Why deferred:** Behavioural change plus prompt-hash cost; needs sign-off.
+**To fix:** Merge the bands server-side, pass one resolved tone into the prompt, delete the second rule.
+**Fixed:** 2026-11-19, in T19.5 (DEC-358). Rule 2 deleted; `nudge_standing` added to `standing.py`; `build_standing_line` applies faction nudge; Rule 16 is the unified tone rule.
