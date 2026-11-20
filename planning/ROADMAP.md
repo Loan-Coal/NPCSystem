@@ -1678,7 +1678,7 @@ LOC: about +10 non-test. Phase T19 total ≈ −320. ✅ AUTO (T20.1, 2026-11-20
 
 ### Phase T29
 
-- [ ] **T29.1a** Delete the dead political writers
+- [x] **T29.1a** Delete the dead political writers
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files:
 - delete `src/npc_engine/graph/political/political_leverage_writer.py` (100);
@@ -1697,7 +1697,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing and `make check` is green.
-LOC: about −200 non-test (src).
+LOC: about −200 non-test (src). ✅ AUTO (T29.1a, 2026-11-20)
 
 - [ ] **T29.1b** Remove the unused Redis runtime
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311

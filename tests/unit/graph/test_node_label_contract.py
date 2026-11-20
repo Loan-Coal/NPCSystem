@@ -41,7 +41,7 @@ EXPECTED_NODE_LABELS: dict[str, str] = {
     "goal": "Goal",  # graph/group/group_queries.py:91
     "group": "Group",  # graph/group/group_queries.py:22
     "item": "Item",  # graph/economy/item_queries.py:22
-    "leverage": "Leverage",  # graph/political/political_leverage_writer.py:18
+    "leverage": "Leverage",  # type_registry/base_nodes/leverage.yaml
     "location": "Location",  # graph/economy/pricing_queries.py:18
     "memory": "Memory",  # graph/memory/memory_queries.py:21
     "narrative_beat": "NarrativeBeat",  # graph/narrative/chapter_queries.py:62

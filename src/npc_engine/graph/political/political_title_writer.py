@@ -24,17 +24,6 @@ CREATE (t:Title {
 })
 """
 
-_CYPHER_REMOVE_HOLDS_TITLE = """
-MATCH (c:Character)-[h:HOLDS_TITLE]->(t:Title {id: $title_id})
-DELETE h
-"""
-
-_CYPHER_CREATE_HOLDS_TITLE = """
-MATCH (c:Character {id: $character_id})
-MATCH (t:Title {id: $title_id})
-CREATE (c)-[:HOLDS_TITLE {since_tick: $since_tick}]->(t)
-"""
-
 _CYPHER_CREATE_HEIR_OF = """
 MATCH (heir:Character {id: $heir_id})
 MATCH (predecessor:Character {id: $predecessor_id})
@@ -73,33 +62,6 @@ async def create_title(
         is_inheritable=is_inheritable,
     )
     return title_id
-
-
-async def grant_title(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    title_id: str,
-    tick: int,
-) -> None:
-    """Grant a title to a character, removing any existing holder first.
-
-    This removes all existing HOLDS_TITLE edges for the title before creating
-    the new one, ensuring exactly one holder at a time.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the Character receiving the title.
-        title_id: ID of the Title node.
-        tick: Current game tick (stored on the HOLDS_TITLE edge as since_tick).
-    """
-    await session.run(_CYPHER_REMOVE_HOLDS_TITLE, title_id=title_id)
-    await session.run(
-        _CYPHER_CREATE_HOLDS_TITLE,
-        character_id=character_id,
-        title_id=title_id,
-        since_tick=tick,
-    )
 
 
 async def add_heir(

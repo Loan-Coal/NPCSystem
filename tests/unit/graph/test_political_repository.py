@@ -51,16 +51,3 @@ async def test_get_heirs_delegates():
         await repo.get_heirs_for_character(character_id="c1")
 
     mock_fn.assert_awaited_once_with(session, character_id="c1")
-
-
-@pytest.mark.asyncio
-async def test_grant_title_delegates():
-    session = object()
-    db = _FakeGraphDB(session)
-    repo = Neo4jPoliticalRepository(db)  # type: ignore[arg-type]
-
-    with patch(f"{_MOD}.grant_title", new=AsyncMock()) as mock_fn:
-        await repo.grant_title(character_id="c1", title_id="t1", tick=7)
-
-    assert db.connect_calls == 1
-    mock_fn.assert_awaited_once_with(session, character_id="c1", title_id="t1", tick=7)

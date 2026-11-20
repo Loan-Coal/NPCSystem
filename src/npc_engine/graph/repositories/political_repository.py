@@ -22,9 +22,6 @@ from npc_engine.graph.political.political_queries import (
     get_heirs_for_character,
     get_vacant_inheritable_titles,
 )
-from npc_engine.graph.political.political_title_writer import grant_title
-
-
 class Neo4jPoliticalRepository:
     """Session-per-call Neo4j adapter for the political domain (PoliticalGraphPort)."""
 
@@ -47,12 +44,6 @@ class Neo4jPoliticalRepository:
         await self._graph_db.connect()
         async with self._graph_db.get_session() as session:
             return await get_heirs_for_character(session, character_id=character_id)
-
-    async def grant_title(self, *, character_id: str, title_id: str, tick: int) -> None:
-        """Open a session and grant a title to a character at the given tick."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
-            await grant_title(session, character_id=character_id, title_id=title_id, tick=tick)
 
     async def get_expired_open_agendas(self, *, current_tick: int) -> list[dict[str, Any]]:
         """Open a session and return open agendas at/after their deadline."""
