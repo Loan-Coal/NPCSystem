@@ -1787,7 +1787,7 @@ Validation:
 Done when: the test passes, the existing WS slot tests still pass, and `make check` is green.
 LOC: about +30 non-test. ✅ AUTO (T29.3, 2026-11-20)
 
-- [ ] **T29.4** Measure first-turn latency against T7.5's 2x target, raw output committed
+- [x] **T29.4** Measure first-turn latency against T7.5's 2x target, raw output committed
 Files: a new `planning/evidence/T29.4_first_turn.txt`, `planning/DECISIONS.md`, and
 `planning/ISSUES.md` (if over target).
 Spec: DEC-308 waived T7.5, which measured 2.63x against a ≤2x target, into this theme.
@@ -1806,7 +1806,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T29 total ≈ −265.
+LOC: 0 non-test. Phase T29 total ≈ −265. ✅ AUTO (T29.4, 2026-11-21)
 
 ---
 

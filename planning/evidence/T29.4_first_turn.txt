@@ -1,0 +1,59 @@
+T29.4 — First dialogue turn latency vs. T7.5's 2x target
+=========================================================
+
+Stack SHA (from /health):  4b5ca605
+Stack build:               bash scripts/eval_stack_at.sh HEAD --reset (then make eval-stack-seed)
+Tick state:                TICK_AUTOPILOT_ENABLED=false (docker-compose.freeze.yml)
+NPC:                       captain_sorn @ loc_guard_barracks
+Player:                    player_demo
+Session:                   measure_t29_4_session (5 consecutive turns, same session)
+Measurement:               wall-clock (time.perf_counter) from request send to response body received
+Date:                      2026-11-21
+
+--- FIVE TURNS (wall-clock, client-side) ---
+
+Turn 1: "What news from the front?"                     → 7.427s   (cold — context cache MISS)
+Turn 2: "Tell me about the Iron Legion's movements."    → 3.715s   (warm)
+Turn 3: "How many soldiers do you have here?"           → 4.160s   (warm)
+Turn 4: "What do you know about the northern border?"  → 4.272s   (warm)
+Turn 5: "Has the captain received any new orders today?" → 3.753s   (warm)
+
+--- RATIO ---
+
+Turn 1 (cold):   7.427s
+Median warm (turns 2–5): 3.957s   (median of 3.715, 3.753, 4.160, 4.272)
+Ratio:           1.88x
+Target:          ≤2.00x  (T7.5; waived via DEC-308)
+Verdict:         PASS — DEC-308 waiver closes
+
+--- CONTEXT CACHE EVIDENCE ---
+
+dialogue_context_cache_misses_total|npc_id=captain_sorn: 1   (turn 1 — cold Neo4j assembly)
+dialogue_context_cache_hits_total|npc_id=captain_sorn:  4   (turns 2–5)
+
+--- LLM BACKEND METRICS (mode=structured, all 5 user turns) ---
+
+llm_backend_latency_seconds|mode=structured:
+  count=5, sum=10.169s, min=1.476s, max=3.092s
+
+llm_backend_load_latency_seconds|mode=structured:
+  count=5, sum=0.062s, min=0.010s, max=0.015s   (model warm; loaded at boot)
+
+--- BOOT-TIME LLM WARMUP (mode=generate, NOT a user request) ---
+
+llm_backend_latency_seconds|mode=generate:
+  count=1, sum=8.624s   (lifespan warm_up_llm call, precedes all user turns)
+
+--- CONTEXT TOKENS ASSEMBLED (turn 1 cold build) ---
+
+tier0: 15 items / 465 tokens
+tiera: 44 items / 3936 tokens
+tierb:  5 items / 110 tokens
+tierc:  0 items / 0 tokens
+
+--- CONCLUSION ---
+
+The cold-first-turn penalty (1.88x) is below the ≤2.00x target from T7.5.
+Warm-up improvements across T7.5 (encoder at boot) and T29.x (LLM budget caps,
+cancelled WS tasks releasing the interactive queue) hold the ratio under target.
+DEC-308 waiver closes.  See DECISIONS.md for the closing note.

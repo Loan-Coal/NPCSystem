@@ -9287,3 +9287,21 @@ dropped faction tone. The owner chose a merge.
 - *Colder wins if either is cold, else warmer*: faction tone would override the personal history the REMEMBER
   pillar is about.
 - *Weighted score*: adds a tuning knob that designers cannot read.
+
+## DEC-359: T7.5 waiver closes — first dialogue turn is 1.88x the median warm turn
+**Date:** 2026-11-21 · **Status:** ✅ ACCEPTED (measurement) · **Task:** T29.4 · **Resolves:** DEC-308 waiver
+
+**Context.** DEC-308 waived T7.5 (first gossip tick 2.63x the second, against a ≤2x target) into theme T4
+(LLM budget and latency). T29.4 is the closing measurement for that waiver — it re-measures the cold-first-turn
+penalty on the dialogue path, which is what a player actually feels.
+
+**Measurement.** Stack at `4b5ca605` (HEAD after T29.3), 5 consecutive turns to `captain_sorn`.
+- Turn 1 (cold — context cache MISS): 7.427 s
+- Turns 2–5 (warm — cache HIT): 3.715 s, 4.160 s, 4.272 s, 3.753 s
+- Median warm: 3.957 s
+- Ratio: 1.88x ≤ 2.00x → target met.
+
+Raw evidence: `planning/evidence/T29.4_first_turn.txt`.
+
+**Decision.** The ≤2x target is met. DEC-308's T7.5 waiver closes. No further remediation needed on this metric
+under T29; subsequent work may revisit via a new task if the ratio regresses.
