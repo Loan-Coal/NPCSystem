@@ -1835,7 +1835,7 @@ Done when:
 
 LOC: 0 non-test (JSON/bak, not counted by the .py ratchet). ✅ AUTO (T30.1, 2026-11-21)
 
-- [ ] **T30.2a** Delete the prelabel and label-import machinery
+- [x] **T30.2a** Delete the prelabel and label-import machinery
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-336
 Files: delete `evals/prelabel_runner.py` (415), `evals/label_import.py` (279), `evals/label_import_errors.py` (95);
 the `prelabel` and `label-import` targets in the `Makefile`; their tests.
@@ -1856,7 +1856,7 @@ Validation:
 - `make check`.
 
 Done when: the `git ls-files` check prints nothing and `make check` is green.
-LOC: about −790 non-test (evals).
+LOC: about −790 non-test (evals). ✅ AUTO (T30.2a, 2026-11-21)
 
 - [ ] **T30.2b** Delete the adjudication machinery
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-336

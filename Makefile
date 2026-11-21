@@ -22,7 +22,7 @@ API_KEY  ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)'
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
         test-cov-evals test-integration check-integration-baseline check-integration-baseline-update \
         openapi harness-status check-readme-paths check-label-adequacy \
-        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-adjudicate eval-retrieval eval-arm-probe eval-supply-report probe-inner-life probe-ceiling eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity label-export-stratified label-import prelabel adjudication-yield scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
+        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-adjudicate eval-retrieval eval-arm-probe eval-supply-report probe-inner-life probe-ceiling eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity label-export-stratified adjudication-yield scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
         demo-snapshot demo-restore eval-world-reset restore-with-app-stopped \
         seed-tavern-world seed-village-world package eval-dashboard verify-rag bench-nfr \
@@ -646,7 +646,6 @@ eval-compare:
 		--after evals/generations/$(AFTER)
 
 # eval-deterministic-verdicts: replay every deterministic matcher to judged-format JSONL (no LLM).
-# Required alongside eval-judge before label-import: judged.jsonl covers LLM-judge records only.
 # Usage: make eval-deterministic-verdicts TRANSCRIPT=evals/generations/<id>/outputs.jsonl GEN_ID=<id>
 eval-deterministic-verdicts:
 	@echo "Replaying deterministic matchers from $(TRANSCRIPT) ..."
@@ -686,22 +685,6 @@ label-export-stratified:
 		$(if $(VOCABULARY),--vocabulary $(VOCABULARY),) \
 		$(if $(SEED),--seed $(SEED),)
 
-# prelabel: drive the Opus pre-labelling pass over exported batches into raw label rows
-# (measurement-remediation Phase 5, DEC-272). Resumable — a batch whose rows are already
-# in OUT is skipped, so an interrupted pass is restarted by rerunning the same command.
-# The prompt goes to the CLI on stdin, not argv: prompt+batch reaches ~53k chars, past
-# Windows' 32,767-char command-line limit, which is why the old PowerShell loop could not
-# label the largest batches at all. Costs real tokens; DRY_RUN=1 plans without invoking.
-# LIMIT caps the batches CONSIDERED (skips included), not the batches labelled.
-# Usage: make prelabel BATCH_DIR=evals/calibration/stratified_batches OUT=evals/calibration/raw_labels.jsonl [GEN_ID=<id>] [LIMIT=n] [DRY_RUN=1]
-prelabel:
-	$(PYTHON) -m evals prelabel --batch-dir $(BATCH_DIR) --out $(OUT) \
-		$(if $(PROMPT),--prompt $(PROMPT),) \
-		$(if $(MODEL),--model $(MODEL),) \
-		$(if $(GEN_ID),--gen-id $(GEN_ID),) \
-		$(if $(LIMIT),--limit $(LIMIT),) \
-		$(if $(DRY_RUN),--dry-run,)
-
 # adjudication-yield: report what adjudicating the pending pre-labels would yield against
 # DEC-260's floor, per scorer (measurement-remediation Phase 5, DEC-272). Run it BEFORE a
 # keep/flip push: it names which scorers the push can lift to a computable kappa and which
@@ -710,18 +693,6 @@ prelabel:
 # Usage: make adjudication-yield [FILE=evals/calibration/labels_v1.jsonl]
 adjudication-yield:
 	$(PYTHON) -m evals adjudication-yield $(if $(FILE),--file $(FILE),)
-
-# label-import: import a CLI labelling session into CalibrationLabel rows (EVAL-P5.6).
-# Usage: make label-import RAW=<path> TRANSCRIPT=<outputs.jsonl> JUDGED=<judged.jsonl> [MERGE=1]
-# Refuses to overwrite a labels file holding human verdicts. Pass MERGE=1 on every
-# import after the first: it refreshes the machine-derived fields and keeps every
-# human verdict, so re-judging after a criteria fix costs no relabelling.
-label-import:
-	$(PYTHON) -m evals label-import --raw $(RAW) --transcript $(TRANSCRIPT) --judged $(JUDGED) \
-		$(if $(OUT),--out $(OUT),) \
-		$(if $(MODEL),--model $(MODEL),) \
-		$(if $(MERGE),--merge,) \
-		$(if $(FORCE_OVERWRITE),--force-overwrite,)
 
 # eval-combined: one command that runs dialogue evals + retrieval evals and prints both summaries
 eval-combined: eval eval-retrieval

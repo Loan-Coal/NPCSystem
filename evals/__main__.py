@@ -107,14 +107,6 @@ VERBS: dict[str, VerbTarget] = {
         "main",
         "Stratified label-export: oversample expected-negative cases, refuse a judge below DEC-260's floor.",
     ),
-    "label-import": VerbTarget(
-        "label_import", "main", "Import a CLI labelling session into validated CalibrationLabel rows."
-    ),
-    "prelabel": VerbTarget(
-        "prelabel_runner",
-        "main",
-        "Drive the Opus pre-labelling pass over exported batches into raw label rows (resumable).",
-    ),
     "adjudication-yield": VerbTarget(
         "adjudication_yield",
         "main",

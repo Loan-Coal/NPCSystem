@@ -18,8 +18,6 @@ R002|evals/generate_runner.py
 R002|evals/judge_run_artifacts.py
 R002|evals/judge_runner.py
 R002|evals/label_export_stratified.py
-R002|evals/label_import.py
-R002|evals/prelabel_runner.py
 R002|evals/retrieval_runner.py
 R002|evals/runner.py
 R002|evals/sequence_rates.py
@@ -42,9 +40,6 @@ R006|evals/judge_runner.py::_build_parser
 R006|evals/judge_runner.py::main
 R006|evals/kappa_stats.py::fleiss_kappa
 R006|evals/knowledge_scorer.py::unpropagated_references
-R006|evals/label_import.py::_build_parser
-R006|evals/label_import.py::import_labels
-R006|evals/label_import.py::main
 R006|evals/label_merge.py::merge_labels
 R006|evals/matchers.py::_run_binary_judge
 R006|evals/paired_stats.py::paired_compare

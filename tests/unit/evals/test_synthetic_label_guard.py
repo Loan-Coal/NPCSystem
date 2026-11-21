@@ -3,12 +3,9 @@ Module: test_synthetic_label_guard
 Layer: test (unit)
 Purpose: Unit tests for synthetic_label_guard.py — the hard refusal that stops a
          mock/oracle labelling run from writing over the 393 hand-made human
-         verdicts in calibration_records.LABELS_FILE. label-import's --out
-         DEFAULTS to that file, so a target that forgets the flag destroys two
-         sittings of human adjudication; this guard is the only thing between
-         those two facts.
-Dependencies: pathlib, pytest, calibration_records, label_import,
-              label_import_errors, synthetic_label_guard (evals/)
+         verdicts in calibration_records.LABELS_FILE.
+Dependencies: pathlib, pytest, calibration_records, label_import_errors,
+              synthetic_label_guard (evals/)
 Used by: pytest (make test / make check)
 """
 
@@ -82,42 +79,3 @@ def test_synthetic_model_targeting_any_other_path_is_allowed(tmp_path: Path) -> 
 def test_a_real_model_may_still_target_the_real_labels_file() -> None:
     """The guard must not break the human labelling path it exists to protect."""
     assert check_synthetic_label_target("claude-opus-5", LABELS_FILE) is None
-
-
-# ---------------------------------------------------------------------------
-# Wired into the CLI, and refusing before it reads anything
-# ---------------------------------------------------------------------------
-
-
-def test_label_import_main_refuses_a_synthetic_run_at_the_default_out(tmp_path: Path) -> None:
-    """main() must refuse before touching any input file.
-
-    The inputs below do not exist. If the guard runs first the call raises
-    SyntheticLabelTargetError; if it runs late it raises FileNotFoundError
-    instead — which would mean a run with real inputs had already begun.
-    """
-    from label_import import main
-
-    argv = [
-        "--raw", str(tmp_path / "absent_raw.jsonl"),
-        "--transcript", str(tmp_path / "absent_outputs.jsonl"),
-        "--judged", str(tmp_path / "absent_judged.jsonl"),
-        "--model", "oracle-matrix-v1",
-    ]
-    with pytest.raises(SyntheticLabelTargetError):
-        main(argv)
-
-
-def test_label_import_main_allows_a_synthetic_run_at_an_explicit_out(tmp_path: Path) -> None:
-    """Same call with --out elsewhere gets past the guard (and fails on missing input)."""
-    from label_import import main
-
-    argv = [
-        "--raw", str(tmp_path / "absent_raw.jsonl"),
-        "--transcript", str(tmp_path / "absent_outputs.jsonl"),
-        "--judged", str(tmp_path / "absent_judged.jsonl"),
-        "--model", "oracle-matrix-v1",
-        "--out", str(tmp_path / "labels_oracle.jsonl"),
-    ]
-    with pytest.raises(FileNotFoundError):
-        main(argv)
