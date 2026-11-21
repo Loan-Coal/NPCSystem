@@ -1819,7 +1819,7 @@ in the shape DEC-329 through DEC-351 specify. Runs after T22 (which retires `che
 
 Deletions first. T30.1 must come after T22.5 and T22.2 (which retire the citations check).
 
-- [ ] **T30.1** Delete committed eval report JSON files and `.bak` artefacts
+- [x] **T30.1** Delete committed eval report JSON files and `.bak` artefacts
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-351
 Files: every file matching `evals/*/reports/*.json` and `evals/**/*.bak` (use `git ls-files evals/`).
 Spec: DEC-351. 779 committed eval report JSON files and 14 `.bak` files are dead artefacts now that
@@ -1833,7 +1833,7 @@ Done when:
 - the grep prints nothing;
 - `make check` is green.
 
-LOC: 0 non-test (JSON/bak, not counted by the .py ratchet).
+LOC: 0 non-test (JSON/bak, not counted by the .py ratchet). ✅ AUTO (T30.1, 2026-11-21)
 
 - [ ] **T30.2a** Delete the prelabel and label-import machinery
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-336
