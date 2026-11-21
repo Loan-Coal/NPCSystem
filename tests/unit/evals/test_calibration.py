@@ -484,8 +484,7 @@ def test_retired_scorer_not_in_adequacy_roster() -> None:
     must not appear in run_calibration output — roster comes from IN_SCOPE_SCORERS,
     not from the rows' scorer set (ISSUE-295).
     """
-    from calibration import run_calibration
-    from label_export_stratified import IN_SCOPE_SCORERS
+    from calibration import IN_SCOPE_SCORERS, run_calibration
 
     assert "refusal_judge" not in IN_SCOPE_SCORERS, (
         "refusal_judge must be absent from IN_SCOPE_SCORERS for this test to be meaningful"

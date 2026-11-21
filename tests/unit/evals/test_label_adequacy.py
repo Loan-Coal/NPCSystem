@@ -7,7 +7,7 @@ Purpose: Unit tests for label_adequacy.py — the count-based floor that decides
          human-verdict class is too small or too concentrated in a few case
          clusters; this policy refuses calibration before that number is ever
          printed or trended, rather than after.
-Dependencies: pytest, calibration_records (CalibrationLabel), label_adequacy (evals/), label_export_stratified (evals/)
+Dependencies: pytest, calibration_records (CalibrationLabel), label_adequacy (evals/), calibration (evals/)
 Used by: pytest (make test / make check); scripts/check_label_adequacy.py
 """
 
@@ -24,7 +24,7 @@ from label_adequacy import (
     AdequacyRefusal,
     check_label_adequacy,
 )
-from label_export_stratified import IN_SCOPE_SCORERS
+from calibration import IN_SCOPE_SCORERS
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _LABELS_PATH = _REPO_ROOT / "evals" / "calibration" / "labels_v1.jsonl"

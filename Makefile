@@ -22,7 +22,7 @@ API_KEY  ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)'
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
         test-cov-evals test-integration check-integration-baseline check-integration-baseline-update \
         openapi harness-status check-readme-paths check-label-adequacy \
-        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-retrieval eval-arm-probe eval-supply-report probe-inner-life probe-ceiling eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity label-export-stratified scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
+        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-retrieval eval-arm-probe eval-supply-report probe-inner-life probe-ceiling eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
         demo-snapshot demo-restore eval-world-reset restore-with-app-stopped \
         seed-tavern-world seed-village-world package eval-dashboard verify-rag bench-nfr \
@@ -668,17 +668,6 @@ eval-sequence:
 	$(PYTHON) -m evals sequence \
 		--base-url $(BASE_URL) --api-key "$(API_KEY)" \
 		--k $(or $(K),3)
-
-# label-export-stratified: stratified label-export oversampling expected-negative
-# cases (case_neg/case_adv) until each in-scope judge's projected best-case
-# ceiling clears DEC-260's adequacy floor; prints the per-judge projection table
-# and refuses (no batch, exit 1) any judge whose ceiling cannot reach it
-# (this task, 2026-09-04). refusal_judge is out of scope (ISSUE-276).
-# Usage: make label-export-stratified TRANSCRIPT=evals/generations/<gen_id>/outputs.jsonl OUT_DIR=evals/calibration/stratified_batches
-label-export-stratified:
-	$(PYTHON) -m evals label-export-stratified --transcript $(TRANSCRIPT) --out-dir $(OUT_DIR) \
-		$(if $(VOCABULARY),--vocabulary $(VOCABULARY),) \
-		$(if $(SEED),--seed $(SEED),)
 
 # eval-combined: one command that runs dialogue evals + retrieval evals and prints both summaries
 eval-combined: eval eval-retrieval

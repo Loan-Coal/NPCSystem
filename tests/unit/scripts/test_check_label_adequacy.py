@@ -85,7 +85,7 @@ def test_the_counterfactual_an_adequate_corpus_exits_zero(tmp_path: Path, capsys
     """The gate can actually pass: a labels file clearing both floors for every
     in-scope scorer exits 0 and reports OK.  Roster is now IN_SCOPE_SCORERS (T17.1),
     so all three scorers must have adequate rows for the check to exit 0."""
-    from label_export_stratified import IN_SCOPE_SCORERS
+    from calibration import IN_SCOPE_SCORERS
 
     path = tmp_path / "labels.jsonl"
     rows = [row for s in IN_SCOPE_SCORERS for row in _adequate_rows_for(s)]

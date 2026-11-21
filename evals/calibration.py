@@ -6,7 +6,7 @@ Purpose: Per-scorer calibration reports with two confusion matrices each: a head
          each with Cohen's κ, a seeded cluster-bootstrap CI, and a Holm-Bonferroni
          companion interval. Prints one pair of matrices per scorer — never a single
          aggregate. Called by `make eval-calibrate`.
-Dependencies: calibration_records, dataclasses, label_adequacy, label_export_stratified, logging, math, random, pathlib, sys, typing
+Dependencies: calibration_records, dataclasses, label_adequacy, logging, math, random, pathlib, sys, typing
 Used by: make eval-calibrate (CLI), tests/unit/evals/test_calibration.py
 
 NOTE: This file exceeds the 300-line limit (DEC-169). Split would be artificial because
@@ -32,7 +32,6 @@ from calibration_records import (
     read_calibration_labels,
 )
 from label_adequacy import check_label_adequacy
-from label_export_stratified import IN_SCOPE_SCORERS
 from paired_stats import boundary_ci_note, is_boundary_ci
 from scorer_trust_policy import PUBLISH_THRESHOLD, check_publication
 
@@ -46,6 +45,7 @@ CI_NOMINAL_ALPHA: float = 0.05
 CI_LO_PERCENTILE: float = 0.025
 CI_HI_PERCENTILE: float = 0.975
 INTERVALS_PER_SCORER: int = 2  # headline κ CI + secondary κ CI per scorer in a run
+IN_SCOPE_SCORERS: tuple[str, ...] = ("commits_judge", "tone_judge", "affirms_judge")
 
 _logger = logging.getLogger(__name__)
 

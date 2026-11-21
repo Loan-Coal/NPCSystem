@@ -13,13 +13,11 @@ Purpose: Library primitives for exporting transcript records as batches of at
          this module re-exports them for backward compatibility and owns only
          filtering and batch writing.
          Has no CLI of its own (measurement-remediation trim, 2026-09):
-         the only user-facing verb is `label-export-stratified`, which applies
-         DEC-260's adequacy floor before writing anything. The unguarded
-         `label-export` verb let a labelling pass skip that floor and was
-         retired; `write_export_batches` remains the primitive
-         `label_export_stratified.py` composes.
+         the `label-export-stratified` verb applied DEC-260's adequacy floor
+         before writing; it was deleted in T30.2c. `write_export_batches`
+         remains available as a primitive for future callers.
 Dependencies: json, pathlib, export_item
-Used by: label_export_stratified (the label-export-stratified verb)
+Used by: (no active verb — write_export_batches available for future use)
 """
 
 from __future__ import annotations

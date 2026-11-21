@@ -1874,7 +1874,7 @@ Validation:
 Done when: the `git ls-files` check prints nothing and `make check` is green.
 LOC: about −625 non-test (evals). ✅ AUTO (T30.2b, 2026-11-21)
 
-- [ ] **T30.2c** Delete the stratification machinery
+- [x] **T30.2c** Delete the stratification machinery
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-336
 Files: delete `evals/label_export_stratified.py` (168), `evals/label_export_strata.py` (64), and
 `evals/raw_label_rows.py` (77) if only these import it; the `label-export-stratified` target in the `Makefile`;
@@ -1893,7 +1893,7 @@ Done when:
 - `evals/calibration/labels_v1.jsonl` is unmodified (`git diff --quiet HEAD~3 -- evals/calibration/`);
 - `make check` is green.
 
-LOC: about −310 non-test (evals).
+LOC: about −310 non-test (evals). ✅ AUTO (T30.2c, 2026-11-21)
 
 - [ ] **T30.3a** Delete the pure-passthrough `_svc` wrappers in `character/`, `economy/`, `gossip/`, `group/` and `intrigue/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-341

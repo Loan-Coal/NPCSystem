@@ -99,11 +99,6 @@ VERBS: dict[str, VerbTarget] = {
         "main",
         "Replay deterministic matchers to judged-format JSONL (no LLM).",
     ),
-    "label-export-stratified": VerbTarget(
-        "label_export_stratified",
-        "main",
-        "Stratified label-export: oversample expected-negative cases, refuse a judge below DEC-260's floor.",
-    ),
     "compare": VerbTarget(
         "compare", "main", "McNemar paired comparison of two generation directories."
     ),
