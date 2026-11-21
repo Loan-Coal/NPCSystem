@@ -94,9 +94,6 @@ VERBS: dict[str, VerbTarget] = {
     "anti-hallucination": VerbTarget(
         "anti_hallucination_runner", "main", "Run the JSON-fixture anti-hallucination eval."
     ),
-    "adjudicate": VerbTarget(
-        "adjudicate", "main", "Resumable interactive adjudication of calibration labels."
-    ),
     "deterministic-verdicts": VerbTarget(
         "deterministic_verdicts",
         "main",
@@ -106,11 +103,6 @@ VERBS: dict[str, VerbTarget] = {
         "label_export_stratified",
         "main",
         "Stratified label-export: oversample expected-negative cases, refuse a judge below DEC-260's floor.",
-    ),
-    "adjudication-yield": VerbTarget(
-        "adjudication_yield",
-        "main",
-        "Project what adjudicating the pending pre-labels would yield against DEC-260's floor.",
     ),
     "compare": VerbTarget(
         "compare", "main", "McNemar paired comparison of two generation directories."

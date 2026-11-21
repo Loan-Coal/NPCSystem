@@ -1858,7 +1858,7 @@ Validation:
 Done when: the `git ls-files` check prints nothing and `make check` is green.
 LOC: about −790 non-test (evals). ✅ AUTO (T30.2a, 2026-11-21)
 
-- [ ] **T30.2b** Delete the adjudication machinery
+- [x] **T30.2b** Delete the adjudication machinery
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-336
 Files: delete `evals/adjudicate.py` (237), `evals/adjudicate_console.py` (96), `evals/adjudication_yield.py` (292);
 the `eval-adjudicate` and `adjudication-yield` targets in the `Makefile`; their tests.
@@ -1872,7 +1872,7 @@ Validation:
 - `make check`.
 
 Done when: the `git ls-files` check prints nothing and `make check` is green.
-LOC: about −625 non-test (evals).
+LOC: about −625 non-test (evals). ✅ AUTO (T30.2b, 2026-11-21)
 
 - [ ] **T30.2c** Delete the stratification machinery
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-336

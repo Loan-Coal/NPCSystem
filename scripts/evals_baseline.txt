@@ -3,8 +3,6 @@
 # (run the corresponding update target). Never add a line by hand to dodge the gate.
 R001|evals/calibration.py:875
 R002|evals/__main__.py
-R002|evals/adjudicate.py
-R002|evals/adjudication_yield.py
 R002|evals/anti_hallucination_runner.py
 R002|evals/arm_probe.py
 R002|evals/arm_probe_report.py
@@ -24,8 +22,6 @@ R002|evals/sequence_rates.py
 R003|evals/__main__.py
 R003|evals/dashboard/app.py
 R003|evals/dashboard/detail.py
-R006|evals/adjudicate.py::apply_verdict
-R006|evals/adjudicate.py::run_adjudication
 R006|evals/anti_hallucination_runner.py::_classify_case
 R006|evals/anti_hallucination_runner.py::run
 R006|evals/compare.py::compare_runs

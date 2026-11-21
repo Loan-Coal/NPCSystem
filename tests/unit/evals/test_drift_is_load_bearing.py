@@ -3,10 +3,9 @@ Module: test_drift_is_load_bearing
 Layer: test (unit)
 Purpose: Pins EVAL-P19.0 — `needs_review` (written by label_merge on content
          drift) must actually change behaviour: excluded from every
-         calibration statistic, re-surfaced by adjudicate.collect_pending
-         with its prior verdict attached, and reported as a WARNING by
-         format_merge_report, not the benign NOTE orphans get.
-Dependencies: pytest, calibration_records, calibration, adjudicate, label_merge (evals/)
+         calibration statistic and reported as a WARNING by format_merge_report,
+         not the benign NOTE orphans get.
+Dependencies: pytest, calibration_records, calibration, label_merge (evals/)
 Used by: pytest (make test / make check)
 """
 
@@ -22,7 +21,6 @@ from calibration import (
     pre_label_confusion_counts,
     pre_label_kappa,
 )
-from adjudicate import apply_verdict, collect_pending
 from label_merge import MergeResult, format_merge_report
 
 _LABELLER = "claude-opus-5"
@@ -132,56 +130,6 @@ def test_no_excluded_drift_when_nothing_has_drifted() -> None:
     additive, not a regression on the common case."""
     rows = [_label(i, pre_label=True, human_verdict=True) for i in range(5)]
     assert confusion_counts(rows).n_excluded_drifted == 0
-
-
-# ---------------------------------------------------------------------------
-# adjudicate.collect_pending re-surfaces drifted rows with prior context
-# ---------------------------------------------------------------------------
-
-
-def test_collect_pending_includes_drifted_rows() -> None:
-    """A drifted row is pending even though human_verdict is already set."""
-    rows = _clean_and_drifted_fixture()
-    pending = collect_pending(rows)
-    assert len(pending) == 3
-    for row in pending:
-        assert row.needs_review is True
-
-
-def test_collect_pending_carries_prior_human_verdict() -> None:
-    """The drifted row's prior verdict is attached so the human sees it."""
-    rows = [_label(0, pre_label=True, human_verdict=False, needs_review=True)]
-    pending = collect_pending(rows)
-    assert len(pending) == 1
-    assert pending[0].prior_human_verdict is False
-
-
-def test_collect_pending_never_touched_row_has_no_prior_verdict() -> None:
-    """A brand-new never-adjudicated row carries no prior_human_verdict."""
-    rows = [_label(0, pre_label=True, human_verdict=None)]
-    pending = collect_pending(rows)
-    assert len(pending) == 1
-    assert pending[0].prior_human_verdict is None
-
-
-def test_reverdicting_a_drifted_row_clears_needs_review() -> None:
-    """Re-adjudicating a drifted row resolves it: needs_review clears and the
-    row re-enters calibration on the next call."""
-    row = _label(0, pre_label=True, human_verdict=False, needs_review=True)
-    updated = apply_verdict(row, "keep", _TIMESTAMP)
-    assert updated.needs_review is False
-    assert updated.prior_human_verdict is None
-
-    assert collect_pending([updated]) == []
-    assert confusion_counts([updated]).n_excluded_drifted == 0
-
-
-def test_skipping_a_drifted_row_leaves_it_flagged() -> None:
-    """Skip is a no-op — the row stays excluded and pending next time."""
-    row = _label(0, pre_label=True, human_verdict=False, needs_review=True)
-    updated = apply_verdict(row, "skip", _TIMESTAMP)
-    assert updated.needs_review is True
-    assert len(collect_pending([updated])) == 1
 
 
 # ---------------------------------------------------------------------------
