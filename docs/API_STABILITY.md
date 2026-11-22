@@ -6,7 +6,7 @@ and what may not.
 
 Scope: everything served under `settings.API_V1_PREFIX` (default `/v1`), **including the
 WebSocket route `/v1/ws/dialogue`**. Out of scope: `/health`, `/readiness`, `/setup/*`,
-`/docs`, `/redoc`, `/dashboard/*` — these are operator and first-launch surfaces, are
+`/docs`, `/redoc`, `/server_ui/*` — these are operator and first-launch surfaces, are
 auth-exempt in `dev` only, and carry no stability promise.
 
 Measured at R5.1: **149 operations** (148 HTTP + 1 WebSocket) across **153 schemas**.

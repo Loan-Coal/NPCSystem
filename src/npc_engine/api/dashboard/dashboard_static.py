@@ -18,8 +18,8 @@ from starlette.staticfiles import StaticFiles
 
 from npc_engine.utils.logging import get_logger
 
-DASHBOARD_MOUNT_PATH = "/dashboard"
-_DASHBOARD_DIR = Path(__file__).resolve().parents[4] / "dashboard"
+DASHBOARD_MOUNT_PATH = "/server_ui"
+_DASHBOARD_DIR = Path(__file__).resolve().parents[4] / "server_ui"
 _LOGGER = get_logger(__name__)
 
 

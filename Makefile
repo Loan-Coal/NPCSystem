@@ -706,7 +706,7 @@ eval-harness:
 # The FastAPI app serves it as static files at /dashboard once the backend is up
 # (docker-compose up -d). Paste an API key in the top bar to connect.
 dashboard:
-	@echo "Designer dashboard: http://localhost:8000/dashboard/  (start backend first: docker-compose up -d)"
+	@echo "Designer dashboard: http://localhost:8000/server_ui/  (start backend first: docker-compose up -d)"
 
 # eval-dashboard: the ENGINE-DEVELOPER eval dashboard (EVAL-P7) — run list, run detail
 # with the headline card, per-case drill-down. Distinct from `dashboard` above, which is

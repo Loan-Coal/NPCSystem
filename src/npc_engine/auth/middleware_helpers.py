@@ -27,7 +27,7 @@ READINESS_PATH = "/readiness"
 # exempt any future route whose name begins with "/setup".
 SETUP_PATHS = frozenset({"/setup/validate", "/setup/config"})
 DOCS_PATHS = frozenset({"/docs", "/redoc", "/openapi.json"})
-DASHBOARD_PATH_PREFIX = "/dashboard"
+DASHBOARD_PATH_PREFIX = "/server_ui"
 OPTIONS_METHOD = "OPTIONS"
 UUID_VERSION_V4 = 4
 

@@ -2001,7 +2001,7 @@ Validation:
 Done when: each DELETE file in the census is absent from `git ls-files`, and `make check` is green.
 LOC: about −150 non-test (src). ✅ AUTO (T30.4d, 2026-11-22)
 
-- [ ] **T30.5a** Rename `dashboard/` to `server_ui/`
+- [x] **T30.5a** Rename `dashboard/` to `server_ui/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329, DEC-343
 Files: `git mv dashboard server_ui`; every reference that `git grep -l "dashboard/"` finds (the `Makefile`, e2e
 scenarios, `docs/overview.md`, configs).
@@ -2013,7 +2013,7 @@ Validation:
 - `make check`.
 
 Done when: both `git ls-files` checks hold and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T30.5a, 2026-11-22)
 
 - [ ] **T30.5b** Merge the root `seeds/` into `demo_game/seeds/worlds/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329, DEC-343

@@ -34,7 +34,7 @@ transcripts/
 demo_game/
 e2e/
 evals/
-dashboard/
+server_ui/
 docs/
 scripts/
 seeds/
