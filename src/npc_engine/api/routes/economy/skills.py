@@ -20,11 +20,13 @@ from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.dependency_singletons import get_game_clock
 from npc_engine.api.helpers import OkEnvelope, ok_response, resolve_tick
 from npc_engine.engines.ports.clock_port import ClockPort
+from npc_engine.graph.character.skill_queries import (
+    check_skill_threshold,
+    get_characters_with_skill,
+    get_skills,
+)
 from npc_engine.graph.character.skill_service import (
     add_skill,
-    check_skill_threshold_svc,
-    get_characters_with_skill_svc,
-    get_skills_svc,
     increment_xp,
 )
 
@@ -97,7 +99,7 @@ async def list_character_skills(
     Returns:
         Envelope with list of skill dicts ordered by level descending.
     """
-    skills = await get_skills_svc(session, character_id)
+    skills = await get_skills(session, character_id=character_id)
     return ok_response({"skills": skills})
 
 
@@ -164,7 +166,7 @@ async def check_skill(
     Returns:
         Envelope with meets_threshold boolean.
     """
-    meets = await check_skill_threshold_svc(
+    meets = await check_skill_threshold(
         session,
         character_id=character_id,
         skill_id=skill_id,
@@ -188,5 +190,5 @@ async def list_characters_with_skill(
     Returns:
         Envelope with list of character dicts.
     """
-    characters = await get_characters_with_skill_svc(session, skill_id, min_level)
+    characters = await get_characters_with_skill(session, skill_id=skill_id, min_level=min_level)
     return ok_response({"characters": characters})

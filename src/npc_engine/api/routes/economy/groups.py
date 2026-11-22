@@ -18,12 +18,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, error_response, ok_response
+from npc_engine.graph.group.group_queries import get_groups_for_character, get_members
 from npc_engine.graph.group.group_service import (
     add_member,
     create_group,
     dissolve_group,
-    get_groups_for_character_svc,
-    get_members_svc,
 )
 from npc_engine.utils.logging import get_logger
 from npc_engine.api.dependency_singletons import get_game_clock
@@ -109,7 +108,7 @@ async def list_groups_for_character(
     Returns:
         Envelope with list of group membership dicts.
     """
-    groups = await get_groups_for_character_svc(
+    groups = await get_groups_for_character(
         session, character_id=character_id, include_dissolved=include_dissolved
     )
     return ok_response({"groups": groups})
@@ -128,7 +127,7 @@ async def list_group_members(
     Returns:
         Envelope with list of member dicts.
     """
-    members = await get_members_svc(session, group_id=group_id)
+    members = await get_members(session, group_id=group_id)
     return ok_response({"members": members})
 
 

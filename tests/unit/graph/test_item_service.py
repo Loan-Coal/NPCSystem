@@ -261,38 +261,3 @@ async def test_create_item_not_unique_serializes_false_string():
     assert call_kwargs["is_unique"] == "false"
 
 
-# ---------------------------------------------------------------------------
-# get_items_for_character_svc — delegates to query layer
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_get_items_svc_delegates_to_query_layer():
-    session = MagicMock()
-    fake_items = [{"id": "i1", "name": "Sword", "value": 50}]
-
-    with patch(
-        "npc_engine.graph.economy.item_service.get_items_for_character",
-        new_callable=AsyncMock,
-        return_value=fake_items,
-    ) as mock_get:
-        from npc_engine.graph.economy.item_service import get_items_for_character_svc
-
-        result = await get_items_for_character_svc(session, character_id="char_1")
-
-    mock_get.assert_awaited_once_with(session, character_id="char_1")
-    assert len(result) == 1
-
-
-@pytest.mark.asyncio
-async def test_get_items_svc_returns_empty_for_character_with_no_items():
-    with patch(
-        "npc_engine.graph.economy.item_service.get_items_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        from npc_engine.graph.economy.item_service import get_items_for_character_svc
-
-        result = await get_items_for_character_svc(MagicMock(), character_id="no_items_char")
-
-    assert result == []

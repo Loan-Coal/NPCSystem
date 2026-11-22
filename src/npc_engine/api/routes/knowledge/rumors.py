@@ -21,12 +21,14 @@ from npc_engine.api.helpers import OkEnvelope, ok_response
 from npc_engine.api.dependency_singletons import get_game_clock
 from npc_engine.api.helpers import resolve_tick
 from npc_engine.engines.ports.clock_port import ClockPort
+from npc_engine.graph.gossip.rumor_queries import (
+    get_rumor_tree,
+    get_rumors_about_event,
+    get_rumors_for_character,
+)
 from npc_engine.graph.gossip.rumor_service import (
     believe_rumor,
     create_rumor,
-    get_rumor_tree_svc,
-    get_rumors_about_event_svc,
-    get_rumors_for_character_svc,
 )
 
 # ---------------------------------------------------------------------------
@@ -131,7 +133,7 @@ async def list_rumors_for_character(
     Returns:
         Envelope with list of rumor belief dicts ordered by confidence.
     """
-    rumors = await get_rumors_for_character_svc(
+    rumors = await get_rumors_for_character(
         session, character_id=character_id, min_confidence=min_confidence
     )
     return ok_response({"rumors": rumors})
@@ -150,7 +152,7 @@ async def get_rumor_tree_route(
     Returns:
         Envelope with list of derived rumor dicts.
     """
-    tree = await get_rumor_tree_svc(session, rumor_id=rumor_id)
+    tree = await get_rumor_tree(session, rumor_id=rumor_id)
     return ok_response({"tree": tree})
 
 
@@ -167,5 +169,5 @@ async def get_rumors_about_event_route(
     Returns:
         Envelope with list of rumor dicts.
     """
-    rumors = await get_rumors_about_event_svc(session, event_id=event_id)
+    rumors = await get_rumors_about_event(session, event_id=event_id)
     return ok_response({"rumors": rumors})

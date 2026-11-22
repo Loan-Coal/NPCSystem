@@ -21,7 +21,6 @@ from npc_engine.graph.economy.item_queries import (
     CYPHER_ATTACH_ITEM_OWNER,
     CYPHER_CREATE_ITEM_NODE,
     CYPHER_DETACH_ITEM_OWNER,
-    get_items_for_character,
 )
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.world.time_utils import TimePoint
@@ -83,23 +82,6 @@ async def create_item(
 
     await run_in_tx(session, _work)
     return item_id
-
-
-async def get_items_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-) -> list[dict[str, Any]]:
-    """Fetch all items owned by a character.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-
-    Returns:
-        List of item property dicts.
-    """
-    return await get_items_for_character(session, character_id=character_id)
 
 
 async def delete_item(session: AsyncSession, *, item_id: str) -> None:

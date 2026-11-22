@@ -7,12 +7,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from npc_engine.graph.character.skill_service import (
-    add_skill,
-    check_skill_threshold_svc,
-    get_characters_with_skill_svc,
-    get_skills_svc,
-    increment_xp,
+from npc_engine.graph.character.skill_service import add_skill, increment_xp
+from npc_engine.graph.character.skill_queries import (
+    check_skill_threshold,
+    get_characters_with_skill,
+    get_skills,
 )
 
 
@@ -65,34 +64,38 @@ async def test_add_skill_defaults_xp_to_zero() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_skills_svc
+# get_skills (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_skills_svc_delegates_to_query() -> None:
-    expected = [{"skill_id": "skill-sword", "level": 10, "xp": 50}]
-    with patch(
-        "npc_engine.graph.character.skill_service.get_skills",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_skills_svc(session, "char-1")
-        mock_fn.assert_called_once_with(session, character_id="char-1")
-        assert result == expected
+async def test_get_skills_returns_all_skills() -> None:
+    rows = [{"skill_id": "skill-sword", "level": 10, "xp": 50}]
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in rows:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_skills(session, character_id="char-1")
+    assert result == rows
 
 
 @pytest.mark.asyncio
-async def test_get_skills_svc_returns_empty_list_when_no_skills() -> None:
-    with patch(
-        "npc_engine.graph.character.skill_service.get_skills",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        session = AsyncMock()
-        result = await get_skills_svc(session, "char-nobody")
-        assert result == []
+async def test_get_skills_returns_empty_list_when_no_skills() -> None:
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            return
+            yield  # noqa: unreachable
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_skills(session, character_id="char-nobody")
+    assert result == []
 
 
 # ---------------------------------------------------------------------------
@@ -131,58 +134,24 @@ async def test_increment_xp_passes_tick() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_characters_with_skill_svc
+# get_characters_with_skill (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_characters_with_skill_svc_delegates() -> None:
-    expected = [{"character_id": "char-1", "character_name": "Alice", "level": 20}]
-    with patch(
-        "npc_engine.graph.character.skill_service.get_characters_with_skill",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_characters_with_skill_svc(session, "skill-sword", min_level=15)
-        mock_fn.assert_called_once_with(session, skill_id="skill-sword", min_level=15)
-        assert result == expected
+async def test_get_characters_with_skill_returns_results() -> None:
+    rows = [{"character_id": "char-1", "character_name": "Alice", "level": 20}]
 
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in rows:
+                yield r
+        return _records()
 
-# ---------------------------------------------------------------------------
-# check_skill_threshold_svc
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_check_skill_threshold_svc_returns_true_when_met() -> None:
-    with patch(
-        "npc_engine.graph.character.skill_service.check_skill_threshold",
-        new_callable=AsyncMock,
-        return_value=True,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await check_skill_threshold_svc(
-            session, character_id="char-1", skill_id="skill-sword", min_level=10
-        )
-        assert result is True
-        mock_fn.assert_called_once_with(
-            session, character_id="char-1", skill_id="skill-sword", min_level=10
-        )
-
-
-@pytest.mark.asyncio
-async def test_check_skill_threshold_svc_returns_false_when_not_met() -> None:
-    with patch(
-        "npc_engine.graph.character.skill_service.check_skill_threshold",
-        new_callable=AsyncMock,
-        return_value=False,
-    ):
-        session = AsyncMock()
-        result = await check_skill_threshold_svc(
-            session, character_id="char-1", skill_id="skill-missing", min_level=50
-        )
-        assert result is False
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_characters_with_skill(session, skill_id="skill-sword", min_level=15)
+    assert result[0]["character_id"] == "char-1"
 
 
 # ---------------------------------------------------------------------------
@@ -194,7 +163,6 @@ async def test_check_skill_threshold_svc_returns_false_when_not_met() -> None:
 async def test_check_skill_threshold_query_no_record_returns_false() -> None:
     session = AsyncMock()
     session.run.return_value.single = AsyncMock(return_value=None)
-    from npc_engine.graph.character.skill_queries import check_skill_threshold
     result = await check_skill_threshold(
         session, character_id="char-x", skill_id="skill-x", min_level=1
     )
@@ -207,7 +175,6 @@ async def test_check_skill_threshold_query_record_true() -> None:
     record = MagicMock()
     record.__getitem__ = MagicMock(side_effect=lambda k: True if k == "meets_threshold" else None)
     session.run.return_value.single = AsyncMock(return_value=record)
-    from npc_engine.graph.character.skill_queries import check_skill_threshold
     result = await check_skill_threshold(
         session, character_id="char-1", skill_id="skill-sword", min_level=5
     )

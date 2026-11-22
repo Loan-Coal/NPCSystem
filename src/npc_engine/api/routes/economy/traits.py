@@ -18,7 +18,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.graph.character.trait_service import add_trait, get_traits_svc, remove_trait
+from npc_engine.graph.character.trait_queries import get_traits
+from npc_engine.graph.character.trait_service import add_trait, remove_trait
 
 # ---------------------------------------------------------------------------
 # Request models
@@ -80,7 +81,7 @@ async def list_character_traits(
     Returns:
         Envelope with list of trait dicts.
     """
-    traits = await get_traits_svc(session, character_id)
+    traits = await get_traits(session, character_id=character_id)
     return ok_response({"traits": traits})
 
 

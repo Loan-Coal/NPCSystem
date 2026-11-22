@@ -114,7 +114,7 @@ async def test_context_builder_emits_tier_item_and_token_metrics(monkeypatch) ->
     async def fake_group_memberships(session, *, character_id, include_dissolved=False):
         return []
 
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_groups_for_character_svc", fake_group_memberships)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_groups_for_character", fake_group_memberships)
 
     async def fake_believed_rumors(session, *, character_id, min_confidence=0):
         return []
@@ -125,8 +125,8 @@ async def test_context_builder_emits_tier_item_and_token_metrics(monkeypatch) ->
     async def fake_pledges(session, character_id, active_only=True):
         return []
 
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character_svc", fake_believed_rumors)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits_svc", fake_traits)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character", fake_believed_rumors)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits", fake_traits)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character_svc", fake_pledges)
 
     async def fake_trust_scores(session, *, npc_id, event_ids):

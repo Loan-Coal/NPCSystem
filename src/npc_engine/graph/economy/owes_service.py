@@ -10,14 +10,11 @@ Used by: npc_engine.api.routes.debts, npc_engine.retrieval.context.context_build
 
 from __future__ import annotations
 
-from typing import Any
-
 from neo4j import AsyncSession, AsyncTransaction
 
 from npc_engine.graph.economy.owes_queries import (
     CYPHER_CREATE_DEBT,
     CYPHER_UPDATE_DEBT_STATUS,
-    get_debts_for_character,
 )
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 
@@ -64,25 +61,6 @@ async def create_debt(
         )
 
     await run_in_tx(session, _work)
-
-
-async def get_debts_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    k: int = 5,
-) -> list[dict[str, Any]]:
-    """Fetch pending obligations for a character (as debtor or creditor).
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        k: Maximum number of obligations to return.
-
-    Returns:
-        List of debt dicts ordered by due_by ascending.
-    """
-    return await get_debts_for_character(session, character_id=character_id, k=k)
 
 
 async def update_debt_status(

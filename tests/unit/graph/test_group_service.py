@@ -12,8 +12,6 @@ from npc_engine.graph.group.group_service import (
     add_member,
     create_group,
     dissolve_group,
-    get_groups_for_character_svc,
-    get_members_svc,
     remove_member,
 )
 
@@ -118,33 +116,41 @@ async def test_dissolve_group_sets_correct_tick():
 
 
 # ---------------------------------------------------------------------------
-# get_groups_for_character_svc / get_members_svc (patch query functions)
+# get_groups_for_character / get_members (direct query reader tests)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
 async def test_get_groups_for_character_returns_list():
     expected = [{"id": "g-1", "name": "Clique", "kind": "clique", "role": "member"}]
-    with patch(
-        "npc_engine.graph.group.group_service.get_groups_for_character",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_groups_for_character_svc(session, character_id="c-1")
-        mock_fn.assert_called_once_with(session, character_id="c-1", include_dissolved=False)
-        assert result == expected
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in expected:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+
+    from npc_engine.graph.group.group_queries import get_groups_for_character
+    result = await get_groups_for_character(session, character_id="c-1")
+    assert result == expected
 
 
 @pytest.mark.asyncio
 async def test_get_members_returns_list():
     expected = [{"character_id": "c-1", "character_name": "Alice", "role": "member"}]
-    with patch(
-        "npc_engine.graph.group.group_service.get_members",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_members_svc(session, group_id="g-1")
-        mock_fn.assert_called_once_with(session, group_id="g-1")
-        assert result == expected
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in expected:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+
+    from npc_engine.graph.group.group_queries import get_members
+    result = await get_members(session, group_id="g-1")
+    assert result == expected

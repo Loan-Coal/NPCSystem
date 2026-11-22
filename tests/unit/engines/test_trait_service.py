@@ -3,11 +3,11 @@ Tests for graph.trait_service and graph.trait_queries.
 """
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from npc_engine.graph.character.trait_service import add_trait, get_traits_svc, remove_trait
+from npc_engine.graph.character.trait_service import add_trait, remove_trait
 
 
 # ---------------------------------------------------------------------------
@@ -49,34 +49,42 @@ async def test_add_trait_returns_none() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_traits_svc
+# get_traits (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_traits_svc_delegates_to_query() -> None:
+async def test_get_traits_returns_all_traits() -> None:
+    from npc_engine.graph.character.trait_queries import get_traits
+
     expected = [{"trait_id": "trait-brave", "name": "Brave", "intensity": 80, "is_secret": False}]
-    with patch(
-        "npc_engine.graph.character.trait_service.get_traits",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_traits_svc(session, "char-1")
-        mock_fn.assert_called_once_with(session, character_id="char-1")
-        assert result == expected
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in expected:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_traits(session, character_id="char-1")
+    assert result == expected
 
 
 @pytest.mark.asyncio
-async def test_get_traits_svc_returns_empty_list() -> None:
-    with patch(
-        "npc_engine.graph.character.trait_service.get_traits",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        session = AsyncMock()
-        result = await get_traits_svc(session, "char-nobody")
-        assert result == []
+async def test_get_traits_returns_empty_list() -> None:
+    from npc_engine.graph.character.trait_queries import get_traits
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            return
+            yield  # noqa: unreachable
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_traits(session, character_id="char-nobody")
+    assert result == []
 
 
 # ---------------------------------------------------------------------------

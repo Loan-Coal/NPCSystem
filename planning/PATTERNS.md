@@ -319,3 +319,8 @@ async def _seeded(cypher: str, ids: list[str], **params: Any) -> AsyncIterator[G
 (ISSUE-366). **Applied again in:** `test_chapter_political_emotion_repository_integration.py`
 and `test_quest_generation_repository_integration.py` (the latter takes an `ids` dict and
 passes it as the query parameters).
+
+---
+
+## Anti-Pattern: `_svc` passthrough narrowing
+**Rule:** A `graph/*_service.py` function whose entire body is `return await <reader>(session, ...)` with no argument or result transformation is a dead narrowing — delete it and call the reader directly (DEC-341).

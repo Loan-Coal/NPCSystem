@@ -1895,7 +1895,7 @@ Done when:
 
 LOC: about −310 non-test (evals). ✅ AUTO (T30.2c, 2026-11-21)
 
-- [ ] **T30.3a** Delete the pure-passthrough `_svc` wrappers in `character/`, `economy/`, `gossip/`, `group/` and `intrigue/`
+- [x] **T30.3a** Delete the pure-passthrough `_svc` wrappers in `character/`, `economy/`, `gossip/`, `group/` and `intrigue/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-341
 Files: `src/npc_engine/graph/character/skill_service.py`, `character/trait_service.py`, `economy/item_service.py`,
 `economy/owes_service.py`, `gossip/rumor_service.py`, `group/group_service.py`, `intrigue/secret_service.py`; their
@@ -1919,7 +1919,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor and `make check` is green.
-LOC: about −130 non-test (src).
+LOC: about −130 non-test (src). ✅ AUTO (T30.3a, 2026-11-22)
 
 - [ ] **T30.3b** Delete the pure-passthrough `_svc` wrappers in `knowledge/`, `location/`, `memory/`, `needs_goals/` and `political/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-341

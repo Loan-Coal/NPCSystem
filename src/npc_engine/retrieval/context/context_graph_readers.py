@@ -15,10 +15,10 @@ from typing import Any
 from neo4j import AsyncSession
 
 from npc_engine.config import Settings
-from npc_engine.graph.character.trait_service import get_traits_svc
+from npc_engine.graph.character.trait_queries import get_traits
 from npc_engine.graph.economy.item_queries import get_items_for_character
 from npc_engine.graph.economy.owes_queries import get_debts_for_character
-from npc_engine.graph.gossip.rumor_service import get_rumors_for_character_svc
+from npc_engine.graph.gossip.rumor_queries import get_rumors_for_character
 from npc_engine.graph.graph_rag_queries import get_rag_scope_ids_for_npc
 from npc_engine.graph.graph_reader import (
     get_character_with_relations,
@@ -27,7 +27,7 @@ from npc_engine.graph.graph_reader import (
     get_location_context,
     get_npc_player_edge,
 )
-from npc_engine.graph.group.group_service import get_groups_for_character_svc
+from npc_engine.graph.group.group_queries import get_groups_for_character
 from npc_engine.graph.intrigue.secret_queries import get_secrets_for_character
 from npc_engine.graph.knowledge.belief_queries import get_beliefs_for_character
 from npc_engine.graph.memory.memory_queries import (
@@ -152,9 +152,9 @@ async def _fetch_npc_profile_data(
         ),
         memories=await get_memories_for_character(session, character_id=npc_id, k=3),
         owned_items=await get_items_for_character(session, character_id=npc_id, k=10),
-        group_memberships=await get_groups_for_character_svc(session, character_id=npc_id),
-        believed_rumors=await get_rumors_for_character_svc(session, character_id=npc_id, min_confidence=30),
-        traits=await get_traits_svc(session, npc_id),
+        group_memberships=await get_groups_for_character(session, character_id=npc_id),
+        believed_rumors=await get_rumors_for_character(session, character_id=npc_id, min_confidence=30),
+        traits=await get_traits(session, character_id=npc_id),
         active_pledges=await get_pledges_for_character_svc(session, npc_id, active_only=True),
     )
 async def _fetch_beliefs_goals_data(session: AsyncSession, npc_id: str) -> tuple[Any, ...]:

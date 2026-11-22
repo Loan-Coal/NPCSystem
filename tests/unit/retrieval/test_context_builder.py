@@ -118,7 +118,7 @@ def _patch_graph_calls(monkeypatch, tier_a_items=None) -> None:
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_items_for_character", fake_items)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_secrets_for_character", fake_secrets)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_debts_for_character", fake_obligations)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_groups_for_character_svc", fake_group_memberships)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_groups_for_character", fake_group_memberships)
 
     async def fake_believed_rumors(session, *, character_id, min_confidence=0):
         return []
@@ -129,8 +129,8 @@ def _patch_graph_calls(monkeypatch, tier_a_items=None) -> None:
     async def fake_pledges(session, character_id, active_only=True):
         return []
 
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character_svc", fake_believed_rumors)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits_svc", fake_traits)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character", fake_believed_rumors)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits", fake_traits)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character_svc", fake_pledges)
 
     async def fake_needs(session, character_id):

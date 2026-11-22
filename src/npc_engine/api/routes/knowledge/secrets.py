@@ -18,10 +18,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
+from npc_engine.graph.intrigue.secret_queries import get_secrets_for_character
 from npc_engine.graph.intrigue.secret_service import (
     create_secret,
     delete_secret,
-    get_secrets_for_character_svc,
 )
 from npc_engine.world.time_utils import TimePoint
 
@@ -104,7 +104,7 @@ async def list_secrets_for_character(
     Returns:
         Envelope with list of secret dicts.
     """
-    secrets = await get_secrets_for_character_svc(session, character_id=character_id, k=k)
+    secrets = await get_secrets_for_character(session, character_id=character_id, k=k)
     return ok_response({"secrets": secrets})
 
 

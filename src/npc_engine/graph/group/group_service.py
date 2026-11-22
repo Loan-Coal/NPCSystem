@@ -11,8 +11,6 @@ Used by: npc_engine.engines.clique.clique_formation_engine, npc_engine.api.route
 from __future__ import annotations
 
 import uuid
-from typing import Any
-
 from neo4j import AsyncSession
 
 from npc_engine.graph.group.group_queries import (
@@ -20,8 +18,6 @@ from npc_engine.graph.group.group_queries import (
     CYPHER_CREATE_GROUP,
     CYPHER_DISSOLVE_GROUP,
     CYPHER_REMOVE_MEMBER,
-    get_groups_for_character,
-    get_members,
 )
 
 
@@ -110,44 +106,6 @@ async def remove_member(
         character_id=character_id,
         group_id=group_id,
     )
-
-
-async def get_groups_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    include_dissolved: bool = False,
-) -> list[dict[str, Any]]:
-    """Fetch groups a character belongs to.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        include_dissolved: When True, also returns dissolved groups.
-
-    Returns:
-        List of group membership dicts.
-    """
-    return await get_groups_for_character(
-        session, character_id=character_id, include_dissolved=include_dissolved
-    )
-
-
-async def get_members_svc(
-    session: AsyncSession,
-    *,
-    group_id: str,
-) -> list[dict[str, Any]]:
-    """Fetch active members of a group.
-
-    Args:
-        session: Active Neo4j async session.
-        group_id: ID of the Group node.
-
-    Returns:
-        List of member dicts.
-    """
-    return await get_members(session, group_id=group_id)
 
 
 async def dissolve_group(

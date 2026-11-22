@@ -12,16 +12,11 @@ Used by: npc_engine.engines.gossip.gossip_handler, npc_engine.api.routes.rumors,
 from __future__ import annotations
 
 import uuid
-from typing import Any
-
 from neo4j import AsyncSession
 
 from npc_engine.graph.gossip.rumor_queries import (
     CYPHER_BELIEVE_RUMOR,
     CYPHER_MERGE_ROOT_RUMOR,
-    get_rumor_tree,
-    get_rumors_about_event,
-    get_rumors_for_character,
 )
 
 
@@ -100,56 +95,3 @@ async def believe_rumor(
     )
 
 
-async def get_rumors_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    min_confidence: int = 0,
-) -> list[dict[str, Any]]:
-    """Fetch rumors a character believes.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        min_confidence: Minimum confidence level to include.
-
-    Returns:
-        List of rumor belief dicts ordered by confidence descending.
-    """
-    return await get_rumors_for_character(
-        session, character_id=character_id, min_confidence=min_confidence
-    )
-
-
-async def get_rumor_tree_svc(
-    session: AsyncSession,
-    *,
-    rumor_id: str,
-) -> list[dict[str, Any]]:
-    """Fetch the derivation tree of a rumor.
-
-    Args:
-        session: Active Neo4j async session.
-        rumor_id: ID of the root Rumor node.
-
-    Returns:
-        List of derived rumor dicts ordered by depth.
-    """
-    return await get_rumor_tree(session, rumor_id=rumor_id)
-
-
-async def get_rumors_about_event_svc(
-    session: AsyncSession,
-    *,
-    event_id: str,
-) -> list[dict[str, Any]]:
-    """Fetch rumors originating from a specific event.
-
-    Args:
-        session: Active Neo4j async session.
-        event_id: ID of the originating Event node.
-
-    Returns:
-        List of rumor dicts.
-    """
-    return await get_rumors_about_event(session, event_id=event_id)

@@ -4,17 +4,11 @@ Unit tests for graph.rumor_service and graph.rumor_queries.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from npc_engine.graph.gossip.rumor_service import (
-    believe_rumor,
-    create_rumor,
-    get_rumor_tree_svc,
-    get_rumors_about_event_svc,
-    get_rumors_for_character_svc,
-)
+from npc_engine.graph.gossip.rumor_service import believe_rumor, create_rumor
 
 
 # ---------------------------------------------------------------------------
@@ -99,47 +93,59 @@ async def test_believe_rumor_runs_query():
 
 
 # ---------------------------------------------------------------------------
-# Service wrappers (patch query functions)
+# Rumor query readers (direct)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_rumors_for_character_svc_delegates():
+async def test_get_rumors_for_character_returns_results():
+    from npc_engine.graph.gossip.rumor_queries import get_rumors_for_character
+
     expected = [{"id": "r1", "content": "A rumor", "confidence": 75}]
-    with patch(
-        "npc_engine.graph.gossip.rumor_service.get_rumors_for_character",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_rumors_for_character_svc(session, character_id="c-1", min_confidence=30)
-        mock_fn.assert_called_once_with(session, character_id="c-1", min_confidence=30)
-        assert result == expected
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in expected:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_rumors_for_character(session, character_id="c-1", min_confidence=30)
+    assert result == expected
 
 
 @pytest.mark.asyncio
-async def test_get_rumor_tree_svc_delegates():
+async def test_get_rumor_tree_returns_results():
+    from npc_engine.graph.gossip.rumor_queries import get_rumor_tree
+
     expected = [{"id": "child-1", "depth": 1}]
-    with patch(
-        "npc_engine.graph.gossip.rumor_service.get_rumor_tree",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_rumor_tree_svc(session, rumor_id="r-1")
-        mock_fn.assert_called_once_with(session, rumor_id="r-1")
-        assert result == expected
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in expected:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_rumor_tree(session, rumor_id="r-1")
+    assert result == expected
 
 
 @pytest.mark.asyncio
-async def test_get_rumors_about_event_svc_delegates():
+async def test_get_rumors_about_event_returns_results():
+    from npc_engine.graph.gossip.rumor_queries import get_rumors_about_event
+
     expected = [{"id": "r-1", "content": "A rumor"}]
-    with patch(
-        "npc_engine.graph.gossip.rumor_service.get_rumors_about_event",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_rumors_about_event_svc(session, event_id="evt-1")
-        mock_fn.assert_called_once_with(session, event_id="evt-1")
-        assert result == expected
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in expected:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_rumors_about_event(session, event_id="evt-1")
+    assert result == expected

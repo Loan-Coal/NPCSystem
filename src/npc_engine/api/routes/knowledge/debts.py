@@ -18,9 +18,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, error_response, ok_response
+from npc_engine.graph.economy.owes_queries import get_debts_for_character
 from npc_engine.graph.economy.owes_service import (
     create_debt,
-    get_debts_for_character_svc,
     update_debt_status,
 )
 from npc_engine.utils.logging import get_logger
@@ -105,7 +105,7 @@ async def list_debts_for_character(
     Returns:
         Envelope with list of obligation dicts ordered by due_by ascending.
     """
-    debts = await get_debts_for_character_svc(session, character_id=character_id)
+    debts = await get_debts_for_character(session, character_id=character_id)
     return ok_response({"debts": debts})
 
 

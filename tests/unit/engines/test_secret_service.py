@@ -159,23 +159,26 @@ async def test_get_secrets_passes_k_limit_to_query():
 
 
 # ---------------------------------------------------------------------------
-# get_secrets_for_character_svc — delegates to query layer
+# get_secrets_for_character (query layer) — direct calls
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_secrets_svc_delegates_to_query_layer():
+async def test_get_secrets_for_character_returns_results():
+    fake_result = [{"id": "s1", "content": "x", "severity": 50, "created_at": ""}]
+
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in fake_result:
+                yield r
+        return _records()
+
     session = MagicMock()
+    session.run = _mock_run
 
-    with patch(
-        "npc_engine.graph.intrigue.secret_service.get_secrets_for_character",
-        new=AsyncMock(return_value=[{"id": "s1", "content": "x", "severity": 50, "created_at": ""}]),
-    ) as mock_get:
-        from npc_engine.graph.intrigue.secret_service import get_secrets_for_character_svc
+    from npc_engine.graph.intrigue.secret_queries import get_secrets_for_character
 
-        results = await get_secrets_for_character_svc(session, character_id="char_1", k=2)
-
-    mock_get.assert_awaited_once_with(session, character_id="char_1", k=2)
+    results = await get_secrets_for_character(session, character_id="char_1", k=2)
     assert len(results) == 1
 
 
@@ -225,40 +228,46 @@ async def test_create_secret_severity_hundred():
 
 
 # ---------------------------------------------------------------------------
-# get_secrets_for_character_svc — k boundary values
+# get_secrets_for_character (query layer) — k boundary values
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_secrets_svc_k_zero_passes_through():
+async def test_get_secrets_for_character_k_zero_passes_through():
     """k=0 is forwarded to the query without error."""
-    with patch(
-        "npc_engine.graph.intrigue.secret_service.get_secrets_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_get:
-        from npc_engine.graph.intrigue.secret_service import get_secrets_for_character_svc
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            return
+            yield  # noqa: unreachable
+        return _records()
 
-        result = await get_secrets_for_character_svc(MagicMock(), character_id="char_1", k=0)
+    session = MagicMock()
+    session.run = _mock_run
 
-    mock_get.assert_awaited_once_with(ANY, character_id="char_1", k=0)
+    from npc_engine.graph.intrigue.secret_queries import get_secrets_for_character
+
+    result = await get_secrets_for_character(session, character_id="char_1", k=0)
     assert result == []
 
 
 @pytest.mark.asyncio
-async def test_get_secrets_svc_k_larger_than_total_returns_all():
+async def test_get_secrets_for_character_k_larger_than_total_returns_all():
     """k=1000 with only 2 secrets returns 2, not an error."""
     fake_secrets = [
         {"id": "s1", "content": "A", "severity": 90},
         {"id": "s2", "content": "B", "severity": 40},
     ]
-    with patch(
-        "npc_engine.graph.intrigue.secret_service.get_secrets_for_character",
-        new_callable=AsyncMock,
-        return_value=fake_secrets,
-    ):
-        from npc_engine.graph.intrigue.secret_service import get_secrets_for_character_svc
 
-        result = await get_secrets_for_character_svc(MagicMock(), character_id="char_1", k=1000)
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in fake_secrets:
+                yield r
+        return _records()
 
+    session = MagicMock()
+    session.run = _mock_run
+
+    from npc_engine.graph.intrigue.secret_queries import get_secrets_for_character
+
+    result = await get_secrets_for_character(session, character_id="char_1", k=1000)
     assert len(result) == 2

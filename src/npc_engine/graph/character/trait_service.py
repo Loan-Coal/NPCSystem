@@ -10,14 +10,11 @@ Used by: npc_engine.api.routes.traits, npc_engine.retrieval.graph_rag.subgraph_r
 
 from __future__ import annotations
 
-from typing import Any
-
 from neo4j import AsyncSession
 
 from npc_engine.graph.character.trait_queries import (
     CYPHER_DELETE_HAS_TRAIT,
     CYPHER_MERGE_HAS_TRAIT,
-    get_traits,
 )
 
 
@@ -45,22 +42,6 @@ async def add_trait(
         intensity=intensity,
         is_secret=is_secret,
     )
-
-
-async def get_traits_svc(
-    session: AsyncSession,
-    character_id: str,
-) -> list[dict[str, Any]]:
-    """Return all traits for a character ordered by intensity descending.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the Character node.
-
-    Returns:
-        List of trait dicts.
-    """
-    return await get_traits(session, character_id=character_id)
 
 
 async def remove_trait(

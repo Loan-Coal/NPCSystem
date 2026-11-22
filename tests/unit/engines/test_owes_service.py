@@ -160,25 +160,27 @@ async def test_get_debts_passes_k_limit_to_query():
 
 
 # ---------------------------------------------------------------------------
-# get_debts_for_character_svc — delegates to query layer
+# get_debts_for_character (query layer) — direct call
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_debts_svc_delegates_to_query_layer():
-    session = MagicMock()
+async def test_get_debts_for_character_returns_single_result():
     fake_result = [{"other_id": "char_b", "role": "debtor", "kind": "favor", "magnitude": "x", "due_by": "", "status": "pending"}]
 
-    with patch(
-        "npc_engine.graph.economy.owes_service.get_debts_for_character",
-        new=AsyncMock(return_value=fake_result),
-    ) as mock_get:
-        from npc_engine.graph.economy.owes_service import get_debts_for_character_svc
+    async def _mock_run(*args, **kwargs):
+        async def _records():
+            for r in fake_result:
+                yield r
+        return _records()
 
-        results = await get_debts_for_character_svc(session, character_id="char_a", k=3)
+    session = MagicMock()
+    session.run = _mock_run
 
-    mock_get.assert_awaited_once_with(session, character_id="char_a", k=3)
-    assert len(results) == 1
+    from npc_engine.graph.economy.owes_queries import get_debts_for_character
+
+    results = await get_debts_for_character(session, character_id="char_a", k=3)
+    assert any(r["other_id"] == "char_b" for r in results)
 
 
 # ---------------------------------------------------------------------------

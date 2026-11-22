@@ -11,14 +11,11 @@ Used by: npc_engine.api.routes.secrets, npc_engine.retrieval.context.context_bui
 from __future__ import annotations
 
 import uuid
-from typing import Any
-
 from neo4j import AsyncSession, AsyncTransaction
 
 from npc_engine.common.json_utils import dump_json
 from npc_engine.graph.intrigue.secret_queries import (
     CYPHER_CREATE_SECRET_NODE,
-    get_secrets_for_character,
 )
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.world.time_utils import TimePoint
@@ -72,25 +69,6 @@ async def create_secret(
 
     await run_in_tx(session, _work)
     return secret_id
-
-
-async def get_secrets_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    k: int = 3,
-) -> list[dict[str, Any]]:
-    """Fetch the top-k secrets known by a character, ordered by severity descending.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        k: Maximum number of secrets to return.
-
-    Returns:
-        List of secret property dicts ordered by severity descending.
-    """
-    return await get_secrets_for_character(session, character_id=character_id, k=k)
 
 
 async def delete_secret(

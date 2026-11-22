@@ -24,7 +24,7 @@ from npc_engine.graph.event.event_trigger_queries import (
 )
 from npc_engine.graph.needs_goals.goal_queries import get_goals_for_character
 from npc_engine.graph.graph_reader import get_npc_location_id
-from npc_engine.graph.group.group_service import get_groups_for_character_svc
+from npc_engine.graph.group.group_queries import get_groups_for_character
 from npc_engine.graph.economy.item_queries import get_items_for_character
 from npc_engine.graph.emotion.mood_queries import get_character_mood
 from npc_engine.graph.needs_goals.need_queries import get_all_needs_below_threshold, get_needs_for_character
@@ -83,7 +83,7 @@ class Neo4jQuestGenerationRepository:
             needs = await get_needs_for_character(session, character_id=character_id)
             inventory = await get_items_for_character(session, character_id=character_id, k=5)
             location_id = await get_npc_location_id(session, npc_id=character_id)
-            groups = await get_groups_for_character_svc(session, character_id=character_id)
+            groups = await get_groups_for_character(session, character_id=character_id)
         return {
             "goals": [g.get("objective", "") for g in (goals or [])],
             "beliefs": [b.get("content", "") for b in (beliefs or [])],
