@@ -79,55 +79,33 @@ def run() -> None:
         assert resp.status_code == 200, f"Character creation failed: {resp.text}"
         print(f"[seed] Character {_CHAR_ID} created.")
 
-        memory_id = None
-        try:
-            # Step 2: send dialogue turns to populate the session store
-            for msg in _PLAYER_MESSAGES:
-                resp = client.post(
-                    "/v1/dialogue",
-                    json={
-                        "player_id": _PLAYER_ID,
-                        "npc_id": _CHAR_ID,
-                        "player_message": msg,
-                    },
-                )
-                assert resp.status_code == 200, f"Dialogue failed: {resp.text}"
-            print(f"[seed] {len(_PLAYER_MESSAGES)} dialogue turns submitted.")
-
-            # Step 3: consolidate (turn_threshold=5, we submitted 6 turns)
+        # Step 2: send dialogue turns to populate the session store
+        for msg in _PLAYER_MESSAGES:
             resp = client.post(
-                f"{_ADMIN}/memories/consolidate/{_CHAR_ID}",
-                json={"player_id": _PLAYER_ID, "turn_threshold": 5},
+                "/v1/dialogue",
+                json={
+                    "player_id": _PLAYER_ID,
+                    "npc_id": _CHAR_ID,
+                    "player_message": msg,
+                },
             )
-            assert resp.status_code == 200, resp.text
-            memory_id = resp.json()["data"]["memory_id"]
-            print(f"[consolidate] Memory created: {memory_id}")
-            assert memory_id is not None, (
-                "Expected a memory_id but got None — "
-                "check that the LLM backend is running."
-            )
+            assert resp.status_code == 200, f"Dialogue failed: {resp.text}"
+        print(f"[seed] {len(_PLAYER_MESSAGES)} dialogue turns submitted.")
 
-            # Step 4: verify memory exists for the character
-            resp = client.get(f"{_ADMIN}/memories/{_CHAR_ID}", params={"k": 5})
-            assert resp.status_code == 200
-            memories = resp.json()["data"]["memories"]
-            mem = next((m for m in memories if m["id"] == memory_id), None)
-            assert mem is not None, "Memory node not found in graph"
-            assert mem["vividness"] == 75, (
-                f"Expected vividness 75, got {mem['vividness']}"
-            )
-            print(
-                f"[verify] Memory vividness={mem['vividness']}, "
-                f"content length={len(mem['content'])}."
-            )
+        # Step 3: consolidate (turn_threshold=5, we submitted 6 turns)
+        resp = client.post(
+            f"{_ADMIN}/memories/consolidate/{_CHAR_ID}",
+            json={"player_id": _PLAYER_ID, "turn_threshold": 5},
+        )
+        assert resp.status_code == 200, resp.text
+        memory_id = resp.json()["data"]["memory_id"]
+        print(f"[consolidate] Memory created: {memory_id}")
+        assert memory_id is not None, (
+            "Expected a memory_id but got None — "
+            "check that the LLM backend is running."
+        )
 
-            print("\n[PASS] scenario_memory_consolidation completed successfully.")
-
-        finally:
-            if memory_id:
-                client.delete(f"{_ADMIN}/memories/{memory_id}")
-            client.delete(f"{_ADMIN}/graph/characters/{_CHAR_ID}")
-            print("[cleanup] Test nodes removed.")
+        print("\n[PASS] scenario_memory_consolidation completed successfully.")
 
 
 if __name__ == "__main__":

@@ -20,8 +20,6 @@ Story arc:
   ACT 3 — The player finds Gareth by the hearth. He's heard something —
     but the version has changed in the retelling.
 
-Cleanup: all demo-created nodes are removed in the finally block.
-
 Marks:
   @pytest.mark.demo_video — run alone with `make demo-video`
 """
@@ -81,16 +79,11 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
 
     Creates a tavern world, seeds a plague-sighting event, propagates
     it via gossip, then asks both NPCs what they know via dialogue.
-    All created nodes are removed in the finally block.
     """
     n = Narrator(SCENARIO_ID)
     now = datetime.now(timezone.utc).isoformat()
     admin = "/v1/admin"
     graph = "/v1/graph"
-
-    created_chars: list[str] = []
-    created_event: str | None = None
-    created_location: str | None = None
 
     try:
         # ══════════════════════════════════════════════════════════════════
@@ -119,7 +112,6 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
             ),
         }))
         assert resp["status"] == 200, f"Failed to create tavern: {resp}"
-        created_location = LOC_TAVERN
 
         # Factions
         n.step("Create Innkeepers Guild", api_post(http_client, f"{admin}/factions/", {
@@ -162,7 +154,6 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
             ),
         }))
         assert resp["status"] == 200, f"Failed to create Mira: {resp}"
-        created_chars.append(NPC_MIRA)
 
         resp = n.step("Create Gareth (wanderer)", api_post(http_client, f"{graph}/nodes/Character", {
             "properties": char_props(
@@ -181,7 +172,6 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
             ),
         }))
         assert resp["status"] == 200, f"Failed to create Gareth: {resp}"
-        created_chars.append(NPC_GARETH)
 
         # Player
         resp = n.step("Create player (traveller)", api_post(http_client, f"{graph}/nodes/Character", {
@@ -195,7 +185,6 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
             ),
         }))
         assert resp["status"] == 200, f"Failed to create player: {resp}"
-        created_chars.append(PLAYER)
 
         # Place everyone at the tavern
         for char_id in [NPC_MIRA, NPC_GARETH, PLAYER]:
@@ -246,7 +235,6 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
             },
         }))
         assert resp["status"] == 200, f"Failed to create event: {resp}"
-        created_event = EVENT_PLAGUE
 
         # Mira is the only direct witness
         n.step("Mira KNOWS_ABOUT the plague sighting", api_post(http_client, f"{graph}/edges/KNOWS_ABOUT", {
@@ -268,15 +256,12 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
         }))
 
         # Check what Gareth knows after gossip
-        gareth_state = n.step("Gareth's knowledge state (after gossip)", api_get(
-            http_client, f"/v1/npc/{NPC_GARETH}/state"
+        gareth_emotion = n.step("Gareth's emotion (after gossip)", api_get(
+            http_client, f"/v1/npc/{NPC_GARETH}/emotion"
         ))
 
-        gareth_events = (
-            (gareth_state.get("body") or {})
-            .get("known_events", [])
-        )
-        if gareth_events:
+        gareth_valence = (gareth_emotion.get("body") or {}).get("valence", 0.0)
+        if gareth_valence < -0.1:
             n.narrate("Gareth has heard something. The question is — what version?")
         else:
             n.narrate(
@@ -353,11 +338,4 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
         print(f"{'═' * _WIDTH}\n")
 
     finally:
-        # Delete characters and location (factions are benign artifacts)
-        for char_id in created_chars:
-            http_client.delete(f"{admin}/graph/characters/{char_id}")
-        if created_event:
-            http_client.delete(f"{admin}/graph/events/{created_event}")
-        if created_location:
-            http_client.delete(f"{admin}/graph/locations/{created_location}")
         n.save("_demo_video")

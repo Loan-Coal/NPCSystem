@@ -3,12 +3,12 @@ scenario_quest_generation.py - Quest generation engine: slot-filling and quest n
 
 Scenario:
   1. Create a character (archetype: merchant) as quest giver.
-  2. Create an item node owned by that character.
-  3. Call POST /v1/admin/quests/generate with the character ID.
-  4. Assert a quest node is created with a non-empty description.
-  5. Call GET /v1/admin/quests/{quest_id} to verify the quest node exists.
-  6. Assert the character has a HAS_QUEST edge via the generated quest_id.
-  7. Cleanup.
+  2. Call POST /v1/admin/quests/generate with the character ID.
+  3. Assert a quest node is created with a non-empty description.
+  4. Call GET /v1/admin/quests/{quest_id} to verify the quest node exists.
+
+NOTE: POST /admin/items/{character_id} is marked DELETE in the T30.4 census;
+item pre-seeding has been removed pending T30.4c route deletion.
 """
 
 from __future__ import annotations
@@ -42,17 +42,6 @@ def test_quest_generation(http_client: httpx.Client) -> None:
             "properties": char_props(GIVER_ID, "Merchant Bob", is_player=False, archetype="merchant", now=now),
         }))
 
-        n.narrate("Create an item node so the slot-filler has a candidate.")
-        n.step("Create item", api_post(http_client, f"{admin}/items/{GIVER_ID}", {
-            "name": "Iron Sword",
-            "description": "A basic iron sword.",
-            "value": 50,
-            "rarity": "common",
-            "type": "weapon",
-            "is_unique": False,
-            "game_time": {"year": 1, "season": "spring", "day": 1, "time_of_day": "morning"},
-        }))
-
         n.narrate("Generate a quest for the merchant.")
         gen_resp = api_post(http_client, f"{admin}/quests/generate", {
             "quest_giver_id": GIVER_ID,
@@ -77,9 +66,4 @@ def test_quest_generation(http_client: httpx.Client) -> None:
         assert quest_data.get("status") == "offered"
 
     finally:
-        n.narrate("Cleanup: delete item and character.")
-        if generated_quest_id:
-            http_client.delete(f"{admin}/quests/{generated_quest_id}")
-        http_client.delete(f"{admin}/items/{ITEM_ID}")
-        http_client.delete(f"{admin}/graph/characters/{GIVER_ID}")
         n.save()

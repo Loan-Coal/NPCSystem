@@ -1956,7 +1956,7 @@ Validation: `make check`.
 Done when: the file is committed, with one line per route (`METHOD path  file  KEEP|DELETE  consumer-or-reason`).
 LOC: 0 non-test. ✅ AUTO (T30.4a, 2026-11-22)
 
-- [ ] **T30.4b** Repoint quickstart, `make hello` and the e2e scenarios at KEEP routes
+- [x] **T30.4b** Repoint quickstart, `make hello` and the e2e scenarios at KEEP routes
 Pre-approved: public-interface · owner 2026-11-17 · DEC-348
 Files: `demo_game/quickstart.py`; the `hello` target in the `Makefile`; e2e scenario files.
 Spec: no caller may still use a route that T30.4a marked DELETE before T30.4c and T30.4d remove it. Rewrite each such
@@ -1969,7 +1969,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing, `make hello` reaches a live route, and `make check` is green.
-LOC: about 0 non-test.
+LOC: about 0 non-test. ✅ AUTO (T30.4b, 2026-11-22)
 
 - [ ] **T30.4c** Delete the DELETE-marked routes in `admin/`, `dialogue/`, `economy/` and `faction_politics/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-348

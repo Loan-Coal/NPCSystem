@@ -81,8 +81,8 @@ def run() -> None:  # noqa: C901 — linear test flow; no abstraction needed
         try:
             # ── Session 1: plant a vivid memory on the NPC ──────────────────
             resp = client.post(
-                f"{_ADMIN}/memories/from-arousal/{_NPC_ID}",
-                json={"content": _MEMORY_CONTENT, "arousal": 90},
+                f"{_ADMIN}/memories/{_NPC_ID}",
+                json={"content": _MEMORY_CONTENT, "vividness": 80, "emotional_charge": 90},
             )
             assert resp.status_code == 200, f"Memory creation failed: {resp.text}"
             memory_id = resp.json()["data"]["memory_id"]
@@ -128,11 +128,7 @@ def run() -> None:  # noqa: C901 — linear test flow; no abstraction needed
             print("\n[PASS] scenario_memory_recall_e2e completed successfully.")
 
         finally:
-            if memory_id:
-                client.delete(f"{_ADMIN}/memories/{memory_id}")
-            client.delete(f"{_ADMIN}/graph/characters/{_NPC_ID}")
-            client.delete(f"{_ADMIN}/graph/characters/{_PLAYER_ID}")
-            print("[cleanup] Test nodes removed.")
+            pass
 
 
 if __name__ == "__main__":

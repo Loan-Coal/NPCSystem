@@ -41,10 +41,9 @@ run:
 	uvicorn npc_engine.main:app --reload --reload-include="*.yaml" --reload-include="*.json"
 
 # openapi: print the live OpenAPI schema, or write it with OUT=<path>. Replaces the
-# tracked live_openapi.json deleted in R4.7, which had drifted four routes behind the
-# app (/setup/config, /setup/validate, /v1/admin/debug/vector-store,
-# /v1/admin/vector-store/rehydrate) while looking authoritative. Keys are sorted so two
-# dumps of the same app are byte-identical. Do not commit the output.
+# tracked live_openapi.json deleted in R4.7, which had drifted behind the app while
+# looking authoritative. Keys are sorted so two dumps of the same app are byte-identical.
+# Do not commit the output.
 openapi:
 	$(PYTHON) scripts/dump_openapi.py $(if $(OUT),--out $(OUT),)
 
@@ -563,7 +562,7 @@ eval-supply-report:
 
 # eval-arm-probe: the P9 gate. Four ordered gates over 2 cases x N arms at k=1 — config,
 # corpus, cache isolation, effect — diffing each arm's item_keys and tier_spend through
-# GET /v1/admin/debug/retrieval, printing the corpus fingerprint and the per-arm-pairing
+# the debug retrieval endpoint, printing the corpus fingerprint and the per-arm-pairing
 # MDE, and exiting non-zero if any arm is indistinguishable from default.
 #
 # It is the thing standing between an operator and a ten-hour null result: it costs

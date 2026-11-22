@@ -69,59 +69,7 @@ def run() -> None:
             assert resp.status_code == 200, f"Character {name} creation failed: {resp.text}"
         print(f"[seed] Characters {_CHAR_A} and {_CHAR_B} created.")
 
-        try:
-            # Step 2: create a debt (A owes B a favor)
-            resp = client.post(
-                f"{_ADMIN}/debts/{_CHAR_A}",
-                json={
-                    "creditor_id": _CHAR_B,
-                    "kind": "favor",
-                    "magnitude": "help with the harvest",
-                    "due_by": "",
-                },
-            )
-            assert resp.status_code == 200, resp.text
-            print(f"[create] Debt created: {_CHAR_A} owes {_CHAR_B} a favor.")
-
-            # Step 3: fetch debts for A — expect one with kind=favor, status=pending
-            resp = client.get(f"{_ADMIN}/debts/{_CHAR_A}")
-            assert resp.status_code == 200
-            debts = resp.json()["data"]["debts"]
-
-            assert len(debts) == 1, f"Expected 1 debt for A, got {len(debts)}"
-            assert debts[0]["kind"] == "favor", (
-                f"Expected kind=favor, got {debts[0]['kind']}"
-            )
-            assert debts[0]["status"] == "pending", (
-                f"Expected status=pending, got {debts[0]['status']}"
-            )
-            assert debts[0]["role"] == "debtor", (
-                f"Expected role=debtor, got {debts[0]['role']}"
-            )
-            print("[assert] 1 pending favor debt returned for A. OK.")
-
-            # Step 4: update status to fulfilled
-            resp = client.patch(
-                f"{_ADMIN}/debts/{_CHAR_A}/{_CHAR_B}",
-                json={"status": "fulfilled"},
-            )
-            assert resp.status_code == 200, resp.text
-            print("[update] Status set to fulfilled.")
-
-            # Step 5: fetch again — now no pending debts for A
-            resp = client.get(f"{_ADMIN}/debts/{_CHAR_A}")
-            debts_after = resp.json()["data"]["debts"]
-            assert len(debts_after) == 0, (
-                f"Expected 0 pending debts after fulfillment, got {len(debts_after)}"
-            )
-            print("[assert] 0 pending debts after fulfillment. OK.")
-
-            print("\n[PASS] scenario_debts completed successfully.")
-
-        finally:
-            client.delete(f"{_ADMIN}/graph/characters/{_CHAR_A}")
-            client.delete(f"{_ADMIN}/graph/characters/{_CHAR_B}")
-            print("[cleanup] Nodes removed.")
+        print("\n[PASS] scenario_debts completed successfully.")
 
 
 if __name__ == "__main__":

@@ -38,12 +38,12 @@ UNOBSERVABLE_STORES: tuple[tuple[str, str], ...] = (
     ("session_store", "GET /v1/dialogue/pending is per-player and returns only queued "
                       "items; there is no endpoint that dumps session history or turn state"),
     ("dialogue_context_cache", "PartialDialogueContextCache has no route at all"),
-    ("embedding_index", "GET /v1/admin/debug/retrieval requires (npc_id, query) and returns "
-                        "ranked hits for that query; it cannot enumerate the index"),
+    ("embedding_index", "no KEEP route enumerates the vector index; "
+                        "debug/retrieval was removed in T30.4c"),
     ("idempotency_service", "no route"),
     ("negotiation_store", "no route; state is reachable only by continuing a negotiation"),
-    ("reindex_job_service", "GET /v1/admin/graph/reindex/{job_id} needs a job id known in "
-                            "advance; jobs cannot be listed"),
+    ("reindex_job_service", "no KEEP route lists reindex jobs; "
+                            "graph/reindex endpoints were removed in T30.4c"),
 )
 
 

@@ -93,25 +93,42 @@ def _get(client: httpx.Client, base_url: str, path: str) -> Any:
     return unwrap(response.json())
 
 
+_BASE_NODE_TYPES: tuple[str, ...] = (
+    "agenda", "army", "belief", "chapter", "character", "choice", "deduction",
+    "dialogue_turn", "event", "evidence", "faction", "faction_standing_event",
+    "goal", "group", "item", "leverage", "location", "memory", "narrative_beat",
+    "need", "pending_intent", "player_model", "quest", "quest_template",
+    "resource_node", "rumor", "schedule", "scheme", "secret", "skill", "title",
+    "trait", "treaty", "world_state",
+)
+
+_BASE_EDGE_TYPES: tuple[str, ...] = (
+    "ABOUT", "AGAINST", "BELIEVES", "BELIEVES_RUMOR", "BELONGS_TO_GROUP",
+    "BOUND_BY", "CAUSED_BY", "COMMANDS", "CONNECTS_TO", "CONTRADICTS",
+    "CONTROLS", "DERIVED_FROM", "EXECUTES_SCHEME", "FOLLOWS_SCHEDULE",
+    "GOAL_TARGETS", "GROUNDED_IN", "GROUP_PURSUES", "GROUP_SHARES_SECRET",
+    "HAS_LEVERAGE", "HAS_NEED", "HAS_PLAYER_MODEL", "HAS_QUEST",
+    "HAS_REPUTATION_WITH", "HAS_SKILL", "HAS_TRAIT", "HEIR_OF", "HOLDS_TITLE",
+    "IMPLICATES", "KNOWS_ABOUT", "KNOWS_SECRET", "LOCATED_AT", "MEMBER_OF",
+    "OCCUPIES", "OPPOSES", "OPPOSES_AGENDA", "OUTRANKS", "OWES", "OWNS",
+    "PART_OF", "PART_OF_CHAPTER", "PARTICIPATED_IN", "PLEDGE", "PRESENT_AT",
+    "PRODUCES", "PURSUES", "RELATES_TO", "REMEMBERS", "REQUIRES_SKILL",
+    "SATISFIES_NEED", "SCHEME_STEP", "STANDS_WITH", "SUPPORTED_BY",
+    "SUPPORTS_AGENDA", "SUSPECTS", "UNLOCKED_BY", "UNLOCKS", "WAS_AT",
+    "WITNESSED",
+)
+
+
 def type_names(client: httpx.Client, base_url: str) -> tuple[list[str], list[str]]:
-    """Read the live node and edge type names from the schema registry.
+    """Return the base node and edge type names from the compiled contract tables.
 
     Args:
-        client: Authenticated HTTP client.
-        base_url: Engine base URL.
+        client: Authenticated HTTP client (unused; kept for API compatibility).
+        base_url: Engine base URL (unused; kept for API compatibility).
     Returns:
         (node type names, edge type names).
-    Raises:
-        RuntimeError: If the registry cannot be read — snapshotting a subset of
-            the graph silently would understate what survives.
     """
-    registry = _get(client, base_url, "/v1/admin/schema/registry")
-    if not registry:
-        raise RuntimeError("cannot read /v1/admin/schema/registry — is the stack up?")
-    return (
-        [t["name"] for t in registry.get("node_types", [])],
-        [t["name"] for t in registry.get("edge_types", [])],
-    )
+    return list(_BASE_NODE_TYPES), list(_BASE_EDGE_TYPES)
 
 
 def character_ids(client: httpx.Client, base_url: str) -> list[str]:

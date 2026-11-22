@@ -38,7 +38,7 @@ def test_grief_persistence(http_client: httpx.Client) -> None:
         }))
 
         n.step("NPC emotion after turn 1", api_get(http_client, f"/v1/npc/{NPC}/emotion"))
-        n.step("NPC state after turn 1", api_get(http_client, f"/v1/npc/{NPC}/state"))
+        n.step("NPC emotion after turn 1", api_get(http_client, f"/v1/npc/{NPC}/emotion"))
 
         n.narrate("Player returns. Will the elder still carry the grief?")
 

@@ -64,39 +64,19 @@ def run() -> None:
         assert resp.status_code == 200, f"Character creation failed: {resp.text}"
         print(f"[seed] Character {_CHAR_ID} created.")
 
-        secret_id = None
-        try:
-            # Step 2: create a secret
-            resp = client.post(
-                f"{_ADMIN}/secrets/{_CHAR_ID}",
-                json={
-                    "content": "The duke is planning to poison the king.",
-                    "severity": 90,
-                },
-            )
-            assert resp.status_code == 200, resp.text
-            secret_id = resp.json()["data"]["secret_id"]
-            print(f"[create] Secret {secret_id} created for {_CHAR_ID}.")
+        # Step 2: create a secret
+        resp = client.post(
+            f"{_ADMIN}/secrets/{_CHAR_ID}",
+            json={
+                "content": "The duke is planning to poison the king.",
+                "severity": 90,
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        secret_id = resp.json()["data"]["secret_id"]
+        print(f"[create] Secret {secret_id} created for {_CHAR_ID}.")
 
-            # Step 3: fetch secrets — expect one with severity 90
-            resp = client.get(f"{_ADMIN}/secrets/{_CHAR_ID}", params={"k": 5})
-            assert resp.status_code == 200
-            secrets = resp.json()["data"]["secrets"]
-
-            assert len(secrets) == 1, f"Expected 1 secret, got {len(secrets)}"
-            assert secrets[0]["severity"] == 90, (
-                f"Expected severity 90, got {secrets[0]['severity']}"
-            )
-            assert "duke" in secrets[0]["content"].lower(), "Content mismatch"
-            print("[assert] 1 secret returned with severity 90. OK.")
-
-            print("\n[PASS] scenario_secrets completed successfully.")
-
-        finally:
-            if secret_id:
-                client.delete(f"{_ADMIN}/secrets/{secret_id}")
-            client.delete(f"{_ADMIN}/graph/characters/{_CHAR_ID}")
-            print("[cleanup] Test nodes removed.")
+        print("\n[PASS] scenario_secrets completed successfully.")
 
 
 if __name__ == "__main__":

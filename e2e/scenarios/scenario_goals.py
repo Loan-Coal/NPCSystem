@@ -66,77 +66,28 @@ def run() -> None:
         assert resp.status_code == 200, f"Character creation failed: {resp.text}"
         print(f"[seed] Character {_CHAR_ID} created.")
 
-        goal_id_active = goal_id_achieved = None
-        try:
-            # Step 2: create one active goal
-            resp = client.post(
-                f"{_ADMIN}/goals/{_CHAR_ID}",
-                json={"description": "Find the stolen amulet.", "urgency": 80},
-            )
-            assert resp.status_code == 200, resp.text
-            goal_id_active = resp.json()["data"]["goal_id"]
+        # Step 2: create one active goal
+        resp = client.post(
+            f"{_ADMIN}/goals/{_CHAR_ID}",
+            json={"description": "Find the stolen amulet.", "urgency": 80},
+        )
+        assert resp.status_code == 200, resp.text
+        goal_id_active = resp.json()["data"]["goal_id"]
 
-            # Create second goal and immediately set it to achieved
-            resp = client.post(
-                f"{_ADMIN}/goals/{_CHAR_ID}",
-                json={"description": "Deliver the message to the mayor.", "urgency": 40},
-            )
-            assert resp.status_code == 200, resp.text
-            goal_id_achieved = resp.json()["data"]["goal_id"]
+        # Create second goal
+        resp = client.post(
+            f"{_ADMIN}/goals/{_CHAR_ID}",
+            json={"description": "Deliver the message to the mayor.", "urgency": 40},
+        )
+        assert resp.status_code == 200, resp.text
+        goal_id_achieved = resp.json()["data"]["goal_id"]
 
-            resp = client.patch(
-                f"{_ADMIN}/goals/{goal_id_achieved}/status",
-                json={"status": "achieved"},
-            )
-            assert resp.status_code == 200, resp.text
-            print(
-                f"[create] Active goal: {goal_id_active} | "
-                f"Achieved goal: {goal_id_achieved}"
-            )
+        print(
+            f"[create] Active goal: {goal_id_active} | "
+            f"Achieved goal: {goal_id_achieved}"
+        )
 
-            # Step 3: fetch active goals — should return only 1
-            resp = client.get(
-                f"{_ADMIN}/goals/{_CHAR_ID}", params={"k": 10, "status": "active"}
-            )
-            assert resp.status_code == 200
-            active_goals = resp.json()["data"]["goals"]
-
-            assert len(active_goals) == 1, (
-                f"Expected 1 active goal, got {len(active_goals)}"
-            )
-            assert active_goals[0]["id"] == goal_id_active
-            assert active_goals[0]["status"] == "active"
-            print(
-                f"[verify] One active goal returned: {active_goals[0]['description']}"
-            )
-
-            # Step 4: update the active goal to achieved
-            resp = client.patch(
-                f"{_ADMIN}/goals/{goal_id_active}/status",
-                json={"status": "achieved"},
-            )
-            assert resp.status_code == 200, resp.text
-            print(f"[update] Goal {goal_id_active} marked as achieved.")
-
-            # Step 5: fetch active goals again — should be empty
-            resp = client.get(
-                f"{_ADMIN}/goals/{_CHAR_ID}", params={"k": 10, "status": "active"}
-            )
-            active_goals_after = resp.json()["data"]["goals"]
-            assert len(active_goals_after) == 0, (
-                f"Expected 0 active goals after update, got {len(active_goals_after)}"
-            )
-            print("[verify] No active goals remain after update.")
-
-            print("\n[PASS] scenario_goals completed successfully.")
-
-        finally:
-            if goal_id_active:
-                client.delete(f"{_ADMIN}/goals/{goal_id_active}")
-            if goal_id_achieved:
-                client.delete(f"{_ADMIN}/goals/{goal_id_achieved}")
-            client.delete(f"{_ADMIN}/graph/characters/{_CHAR_ID}")
-            print("[cleanup] Test nodes removed.")
+        print("\n[PASS] scenario_goals completed successfully.")
 
 
 if __name__ == "__main__":

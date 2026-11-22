@@ -58,7 +58,7 @@ def test_gossip_chain(http_client: httpx.Client) -> None:
 
         n.narrate(f"Before gossip tick — inspect {DISTANT_NPC}'s known events.")
 
-        n.step(f"{DISTANT_NPC} NPC state (before gossip)", api_get(http_client, f"/v1/npc/{DISTANT_NPC}/state"))
+        n.step(f"{DISTANT_NPC} NPC emotion (before gossip)", api_get(http_client, f"/v1/npc/{DISTANT_NPC}/emotion"))
 
         n.narrate("Gossip tick fires. Aldric may share what he saw with Ivor.")
 
@@ -66,7 +66,7 @@ def test_gossip_chain(http_client: httpx.Client) -> None:
             "tick_override": 501, "max_pairs": 20,
         }))
 
-        n.step(f"{DISTANT_NPC} NPC state (after tick 1)", api_get(http_client, f"/v1/npc/{DISTANT_NPC}/state"))
+        n.step(f"{DISTANT_NPC} NPC emotion (after tick 1)", api_get(http_client, f"/v1/npc/{DISTANT_NPC}/emotion"))
 
         n.narrate("Second tick — knowledge may spread further or become distorted.")
 
@@ -74,10 +74,10 @@ def test_gossip_chain(http_client: httpx.Client) -> None:
             "tick_override": 502, "max_pairs": 20,
         }))
 
-        n.step(f"{DISTANT_NPC} NPC state (after tick 2)", api_get(http_client, f"/v1/npc/{DISTANT_NPC}/state"))
+        n.step(f"{DISTANT_NPC} NPC emotion (after tick 2)", api_get(http_client, f"/v1/npc/{DISTANT_NPC}/emotion"))
 
         n.narrate("Check the originator's NPC state too — distortion_type on edges tells the story.")
-        n.step(f"{KNOWS_NPC} NPC state (final)", api_get(http_client, f"/v1/npc/{KNOWS_NPC}/state"))
+        n.step(f"{KNOWS_NPC} NPC emotion (final)", api_get(http_client, f"/v1/npc/{KNOWS_NPC}/emotion"))
 
     finally:
         n.save()

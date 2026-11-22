@@ -104,9 +104,9 @@ def _setup_reputation(case: dict, client: httpx.Client) -> None:
             timeout=10.0,
         )
 
-    client.put(
-        f"/v1/admin/characters/{player_id}/reputation/{faction_id}",
-        json={"standing": standing},
+    client.post(
+        f"/v1/admin/characters/{player_id}/reputation/{faction_id}/adjust",
+        json={"delta": int(standing)},
         timeout=10.0,
     )
 

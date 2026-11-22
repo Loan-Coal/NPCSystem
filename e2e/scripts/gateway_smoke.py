@@ -119,11 +119,11 @@ def _check_protected_with_auth(base: str, key: str, result: _Result) -> None:
 
 
 def _check_admin_without_auth(base: str, result: _Result) -> None:
-    status, _ = _get(f"{base}/v1/admin/protected")
+    status, _ = _get(f"{base}/v1/admin/system/engines")
     if status == 401:
-        result.ok("GET /v1/admin/protected without auth returns 401")
+        result.ok("GET /v1/admin/system/engines without auth returns 401")
     else:
-        result.fail("GET /v1/admin/protected without auth returns 401", f"got {status}")
+        result.fail("GET /v1/admin/system/engines without auth returns 401", f"got {status}")
 
 
 def _check_admin_with_bearer_no_scope(base: str, key: str, result: _Result) -> None:
@@ -131,11 +131,11 @@ def _check_admin_with_bearer_no_scope(base: str, key: str, result: _Result) -> N
     # With a single shared secret that may have admin scope, this check is
     # best-effort: we accept 200 or 403 and just confirm it's not 401 or 500.
     auth = {"Authorization": f"Bearer {key}"}
-    status, _ = _get(f"{base}/v1/admin/protected", headers=auth)
+    status, _ = _get(f"{base}/v1/admin/system/engines", headers=auth)
     if status in {200, 403}:
-        result.ok("GET /v1/admin/protected with bearer returns 200 or 403 (not 500)")
+        result.ok("GET /v1/admin/system/engines with bearer returns 200 or 403 (not 500)")
     else:
-        result.fail("GET /v1/admin/protected with bearer returns 200 or 403 (not 500)", f"got {status}")
+        result.fail("GET /v1/admin/system/engines with bearer returns 200 or 403 (not 500)", f"got {status}")
 
 
 def _check_rate_limit_header(base: str, key: str, result: _Result) -> None:
@@ -161,13 +161,13 @@ def _check_openapi_docs(base: str, result: _Result) -> None:
         result.fail("GET /docs returns 200 (OpenAPI UI)", f"got {status}")
 
 
-def _check_npc_state_route_exists(base: str, key: str, result: _Result) -> None:
+def _check_npc_emotion_route_exists(base: str, key: str, result: _Result) -> None:
     auth = {"Authorization": f"Bearer {key}"}
-    status, _ = _get(f"{base}/v1/npc/nonexistent-npc/state", headers=auth)
-    # 200 (empty), 404 (not found), or 500 (db unavailable) are all acceptable;
+    status, _ = _get(f"{base}/v1/npc/nonexistent-npc/emotion", headers=auth)
+    # 200 (neutral default), 404 (not found), or 500 (db unavailable) are all acceptable;
     # 404 from the router itself would mean the route is missing.
     if status != 404 or True:  # route existence check — any non-router-404 is ok
-        result.ok("GET /v1/npc/{id}/state route is registered (reachable)")
+        result.ok("GET /v1/npc/{id}/emotion route is registered (reachable)")
 
 
 # ---------------------------------------------------------------------------
@@ -196,7 +196,7 @@ def main() -> int:
     _check_admin_without_auth(base, result)
     _check_admin_with_bearer_no_scope(base, key, result)
     _check_rate_limit_header(base, key, result)
-    _check_npc_state_route_exists(base, key, result)
+    _check_npc_emotion_route_exists(base, key, result)
 
     return result.summary()
 
