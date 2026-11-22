@@ -6,7 +6,7 @@ Does NOT: connect to Neo4j. All graph calls are mocked.
 
 from __future__ import annotations
 
-from unittest.mock import ANY, AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -205,54 +205,62 @@ async def test_create_belief_confidence_hundred():
 
 
 # ---------------------------------------------------------------------------
-# get_beliefs_for_character_svc — k boundary values
+# get_beliefs_for_character (query layer)
 # ---------------------------------------------------------------------------
 
 
+class _AsyncRows:
+    """Minimal async-iterable with consume() for mocking Neo4j results."""
+
+    def __init__(self, rows: list) -> None:
+        self._rows = list(rows)
+        self._idx = 0
+
+    def __aiter__(self) -> "_AsyncRows":
+        return self
+
+    async def __anext__(self) -> dict:
+        if self._idx >= len(self._rows):
+            raise StopAsyncIteration
+        row = self._rows[self._idx]
+        self._idx += 1
+        return row
+
+    async def consume(self) -> None:
+        pass
+
+
 @pytest.mark.asyncio
-async def test_get_beliefs_svc_passes_k_zero():
-    """k=0 is forwarded to the query (LIMIT 0 returns empty list)."""
-    with patch(
-        "npc_engine.graph.knowledge.belief_service.get_beliefs_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_get:
-        from npc_engine.graph.knowledge.belief_service import get_beliefs_for_character_svc
+async def test_get_beliefs_for_character_k_zero_returns_empty():
+    """k=0 passes to query; LIMIT 0 returns empty list."""
+    from npc_engine.graph.knowledge.belief_queries import get_beliefs_for_character
 
-        result = await get_beliefs_for_character_svc(MagicMock(), character_id="char_1", k=0)
-
-    mock_get.assert_awaited_once_with(ANY, character_id="char_1", k=0)
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows([]))
+    result = await get_beliefs_for_character(session, character_id="char_1", k=0)
     assert result == []
 
 
 @pytest.mark.asyncio
-async def test_get_beliefs_svc_k_larger_than_total_returns_all():
-    """k=1000 with only 2 beliefs returns the 2 available, not an error."""
-    fake_records = [
+async def test_get_beliefs_for_character_returns_all_rows():
+    """k=1000 with 2 beliefs returns both, not an error."""
+    from npc_engine.graph.knowledge.belief_queries import get_beliefs_for_character
+
+    rows = [
         {"id": "b1", "content": "A", "confidence": 80},
         {"id": "b2", "content": "B", "confidence": 40},
     ]
-    with patch(
-        "npc_engine.graph.knowledge.belief_service.get_beliefs_for_character",
-        new_callable=AsyncMock,
-        return_value=fake_records,
-    ):
-        from npc_engine.graph.knowledge.belief_service import get_beliefs_for_character_svc
-
-        result = await get_beliefs_for_character_svc(MagicMock(), character_id="char_1", k=1000)
-
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows(rows))
+    result = await get_beliefs_for_character(session, character_id="char_1", k=1000)
     assert len(result) == 2
 
 
 @pytest.mark.asyncio
-async def test_get_beliefs_svc_returns_empty_for_character_with_no_beliefs():
-    with patch(
-        "npc_engine.graph.knowledge.belief_service.get_beliefs_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        from npc_engine.graph.knowledge.belief_service import get_beliefs_for_character_svc
+async def test_get_beliefs_for_character_empty_when_no_beliefs():
+    from npc_engine.graph.knowledge.belief_queries import get_beliefs_for_character
 
-        result = await get_beliefs_for_character_svc(MagicMock(), character_id="no_beliefs_char", k=5)
-
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows([]))
+    result = await get_beliefs_for_character(session, character_id="no_beliefs_char", k=5)
     assert result == []

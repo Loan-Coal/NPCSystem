@@ -12,8 +12,6 @@ Used by: npc_engine.engines.oath.oath_engine, npc_engine.api.routes.pledges,
 
 from __future__ import annotations
 
-from typing import Any
-
 from neo4j import AsyncSession
 
 from npc_engine.graph.political.pledge_queries import (
@@ -22,7 +20,6 @@ from npc_engine.graph.political.pledge_queries import (
     CYPHER_DEACTIVATE_PLEDGE,
     CYPHER_GET_FACTION_FOR_CHARACTER,
     CYPHER_TRUST_DROP,
-    get_pledges_for_character,
 )
 
 _TRUST_DROP_ON_BREAK = 30
@@ -65,24 +62,6 @@ async def create_pledge(
         binding_event_id=binding_event_id,
         severity=severity,
     )
-
-
-async def get_pledges_for_character_svc(
-    session: AsyncSession,
-    character_id: str,
-    active_only: bool = True,
-) -> list[dict[str, Any]]:
-    """Return pledges where character is the pledger.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the Character node.
-        active_only: When True, return only active pledges.
-
-    Returns:
-        List of pledge dicts.
-    """
-    return await get_pledges_for_character(session, character_id=character_id, active_only=active_only)
 
 
 async def break_pledge(

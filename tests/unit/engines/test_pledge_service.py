@@ -3,14 +3,14 @@ Tests for graph.pledge_service and context integration for pledges.
 """
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, call, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from npc_engine.graph.political.pledge_queries import get_pledges_for_character
 from npc_engine.graph.political.pledge_service import (
     break_pledge,
     create_pledge,
-    get_pledges_for_character_svc,
 )
 
 
@@ -61,34 +61,38 @@ async def test_create_pledge_passes_optional_fields() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_pledges_for_character_svc
+# get_pledges_for_character (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_pledges_for_character_svc_delegates() -> None:
-    expected = [{"pledger_id": "char-1", "pledge_type": "protect", "is_active": True}]
-    with patch(
-        "npc_engine.graph.political.pledge_service.get_pledges_for_character",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_pledges_for_character_svc(session, "char-1")
-        mock_fn.assert_called_once_with(session, character_id="char-1", active_only=True)
-        assert result == expected
+async def test_get_pledges_for_character_returns_list() -> None:
+    rows = [{"pledger_id": "char-1", "pledge_type": "protect", "is_active": True}]
+
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in rows:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_pledges_for_character(session, character_id="char-1")
+    assert result[0]["pledger_id"] == "char-1"
 
 
 @pytest.mark.asyncio
-async def test_get_pledges_for_character_svc_passes_active_only_false() -> None:
-    with patch(
-        "npc_engine.graph.political.pledge_service.get_pledges_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_fn:
-        session = AsyncMock()
-        await get_pledges_for_character_svc(session, "char-1", active_only=False)
-        mock_fn.assert_called_once_with(session, character_id="char-1", active_only=False)
+async def test_get_pledges_for_character_empty() -> None:
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            return
+            yield  # noqa: unreachable
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_pledges_for_character(session, character_id="char-1", active_only=False)
+    assert result == []
 
 
 # ---------------------------------------------------------------------------

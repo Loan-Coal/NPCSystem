@@ -3,16 +3,39 @@ Tests for witnessed_service and witnessed_queries.
 """
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 
+from npc_engine.graph.knowledge.witnessed_queries import (
+    get_witnessed_by,
+    get_witnesses_of_event,
+)
 from npc_engine.graph.knowledge.witnessed_service import (
-    get_witnessed_by_svc,
-    get_witnesses_of_event_svc,
     mark_disclosed,
     record_witness,
 )
+
+
+class _AsyncRows:
+    """Minimal async-iterable with consume() for mocking Neo4j results."""
+
+    def __init__(self, rows: list) -> None:
+        self._rows = list(rows)
+        self._idx = 0
+
+    def __aiter__(self) -> "_AsyncRows":
+        return self
+
+    async def __anext__(self) -> dict:
+        if self._idx >= len(self._rows):
+            raise StopAsyncIteration
+        row = self._rows[self._idx]
+        self._idx += 1
+        return row
+
+    async def consume(self) -> None:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -63,38 +86,39 @@ async def test_record_witness_two_witnesses_for_same_event() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_witnesses_of_event_svc
+# get_witnesses_of_event (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_witnesses_of_event_passes_event_id() -> None:
-    with patch(
-        "npc_engine.graph.knowledge.witnessed_service.get_witnesses_of_event",
-        new_callable=AsyncMock,
-        return_value=[{"witness_id": "char-A"}],
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_witnesses_of_event_svc(session, event_id="ev-1")
-        mock_fn.assert_called_once_with(session, event_id="ev-1")
-        assert result[0]["witness_id"] == "char-A"
+async def test_get_witnesses_of_event_returns_list() -> None:
+    rows = [{"witness_id": "char-A"}]
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows(rows))
+    result = await get_witnesses_of_event(session, event_id="ev-1")
+    assert result[0]["witness_id"] == "char-A"
+
+
+@pytest.mark.asyncio
+async def test_get_witnesses_of_event_empty() -> None:
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows([]))
+    result = await get_witnesses_of_event(session, event_id="ev-1")
+    assert result == []
 
 
 # ---------------------------------------------------------------------------
-# get_witnessed_by_svc
+# get_witnessed_by (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_witnessed_by_passes_subject_and_limit() -> None:
-    with patch(
-        "npc_engine.graph.knowledge.witnessed_service.get_witnessed_by",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_fn:
-        session = AsyncMock()
-        await get_witnessed_by_svc(session, subject_id="char-B", limit=5)
-        mock_fn.assert_called_once_with(session, subject_id="char-B", limit=5)
+async def test_get_witnessed_by_returns_list() -> None:
+    rows = [{"witness_id": "char-X", "subject_id": "char-B"}]
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows(rows))
+    result = await get_witnessed_by(session, subject_id="char-B", limit=5)
+    assert result[0]["subject_id"] == "char-B"
 
 
 # ---------------------------------------------------------------------------

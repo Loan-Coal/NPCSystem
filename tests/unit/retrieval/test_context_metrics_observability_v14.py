@@ -127,7 +127,7 @@ async def test_context_builder_emits_tier_item_and_token_metrics(monkeypatch) ->
 
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character", fake_believed_rumors)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits", fake_traits)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character_svc", fake_pledges)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character", fake_pledges)
 
     async def fake_trust_scores(session, *, npc_id, event_ids):
         return {}

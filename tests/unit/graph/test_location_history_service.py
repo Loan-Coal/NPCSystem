@@ -3,13 +3,15 @@ Tests for location_history_service and location_history_queries.
 """
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from npc_engine.graph.location.location_history_queries import (
+    get_alibi_window,
+    get_location_history,
+)
 from npc_engine.graph.location.location_history_service import (
-    get_alibi_window_svc,
-    get_location_history_svc,
     prune_location_history,
     record_departure,
 )
@@ -101,51 +103,60 @@ async def test_record_departure_same_tick_gives_duration_zero() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_location_history_svc
+# get_location_history (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_location_history_passes_limit_to_query() -> None:
-    with patch(
-        "npc_engine.graph.location.location_history_service.get_location_history",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_fn:
-        session = AsyncMock()
-        await get_location_history_svc(session, character_id="c1", limit=5)
-        mock_fn.assert_called_once_with(session, character_id="c1", limit=5)
+async def test_get_location_history_returns_list() -> None:
+    rows = [{"location_id": "loc-1", "arrived_at_tick": 5, "departed_at_tick": 10}]
+
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in rows:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_location_history(session, character_id="c1", limit=5)
+    assert len(result) == 1
+    assert result[0]["location_id"] == "loc-1"
 
 
 @pytest.mark.asyncio
-async def test_get_location_history_default_limit() -> None:
-    with patch(
-        "npc_engine.graph.location.location_history_service.get_location_history",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_fn:
-        session = AsyncMock()
-        await get_location_history_svc(session, character_id="c1")
-        mock_fn.assert_called_once_with(session, character_id="c1", limit=20)
+async def test_get_location_history_empty() -> None:
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            return
+            yield  # noqa: unreachable
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_location_history(session, character_id="c1")
+    assert result == []
 
 
 # ---------------------------------------------------------------------------
-# get_alibi_window_svc
+# get_alibi_window (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_alibi_window_passes_tick_range() -> None:
-    with patch(
-        "npc_engine.graph.location.location_history_service.get_alibi_window",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_fn:
-        session = AsyncMock()
-        await get_alibi_window_svc(session, character_id="c2", from_tick=10, to_tick=20)
-        mock_fn.assert_called_once_with(
-            session, character_id="c2", from_tick=10, to_tick=20
-        )
+async def test_get_alibi_window_returns_list() -> None:
+    rows = [{"location_id": "loc-2", "arrived_at_tick": 10, "departed_at_tick": 20}]
+
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in rows:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_alibi_window(session, character_id="c2", from_tick=10, to_tick=20)
+    assert result[0]["location_id"] == "loc-2"
 
 
 # ---------------------------------------------------------------------------

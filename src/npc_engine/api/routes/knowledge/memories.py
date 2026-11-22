@@ -23,11 +23,11 @@ from npc_engine.engines.memory_consolidation.memory_consolidation_engine import 
     ConsolidationStatus,
     MemoryConsolidationEngine,
 )
+from npc_engine.graph.memory.memory_queries import get_memories_for_character
 from npc_engine.graph.memory.memory_service import (
     create_memory,
     decay_all_vividness,
     delete_memory,
-    get_memories_for_character_svc,
 )
 from npc_engine.world.time_utils import TimePoint
 
@@ -239,7 +239,7 @@ async def list_memories(
     Returns:
         Envelope with list of memory dicts.
     """
-    memories = await get_memories_for_character_svc(session, character_id=character_id, k=k)
+    memories = await get_memories_for_character(session, character_id=character_id, k=k)
     return ok_response(MemoriesPayload(memories=memories).model_dump())
 
 

@@ -9,7 +9,7 @@ Dependencies injected: None.
 from __future__ import annotations
 
 import json
-from unittest.mock import ANY, AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -116,31 +116,45 @@ async def test_create_memory_serialises_game_time_as_json():
 
 
 # ---------------------------------------------------------------------------
-# get_memories_for_character_svc — returns sorted list
+# get_memories_for_character (query layer)
 # ---------------------------------------------------------------------------
 
 
+class _AsyncRows:
+    """Minimal async-iterable with consume() for mocking Neo4j results."""
+
+    def __init__(self, rows: list) -> None:
+        self._rows = list(rows)
+        self._idx = 0
+
+    def __aiter__(self) -> "_AsyncRows":
+        return self
+
+    async def __anext__(self) -> dict:
+        if self._idx >= len(self._rows):
+            raise StopAsyncIteration
+        row = self._rows[self._idx]
+        self._idx += 1
+        return row
+
+    async def consume(self) -> None:
+        pass
+
+
 @pytest.mark.asyncio
-async def test_get_memories_returns_list_from_query():
-    expected = [
+async def test_get_memories_for_character_returns_list():
+    from npc_engine.graph.memory.memory_queries import get_memories_for_character
+
+    rows = [
         {"id": "m1", "content": "attack", "vividness": 80, "emotional_charge": 30},
         {"id": "m2", "content": "peace", "vividness": 40, "emotional_charge": 10},
     ]
-
-    with patch(
-        "npc_engine.graph.memory.memory_service.get_memories_for_character",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ):
-        from npc_engine.graph.memory.memory_service import get_memories_for_character_svc
-
-        rows = await get_memories_for_character_svc(
-            MagicMock(), character_id="char_1", k=5
-        )
-
-    assert len(rows) == 2
-    assert rows[0]["id"] == "m1"
-    assert rows[0]["vividness"] == 80
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows(rows))
+    result = await get_memories_for_character(session, character_id="char_1", k=5)
+    assert len(result) == 2
+    assert result[0]["id"] == "m1"
+    assert result[0]["vividness"] == 80
 
 
 # ---------------------------------------------------------------------------
@@ -285,37 +299,29 @@ async def test_memory_engine_emotional_charge_formula_at_threshold():
 
 
 # ---------------------------------------------------------------------------
-# get_memories_for_character_svc — empty result
+# get_memories_for_character — additional cases
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_memories_svc_returns_empty_list_when_none():
-    with patch(
-        "npc_engine.graph.memory.memory_service.get_memories_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        from npc_engine.graph.memory.memory_service import get_memories_for_character_svc
+async def test_get_memories_for_character_empty():
+    from npc_engine.graph.memory.memory_queries import get_memories_for_character
 
-        rows = await get_memories_for_character_svc(MagicMock(), character_id="no_char", k=5)
-
-    assert rows == []
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows([]))
+    result = await get_memories_for_character(session, character_id="no_char", k=5)
+    assert result == []
 
 
 @pytest.mark.asyncio
-async def test_get_memories_svc_passes_k_to_query():
-    """k is forwarded to the underlying query function."""
-    with patch(
-        "npc_engine.graph.memory.memory_service.get_memories_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_get:
-        from npc_engine.graph.memory.memory_service import get_memories_for_character_svc
+async def test_get_memories_for_character_k_zero_returns_empty():
+    """k=0 passes through to query; LIMIT 0 returns empty list."""
+    from npc_engine.graph.memory.memory_queries import get_memories_for_character
 
-        await get_memories_for_character_svc(MagicMock(), character_id="char_1", k=0)
-
-    mock_get.assert_awaited_once_with(ANY, character_id="char_1", k=0)
+    session = AsyncMock()
+    session.run = AsyncMock(return_value=_AsyncRows([]))
+    result = await get_memories_for_character(session, character_id="char_1", k=0)
+    assert result == []
 
 
 @pytest.mark.asyncio

@@ -146,7 +146,7 @@ def _patch_graph_calls(monkeypatch) -> None:
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_groups_for_character", fake_group_memberships)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character", fake_believed_rumors)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits", fake_traits)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character_svc", fake_pledges)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character", fake_pledges)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_trust_scores_for_events", fake_trust_scores)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_second_hop_events", fake_second_hop)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_active_quest_for_player", fake_active_quest)

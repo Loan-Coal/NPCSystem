@@ -6,7 +6,7 @@ Does NOT: connect to Neo4j. All graph calls are mocked.
 
 from __future__ import annotations
 
-from unittest.mock import ANY, AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -285,41 +285,44 @@ async def test_update_goal_status_to_abandoned():
 
 
 # ---------------------------------------------------------------------------
-# get_goals_for_character_svc — empty status_filter returns all
+# get_goals_for_character (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_goals_svc_empty_status_filter_passes_through():
-    """status_filter='' (empty string) is forwarded to the query to return all statuses."""
-    with patch(
-        "npc_engine.graph.needs_goals.goal_service.get_goals_for_character",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_get:
-        from npc_engine.graph.needs_goals.goal_service import get_goals_for_character_svc
+async def test_get_goals_for_character_all_statuses():
+    """status_filter='' returns all statuses."""
+    from npc_engine.graph.needs_goals.goal_queries import get_goals_for_character
 
-        await get_goals_for_character_svc(
-            MagicMock(), character_id="char_1", k=5, status_filter=""
-        )
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            return
+            yield  # noqa: unreachable
+        return _records()
 
-    mock_get.assert_awaited_once_with(ANY, character_id="char_1", k=5, status_filter="")
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_goals_for_character(session, character_id="char_1", k=5, status_filter="")
+    assert result == []
 
 
 @pytest.mark.asyncio
-async def test_get_goals_svc_k_exceeds_total_returns_all():
-    """k=1000 with only 2 goals returns 2, not an error."""
-    fake_goals = [
+async def test_get_goals_for_character_returns_all_rows():
+    """k=1000 with 2 goals returns both."""
+    from npc_engine.graph.needs_goals.goal_queries import get_goals_for_character
+
+    rows = [
         {"id": "g1", "description": "Goal A", "urgency": 80, "status": "active"},
         {"id": "g2", "description": "Goal B", "urgency": 30, "status": "achieved"},
     ]
-    with patch(
-        "npc_engine.graph.needs_goals.goal_service.get_goals_for_character",
-        new_callable=AsyncMock,
-        return_value=fake_goals,
-    ):
-        from npc_engine.graph.needs_goals.goal_service import get_goals_for_character_svc
 
-        result = await get_goals_for_character_svc(MagicMock(), character_id="char_1", k=1000)
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in rows:
+                yield r
+        return _records()
 
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_goals_for_character(session, character_id="char_1", k=1000)
     assert len(result) == 2

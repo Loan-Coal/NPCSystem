@@ -10,15 +10,11 @@ Used by: npc_engine.engines.routine.routine_engine, npc_engine.api.routes.locati
 
 from __future__ import annotations
 
-from typing import Any
-
 from neo4j import AsyncSession
 
 from npc_engine.graph.location.location_history_queries import (
     CYPHER_CREATE_WAS_AT,
     CYPHER_DELETE_OLD_WAS_AT,
-    get_alibi_window,
-    get_location_history,
 )
 
 
@@ -52,48 +48,6 @@ async def record_departure(
         departed_at_tick=departed_at_tick,
         reason=reason,
         tick_duration=tick_duration,
-    )
-
-
-async def get_location_history_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    limit: int = 20,
-) -> list[dict[str, Any]]:
-    """Return WAS_AT edges in reverse chronological order.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        limit: Maximum number of history records to return.
-
-    Returns:
-        List of location history dicts ordered by most recent departure first.
-    """
-    return await get_location_history(session, character_id=character_id, limit=limit)
-
-
-async def get_alibi_window_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    from_tick: int,
-    to_tick: int,
-) -> list[dict[str, Any]]:
-    """Return all locations a character was at during a tick window.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        from_tick: Start of the tick window (inclusive).
-        to_tick: End of the tick window (inclusive).
-
-    Returns:
-        List of location records ordered by arrival tick ascending.
-    """
-    return await get_alibi_window(
-        session, character_id=character_id, from_tick=from_tick, to_tick=to_tick
     )
 
 

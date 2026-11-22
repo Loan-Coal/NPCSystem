@@ -11,15 +11,12 @@ Used by: npc_engine.api.routes.beliefs, npc_engine.retrieval.context.context_bui
 from __future__ import annotations
 
 import uuid
-from typing import Any
-
 from neo4j import AsyncSession, AsyncTransaction
 
 from npc_engine.common.json_utils import dump_json
 from npc_engine.graph.knowledge.belief_queries import (
     CYPHER_CREATE_BELIEF,
     CYPHER_UPDATE_CONFIDENCE,
-    get_beliefs_for_character,
 )
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.world.time_utils import TimePoint
@@ -73,25 +70,6 @@ async def create_belief(
 
     await run_in_tx(session, _work)
     return belief_id
-
-
-async def get_beliefs_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    k: int = 3,
-) -> list[dict[str, Any]]:
-    """Fetch top-k beliefs for a character ordered by confidence descending.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        k: Maximum number of beliefs to return.
-
-    Returns:
-        List of belief property dicts sorted by confidence descending.
-    """
-    return await get_beliefs_for_character(session, character_id=character_id, k=k)
 
 
 async def update_confidence(

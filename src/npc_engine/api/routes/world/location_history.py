@@ -17,11 +17,11 @@ from fastapi import APIRouter, Depends, Query
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.graph.location.location_history_service import (
-    get_alibi_window_svc,
-    get_location_history_svc,
-    prune_location_history,
+from npc_engine.graph.location.location_history_queries import (
+    get_alibi_window,
+    get_location_history,
 )
+from npc_engine.graph.location.location_history_service import prune_location_history
 
 router = APIRouter(prefix="/location-history", tags=["location-history"])
 
@@ -41,7 +41,7 @@ async def list_location_history(
     Returns:
         Envelope with list of location history dicts.
     """
-    history = await get_location_history_svc(
+    history = await get_location_history(
         session, character_id=character_id, limit=limit
     )
     return ok_response({"history": history})
@@ -64,7 +64,7 @@ async def get_alibi(
     Returns:
         Envelope with list of location records covering the window.
     """
-    records = await get_alibi_window_svc(
+    records = await get_alibi_window(
         session,
         character_id=character_id,
         from_tick=from_tick,

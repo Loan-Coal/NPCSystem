@@ -18,10 +18,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
+from npc_engine.graph.needs_goals.goal_queries import get_goals_for_character
 from npc_engine.graph.needs_goals.goal_service import (
     create_goal,
     delete_goal,
-    get_goals_for_character_svc,
     update_goal_status,
 )
 from npc_engine.world.time_utils import TimePoint
@@ -134,7 +134,7 @@ async def list_goals(
     Returns:
         Envelope with list of goal dicts.
     """
-    goals = await get_goals_for_character_svc(
+    goals = await get_goals_for_character(
         session, character_id=character_id, k=k, status_filter=status
     )
     return ok_response(GoalsPayload(goals=goals).model_dump())

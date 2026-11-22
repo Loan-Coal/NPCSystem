@@ -21,12 +21,12 @@ from npc_engine.api.helpers import OkEnvelope, ok_response
 from npc_engine.api.dependency_singletons import get_game_clock
 from npc_engine.api.helpers import resolve_tick
 from npc_engine.engines.ports.clock_port import ClockPort
+from npc_engine.graph.political.treaty_queries import get_active_treaties
 from npc_engine.graph.political.treaty_service import (
     TreatyCondition,
     break_treaty,
     create_treaty,
     expire_treaty,
-    get_active_treaties_svc,
 )
 
 # ---------------------------------------------------------------------------
@@ -127,7 +127,7 @@ async def list_faction_treaties(
     Returns:
         Envelope with list of treaty dicts.
     """
-    treaties = await get_active_treaties_svc(session, faction_id)
+    treaties = await get_active_treaties(session, faction_id=faction_id)
     return ok_response(TreatiesPayload(treaties=treaties).model_dump())
 
 

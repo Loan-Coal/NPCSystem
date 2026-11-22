@@ -4,16 +4,16 @@ Tests for graph.treaty_service.
 from __future__ import annotations
 
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from npc_engine.graph.political.treaty_queries import get_active_treaties
 from npc_engine.graph.political.treaty_service import (
     TreatyCondition,
     break_treaty,
     create_treaty,
     expire_treaty,
-    get_active_treaties_svc,
 )
 
 
@@ -102,22 +102,24 @@ async def test_create_treaty_passes_optional_fields() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_active_treaties_svc
+# get_active_treaties (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_active_treaties_svc_delegates() -> None:
-    expected = [{"id": "t-1", "status": "active"}]
-    with patch(
-        "npc_engine.graph.political.treaty_service.get_active_treaties",
-        new_callable=AsyncMock,
-        return_value=expected,
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_active_treaties_svc(session, "faction-a")
-        mock_fn.assert_called_once_with(session, faction_id="faction-a")
-        assert result == expected
+async def test_get_active_treaties_returns_list() -> None:
+    rows = [{"id": "t-1", "status": "active"}]
+
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in rows:
+                yield r
+        return _records()
+
+    session = MagicMock()
+    session.run = _mock_run
+    result = await get_active_treaties(session, faction_id="faction-a")
+    assert result[0]["id"] == "t-1"
 
 
 # ---------------------------------------------------------------------------

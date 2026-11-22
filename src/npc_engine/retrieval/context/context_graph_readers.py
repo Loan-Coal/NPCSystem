@@ -36,7 +36,7 @@ from npc_engine.graph.memory.memory_queries import (
 )
 from npc_engine.graph.needs_goals.goal_queries import get_goals_for_character
 from npc_engine.graph.needs_goals.need_queries import get_needs_for_character
-from npc_engine.graph.political.pledge_service import get_pledges_for_character_svc
+from npc_engine.graph.political.pledge_queries import get_pledges_for_character
 from npc_engine.graph.quest.quest_queries import get_active_quest_for_player
 from npc_engine.graph.relations.trust_queries import get_second_hop_events, get_trust_scores_for_events
 from npc_engine.graph.reputation.reputation_queries import (
@@ -155,7 +155,7 @@ async def _fetch_npc_profile_data(
         group_memberships=await get_groups_for_character(session, character_id=npc_id),
         believed_rumors=await get_rumors_for_character(session, character_id=npc_id, min_confidence=30),
         traits=await get_traits(session, character_id=npc_id),
-        active_pledges=await get_pledges_for_character_svc(session, npc_id, active_only=True),
+        active_pledges=await get_pledges_for_character(session, character_id=npc_id, active_only=True),
     )
 async def _fetch_beliefs_goals_data(session: AsyncSession, npc_id: str) -> tuple[Any, ...]:
     """Fetch NPC beliefs, active goals, secrets, and obligations."""

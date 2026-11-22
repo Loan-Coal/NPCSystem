@@ -18,10 +18,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
+from npc_engine.graph.knowledge.belief_queries import get_beliefs_for_character
 from npc_engine.graph.knowledge.belief_service import (
     create_belief,
     delete_belief,
-    get_beliefs_for_character_svc,
     update_confidence,
 )
 from npc_engine.world.time_utils import TimePoint
@@ -130,7 +130,7 @@ async def list_beliefs(
     Returns:
         Envelope with list of belief dicts.
     """
-    beliefs = await get_beliefs_for_character_svc(session, character_id=character_id, k=k)
+    beliefs = await get_beliefs_for_character(session, character_id=character_id, k=k)
     return ok_response(BeliefsPayload(beliefs=beliefs).model_dump())
 
 

@@ -131,7 +131,7 @@ def _patch_graph_calls(monkeypatch, tier_a_items=None) -> None:
 
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character", fake_believed_rumors)
     monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits", fake_traits)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character_svc", fake_pledges)
+    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character", fake_pledges)
 
     async def fake_needs(session, character_id):
         return []

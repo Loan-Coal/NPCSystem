@@ -12,15 +12,12 @@ Used by: npc_engine.api.routes.goals, npc_engine.retrieval.context.context_build
 from __future__ import annotations
 
 import uuid
-from typing import Any
-
 from neo4j import AsyncSession, AsyncTransaction
 
 from npc_engine.common.json_utils import dump_json
 from npc_engine.graph.needs_goals.goal_queries import (
     CYPHER_CREATE_GOAL,
     CYPHER_UPDATE_GOAL_STATUS,
-    get_goals_for_character,
 )
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.world.time_utils import TimePoint
@@ -78,29 +75,6 @@ async def create_goal(
 
     await run_in_tx(session, _work)
     return goal_id
-
-
-async def get_goals_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    k: int = 3,
-    status_filter: str = "active",
-) -> list[dict[str, Any]]:
-    """Fetch top-k goals for a character ordered by urgency descending.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        k: Maximum number of goals to return.
-        status_filter: Filter by goal status; empty string returns all statuses.
-
-    Returns:
-        List of goal property dicts sorted by urgency descending.
-    """
-    return await get_goals_for_character(
-        session, character_id=character_id, k=k, status_filter=status_filter
-    )
 
 
 async def update_goal_status(

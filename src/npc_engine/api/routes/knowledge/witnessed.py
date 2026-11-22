@@ -17,11 +17,11 @@ from fastapi import APIRouter, Depends, Query
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.graph.knowledge.witnessed_service import (
-    get_witnessed_by_svc,
-    get_witnesses_of_event_svc,
-    mark_disclosed,
+from npc_engine.graph.knowledge.witnessed_queries import (
+    get_witnessed_by,
+    get_witnesses_of_event,
 )
+from npc_engine.graph.knowledge.witnessed_service import mark_disclosed
 
 router = APIRouter(prefix="/witnessed", tags=["witnessed"])
 
@@ -39,7 +39,7 @@ async def get_event_witnesses(
     Returns:
         Envelope with list of witness records.
     """
-    witnesses = await get_witnesses_of_event_svc(session, event_id=event_id)
+    witnesses = await get_witnesses_of_event(session, event_id=event_id)
     return ok_response({"witnesses": witnesses})
 
 
@@ -58,7 +58,7 @@ async def get_observations_of_subject(
     Returns:
         Envelope with list of witness records ordered by most recent first.
     """
-    observations = await get_witnessed_by_svc(session, subject_id=subject_id, limit=limit)
+    observations = await get_witnessed_by(session, subject_id=subject_id, limit=limit)
     return ok_response({"observations": observations})
 
 

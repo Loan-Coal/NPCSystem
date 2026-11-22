@@ -11,15 +11,9 @@ Used by: npc_engine.engines.events.event_handler, npc_engine.engines.quest_gener
 
 from __future__ import annotations
 
-from typing import Any
-
 from neo4j import AsyncSession
 
-from npc_engine.graph.knowledge.causality_queries import (
-    CYPHER_CREATE_CAUSED_BY,
-    get_causes,
-    get_consequence_chain,
-)
+from npc_engine.graph.knowledge.causality_queries import CYPHER_CREATE_CAUSED_BY
 
 
 async def record_causation(
@@ -53,41 +47,3 @@ async def record_causation(
     )
 
 
-async def get_consequence_chain_svc(
-    session: AsyncSession,
-    *,
-    root_event_id: str,
-    max_depth: int = 5,
-) -> list[dict[str, Any]]:
-    """Walk CAUSED_BY edges forward from a root event and return the causal chain.
-
-    Args:
-        session: Active Neo4j async session.
-        root_event_id: ID of the originating event node.
-        max_depth: Maximum edge hops to traverse (default 5).
-
-    Returns:
-        List of effect node dicts ordered by depth ascending.
-    """
-    return await get_consequence_chain(
-        session, root_event_id=root_event_id, max_depth=max_depth
-    )
-
-
-async def get_causes_svc(
-    session: AsyncSession,
-    *,
-    node_id: str,
-    node_type: str,
-) -> list[dict[str, Any]]:
-    """Return direct cause events for a given node.
-
-    Args:
-        session: Active Neo4j async session.
-        node_id: ID of the effect node.
-        node_type: Label of the effect node.
-
-    Returns:
-        List of cause event dicts.
-    """
-    return await get_causes(session, node_id=node_id, node_type=node_type)

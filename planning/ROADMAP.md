@@ -1921,7 +1921,7 @@ Validation:
 Done when: the grep meets the anchor and `make check` is green.
 LOC: about −130 non-test (src). ✅ AUTO (T30.3a, 2026-11-22)
 
-- [ ] **T30.3b** Delete the pure-passthrough `_svc` wrappers in `knowledge/`, `location/`, `memory/`, `needs_goals/` and `political/`
+- [x] **T30.3b** Delete the pure-passthrough `_svc` wrappers in `knowledge/`, `location/`, `memory/`, `needs_goals/` and `political/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-341
 Files: `src/npc_engine/graph/knowledge/{belief,causality,witnessed}_service.py`,
 `location/location_history_service.py`, `memory/memory_service.py`, `needs_goals/goal_service.py`,
@@ -1938,7 +1938,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor and `make check` is green.
-LOC: about −120 non-test (src).
+LOC: about −120 non-test (src). ✅ AUTO (T30.3b, 2026-11-22)
 
 - [ ] **T30.4a** Census which API routes have a consumer, committed
 Files: a new `planning/evidence/T30.4_route_census.txt`.

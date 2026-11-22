@@ -10,7 +10,6 @@ Used by: npc_engine.engines.memory.memory_engine, npc_engine.retrieval.context.c
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from neo4j import AsyncSession, AsyncTransaction
 
@@ -19,7 +18,6 @@ from npc_engine.graph.memory.memory_queries import (
     CYPHER_CREATE_MEMORY,
     CYPHER_DECAY_VIVIDNESS,
     CYPHER_DECAY_VIVIDNESS_WEIGHTED,
-    get_memories_for_character,
 )
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.world.time_utils import TimePoint
@@ -102,25 +100,6 @@ def _dump_game_time(game_time: TimePoint) -> str:
             "time_of_day": game_time.time_of_day,
         }
     )
-
-
-async def get_memories_for_character_svc(
-    session: AsyncSession,
-    *,
-    character_id: str,
-    k: int = 5,
-) -> list[dict[str, Any]]:
-    """Fetch top-k memories for a character ordered by vividness descending.
-
-    Args:
-        session: Active Neo4j async session.
-        character_id: ID of the character node.
-        k: Maximum number of memories to return.
-
-    Returns:
-        List of memory property dicts sorted by vividness descending.
-    """
-    return await get_memories_for_character(session, character_id=character_id, k=k)
 
 
 async def decay_all_vividness(

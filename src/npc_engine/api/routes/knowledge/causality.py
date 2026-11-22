@@ -17,9 +17,9 @@ from fastapi import APIRouter, Depends, Query
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.graph.knowledge.causality_service import (
-    get_causes_svc,
-    get_consequence_chain_svc,
+from npc_engine.graph.knowledge.causality_queries import (
+    get_causes,
+    get_consequence_chain as _query_get_consequence_chain,
 )
 
 router = APIRouter(prefix="/causality", tags=["causality"])
@@ -40,7 +40,7 @@ async def get_consequence_chain(
     Returns:
         Envelope with ordered list of effect nodes and their causation metadata.
     """
-    chain = await get_consequence_chain_svc(
+    chain = await _query_get_consequence_chain(
         session, root_event_id=event_id, max_depth=max_depth
     )
     return ok_response({"chain": chain})
@@ -61,5 +61,5 @@ async def get_direct_causes(
     Returns:
         Envelope with list of cause event dicts.
     """
-    causes = await get_causes_svc(session, node_id=node_id, node_type=node_type)
+    causes = await get_causes(session, node_id=node_id, node_type=node_type)
     return ok_response({"causes": causes})

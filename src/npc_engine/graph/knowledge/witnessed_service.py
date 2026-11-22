@@ -10,15 +10,11 @@ Used by: npc_engine.engines.events.event_handler, npc_engine.api.routes.witnesse
 
 from __future__ import annotations
 
-from typing import Any
-
 from neo4j import AsyncSession
 
 from npc_engine.graph.knowledge.witnessed_queries import (
     CYPHER_CREATE_WITNESSED,
     CYPHER_MARK_DISCLOSED,
-    get_witnessed_by,
-    get_witnesses_of_event,
 )
 
 
@@ -55,42 +51,6 @@ async def record_witness(
         clarity=clarity,
         interpretation=interpretation,
     )
-
-
-async def get_witnesses_of_event_svc(
-    session: AsyncSession,
-    *,
-    event_id: str,
-) -> list[dict[str, Any]]:
-    """Return all characters who witnessed a given event.
-
-    Args:
-        session: Active Neo4j async session.
-        event_id: ID of the Event node.
-
-    Returns:
-        List of witness records for the event.
-    """
-    return await get_witnesses_of_event(session, event_id=event_id)
-
-
-async def get_witnessed_by_svc(
-    session: AsyncSession,
-    *,
-    subject_id: str,
-    limit: int = 20,
-) -> list[dict[str, Any]]:
-    """Return all WITNESSED edges pointing at subject_id.
-
-    Args:
-        session: Active Neo4j async session.
-        subject_id: ID of the character being observed.
-        limit: Maximum number of records to return.
-
-    Returns:
-        List of witness records ordered by most recent first.
-    """
-    return await get_witnessed_by(session, subject_id=subject_id, limit=limit)
 
 
 async def mark_disclosed(

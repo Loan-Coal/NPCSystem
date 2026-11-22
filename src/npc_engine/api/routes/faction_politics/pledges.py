@@ -21,10 +21,10 @@ from npc_engine.api.helpers import OkEnvelope, ok_response
 from npc_engine.api.dependency_singletons import get_game_clock
 from npc_engine.api.helpers import resolve_tick
 from npc_engine.engines.ports.clock_port import ClockPort
+from npc_engine.graph.political.pledge_queries import get_pledges_for_character
 from npc_engine.graph.political.pledge_service import (
     break_pledge,
     create_pledge,
-    get_pledges_for_character_svc,
 )
 
 # ---------------------------------------------------------------------------
@@ -128,7 +128,7 @@ async def list_character_pledges(
     Returns:
         Envelope with list of pledge dicts.
     """
-    pledges = await get_pledges_for_character_svc(session, character_id, active_only=active_only)
+    pledges = await get_pledges_for_character(session, character_id=character_id, active_only=active_only)
     return ok_response(PledgesPayload(pledges=pledges).model_dump())
 
 

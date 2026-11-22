@@ -3,15 +3,15 @@ Tests for causality_service and causality_queries.
 """
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 
-from npc_engine.graph.knowledge.causality_service import (
-    get_causes_svc,
-    get_consequence_chain_svc,
-    record_causation,
+from npc_engine.graph.knowledge.causality_queries import (
+    get_causes,
+    get_consequence_chain,
 )
+from npc_engine.graph.knowledge.causality_service import record_causation
 
 
 # ---------------------------------------------------------------------------
@@ -56,59 +56,59 @@ async def test_record_causation_accepts_quest_node_type() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_consequence_chain_svc
+# get_consequence_chain (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_consequence_chain_passes_params() -> None:
-    with patch(
-        "npc_engine.graph.knowledge.causality_service.get_consequence_chain",
-        new_callable=AsyncMock,
-        return_value=[{"node_id": "event-B", "depth": 1}],
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_consequence_chain_svc(
-            session, root_event_id="event-A", max_depth=3
-        )
-        mock_fn.assert_called_once_with(
-            session, root_event_id="event-A", max_depth=3
-        )
-        assert result[0]["node_id"] == "event-B"
+async def test_get_consequence_chain_returns_chain() -> None:
+    rows = [{"node_id": "event-B", "depth": 1}]
+
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in rows:
+                yield r
+        return _records()
+
+    session = AsyncMock()
+    session.run = _mock_run
+    result = await get_consequence_chain(session, root_event_id="event-A", max_depth=3)
+    assert result[0]["node_id"] == "event-B"
 
 
 @pytest.mark.asyncio
-async def test_get_consequence_chain_default_depth() -> None:
-    with patch(
-        "npc_engine.graph.knowledge.causality_service.get_consequence_chain",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_fn:
-        session = AsyncMock()
-        await get_consequence_chain_svc(session, root_event_id="event-A")
-        mock_fn.assert_called_once_with(session, root_event_id="event-A", max_depth=5)
+async def test_get_consequence_chain_empty() -> None:
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            return
+            yield  # noqa: unreachable
+        return _records()
+
+    session = AsyncMock()
+    session.run = _mock_run
+    result = await get_consequence_chain(session, root_event_id="event-A")
+    assert result == []
 
 
 # ---------------------------------------------------------------------------
-# get_causes_svc
+# get_causes (query layer)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_get_causes_passes_node_id() -> None:
-    with patch(
-        "npc_engine.graph.knowledge.causality_service.get_causes",
-        new_callable=AsyncMock,
-        return_value=[{"cause_id": "event-A"}],
-    ) as mock_fn:
-        session = AsyncMock()
-        result = await get_causes_svc(
-            session, node_id="event-B", node_type="event"
-        )
-        mock_fn.assert_called_once_with(
-            session, node_id="event-B", node_type="event"
-        )
-        assert result[0]["cause_id"] == "event-A"
+async def test_get_causes_returns_cause_list() -> None:
+    rows = [{"cause_id": "event-A"}]
+
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in rows:
+                yield r
+        return _records()
+
+    session = AsyncMock()
+    session.run = _mock_run
+    result = await get_causes(session, node_id="event-B", node_type="event")
+    assert result[0]["cause_id"] == "event-A"
 
 
 # ---------------------------------------------------------------------------
@@ -122,14 +122,17 @@ async def test_consequence_chain_returns_b_and_c_for_root_a() -> None:
         {"node_id": "event-B", "depth": 1, "causation": {"cause_id": "event-A"}},
         {"node_id": "event-C", "depth": 2, "causation": {"cause_id": "event-B"}},
     ]
-    with patch(
-        "npc_engine.graph.knowledge.causality_service.get_consequence_chain",
-        new_callable=AsyncMock,
-        return_value=chain,
-    ):
-        session = AsyncMock()
-        result = await get_consequence_chain_svc(session, root_event_id="event-A")
-        node_ids = [r["node_id"] for r in result]
-        assert "event-B" in node_ids
-        assert "event-C" in node_ids
-        assert result[0]["depth"] < result[1]["depth"]
+
+    async def _mock_run(*args: object, **kwargs: object) -> object:
+        async def _records() -> object:
+            for r in chain:
+                yield r
+        return _records()
+
+    session = AsyncMock()
+    session.run = _mock_run
+    result = await get_consequence_chain(session, root_event_id="event-A")
+    node_ids = [r["node_id"] for r in result]
+    assert "event-B" in node_ids
+    assert "event-C" in node_ids
+    assert result[0]["depth"] < result[1]["depth"]

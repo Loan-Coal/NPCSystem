@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from typing import Any, Literal
+from typing import Literal
 
 from neo4j import AsyncSession
 from pydantic import BaseModel
@@ -21,7 +21,6 @@ from npc_engine.graph.political.treaty_queries import (
     CYPHER_CREATE_BOUND_BY,
     CYPHER_CREATE_TREATY,
     CYPHER_SET_TREATY_STATUS,
-    get_active_treaties,
 )
 
 
@@ -87,22 +86,6 @@ async def create_treaty(
             role="signatory",
         )
     return treaty_id
-
-
-async def get_active_treaties_svc(
-    session: AsyncSession,
-    faction_id: str,
-) -> list[dict[str, Any]]:
-    """Return active treaties for a faction.
-
-    Args:
-        session: Active Neo4j async session.
-        faction_id: ID of the Faction node.
-
-    Returns:
-        List of treaty dicts.
-    """
-    return await get_active_treaties(session, faction_id=faction_id)
 
 
 async def expire_treaty(
