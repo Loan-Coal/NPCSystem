@@ -2030,7 +2030,7 @@ Validation:
 Done when: `git ls-files seeds/` prints nothing and `make check` is green.
 LOC: approximately 0 net non-test (Python files move from the out-of-scope root to in-scope `demo_game/`). ✅ AUTO (T30.5b, 2026-11-22)
 
-- [ ] **T30.6** Drop CLAUDE.md Programme Rules 8 and 9; add heuristic to PATTERNS.md; update LOC baseline
+- [x] **T30.6** Drop CLAUDE.md Programme Rules 8 and 9; add heuristic to PATTERNS.md; update LOC baseline
 *Phase last.*
 Pre-approved: (no code-approved class — CLAUDE.md and PATTERNS.md are docs)
 Files: `planning/CLAUDE.md` (remove Rules 8 and 9 from Programme rules list);
@@ -2051,7 +2051,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T30 total ≈ −2,350.
+LOC: 0 non-test. Phase T30 total ≈ −2,350. ✅ AUTO (T30.6, 2026-11-22)
 
 ---
 

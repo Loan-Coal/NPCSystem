@@ -132,7 +132,7 @@ Each line is binding. The skill named after it holds the detail and the rational
   `build_prompt` is a pure function of its inputs.
 - Input caps at the API boundary. Auth on every route except `GET /health` and `GET /readiness`.
 
-**Programme rules (T programme)** — nine rules bound by the 2026-09-07 review. Each names its gate, or says it has none. A green `make check` says nothing about ungated rules; they are enforced by review only (DEC-249).
+**Programme rules (T programme)** — seven rules bound by the 2026-09-07 review. Each names its gate, or says it has none. A green `make check` says nothing about ungated rules; they are enforced by review only (DEC-249).
 - **Rule 1 — Reverse LOC ratchet.** Non-test LOC across `src/npc_engine/`, `scripts/`, `evals/` and `demo_game/` may only go down in total. Raising the baseline requires an explicit bump with a stated reason. **Gate: `make check-loc-ratchet`** (T10.2b).
 - **Rule 2 — Delete before you abstract.** If a fix can be "add an abstraction" or "remove the feature", remove the feature. Record the removal in `DECISIONS.md` if it was ever documented. **No gate — enforced by review.**
 - **Rule 3 — No config, prompt or contract without a live reader.** Every `Settings` field, prompt YAML and contract YAML needs a reader outside its own module and its own tests. Dead public functions are covered by review, not the gate. **Gate: `make check-dead-surface`** (T10.2a).
@@ -140,8 +140,6 @@ Each line is binding. The skill named after it holds the detail and the rational
 - **Rule 5 — A test must be able to fail.** No existence-only assertions (`hasattr`, `iscoroutinefunction`), no asserting a constant equals its own literal. **Gate: `make check-test-quality`**
 - **Rule 6 — Config must be read.** Part of rule 3; declared settings with no reader outside the module are a build failure. **Gate: `make check-dead-surface`** (T10.2a).
 - **Rule 7 — One path per concept.** Never two implementations of one domain concept. Pick one; delete the other. **No gate — enforced by review.**
-- **Rule 8 — Prefer deterministic over model.** A model call is a budget item, not a default. `engines/gossip/` is the in-repo precedent. **No gate — enforced by review.**
-- **Rule 9 — Net-negative phases.** The same four-directory non-test count that rule 1 ratchets must decrease each phase. A phase adding to `tests/` states the delta but is not blocked by it. **No gate — enforced by review.**
 
 ---
 

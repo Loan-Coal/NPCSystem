@@ -324,3 +324,8 @@ passes it as the query parameters).
 
 ## Anti-Pattern: `_svc` passthrough narrowing
 **Rule:** A `graph/*_service.py` function whose entire body is `return await <reader>(session, ...)` with no argument or result transformation is a dead narrowing — delete it and call the reader directly (DEC-341).
+
+---
+
+## Heuristic: prefer deterministic over model (DEC-346)
+**Rule:** A model call is a budget item, not a default. When a deterministic algorithm, a Cypher query, or a lookup can answer the question, use that. Reach for an LLM only when stochastic generation is the actual requirement. `engines/gossip/` is the in-repo precedent: gossip distortion uses seeded deterministic math, not an LLM, because reproducibility and cost matter more than fluency at that layer.
