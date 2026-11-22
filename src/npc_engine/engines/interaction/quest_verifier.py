@@ -3,8 +3,8 @@ Module: quest_verifier
 Layer: engines
 Purpose: Graph-based verification that a player has satisfied quest objectives.
 Does NOT: mutate quest state, call LLM, issue HTTP requests, or hold a Neo4j session.
-Dependencies injected: InteractionGraphPort (read-only objective counters).
-Used by: engines.interaction.quest_handler, api.routes.interaction
+Dependencies injected: Neo4jInteractionRepository (read-only objective counters).
+Used by: engines.interaction.quest_handler
 
 Verifier semantics
 ------------------
@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING
 from npc_engine.engines.quest.models import QuestObjectiveInput
 
 if TYPE_CHECKING:
-    from npc_engine.engines.ports.interaction_port import InteractionGraphPort
+    from npc_engine.graph.repositories.interaction_repository import Neo4jInteractionRepository
 
 _logger = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ class DeliverVerifier:
 
     async def verify(
         self,
-        repo: InteractionGraphPort,
+        repo: Neo4jInteractionRepository,
         player_id: str,
         objective: QuestObjectiveInput,
     ) -> bool:
@@ -71,7 +71,7 @@ class VisitVerifier:
 
     async def verify(
         self,
-        repo: InteractionGraphPort,
+        repo: Neo4jInteractionRepository,
         player_id: str,
         objective: QuestObjectiveInput,
     ) -> bool:
@@ -107,7 +107,7 @@ class KillVerifier:
 
     async def verify(
         self,
-        repo: InteractionGraphPort,
+        repo: Neo4jInteractionRepository,
         player_id: str,  # noqa: ARG002
         objective: QuestObjectiveInput,
     ) -> bool:
@@ -141,7 +141,7 @@ class TalkVerifier:
 
     async def verify(
         self,
-        repo: InteractionGraphPort,
+        repo: Neo4jInteractionRepository,
         player_id: str,
         objective: QuestObjectiveInput,
     ) -> bool:
@@ -183,7 +183,7 @@ _VERIFIERS: dict[str, DeliverVerifier | VisitVerifier | KillVerifier | TalkVerif
 
 
 async def verify_objectives(
-    repo: InteractionGraphPort,
+    repo: Neo4jInteractionRepository,
     player_id: str,
     objectives: list[QuestObjectiveInput],
 ) -> bool:

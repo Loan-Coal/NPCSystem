@@ -2,7 +2,7 @@
 Package: graph.intent
 Layer: graph
 Purpose: Intent queue and interaction reads/writes.
-Public surface: submodules — intent_queries,intent_queue_reader,intent_queue_writer,interaction_queries.
+Public surface: submodules — intent_queries,intent_queue_reader,intent_queue_writer.
 Does NOT: orchestrate engine workflows or call LLMs.
 Dependencies injected: None (graph data-access submodule package).
 """

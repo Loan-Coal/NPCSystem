@@ -20,7 +20,6 @@ from npc_engine.api.dependency_singletons import (
     get_quest_generation_engine,
     get_tick_scheduler,
 )
-from npc_engine.api.routes.economy import groups
 from npc_engine.api.routes.knowledge import debts
 from npc_engine.api.routes.quest import quest_generation
 from npc_engine.api.routes.world import clock
@@ -84,23 +83,6 @@ def test_debt_value_error_does_not_leak_exception_text(monkeypatch: pytest.Monke
     _assert_no_leak(json.dumps(response.json()))
 
 
-def test_group_exception_does_not_leak_exception_text(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _boom_add_member(*args, **kwargs):
-        raise RuntimeError(f"{_LEAK_HOST} write timeout")
-
-    monkeypatch.setattr(groups, "add_member", _boom_add_member)
-    app = FastAPI()
-    app.include_router(groups.router)
-    app.dependency_overrides[get_db_session] = _db_session_stub
-
-    response = TestClient(app).post(
-        "/groups/group-1/members",
-        json={"character_id": "char-1", "role": "member", "joined_at_tick": 0, "commitment": 10},
-    )
-
-    assert response.status_code == 422
-    _assert_no_leak(json.dumps(response.json()))
-
 
 def test_graph_error_to_http_redacts_node_identity() -> None:
     """L1-02: NodeNotFoundError must not leak node_type/node_id/class repr to the client."""
@@ -163,32 +145,6 @@ def test_locations_self_loop_does_not_leak_child_id() -> None:
     assert response.status_code == 400
     assert "leak_loc_77" not in json.dumps(response.json())
 
-
-def test_economy_trade_not_found_does_not_leak_node_id() -> None:
-    """L8-02: economy trade NodeNotFoundError 422 must not echo exc.node_id."""
-    from npc_engine.api.dependency_singletons import get_trade_engine
-    from npc_engine.api.routes.economy import economy
-    from npc_engine.utils.errors import NodeNotFoundError
-
-    class _BoomTrade:
-        async def evaluate_offer(self, **kwargs):
-            raise NodeNotFoundError(node_type="Character", node_id="secret_char_99")
-
-    app = FastAPI()
-    app.include_router(economy.router)
-    app.dependency_overrides[get_db_session] = _db_session_stub
-    app.dependency_overrides[get_trade_engine] = lambda: _BoomTrade()
-
-    response = TestClient(app).post(
-        "/economy/trade",
-        json={
-            "buyer_id": "b1", "seller_id": "s1", "item_id": "i1",
-            "item_type": "sword", "offered_price": 10, "current_tick": 0,
-        },
-    )
-
-    assert response.status_code == 422
-    assert "secret_char_99" not in json.dumps(response.json())
 
 
 def test_quest_generation_value_error_does_not_leak_path(monkeypatch: pytest.MonkeyPatch) -> None:

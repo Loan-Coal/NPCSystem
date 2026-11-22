@@ -1,7 +1,7 @@
 """
 Module: pledges
 Layer: api
-Purpose: HTTP routes for creating, listing, and breaking character pledges.
+Purpose: HTTP routes for creating and listing character pledges.
 Does NOT: perform authentication or implement oath engine logic.
 Dependencies: graph.pledge_service, api.dependencies.get_db_session
 Dependencies injected: AsyncSession (via FastAPI Depends).
@@ -22,10 +22,7 @@ from npc_engine.api.dependency_singletons import get_game_clock
 from npc_engine.api.helpers import resolve_tick
 from npc_engine.engines.ports.clock_port import ClockPort
 from npc_engine.graph.political.pledge_queries import get_pledges_for_character
-from npc_engine.graph.political.pledge_service import (
-    break_pledge,
-    create_pledge,
-)
+from npc_engine.graph.political.pledge_service import create_pledge
 
 # ---------------------------------------------------------------------------
 # Request models
@@ -45,16 +42,6 @@ class CreatePledgeRequest(BaseModel):
     witness_id: str | None = Field(default=None)
     binding_event_id: str | None = Field(default=None)
     severity: int = Field(default=50, ge=0, le=100)
-
-    model_config = ConfigDict(frozen=True)
-
-
-class BreakPledgeRequest(BaseModel):
-    """Request body for breaking an active pledge."""
-
-    pledgee_id: str = Field(..., min_length=1)
-    pledge_type: PLEDGE_TYPES
-    tick: int | None = Field(default=None, ge=0)
 
     model_config = ConfigDict(frozen=True)
 
@@ -132,32 +119,3 @@ async def list_character_pledges(
     return ok_response(PledgesPayload(pledges=pledges).model_dump())
 
 
-@router.post("/characters/{character_id}/break", response_model=OkEnvelope[dict[str, Any]])
-async def break_character_pledge(
-    character_id: str,
-    body: BreakPledgeRequest,
-    session: AsyncSession = Depends(get_db_session),
-    clock: ClockPort = Depends(get_game_clock),
-) -> dict[str, Any]:
-    """Break an active pledge and apply relationship consequences.
-
-    Args:
-        character_id: ID of the pledger breaking the pledge.
-        body: Pledgee ID, pledge type, and current tick.
-
-    Returns:
-        Envelope confirming the pledge was broken.
-    """
-    await break_pledge(
-        session,
-        pledger_id=character_id,
-        pledgee_id=body.pledgee_id,
-        pledge_type=body.pledge_type,
-        tick=resolve_tick(body.tick, clock),
-    )
-    return ok_response({
-        "pledger_id": character_id,
-        "pledgee_id": body.pledgee_id,
-        "pledge_type": body.pledge_type,
-        "broken": True,
-    })

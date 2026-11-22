@@ -315,17 +315,6 @@ async def upsert_edge(
     return ok_response(edge)
 
 
-@router.delete("/edges/{edge_type}/{src_id}/{dst_id}", response_model=OkEnvelope[dict[str, Any]])
-async def delete_edge(
-    edge_type: str,
-    src_id: str,
-    dst_id: str,
-    service: GenericGraphService = Depends(get_generic_graph_service),
-) -> dict[str, Any]:
-    """Delete an edge by type, source, and destination ids."""
-    deleted = await service.delete_edge(edge_type=edge_type, src_id=src_id, dst_id=dst_id)
-    return ok_response({"deleted": deleted})
-
 
 def _shock_warning(npc_id: str | None, condition: str, error: Exception) -> dict[str, Any]:
     """Log a failed shock step with its traceback and return its EVENT_SHOCK_FAILED warning."""

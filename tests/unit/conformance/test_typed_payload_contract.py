@@ -35,26 +35,19 @@ TARGETED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("get", "/v1/npc/{npc_id}/player-model/{player_id}"),
         # Tier 2 — fixed-shape single reads
         ("get", "/v1/chapters/current"),
-        ("get", "/v1/investigations/{investigator_id}/{event_id}"),
         # Tier 3 — politics/social entity lists + reputation writes
         ("get", "/v1/admin/beliefs/{character_id}"),
         ("get", "/v1/admin/goals/{character_id}"),
-        ("get", "/v1/admin/items/{character_id}"),
         ("get", "/v1/admin/memories/{character_id}"),
         ("post", "/v1/admin/memories/consolidate/{npc_id}"),
         ("get", "/v1/admin/pledges/characters/{character_id}"),
-        ("get", "/v1/admin/treaties/factions/{faction_id}"),
-        ("get", "/v1/admin/factions/"),
-        ("get", "/v1/admin/factions/{faction_id}/standings"),
         ("get", "/v1/graph/characters/{character_id}/reputation"),
         ("put", "/v1/admin/characters/{character_id}/reputation/{faction_id}"),
         ("post", "/v1/admin/characters/{character_id}/reputation/{faction_id}/adjust"),
-        # Tier 4 — gossip / economy / quest-generation
+        # Tier 4 — gossip / quest-generation
         ("post", "/v1/admin/gossip/spread"),
         ("get", "/v1/admin/gossip/trace/{event_id}"),
         ("post", "/v1/admin/gossip/correct"),
-        ("get", "/v1/admin/economy/price"),
-        ("post", "/v1/admin/economy/trade"),
         ("post", "/v1/admin/quests/generate"),
         ("get", "/v1/admin/quests/drafts"),
         ("post", "/v1/admin/quests/{quest_id}/offer"),

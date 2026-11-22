@@ -53,9 +53,8 @@ def test_create_app_registers_game_engine_routes_under_v1(monkeypatch, tmp_path:
     assert "/v1/quest/offer" in paths
     assert "/v1/quest/reward" in paths
     assert "/v1/graph/nodes/{node_type}" in paths
-    assert "/v1/npc/{npc_id}/state" in paths
+    assert "/v1/npc/{npc_id}/emotion" in paths
     assert "/v1/clock/advance" in paths
-    assert "/v1/action" in paths
 
 
 def test_create_app_registers_admin_routes_under_v1_admin(monkeypatch, tmp_path: Path) -> None:
@@ -77,13 +76,8 @@ def test_create_app_registers_admin_routes_under_v1_admin(monkeypatch, tmp_path:
         if isinstance(route, (APIRoute, APIWebSocketRoute))
     }
 
-    assert "/v1/admin/schema" in paths
-    assert "/v1/admin/schema/registry" in paths
-    assert "/v1/admin/graph/reindex" in paths
-    assert "/v1/admin/graph/characters/{character_id}" in paths
     assert "/v1/admin/batch/gossip_tick" in paths
     assert "/v1/admin/batch/event_tick" in paths
-    assert "/v1/admin/protected" in paths
 
 
 def test_create_app_registers_system_routes_under_admin(monkeypatch, tmp_path: Path) -> None:

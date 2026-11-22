@@ -4,11 +4,11 @@ Layer: engines
 Purpose: Handles quest interaction proposals — propose_quest opens a session snapshot,
          claim_completion verifies objectives and triggers lifecycle transitions,
          give_item with a matching deliver target is intercepted as an implicit claim.
-Does NOT: read graph state directly (goes through InteractionGraphPort); all lifecycle
+Does NOT: read graph state directly (goes through Neo4jInteractionRepository); all lifecycle
           writes go through QuestLifecycleEngine. Does not call LLM or issue HTTP requests.
     Does NOT: hold a Neo4j session (DEC-122 / SEV-24) — QuestLifecycleEngine is sessionless.
-Dependencies injected: InteractionGraphPort (reads) + QuestLifecycleEngine (via caller).
-Used by: api.routes.interaction
+Dependencies injected: Neo4jInteractionRepository (reads) + QuestLifecycleEngine (via caller).
+Used by: api.routes.interaction (retired T30.4c); engine composed directly.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from npc_engine.engines.quest.models import QuestObjectiveInput, QuestTransition
 from npc_engine.engines.quest.quest_lifecycle_engine import QuestLifecycleEngine
 
 if TYPE_CHECKING:
-    from npc_engine.engines.ports.interaction_port import InteractionGraphPort
+    from npc_engine.graph.repositories.interaction_repository import Neo4jInteractionRepository
 
 _logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def _build_meta(*, player_id: str, quest_id: str, reason: str) -> QuestTransitio
 
 async def handle_propose_quest(
     *,
-    repo: InteractionGraphPort,
+    repo: Neo4jInteractionRepository,
     proposal: InteractionProposal,
     player_id: str,
     npc_id: str,
@@ -98,7 +98,7 @@ async def handle_propose_quest(
 
 async def handle_claim_completion(
     *,
-    repo: InteractionGraphPort,
+    repo: Neo4jInteractionRepository,
     proposal: InteractionProposal,
     player_id: str,
     npc_id: str,
@@ -177,7 +177,7 @@ async def handle_claim_completion(
 
 async def handle_give_item_as_quest_claim(
     *,
-    repo: InteractionGraphPort,
+    repo: Neo4jInteractionRepository,
     proposal: InteractionProposal,
     player_id: str,
     npc_id: str,

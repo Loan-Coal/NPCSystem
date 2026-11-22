@@ -1971,7 +1971,7 @@ Validation:
 Done when: the grep prints nothing, `make hello` reaches a live route, and `make check` is green.
 LOC: about 0 non-test. ✅ AUTO (T30.4b, 2026-11-22)
 
-- [ ] **T30.4c** Delete the DELETE-marked routes in `admin/`, `dialogue/`, `economy/` and `faction_politics/`
+- [x] **T30.4c** Delete the DELETE-marked routes in `admin/`, `dialogue/`, `economy/` and `faction_politics/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-348
 Files: the route files T30.4a marked DELETE under those four packages; their router registration; their tests.
 Spec: delete each DELETE route. Delete a route file once none of its routes is KEEP. Do not delete anything marked
@@ -1984,7 +1984,7 @@ Validation:
 - `make check`.
 
 Done when: each DELETE file in these packages is absent from `git ls-files`, and `make check` is green.
-LOC: about −150 non-test (src).
+LOC: about −150 non-test (src). ✅ AUTO (T30.4c, 2026-11-22)
 
 - [ ] **T30.4d** Delete the DELETE-marked routes in `knowledge/`, `quest/`, `social/` and `world/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-348
