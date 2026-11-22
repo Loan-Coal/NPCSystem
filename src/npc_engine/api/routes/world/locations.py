@@ -1,14 +1,11 @@
 """
 Module: locations
 Layer: api
-Purpose: HTTP routes for Location node hierarchy — PART_OF containment edges
-         (admin write) and ancestor/descendant read queries.
-Does NOT: perform authentication or validate auth scopes directly. Does NOT
-         handle CONNECTS_TO edges (those live in location_graph.py).
-Dependencies: graph.location_writer, graph.location_graph_queries,
-              api.dependencies.get_db_session
+Purpose: HTTP routes for Location node hierarchy — PART_OF containment edge admin writes.
+Does NOT: perform authentication or validate auth scopes directly.
+Dependencies: graph.location_writer, api.dependencies.get_db_session
 Dependencies injected: AsyncSession (via FastAPI Depends).
-Used by: npc_engine.main (registered at admin_prefix for writes, api_v1 for reads)
+Used by: npc_engine.main (registered at admin_prefix)
 """
 
 from __future__ import annotations
@@ -21,8 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.graph.location.location_graph_queries import get_ancestors, get_descendants
-from npc_engine.graph.location.location_writer import delete_part_of, write_part_of
+from npc_engine.graph.location.location_writer import write_part_of
 from npc_engine.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -51,11 +47,10 @@ class CreatePartOfRequest(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Routers — admin writes and read queries registered separately in main.py
+# Router — admin writes registered at admin_prefix in main.py
 # ---------------------------------------------------------------------------
 
 admin_router = APIRouter(prefix="/locations", tags=["location-hierarchy-admin"])
-read_router = APIRouter(prefix="/locations", tags=["location-hierarchy"])
 
 
 # ---------------------------------------------------------------------------
@@ -97,61 +92,3 @@ async def create_part_of(
     return ok_response({"child_id": child_id, "parent_id": body.parent_id})
 
 
-@admin_router.delete("/{child_id}/part_of/{parent_id}", response_model=OkEnvelope[dict[str, Any]])
-async def remove_part_of(
-    child_id: str,
-    parent_id: str,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Remove a PART_OF containment edge between two Location nodes.
-
-    Safe to call when the edge does not exist — returns 200 either way.
-
-    Args:
-        child_id: ID of the child Location node.
-        parent_id: ID of the parent Location node.
-
-    Returns:
-        Envelope confirming the deletion was requested.
-    """
-    await delete_part_of(session, child_id=child_id, parent_id=parent_id)
-    return ok_response({"child_id": child_id, "parent_id": parent_id})
-
-
-# ---------------------------------------------------------------------------
-# Read routes
-# ---------------------------------------------------------------------------
-
-
-@read_router.get("/{location_id}/ancestors", response_model=OkEnvelope[dict[str, Any]])
-async def list_ancestors(
-    location_id: str,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Return an ordered list of ancestor location IDs from parent to root.
-
-    Args:
-        location_id: ID of the Location node whose ancestors to retrieve.
-
-    Returns:
-        Envelope with list of ancestor location IDs (immediate parent first).
-    """
-    ancestors = await get_ancestors(session, location_id=location_id)
-    return ok_response({"location_id": location_id, "ancestors": ancestors})
-
-
-@read_router.get("/{location_id}/descendants", response_model=OkEnvelope[dict[str, Any]])
-async def list_descendants(
-    location_id: str,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Return a flat list of all descendant location IDs.
-
-    Args:
-        location_id: ID of the Location node whose descendants to retrieve.
-
-    Returns:
-        Envelope with flat list of descendant location IDs.
-    """
-    descendants = await get_descendants(session, location_id=location_id)
-    return ok_response({"location_id": location_id, "descendants": descendants})

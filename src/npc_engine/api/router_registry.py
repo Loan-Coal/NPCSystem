@@ -29,15 +29,11 @@ from npc_engine.api.routes.faction_politics import (
 )
 from npc_engine.api.routes.knowledge import (
     beliefs_router,
-    causality_router,
-    debts_router,
     goals_router,
     gossip_spread_router,
     memories_router,
     rumor_trace_router,
-    rumors_router,
     secrets_router,
-    witnessed_router,
 )
 from npc_engine.api.routes.quest import quest_generation_router, quest_router
 from npc_engine.api.routes.social import (
@@ -48,13 +44,8 @@ from npc_engine.api.routes.social import (
 )
 from npc_engine.api.routes.setup import setup_router
 from npc_engine.api.routes.world import (
-    chapters_router,
     clock_router,
-    location_history_router,
     locations_admin_router,
-    locations_read_router,
-    player_events_router,
-    schedules_router,
 )
 
 
@@ -77,9 +68,6 @@ def _register_public_routers(app: FastAPI, settings: Settings) -> None:
     app.include_router(reputation_graph_router, prefix=settings.API_V1_PREFIX)
     app.include_router(relationship_router, prefix=settings.API_V1_PREFIX)
     app.include_router(player_model_router, prefix=settings.API_V1_PREFIX)
-    app.include_router(locations_read_router, prefix=settings.API_V1_PREFIX)
-    app.include_router(player_events_router, prefix=settings.API_V1_PREFIX)
-    app.include_router(chapters_router, prefix=settings.API_V1_PREFIX)
 
 
 def _register_admin_routers(app: FastAPI, settings: Settings) -> None:
@@ -98,14 +86,8 @@ def _register_admin_routers(app: FastAPI, settings: Settings) -> None:
     app.include_router(goals_router, prefix=admin_prefix)
     app.include_router(memories_router, prefix=admin_prefix)
     app.include_router(secrets_router, prefix=admin_prefix)
-    app.include_router(debts_router, prefix=admin_prefix)
-    app.include_router(schedules_router, prefix=admin_prefix)
     app.include_router(reputation_admin_router, prefix=admin_prefix)
     app.include_router(quest_generation_router, prefix=admin_prefix)
-    app.include_router(location_history_router, prefix=admin_prefix)
-    app.include_router(causality_router, prefix=admin_prefix)
-    app.include_router(witnessed_router, prefix=admin_prefix)
-    app.include_router(rumors_router, prefix=admin_prefix)
     app.include_router(gossip_spread_router, prefix=admin_prefix)
     app.include_router(rumor_trace_router, prefix=admin_prefix)
     app.include_router(pledges_router, prefix=admin_prefix)

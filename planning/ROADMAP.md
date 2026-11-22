@@ -1986,7 +1986,7 @@ Validation:
 Done when: each DELETE file in these packages is absent from `git ls-files`, and `make check` is green.
 LOC: about −150 non-test (src). ✅ AUTO (T30.4c, 2026-11-22)
 
-- [ ] **T30.4d** Delete the DELETE-marked routes in `knowledge/`, `quest/`, `social/` and `world/`
+- [x] **T30.4d** Delete the DELETE-marked routes in `knowledge/`, `quest/`, `social/` and `world/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-348
 Files: the route files T30.4a marked DELETE under those four packages; their router registration; their tests.
 Spec: as T30.4c.
@@ -1999,7 +1999,7 @@ Validation:
 - `make check`.
 
 Done when: each DELETE file in the census is absent from `git ls-files`, and `make check` is green.
-LOC: about −150 non-test (src).
+LOC: about −150 non-test (src). ✅ AUTO (T30.4d, 2026-11-22)
 
 - [ ] **T30.5a** Rename `dashboard/` to `server_ui/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329, DEC-343

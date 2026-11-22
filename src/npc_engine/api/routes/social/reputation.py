@@ -1,7 +1,7 @@
 """
 Module: reputation
 Layer: api
-Purpose: HTTP routes for reading and writing character reputation with factions.
+Purpose: HTTP routes for listing and adjusting character reputation with factions.
 Does NOT: perform authentication or validate auth scopes directly.
 Dependencies injected: ReputationService (via FastAPI Depends).
 Used by: npc_engine.main (graph_router at API_V1_PREFIX, admin_router at admin_prefix)
@@ -15,21 +15,13 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_reputation_service
-from npc_engine.api.helpers import OkEnvelope, graph_error_to_http, ok_response, require_node
+from npc_engine.api.helpers import OkEnvelope, graph_error_to_http, ok_response
 from npc_engine.graph.reputation.reputation_service import ReputationService
 from npc_engine.utils.errors import ReputationNotFoundError
 
 # ---------------------------------------------------------------------------
 # Request models
 # ---------------------------------------------------------------------------
-
-
-class SetReputationRequest(BaseModel):
-    """Request body for setting absolute reputation standing."""
-
-    standing: Annotated[int, Field(ge=-100, le=100)]
-
-    model_config = ConfigDict(frozen=True)
 
 
 class AdjustReputationRequest(BaseModel):
@@ -92,45 +84,11 @@ async def list_reputations(
     return ok_response(reputations)
 
 
-@graph_router.get("/{character_id}/reputation/{faction_id}", response_model=OkEnvelope[dict[str, Any]])
-async def get_reputation(
-    character_id: str,
-    faction_id: str,
-    service: ReputationService = Depends(get_reputation_service),
-) -> dict[str, Any]:
-    """Fetch a character's reputation with a specific faction."""
-    reputation = await service.get_reputation(character_id=character_id, faction_id=faction_id)
-    return ok_response(require_node(reputation, node_type="Reputation"))
-
-
 # ---------------------------------------------------------------------------
-# Write router  (registered at admin_prefix â†’ /v1/admin/characters/...)
+# Write router  (registered at admin_prefix → /v1/admin/characters/...)
 # ---------------------------------------------------------------------------
 
 admin_router = APIRouter(prefix="/characters", tags=["reputation"])
-
-
-@admin_router.put("/{character_id}/reputation/{faction_id}", status_code=200, response_model=OkEnvelope[ReputationStandingPayload])
-async def set_reputation(
-    character_id: str,
-    faction_id: str,
-    request: SetReputationRequest,
-    service: ReputationService = Depends(get_reputation_service),
-) -> dict[str, Any]:
-    """Set a character's absolute reputation standing with a faction."""
-    try:
-        await service.set_reputation(
-            character_id=character_id,
-            faction_id=faction_id,
-            standing=request.standing,
-        )
-    except ReputationNotFoundError as error:
-        raise graph_error_to_http(error) from error
-    return ok_response(
-        ReputationStandingPayload(
-            character_id=character_id, faction_id=faction_id, standing=request.standing
-        ).model_dump()
-    )
 
 
 @admin_router.post("/{character_id}/reputation/{faction_id}/adjust", status_code=200, response_model=OkEnvelope[ReputationStandingPayload])

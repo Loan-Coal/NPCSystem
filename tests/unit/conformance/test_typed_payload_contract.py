@@ -33,16 +33,11 @@ TARGETED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # Tier 1 — zero-risk rewires (typed model already existed in-file)
         ("get", "/v1/npc/{npc_id}/relationship/{other_id}"),
         ("get", "/v1/npc/{npc_id}/player-model/{player_id}"),
-        # Tier 2 — fixed-shape single reads
-        ("get", "/v1/chapters/current"),
         # Tier 3 — politics/social entity lists + reputation writes
         ("get", "/v1/admin/beliefs/{character_id}"),
-        ("get", "/v1/admin/goals/{character_id}"),
-        ("get", "/v1/admin/memories/{character_id}"),
         ("post", "/v1/admin/memories/consolidate/{npc_id}"),
         ("get", "/v1/admin/pledges/characters/{character_id}"),
         ("get", "/v1/graph/characters/{character_id}/reputation"),
-        ("put", "/v1/admin/characters/{character_id}/reputation/{faction_id}"),
         ("post", "/v1/admin/characters/{character_id}/reputation/{faction_id}/adjust"),
         # Tier 4 — gossip / quest-generation
         ("post", "/v1/admin/gossip/spread"),

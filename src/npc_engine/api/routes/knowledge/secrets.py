@@ -1,7 +1,7 @@
 """
 Module: secrets
 Layer: api
-Purpose: Admin HTTP routes for creating and retrieving Secret nodes on characters.
+Purpose: Admin HTTP routes for creating Secret nodes on characters.
 Does NOT: perform authentication or validate auth scopes directly.
 Dependencies: graph.secret_service, api.dependencies.get_db_session
 Dependencies injected: AsyncSession (via FastAPI Depends).
@@ -18,11 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.graph.intrigue.secret_queries import get_secrets_for_character
-from npc_engine.graph.intrigue.secret_service import (
-    create_secret,
-    delete_secret,
-)
+from npc_engine.graph.intrigue.secret_service import create_secret
 from npc_engine.world.time_utils import TimePoint
 
 # ---------------------------------------------------------------------------
@@ -89,37 +85,3 @@ async def create_secret_for_character(
     return ok_response({"secret_id": secret_id})
 
 
-@router.get("/{character_id}", response_model=OkEnvelope[dict[str, Any]])
-async def list_secrets_for_character(
-    character_id: str,
-    k: int = 3,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """List secrets known by a character, ordered by severity descending.
-
-    Args:
-        character_id: ID of the character.
-        k: Maximum number of secrets to return (default 3).
-
-    Returns:
-        Envelope with list of secret dicts.
-    """
-    secrets = await get_secrets_for_character(session, character_id=character_id, k=k)
-    return ok_response({"secrets": secrets})
-
-
-@router.delete("/{secret_id}", response_model=OkEnvelope[dict[str, Any]])
-async def remove_secret(
-    secret_id: str,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Hard-delete a single Secret node.
-
-    Args:
-        secret_id: ID of the Secret node to delete.
-
-    Returns:
-        Envelope confirming deletion.
-    """
-    await delete_secret(session, secret_id=secret_id)
-    return ok_response({"secret_id": secret_id})

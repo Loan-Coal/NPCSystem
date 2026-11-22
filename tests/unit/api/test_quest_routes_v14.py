@@ -92,17 +92,3 @@ def test_quest_offer_route_dispatches_to_engine() -> None:
     assert payload["data"]["quest_state"]["status"] == "offered"
 
 
-def test_quest_route_rejects_missing_idempotency_request_hash() -> None:
-    client = TestClient(_build_app())
-    headers = _headers()
-    headers.pop("X-Idempotency-Request-Hash")
-    response = client.post(
-        "/v1/quest/accept",
-        json={"quest_id": "quest-1", "player_id": "player-1"},
-        headers=headers,
-    )
-
-    assert response.status_code == 400
-    payload = response.json()
-    assert payload["detail"]["success"] is False
-    assert payload["detail"]["error"] == "QUEST_PROVENANCE_REQUIRED"

@@ -51,7 +51,7 @@ def test_create_app_registers_game_engine_routes_under_v1(monkeypatch, tmp_path:
     assert "/v1/dialogue" in paths
     assert "/v1/ws/dialogue" in paths
     assert "/v1/quest/offer" in paths
-    assert "/v1/quest/reward" in paths
+    assert "/v1/quest/{quest_id}/choose" in paths
     assert "/v1/graph/nodes/{node_type}" in paths
     assert "/v1/npc/{npc_id}/emotion" in paths
     assert "/v1/clock/advance" in paths

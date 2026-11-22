@@ -1,7 +1,7 @@
 """
 Module: beliefs
 Layer: api
-Purpose: Admin HTTP routes for seeding and retrieving Belief nodes on characters.
+Purpose: Admin HTTP routes for seeding Belief nodes on characters.
 Does NOT: perform authentication or validate auth scopes directly.
 Dependencies: graph.belief_service, api.dependencies.get_db_session
 Dependencies injected: AsyncSession (via FastAPI Depends).
@@ -19,11 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
 from npc_engine.graph.knowledge.belief_queries import get_beliefs_for_character
-from npc_engine.graph.knowledge.belief_service import (
-    create_belief,
-    delete_belief,
-    update_confidence,
-)
+from npc_engine.graph.knowledge.belief_service import create_belief
 from npc_engine.world.time_utils import TimePoint
 
 # ---------------------------------------------------------------------------
@@ -46,14 +42,6 @@ class CreateBeliefRequest(BaseModel):
             "When omitted a UUID is auto-generated."
         ),
     )
-
-    model_config = ConfigDict(frozen=True)
-
-
-class UpdateConfidenceRequest(BaseModel):
-    """Request body for updating belief confidence."""
-
-    confidence: int = Field(..., ge=0, le=100)
 
     model_config = ConfigDict(frozen=True)
 
@@ -134,37 +122,3 @@ async def list_beliefs(
     return ok_response(BeliefsPayload(beliefs=beliefs).model_dump())
 
 
-@router.patch("/{belief_id}/confidence", response_model=OkEnvelope[dict[str, Any]])
-async def patch_confidence(
-    belief_id: str,
-    body: UpdateConfidenceRequest,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Update the confidence of an existing belief.
-
-    Args:
-        belief_id: ID of the Belief node.
-        body: New confidence value (0â€“100).
-
-    Returns:
-        Envelope with updated belief_id.
-    """
-    await update_confidence(session, belief_id=belief_id, new_confidence=body.confidence)
-    return ok_response({"belief_id": belief_id})
-
-
-@router.delete("/{belief_id}", response_model=OkEnvelope[dict[str, Any]])
-async def remove_belief(
-    belief_id: str,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Hard-delete a single Belief node.
-
-    Args:
-        belief_id: ID of the Belief node to delete.
-
-    Returns:
-        Envelope confirming deletion.
-    """
-    await delete_belief(session, belief_id=belief_id)
-    return ok_response({"belief_id": belief_id})

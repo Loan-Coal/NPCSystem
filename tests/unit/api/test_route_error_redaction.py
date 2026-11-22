@@ -20,7 +20,6 @@ from npc_engine.api.dependency_singletons import (
     get_quest_generation_engine,
     get_tick_scheduler,
 )
-from npc_engine.api.routes.knowledge import debts
 from npc_engine.api.routes.quest import quest_generation
 from npc_engine.api.routes.world import clock
 from npc_engine.config import Settings, get_settings
@@ -63,23 +62,6 @@ def test_clock_500_does_not_leak_exception_text() -> None:
     )
 
     assert response.status_code == 500
-    _assert_no_leak(json.dumps(response.json()))
-
-
-def test_debt_value_error_does_not_leak_exception_text(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _boom_create_debt(*args, **kwargs):
-        raise ValueError(f"node lookup failed at {_LEAK_HOST}")
-
-    monkeypatch.setattr(debts, "create_debt", _boom_create_debt)
-    app = FastAPI()
-    app.include_router(debts.router)
-    app.dependency_overrides[get_db_session] = _db_session_stub
-
-    response = TestClient(app).post(
-        "/debts/debtor-1", json={"creditor_id": "c-1", "kind": "money", "magnitude": "10"}
-    )
-
-    assert response.status_code == 422
     _assert_no_leak(json.dumps(response.json()))
 
 

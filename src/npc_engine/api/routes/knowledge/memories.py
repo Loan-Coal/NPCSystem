@@ -1,9 +1,9 @@
 """
 Module: memories
 Layer: api
-Purpose: Admin HTTP routes for creating, retrieving, and managing Memory nodes on characters.
+Purpose: Admin HTTP routes for creating and consolidating Memory nodes on characters.
 Does NOT: perform authentication or validate auth scopes directly.
-Dependencies: graph.memory_service, engines.memory.memory_engine, api.dependencies.get_db_session
+Dependencies: graph.memory_service, engines.memory_consolidation, api.dependencies.get_db_session
 Dependencies injected: AsyncSession (via FastAPI Depends).
 Used by: npc_engine.main (registered at admin_prefix)
 """
@@ -17,18 +17,13 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
-from npc_engine.api.dependency_singletons import get_memory_consolidation_engine, get_memory_engine
+from npc_engine.api.dependency_singletons import get_memory_consolidation_engine
 from npc_engine.api.helpers import OkEnvelope, ok_response
 from npc_engine.engines.memory_consolidation.memory_consolidation_engine import (
     ConsolidationStatus,
     MemoryConsolidationEngine,
 )
-from npc_engine.graph.memory.memory_queries import get_memories_for_character
-from npc_engine.graph.memory.memory_service import (
-    create_memory,
-    decay_all_vividness,
-    delete_memory,
-)
+from npc_engine.graph.memory.memory_service import create_memory
 from npc_engine.world.time_utils import TimePoint
 
 # ---------------------------------------------------------------------------
@@ -67,26 +62,6 @@ class CreateMemoryRequest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
-class CreateMemoryFromArousalRequest(BaseModel):
-    """Request body for creating a memory via the arousal-threshold rule."""
-
-    content: str = Field(..., min_length=1, max_length=1024)
-    arousal: int = Field(..., ge=0, le=100)
-    game_time: dict[str, Any] = Field(
-        default_factory=lambda: {"year": 1, "season": "spring", "day": 1, "time_of_day": "morning"}
-    )
-
-    model_config = ConfigDict(frozen=True)
-
-
-class DecayRequest(BaseModel):
-    """Request body for running vividness decay."""
-
-    decay_per_day: int = Field(default=5, ge=1)
-
-    model_config = ConfigDict(frozen=True)
-
-
 class ConsolidateRequest(BaseModel):
     """Request body for triggering memory consolidation from a dialogue session."""
 
@@ -102,18 +77,6 @@ class ConsolidateRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Response models
 # ---------------------------------------------------------------------------
-
-
-class MemoriesPayload(BaseModel):
-    """Typed payload for GET /memories/{character_id} (SEV-16).
-
-    The ``memories`` group is fixed; individual rows are heterogeneous graph
-    records, so each stays ``dict[str, Any]``.
-    """
-
-    memories: list[dict[str, Any]]
-
-    model_config = ConfigDict(frozen=True)
 
 
 class ConsolidatePayload(BaseModel):
@@ -134,53 +97,6 @@ class ConsolidatePayload(BaseModel):
 # ---------------------------------------------------------------------------
 
 router = APIRouter(prefix="/memories", tags=["memories"])
-
-
-@router.post("/decay", response_model=OkEnvelope[dict[str, Any]])
-async def run_decay(
-    body: DecayRequest,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Reduce vividness of all Memory nodes by decay_per_day, clamped to 0.
-
-    Args:
-        body: decay_per_day amount (default 5).
-
-    Returns:
-        Envelope with count of affected memories.
-    """
-    count = await decay_all_vividness(session, decay_per_day=body.decay_per_day)
-    return ok_response({"decayed_count": count})
-
-
-@router.post("/from-arousal/{character_id}", response_model=OkEnvelope[dict[str, Any]])
-async def seed_memory_from_arousal(
-    character_id: str,
-    body: CreateMemoryFromArousalRequest,
-) -> dict[str, Any]:
-    """Create a Memory node only if arousal exceeds the high-arousal threshold (>70).
-
-    Args:
-        character_id: ID of the character.
-        body: Memory content, arousal level, and optional game-time.
-
-    Returns:
-        Envelope with memory_id if created, or null if below threshold.
-    """
-    gt = body.game_time
-    game_time = TimePoint(
-        year=int(gt.get("year", 1)),
-        season=str(gt.get("season", "spring")),
-        day=int(gt.get("day", 1)),
-        time_of_day=str(gt.get("time_of_day", "morning")),
-    )
-    memory_id = await get_memory_engine().create_from_arousal(
-        character_id=character_id,
-        arousal=body.arousal,
-        content=body.content,
-        game_time=game_time,
-    )
-    return ok_response({"memory_id": memory_id})
 
 
 @router.post("/{character_id}", response_model=OkEnvelope[dict[str, Any]])
@@ -223,41 +139,6 @@ def _time_point_from_dict(gt: dict[str, Any]) -> TimePoint:
         time_of_day=str(gt.get("time_of_day", "morning")),
     )
 
-
-@router.get("/{character_id}", response_model=OkEnvelope[MemoriesPayload])
-async def list_memories(
-    character_id: str,
-    k: int = 5,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """List memories for a character ordered by vividness descending.
-
-    Args:
-        character_id: ID of the character.
-        k: Maximum number of memories to return (default 5).
-
-    Returns:
-        Envelope with list of memory dicts.
-    """
-    memories = await get_memories_for_character(session, character_id=character_id, k=k)
-    return ok_response(MemoriesPayload(memories=memories).model_dump())
-
-
-@router.delete("/{memory_id}", response_model=OkEnvelope[dict[str, Any]])
-async def remove_memory(
-    memory_id: str,
-    session: AsyncSession = Depends(get_db_session),
-) -> dict[str, Any]:
-    """Hard-delete a single Memory node.
-
-    Args:
-        memory_id: ID of the Memory node to delete.
-
-    Returns:
-        Envelope confirming deletion.
-    """
-    await delete_memory(session, memory_id=memory_id)
-    return ok_response({"memory_id": memory_id})
 
 
 @router.post("/consolidate/{npc_id}", response_model=OkEnvelope[ConsolidatePayload])
