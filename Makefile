@@ -810,10 +810,10 @@ restore-with-app-stopped:
 # ---------------------------------------------------------------------------
 # seed-tavern-world / seed-village-world: seed independent eval worlds (idempotent)
 seed-tavern-world:
-	$(PYTHON) -m seeds.worlds.seed_tavern_world --base-url $(BASE_URL) --api-key $(API_KEY)
+	$(PYTHON) -m demo_game.seeds.worlds.seed_tavern_world --base-url $(BASE_URL) --api-key $(API_KEY)
 
 seed-village-world:
-	$(PYTHON) -m seeds.worlds.seed_village_world --base-url $(BASE_URL) --api-key $(API_KEY)
+	$(PYTHON) -m demo_game.seeds.worlds.seed_village_world --base-url $(BASE_URL) --api-key $(API_KEY)
 
 # ---------------------------------------------------------------------------
 # Alternate storyline demos (Phase 3, S3.0)

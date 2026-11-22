@@ -172,7 +172,7 @@ instead.
 
 ### Village world (`requires_world: village`)
 
-Seeded by `make seed-village-world` (`seeds/worlds/seed_village_world.py`, `vw_` prefix).
+Seeded by `make seed-village-world` (`demo_game/seeds/worlds/seed_village_world.py`, `vw_` prefix).
 Every node id below was read back from the **live** graph on 2026-08-27 through
 `GET /v1/admin/{beliefs,goals,memories}/{npc_id}` and
 `GET /v1/admin/debug/retrieval`, not from the seed file.
@@ -187,7 +187,7 @@ Every node id below was read back from the **live** graph on 2026-08-27 through
 
 ### Tavern world (`requires_world: tavern`)
 
-Seeded by `make seed-tavern-world` (`seeds/worlds/seed_tavern_world.py`, `tw_` prefix).
+Seeded by `make seed-tavern-world` (`demo_game/seeds/worlds/seed_tavern_world.py`, `tw_` prefix).
 Same verification method and date.
 
 | NPC ID | Grounding used by a case | Provenance |

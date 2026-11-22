@@ -26,7 +26,7 @@ from npc_engine.graph.reputation.reputation_queries import (
     _PROPAGATED_REP_LIMIT,
 )
 from npc_engine.graph.reputation.reputation_event_seeder import REPUTATION_EVENT_TYPE
-from seeds.worlds.seed_village_world import (
+from demo_game.seeds.worlds.seed_village_world import (
     _REPUTATION_EVENT_TYPE,
     _REPUTATION_EVENTS,
     _REPUTATION_KNOWS_ABOUT,

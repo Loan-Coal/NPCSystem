@@ -5,7 +5,7 @@ Purpose: Graph write operations for Location nodes and PART_OF containment edges
 Does NOT: open transactions, call LLM, or implement business logic.
 Dependencies: neo4j AsyncSession, datetime
 Dependencies injected: AsyncSession (per call — caller opens and commits transaction).
-Used by: npc_engine.api.routes.locations, seeds/worlds seeders
+Used by: npc_engine.api.routes.locations, demo_game.seeds.worlds seeders
 """
 
 from __future__ import annotations

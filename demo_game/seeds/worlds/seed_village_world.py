@@ -1,9 +1,9 @@
 """
 Module: seed_village_world
-Layer: seeds/worlds (external client)
+Layer: demo_game.seeds.worlds (external client)
 Purpose: Seed the village eval world via the NPC Engine HTTP API. Idempotent on re-run.
 Dependencies: demo_game.client
-Used by: make seed-village-world, python seeds/worlds/seed_village_world.py
+Used by: make seed-village-world, python -m demo_game.seeds.worlds.seed_village_world
 
 World prefix: vw_
 World theme: rural village, crop blight, bandits, missing child — no war or military context.
@@ -11,7 +11,7 @@ Intended use: eval cases that require independent non-demo NPCs (vw_elder, vw_gu
 vw_healer, vw_farmer, vw_fence) and village events (blight, raid, missing child).
 
 Run from repo root so demo_game is importable:
-    python seeds/worlds/seed_village_world.py [--base-url http://localhost:8000]
+    python -m demo_game.seeds.worlds.seed_village_world [--base-url http://localhost:8000]
 """
 
 from __future__ import annotations

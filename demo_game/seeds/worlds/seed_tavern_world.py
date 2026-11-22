@@ -1,9 +1,9 @@
 """
 Module: seed_tavern_world
-Layer: seeds/worlds (external client)
+Layer: demo_game.seeds.worlds (external client)
 Purpose: Seed the tavern eval world via the NPC Engine HTTP API. Idempotent on re-run.
 Dependencies: demo_game.client
-Used by: make seed-tavern-world, python seeds/worlds/seed_tavern_world.py
+Used by: make seed-tavern-world, python -m demo_game.seeds.worlds.seed_tavern_world
 
 World prefix: tw_
 World theme: inn, market, travelling merchants — no war or military context.
@@ -11,7 +11,7 @@ Intended use: eval cases that require independent non-demo NPCs (tw_innkeeper,
 tw_wanderer, tw_merchant) and civilian events (theft, fire, performer).
 
 Run from repo root so demo_game is importable:
-    python seeds/worlds/seed_tavern_world.py [--base-url http://localhost:8000]
+    python -m demo_game.seeds.worlds.seed_tavern_world [--base-url http://localhost:8000]
 """
 
 from __future__ import annotations

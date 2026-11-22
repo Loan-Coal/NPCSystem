@@ -2015,7 +2015,7 @@ Validation:
 Done when: both `git ls-files` checks hold and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T30.5a, 2026-11-22)
 
-- [ ] **T30.5b** Merge the root `seeds/` into `demo_game/seeds/worlds/`
+- [x] **T30.5b** Merge the root `seeds/` into `demo_game/seeds/worlds/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329, DEC-343
 Files: root `seeds/` (move its contents to `demo_game/seeds/worlds/`, then delete the directory); the `Makefile`
 targets `seed-tavern-world` and `seed-village-world`; e2e scenarios; `docs/overview.md`.
@@ -2028,7 +2028,7 @@ Validation:
 - `make check`.
 
 Done when: `git ls-files seeds/` prints nothing and `make check` is green.
-LOC: approximately 0 net non-test (Python files move from the out-of-scope root to in-scope `demo_game/`).
+LOC: approximately 0 net non-test (Python files move from the out-of-scope root to in-scope `demo_game/`). ✅ AUTO (T30.5b, 2026-11-22)
 
 - [ ] **T30.6** Drop CLAUDE.md Programme Rules 8 and 9; add heuristic to PATTERNS.md; update LOC baseline
 *Phase last.*
