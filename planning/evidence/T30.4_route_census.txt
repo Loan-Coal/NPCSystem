@@ -1,0 +1,263 @@
+# T30.4 Route Census
+# Generated: 2026-11-22
+# Method: for each route file under src/npc_engine/api/routes/, list routes, then
+#          check consumers in demo_game/ (excluding tests and quickstart.py),
+#          dashboard/, and e2e/.  e2e and quickstart.py hits are noted but do NOT
+#          qualify a route as KEEP (T30.4b repoints them).
+#
+# Format: METHOD  full-path  route-file  KEEP|DELETE  consumer-or-reason
+#
+# KEEP conditions (any one sufficient):
+#   (a) has a consumer in demo_game/ non-test non-quickstart code
+#   (b) has a consumer in dashboard/ or server_ui/
+#   (c) is /health or /readiness (auto-KEEP)
+#   (d) is GET /setup/* (auto-KEEP)
+#   (e) is one of the two dialogue transports: POST /v1/dialogue, WEBSOCKET /v1/ws/dialogue
+
+# ── admin/batch.py (outer: /v1/admin, router prefix: none) ──────────────────
+POST  /v1/admin/batch/gossip_tick  admin/batch.py  KEEP  demo_game/beats/determinism_beat.py
+POST  /v1/admin/batch/event_tick  admin/batch.py  KEEP  demo_game/runners/run_scenes.py
+
+# ── admin/debug_retrieval.py (outer: /v1/admin, router prefix: /debug) ──────
+GET  /v1/admin/debug/retrieval  admin/debug_retrieval.py  DELETE  no-consumer
+
+# ── admin/graph.py (outer: /v1, router prefix: /graph) ──────────────────────
+GET  /v1/graph/nodes/{node_type}/{node_id}  admin/graph.py  KEEP  demo_game/client/_graph.py + demo_game/scenarios/run_tavern_intrigue.py
+GET  /v1/graph/nodes/{node_type}  admin/graph.py  KEEP  demo_game/client/_graph.py + dashboard/js/api.js
+POST  /v1/graph/nodes/{node_type}  admin/graph.py  KEEP  demo_game/client/_graph.py + dashboard/js/api.js
+PATCH  /v1/graph/nodes/world_state/{node_id}  admin/graph.py  KEEP  demo_game/client/_knowledge.py (put_world_state patches /v1/graph/nodes/world_state/world)
+PATCH  /v1/graph/nodes/{node_type}/{node_id}  admin/graph.py  KEEP  demo_game/client/_graph.py (patch_node)
+GET  /v1/graph/edges/{edge_type}/{src_id}/{dst_id}  admin/graph.py  KEEP  demo_game/client/_graph.py (get_edge)
+GET  /v1/graph/edges/{edge_type}  admin/graph.py  KEEP  demo_game/client/_graph.py + demo_game/client/_social.py + dashboard/js/api.js
+POST  /v1/graph/edges/{edge_type}  admin/graph.py  KEEP  demo_game/client/_graph.py + demo_game/client/_social.py (upsert_edge / STANDS_WITH)
+DELETE  /v1/graph/edges/{edge_type}/{src_id}/{dst_id}  admin/graph.py  DELETE  no-consumer
+
+# ── admin/graph_admin.py (outer: /v1/admin, router prefix: /graph) ───────────
+DELETE  /v1/admin/graph/characters/{character_id}  admin/graph_admin.py  DELETE  no-consumer
+DELETE  /v1/admin/graph/events/{event_id}  admin/graph_admin.py  DELETE  no-consumer
+DELETE  /v1/admin/graph/locations/{location_id}  admin/graph_admin.py  DELETE  no-consumer
+PUT  /v1/admin/graph/relations/absolute  admin/graph_admin.py  DELETE  no-consumer
+POST  /v1/admin/graph/relations/delta  admin/graph_admin.py  DELETE  no-consumer
+POST  /v1/admin/graph/reindex  admin/graph_admin.py  DELETE  no-consumer
+GET  /v1/admin/graph/reindex/{job_id}  admin/graph_admin.py  DELETE  no-consumer
+GET  /v1/admin/graph/audit_log  admin/graph_admin.py  DELETE  no-consumer
+
+# ── admin/investigations.py (outer: /v1, router prefix: /investigations) ─────
+GET  /v1/investigations/{investigator_id}/{event_id}  admin/investigations.py  DELETE  no-consumer
+
+# ── admin/system.py (three routers) ─────────────────────────────────────────
+# router (bare, no outer prefix)
+GET  /health  admin/system.py  KEEP  auto-KEEP (/health)
+GET  /readiness  admin/system.py  KEEP  auto-KEEP (/readiness)
+# admin_router (outer: /v1/admin, no router prefix)
+GET  /v1/admin/protected  admin/system.py  DELETE  no-consumer
+GET  /v1/admin/schema  admin/system.py  DELETE  no-consumer
+GET  /v1/admin/schema/registry  admin/system.py  DELETE  no-consumer
+# v1_router (outer: /v1/admin, router prefix: /system)
+GET  /v1/admin/system/engines  admin/system.py  KEEP  dashboard/js/api.js (engineStatus)
+GET  /v1/admin/system/config  admin/system.py  KEEP  dashboard/js/api.js (runtimeConfig)
+GET  /v1/admin/system/metrics  admin/system.py  KEEP  dashboard/js/api.js (metrics)
+GET  /v1/admin/system/events  admin/system.py  KEEP  demo_game/client/_clock.py + dashboard/js/api.js
+
+# ── admin/vector_store.py (outer: /v1/admin, two routers) ───────────────────
+# rehydrate_router (router prefix: /vector-store)
+POST  /v1/admin/vector-store/rehydrate  admin/vector_store.py  DELETE  no-consumer
+# debug_router (router prefix: /debug)
+GET  /v1/admin/debug/vector-store  admin/vector_store.py  DELETE  no-consumer
+
+# ── dialogue/action.py (outer: /v1, no router prefix) ───────────────────────
+POST  /v1/action  dialogue/action.py  DELETE  no-consumer
+
+# ── dialogue/dialogue.py (outer: /v1, no router prefix) ─────────────────────
+POST  /v1/dialogue  dialogue/dialogue.py  KEEP  auto-KEEP (dialogue transport) + demo_game/client/__init__.py
+GET  /v1/dialogue/pending  dialogue/dialogue.py  KEEP  demo_game/client/_social.py (get_pending_intents)
+GET  /v1/dialogue/director-beats  dialogue/dialogue.py  DELETE  no-consumer
+
+# ── dialogue/dialogue_ws.py (outer: /v1, no router prefix) ──────────────────
+WEBSOCKET  /v1/ws/dialogue  dialogue/dialogue_ws.py  KEEP  auto-KEEP (dialogue transport) + demo_game/dialogue_ws.py
+
+# ── dialogue/interaction.py (outer: /v1, router prefix: /interaction) ────────
+POST  /v1/interaction/band  dialogue/interaction.py  DELETE  no-consumer
+
+# ── dialogue/npc_state.py (outer: /v1, no router prefix) ────────────────────
+GET  /v1/npc/{npc_id}/state  dialogue/npc_state.py  DELETE  no-consumer (e2e only; e2e does not qualify)
+GET  /v1/npc/{npc_id}/emotion  dialogue/npc_state.py  KEEP  demo_game/client/_npc.py + demo_game/runners/pillars.py
+
+# ── economy/economy.py (outer: /v1/admin, router prefix: /economy) ───────────
+GET  /v1/admin/economy/price  economy/economy.py  DELETE  no-consumer
+POST  /v1/admin/economy/trade  economy/economy.py  DELETE  no-consumer
+
+# ── economy/groups.py (outer: /v1/admin, router prefix: /groups) ─────────────
+GET  /v1/admin/groups/{character_id}  economy/groups.py  DELETE  no-consumer
+GET  /v1/admin/groups/members/{group_id}  economy/groups.py  DELETE  no-consumer
+POST  /v1/admin/groups/{group_id}/members  economy/groups.py  DELETE  no-consumer
+DELETE  /v1/admin/groups/{group_id}  economy/groups.py  DELETE  no-consumer
+
+# ── economy/items.py (outer: /v1/admin, router prefix: /items) ───────────────
+POST  /v1/admin/items/{character_id}  economy/items.py  DELETE  no-consumer
+GET  /v1/admin/items/{character_id}  economy/items.py  DELETE  no-consumer
+PATCH  /v1/admin/items/{item_id}/owner  economy/items.py  DELETE  no-consumer
+DELETE  /v1/admin/items/{item_id}  economy/items.py  DELETE  no-consumer
+
+# ── economy/skills.py (outer: /v1/admin, router prefix: /skills) ─────────────
+POST  /v1/admin/skills/characters/{character_id}  economy/skills.py  DELETE  no-consumer
+GET  /v1/admin/skills/characters/{character_id}  economy/skills.py  DELETE  no-consumer
+POST  /v1/admin/skills/characters/{character_id}/xp  economy/skills.py  DELETE  no-consumer
+POST  /v1/admin/skills/characters/{character_id}/{skill_id}/xp  economy/skills.py  DELETE  no-consumer
+GET  /v1/admin/skills/characters/{character_id}/{skill_id}/check  economy/skills.py  DELETE  no-consumer
+GET  /v1/admin/skills/{skill_id}/characters  economy/skills.py  DELETE  no-consumer
+
+# ── economy/traits.py (outer: /v1/admin, router prefix: /traits) ─────────────
+POST  /v1/admin/traits/characters/{character_id}  economy/traits.py  DELETE  no-consumer
+GET  /v1/admin/traits/characters/{character_id}  economy/traits.py  DELETE  no-consumer
+DELETE  /v1/admin/traits/characters/{character_id}/{trait_id}  economy/traits.py  DELETE  no-consumer
+
+# ── faction_politics/factions.py (outer: /v1/admin, router prefix: /factions) ─
+POST  /v1/admin/factions/  faction_politics/factions.py  DELETE  no-consumer
+GET  /v1/admin/factions/  faction_politics/factions.py  DELETE  no-consumer
+GET  /v1/admin/factions/{faction_id}  faction_politics/factions.py  DELETE  no-consumer
+POST  /v1/admin/factions/{faction_id}/members  faction_politics/factions.py  DELETE  no-consumer
+GET  /v1/admin/factions/{faction_id}/members  faction_politics/factions.py  DELETE  no-consumer
+DELETE  /v1/admin/factions/{faction_id}/members/{character_id}  faction_politics/factions.py  DELETE  no-consumer
+PUT  /v1/admin/factions/{faction_id}/standings/{target_id}  faction_politics/factions.py  DELETE  no-consumer
+GET  /v1/admin/factions/{faction_id}/standings  faction_politics/factions.py  DELETE  no-consumer
+POST  /v1/admin/factions/{faction_id}/controls/{location_id}  faction_politics/factions.py  DELETE  no-consumer
+DELETE  /v1/admin/factions/{faction_id}/controls/{location_id}  faction_politics/factions.py  DELETE  no-consumer
+
+# ── faction_politics/pledges.py (outer: /v1/admin, router prefix: /pledges) ───
+POST  /v1/admin/pledges/characters/{character_id}  faction_politics/pledges.py  KEEP  demo_game/client/_social.py (post_pledge)
+GET  /v1/admin/pledges/characters/{character_id}  faction_politics/pledges.py  KEEP  demo_game/client/_social.py (get_pledges)
+POST  /v1/admin/pledges/characters/{character_id}/break  faction_politics/pledges.py  DELETE  no-consumer
+
+# ── faction_politics/schemes.py (outer: /v1, router prefix: /npc) ────────────
+GET  /v1/npc/{npc_id}/schemes  faction_politics/schemes.py  DELETE  no-consumer
+
+# ── faction_politics/treaties.py (outer: /v1/admin, router prefix: /treaties) ─
+POST  /v1/admin/treaties/  faction_politics/treaties.py  DELETE  no-consumer
+GET  /v1/admin/treaties/factions/{faction_id}  faction_politics/treaties.py  DELETE  no-consumer
+POST  /v1/admin/treaties/{treaty_id}/expire  faction_politics/treaties.py  DELETE  no-consumer
+POST  /v1/admin/treaties/{treaty_id}/break  faction_politics/treaties.py  DELETE  no-consumer
+
+# ── knowledge/beliefs.py (outer: /v1/admin, router prefix: /beliefs) ─────────
+POST  /v1/admin/beliefs/{character_id}  knowledge/beliefs.py  KEEP  demo_game/client/_knowledge.py (post_belief)
+GET  /v1/admin/beliefs/{character_id}  knowledge/beliefs.py  KEEP  demo_game/client/_knowledge.py (get_beliefs)
+PATCH  /v1/admin/beliefs/{belief_id}/confidence  knowledge/beliefs.py  DELETE  no-consumer
+DELETE  /v1/admin/beliefs/{belief_id}  knowledge/beliefs.py  DELETE  no-consumer
+
+# ── knowledge/causality.py (outer: /v1/admin, router prefix: /causality) ─────
+GET  /v1/admin/causality/chain/{event_id}  knowledge/causality.py  DELETE  no-consumer
+GET  /v1/admin/causality/causes/{node_id}  knowledge/causality.py  DELETE  no-consumer
+
+# ── knowledge/debts.py (outer: /v1/admin, router prefix: /debts) ─────────────
+POST  /v1/admin/debts/{debtor_id}  knowledge/debts.py  DELETE  no-consumer
+GET  /v1/admin/debts/{character_id}  knowledge/debts.py  DELETE  no-consumer
+PATCH  /v1/admin/debts/{debtor_id}/{creditor_id}  knowledge/debts.py  DELETE  no-consumer
+
+# ── knowledge/goals.py (outer: /v1/admin, router prefix: /goals) ─────────────
+POST  /v1/admin/goals/{character_id}  knowledge/goals.py  KEEP  demo_game/client/_knowledge.py (post_goal)
+GET  /v1/admin/goals/{character_id}  knowledge/goals.py  DELETE  no-consumer
+PATCH  /v1/admin/goals/{goal_id}/status  knowledge/goals.py  DELETE  no-consumer
+DELETE  /v1/admin/goals/{goal_id}  knowledge/goals.py  DELETE  no-consumer
+
+# ── knowledge/gossip_spread.py (outer: /v1/admin, router prefix: /gossip) ────
+POST  /v1/admin/gossip/spread  knowledge/gossip_spread.py  KEEP  demo_game/client/_social.py (post_gossip_spread)
+
+# ── knowledge/memories.py (outer: /v1/admin, router prefix: /memories) ───────
+POST  /v1/admin/memories/decay  knowledge/memories.py  DELETE  no-consumer
+POST  /v1/admin/memories/from-arousal/{character_id}  knowledge/memories.py  DELETE  no-consumer
+POST  /v1/admin/memories/{character_id}  knowledge/memories.py  KEEP  demo_game/client/_knowledge.py (post_memory)
+GET  /v1/admin/memories/{character_id}  knowledge/memories.py  DELETE  no-consumer
+DELETE  /v1/admin/memories/{memory_id}  knowledge/memories.py  DELETE  no-consumer
+POST  /v1/admin/memories/consolidate/{npc_id}  knowledge/memories.py  KEEP  demo_game/client/_knowledge.py (consolidate_memory)
+
+# ── knowledge/rumor_trace.py (outer: /v1/admin, router prefix: /gossip) ──────
+GET  /v1/admin/gossip/trace/{event_id}  knowledge/rumor_trace.py  KEEP  demo_game/client/_social.py (get_gossip_trace)
+POST  /v1/admin/gossip/correct  knowledge/rumor_trace.py  KEEP  demo_game/client/_social.py (post_gossip_correct)
+
+# ── knowledge/rumors.py (outer: /v1/admin, router prefix: /rumors) ───────────
+POST  /v1/admin/rumors/{rumor_id}/believe  knowledge/rumors.py  DELETE  no-consumer
+GET  /v1/admin/rumors/{character_id}  knowledge/rumors.py  DELETE  no-consumer
+GET  /v1/admin/rumors/tree/{rumor_id}  knowledge/rumors.py  DELETE  no-consumer
+GET  /v1/admin/rumors/event/{event_id}  knowledge/rumors.py  DELETE  no-consumer
+
+# ── knowledge/secrets.py (outer: /v1/admin, router prefix: /secrets) ─────────
+POST  /v1/admin/secrets/{character_id}  knowledge/secrets.py  KEEP  demo_game/client/_knowledge.py (post_secret)
+GET  /v1/admin/secrets/{character_id}  knowledge/secrets.py  DELETE  no-consumer
+DELETE  /v1/admin/secrets/{secret_id}  knowledge/secrets.py  DELETE  no-consumer
+
+# ── knowledge/witnessed.py (outer: /v1/admin, router prefix: /witnessed) ─────
+GET  /v1/admin/witnessed/event/{event_id}  knowledge/witnessed.py  DELETE  no-consumer
+GET  /v1/admin/witnessed/by/{subject_id}  knowledge/witnessed.py  DELETE  no-consumer
+PATCH  /v1/admin/witnessed/disclose  knowledge/witnessed.py  DELETE  no-consumer
+
+# ── quest/quest.py (outer: /v1, router prefix: /quest) ───────────────────────
+POST  /v1/quest/offer-draft  quest/quest.py  DELETE  no-consumer (quickstart.py only; quickstart does not qualify)
+POST  /v1/quest/offer  quest/quest.py  KEEP  demo_game/client/_quest.py (post_quest_offer)
+POST  /v1/quest/accept  quest/quest.py  DELETE  no-consumer
+POST  /v1/quest/objective  quest/quest.py  DELETE  no-consumer
+POST  /v1/quest/evaluate  quest/quest.py  DELETE  no-consumer
+POST  /v1/quest/reward  quest/quest.py  DELETE  no-consumer
+POST  /v1/quest/{quest_id}/choose  quest/quest.py  KEEP  demo_game/client/_quest.py (choose_quest_branch)
+
+# ── quest/quest_generation.py (outer: /v1/admin, router prefix: /quests) ─────
+POST  /v1/admin/quests/generate  quest/quest_generation.py  KEEP  demo_game/client/_quest.py (generate_quest)
+GET  /v1/admin/quests/drafts  quest/quest_generation.py  KEEP  dashboard/js/api.js (listDrafts)
+POST  /v1/admin/quests/{quest_id}/offer  quest/quest_generation.py  KEEP  dashboard/js/api.js (offerDraft)
+GET  /v1/admin/quests/{quest_id}  quest/quest_generation.py  KEEP  demo_game/client/_quest.py (get_quest)
+
+# ── setup/setup.py (bare app, router prefix: /setup) ─────────────────────────
+POST  /setup/validate  setup/setup.py  DELETE  no-consumer (not GET /setup/*)
+GET  /setup/config  setup/setup.py  KEEP  auto-KEEP (GET /setup/*)
+POST  /setup/config  setup/setup.py  DELETE  no-consumer (not GET /setup/*)
+
+# ── social/player_model.py (outer: /v1, router prefix: /npc) ─────────────────
+GET  /v1/npc/{npc_id}/player-model/{player_id}  social/player_model.py  KEEP  demo_game/client/_knowledge.py (get_player_model)
+
+# ── social/relationship.py (outer: /v1, router prefix: /npc) ─────────────────
+GET  /v1/npc/{npc_id}/relationship/{other_id}  social/relationship.py  KEEP  demo_game/client/_npc.py + demo_game/runners/pillars.py
+
+# ── social/reputation.py (two routers) ───────────────────────────────────────
+# graph_router (prefix: /graph/characters, outer: /v1)
+GET  /v1/graph/characters/{character_id}/reputation  social/reputation.py  KEEP  demo_game/client/_npc.py (get_npc_reputation)
+GET  /v1/graph/characters/{character_id}/reputation/{faction_id}  social/reputation.py  DELETE  no-consumer
+# admin_router (prefix: /characters, outer: /v1/admin)
+PUT  /v1/admin/characters/{character_id}/reputation/{faction_id}  social/reputation.py  DELETE  no-consumer
+POST  /v1/admin/characters/{character_id}/reputation/{faction_id}/adjust  social/reputation.py  KEEP  demo_game/client/_social.py (adjust_npc_reputation)
+
+# ── world/chapters.py (outer: /v1, router prefix: /chapters) ─────────────────
+GET  /v1/chapters/current  world/chapters.py  DELETE  no-consumer
+
+# ── world/clock.py (outer: /v1, no router prefix) ────────────────────────────
+POST  /v1/clock/advance  world/clock.py  KEEP  demo_game/client/_clock.py (advance_clock)
+GET  /v1/clock/state  world/clock.py  KEEP  demo_game/client/_clock.py (get_clock_state)
+
+# ── world/location_graph.py (outer: /v1, router prefix: /locations) ──────────
+POST  /v1/locations/{from_id}/connects/{to_id}  world/location_graph.py  DELETE  no-consumer
+GET  /v1/locations/{location_id}/connections  world/location_graph.py  DELETE  no-consumer
+GET  /v1/locations/{from_id}/path/{to_id}  world/location_graph.py  DELETE  no-consumer
+DELETE  /v1/locations/{from_id}/connects/{to_id}  world/location_graph.py  DELETE  no-consumer
+
+# ── world/location_history.py (outer: /v1/admin, router prefix: /location-history)
+GET  /v1/admin/location-history/{character_id}  world/location_history.py  DELETE  no-consumer
+GET  /v1/admin/location-history/alibi/{character_id}  world/location_history.py  DELETE  no-consumer
+DELETE  /v1/admin/location-history/{character_id}/prune  world/location_history.py  DELETE  no-consumer
+
+# ── world/locations.py (two routers) ─────────────────────────────────────────
+# admin_router (prefix: /locations, outer: /v1/admin)
+POST  /v1/admin/locations/{child_id}/part_of  world/locations.py  KEEP  demo_game/client/_knowledge.py (post_part_of)
+DELETE  /v1/admin/locations/{child_id}/part_of/{parent_id}  world/locations.py  DELETE  no-consumer
+# read_router (prefix: /locations, outer: /v1)
+GET  /v1/locations/{location_id}/ancestors  world/locations.py  DELETE  no-consumer
+GET  /v1/locations/{location_id}/descendants  world/locations.py  DELETE  no-consumer
+
+# ── world/player_events.py (outer: /v1, router prefix: /player) ──────────────
+GET  /v1/player/{player_id}/events  world/player_events.py  DELETE  no-consumer
+
+# ── world/schedules.py (outer: /v1/admin, router prefix: /schedules) ─────────
+POST  /v1/admin/schedules/  world/schedules.py  DELETE  no-consumer
+GET  /v1/admin/schedules/{schedule_id}  world/schedules.py  DELETE  no-consumer
+POST  /v1/admin/schedules/{schedule_id}/assign/{character_id}  world/schedules.py  DELETE  no-consumer
+DELETE  /v1/admin/schedules/{character_id}/unassign  world/schedules.py  DELETE  no-consumer
+GET  /v1/admin/schedules/character/{character_id}  world/schedules.py  DELETE  no-consumer
+GET  /v1/admin/schedules/character/{character_id}/at  world/schedules.py  DELETE  no-consumer
+GET  /v1/admin/schedules/location/{location_id}/at  world/schedules.py  DELETE  no-consumer

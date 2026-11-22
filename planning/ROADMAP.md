@@ -1940,7 +1940,7 @@ Validation:
 Done when: the grep meets the anchor and `make check` is green.
 LOC: about −120 non-test (src). ✅ AUTO (T30.3b, 2026-11-22)
 
-- [ ] **T30.4a** Census which API routes have a consumer, committed
+- [x] **T30.4a** Census which API routes have a consumer, committed
 Files: a new `planning/evidence/T30.4_route_census.txt`.
 Spec: DEC-348, D09-011. Split from T30.4 (2026-11-19): the census and the deletions are separate sessions.
 - For each route file under `src/npc_engine/api/routes/` (46 today), list its routes (method and path).
@@ -1954,7 +1954,7 @@ Change no code.
 RED anchor: `test -f planning/evidence/T30.4_route_census.txt` fails today.
 Validation: `make check`.
 Done when: the file is committed, with one line per route (`METHOD path  file  KEEP|DELETE  consumer-or-reason`).
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T30.4a, 2026-11-22)
 
 - [ ] **T30.4b** Repoint quickstart, `make hello` and the e2e scenarios at KEEP routes
 Pre-approved: public-interface · owner 2026-11-17 · DEC-348
