@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 
@@ -70,17 +71,18 @@ def _make_scheduler(
     chapter_interval: int = 1,
     consolidation_advance_interval: int = 1,
 ) -> TickScheduler:
-    clock = GameClock(mode="game_driven")
     gossip = gossip_engine or _FakeEngine()
     event = event_engine or _FakeEngine()
     return TickScheduler(
-        clock=clock,
-        gossip_handler=gossip,
-        event_handler=event,
-        gossip_interval=1,
-        event_interval=1,
-        chapter_engine=chapter_engine,
-        memory_consolidation_engine=memory_consolidation_engine,
+        EngineRegistry(
+            gossip_handler=gossip,
+            event_handler=event,
+            chapter_engine=chapter_engine,
+            memory_consolidation_engine=memory_consolidation_engine,
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
         chapter_interval=chapter_interval,
         consolidation_advance_interval=consolidation_advance_interval,
     )

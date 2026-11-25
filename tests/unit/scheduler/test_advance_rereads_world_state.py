@@ -14,6 +14,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 from npc_engine.world.world_state import WorldState
@@ -47,12 +48,14 @@ async def test_routine_engine_sees_changing_time_of_day_across_ticks() -> None:
     """
     routine = _CapturingRoutineEngine()
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=_NoopIntervalHandler(),
-        event_handler=_NoopIntervalHandler(),
-        gossip_interval=100,
-        event_interval=100,
-        routine_engine=routine,
+        EngineRegistry(
+            gossip_handler=_NoopIntervalHandler(),
+            event_handler=_NoopIntervalHandler(),
+            routine_engine=routine,
+        ),
+        GameClock(mode="game_driven"),
+        100,
+        100,
     )
 
     # Three values: one for the pre-loop fallback read, then one per tick.

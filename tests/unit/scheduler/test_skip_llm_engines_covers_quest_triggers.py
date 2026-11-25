@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 from npc_engine.world.world_state import WorldState
@@ -49,14 +50,16 @@ async def test_skip_llm_engines_covers_quest_triggers() -> None:
     world_state_quest = _CountingEngine()
 
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        event_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        gossip_interval=1,
-        event_interval=1,
-        event_quest_trigger=event_quest,
-        need_quest_trigger=need_quest,
-        world_state_quest_trigger=world_state_quest,
+        EngineRegistry(
+            gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            event_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            event_quest_trigger=event_quest,
+            need_quest_trigger=need_quest,
+            world_state_quest_trigger=world_state_quest,
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
         distributed_lease_enabled=False,
     )
 
@@ -105,14 +108,16 @@ async def test_quest_triggers_run_when_llm_not_skipped() -> None:
     world_state_quest = _CountingEngine()
 
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        event_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        gossip_interval=1,
-        event_interval=1,
-        event_quest_trigger=event_quest,
-        need_quest_trigger=need_quest,
-        world_state_quest_trigger=world_state_quest,
+        EngineRegistry(
+            gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            event_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            event_quest_trigger=event_quest,
+            need_quest_trigger=need_quest,
+            world_state_quest_trigger=world_state_quest,
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
         distributed_lease_enabled=False,
     )
 

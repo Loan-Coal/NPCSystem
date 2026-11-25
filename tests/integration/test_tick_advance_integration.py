@@ -18,6 +18,7 @@ from uuid import uuid4
 import pytest
 from neo4j import AsyncGraphDatabase
 
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 
@@ -51,11 +52,10 @@ def _make_scheduler(
     clock: GameClock | None = None,
 ) -> TickScheduler:
     return TickScheduler(
-        clock=clock or GameClock(mode="manual"),
-        gossip_handler=gossip,
-        event_handler=event,
-        gossip_interval=1,
-        event_interval=1,
+        EngineRegistry(gossip_handler=gossip, event_handler=event),
+        clock or GameClock(mode="manual"),
+        1,
+        1,
         scheduler_id=scheduler_id,
         distributed_lease_enabled=False,
     )

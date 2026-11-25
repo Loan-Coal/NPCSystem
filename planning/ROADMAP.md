@@ -2081,7 +2081,7 @@ Done when:
 
 LOC: about −100 non-test (src). ✅ AUTO (T31.1, 2026-11-25)
 
-- [ ] **T31.2a** An `EngineRegistry` dataclass collapses `TickScheduler.__init__`
+- [x] **T31.2a** An `EngineRegistry` dataclass collapses `TickScheduler.__init__`
 Files: `src/npc_engine/scheduler/tick_scheduler.py`; a new `src/npc_engine/scheduler/engine_registry.py`; the
 composition root that builds the scheduler (`main.py` / `api/dependencies*`); tests.
 Spec: DEC-333, D02-001, D02-005. `TickScheduler.__init__` is 139 physical lines with 24+ Optional kwargs.
@@ -2097,7 +2097,7 @@ Validation:
 - `make check`.
 
 Done when: `TickScheduler.__init__` has fewer than 40 AST statements and `make check` is green.
-LOC: about −150 non-test (src).
+LOC: about −150 non-test (src). ✅ AUTO (T31.2a, 2026-11-25)
 
 - [ ] **T31.2b** Engines self-register into `EngineRegistry`
 Files: `src/npc_engine/scheduler/engine_registry.py`; the engine modules (a `register()` call at import time); the

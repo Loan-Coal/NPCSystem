@@ -26,6 +26,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 from npc_engine.world.time_utils import TimePoint
@@ -98,30 +99,32 @@ async def _run_one_tick() -> list[str]:
         return _RecordingEngine(name, log)
 
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=_eng("gossip"),
-        event_handler=_eng("event"),
-        gossip_interval=1,
-        event_interval=1,
-        story_pacing_engine=_eng("story_pacing"),
-        routine_engine=_RecordingRoutineEngine(log),
-        chapter_engine=_eng("chapter"),
+        EngineRegistry(
+            gossip_handler=_eng("gossip"),
+            event_handler=_eng("event"),
+            story_pacing_engine=_eng("story_pacing"),
+            routine_engine=_RecordingRoutineEngine(log),
+            chapter_engine=_eng("chapter"),
+            agenda_engine=_eng("agenda"),
+            need_decay_engine=_eng("need_decay"),
+            event_quest_trigger=_eng("event_quest"),
+            need_quest_trigger=_eng("need_quest"),
+            world_state_quest_trigger=_eng("world_state_quest"),
+            proactive_dialogue_engine=_eng("proactive_dialogue"),
+            reputation_engine=_eng("reputation"),
+            intent_formation_engine=_eng("intent_formation"),
+            goal_formation_engine=_eng("goal_formation"),
+            player_model_engine=_eng("player_model"),
+            director_engine=_eng("director"),
+            memory_decay_engine=_eng("memory_decay"),
+            scheme_advance_engine=_eng("scheme_advance"),
+            scheme_detection_engine=_eng("scheme_detection"),
+            memory_consolidation_engine=_RecordingConsolidationEngine(log),
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
         chapter_interval=1,
-        agenda_engine=_eng("agenda"),
-        need_decay_engine=_eng("need_decay"),
-        event_quest_trigger=_eng("event_quest"),
-        need_quest_trigger=_eng("need_quest"),
-        world_state_quest_trigger=_eng("world_state_quest"),
-        proactive_dialogue_engine=_eng("proactive_dialogue"),
-        reputation_engine=_eng("reputation"),
-        intent_formation_engine=_eng("intent_formation"),
-        goal_formation_engine=_eng("goal_formation"),
-        player_model_engine=_eng("player_model"),
-        director_engine=_eng("director"),
-        memory_decay_engine=_eng("memory_decay"),
-        scheme_advance_engine=_eng("scheme_advance"),
-        scheme_detection_engine=_eng("scheme_detection"),
-        memory_consolidation_engine=_RecordingConsolidationEngine(log),
         consolidation_advance_interval=1,
         distributed_lease_enabled=False,
     )

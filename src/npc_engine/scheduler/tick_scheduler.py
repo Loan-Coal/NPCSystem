@@ -28,8 +28,9 @@ from collections.abc import Awaitable, Callable
 
 from neo4j import AsyncSession
 
-from npc_engine.engines.base_engine import ConsolidationTickEngine, RoutineTickEngine, TickEngine
+from npc_engine.engines.base_engine import TickEngine
 from npc_engine.graph.scheduling.tick_scheduler_queries import is_tick_done, mark_tick_done
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.engine_status_store import EngineStatusStore
 from npc_engine.scheduler.engine_tick_timer import EngineTickTimer
 from npc_engine.scheduler.game_clock import ClockState, GameClock
@@ -82,30 +83,11 @@ class TickScheduler:
 
     def __init__(
         self,
+        engines: EngineRegistry,
         clock: GameClock,
-        gossip_handler: TickEngine,
-        event_handler: TickEngine,
         gossip_interval: int,
         event_interval: int,
         *,
-        routine_engine: RoutineTickEngine | None = None,
-        story_pacing_engine: TickEngine | None = None,
-        memory_consolidation_engine: ConsolidationTickEngine | None = None,
-        chapter_engine: TickEngine | None = None,
-        agenda_engine: TickEngine | None = None,
-        need_decay_engine: TickEngine | None = None,
-        event_quest_trigger: TickEngine | None = None,
-        need_quest_trigger: TickEngine | None = None,
-        world_state_quest_trigger: TickEngine | None = None,
-        proactive_dialogue_engine: TickEngine | None = None,
-        reputation_engine: TickEngine | None = None,
-        intent_formation_engine: TickEngine | None = None,
-        goal_formation_engine: TickEngine | None = None,
-        player_model_engine: TickEngine | None = None,
-        director_engine: TickEngine | None = None,
-        memory_decay_engine: TickEngine | None = None,
-        scheme_advance_engine: TickEngine | None = None,
-        scheme_detection_engine: TickEngine | None = None,
         consolidation_advance_interval: int = 1,
         chapter_interval: int = 1,
         distributed_lease_enabled: bool = False,
@@ -119,90 +101,41 @@ class TickScheduler:
         """Initialise the tick scheduler.
 
         Args:
+            engines: All tick engine instances; see EngineRegistry for field docs.
             clock: GameClock instance tracking tick and game-time progress.
-            gossip_handler: Engine exposing ``run_tick(tick_id)``; called every
-                ``gossip_interval`` ticks.
-            event_handler: Engine exposing ``run_tick(tick_id)``; called every
-                ``event_interval`` ticks.
             gossip_interval: Run gossip every N ticks; clamped to a minimum of 1.
             event_interval: Run events every N ticks; clamped to a minimum of 1.
-            routine_engine: Optional engine exposing ``run_tick(time_of_day, tick_id)``
-                called every tick to move characters per their schedules.
-            story_pacing_engine: Optional engine exposing ``run_tick(tick_id)``
-                called before gossip/event sampling to write pacing multipliers to WorldState.
-            memory_consolidation_engine: Optional engine exposing ``run_tick(game_time)``
-                called once per advance on the configured cadence.
-            chapter_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; detects chapter transitions and labels them via LLM.
-            agenda_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; resolves open agendas whose deadline has passed.
-            need_decay_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; decays character need levels and applies location restoration.
-            event_quest_trigger: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; generates draft quests from unprocessed trigger events.
-            need_quest_trigger: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; generates draft quests for NPCs with critically low needs.
-            world_state_quest_trigger: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; generates draft quests driven by the current world-state epoch.
-            proactive_dialogue_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; checks co-located NPCs/players and emits proactive lines.
-            reputation_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; propagates 1-hop personal reputation through the social graph.
-            intent_formation_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; scores and enqueues proactive dialogue intents (Phase 14).
-            player_model_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; updates each co-located NPC's model of the player (F1.4).
-            director_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; evaluates the drama director decide() on idle/plateau
-                signals and emits a beat via the events engine when a decision fires (F1.5).
-            memory_decay_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; self-gates on its interval to apply charge-weighted
-                vividness decay so low-salience memories fade over ticks (F1.7).
-            scheme_advance_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; self-gates on its interval to advance active schemes
-                by minting a covert Event per step (F1.6 / DEC-107 Option A).
-            scheme_detection_engine: Optional engine exposing ``run_tick(tick_id)``
-                called every tick; self-gates on its interval to discover witnessed,
-                sufficiently-advanced schemes (status active→discovered) (F1.6).
             consolidation_advance_interval: Run consolidation every N advances; clamped to 1.
-            chapter_interval: Run chapter engine every N ticks; clamped to 1. Default 1 preserves
-                existing every-tick behavior; raise to reduce LLM call frequency.
-            distributed_lease_enabled: When True, use ``lease_repo`` for cross-worker
-                tick deduplication instead of the local SchedulerState Cypher queries.
+            chapter_interval: Run chapter engine every N ticks; clamped to 1.
+            distributed_lease_enabled: When True, use lease_repo for cross-worker tick dedup.
             scheduler_id: Unique identifier for the scheduler node in Neo4j.
             lease_owner_id: Worker identifier passed to the lease repository.
             lease_ttl_seconds: Lease TTL passed to the lease repository; clamped to 1.
-            lease_repo: Optional pre-built lease repository; constructed from
-                ``scheduler_id``, ``lease_owner_id``, and ``lease_ttl_seconds`` when None.
+            lease_repo: Optional pre-built lease repository.
             engine_status_store: Optional store for per-engine last-run tick and last error.
-                When provided, all engine calls are tracked; errors are recorded without
-                killing the loop.
-            budget_guard: Optional per-minute LLM call ceiling. When provided, ``advance()``
-                checks ``should_skip_llm()`` before each tick and records the actual call
-                count afterward so both game_driven and autopilot clock modes are gated.
+            budget_guard: Optional per-minute LLM call ceiling.
         """
-
         self._clock = clock
-        self._gossip_handler = gossip_handler
-        self._event_handler = event_handler
-        self._routine_engine = routine_engine
-        self._story_pacing_engine = story_pacing_engine
-        self._memory_consolidation_engine = memory_consolidation_engine
-        self._chapter_engine = chapter_engine
-        self._agenda_engine = agenda_engine
-        self._need_decay_engine = need_decay_engine
-        self._event_quest_trigger = event_quest_trigger
-        self._need_quest_trigger = need_quest_trigger
-        self._world_state_quest_trigger = world_state_quest_trigger
-        self._proactive_dialogue_engine = proactive_dialogue_engine
-        self._reputation_engine = reputation_engine
-        self._intent_formation_engine = intent_formation_engine
-        self._goal_formation_engine = goal_formation_engine
-        self._player_model_engine = player_model_engine
-        self._director_engine = director_engine
-        self._memory_decay_engine = memory_decay_engine
-        self._scheme_advance_engine = scheme_advance_engine
-        self._scheme_detection_engine = scheme_detection_engine
+        self._gossip_handler = engines.gossip_handler
+        self._event_handler = engines.event_handler
+        self._routine_engine = engines.routine_engine
+        self._story_pacing_engine = engines.story_pacing_engine
+        self._memory_consolidation_engine = engines.memory_consolidation_engine
+        self._chapter_engine = engines.chapter_engine
+        self._agenda_engine = engines.agenda_engine
+        self._need_decay_engine = engines.need_decay_engine
+        self._event_quest_trigger = engines.event_quest_trigger
+        self._need_quest_trigger = engines.need_quest_trigger
+        self._world_state_quest_trigger = engines.world_state_quest_trigger
+        self._proactive_dialogue_engine = engines.proactive_dialogue_engine
+        self._reputation_engine = engines.reputation_engine
+        self._intent_formation_engine = engines.intent_formation_engine
+        self._goal_formation_engine = engines.goal_formation_engine
+        self._player_model_engine = engines.player_model_engine
+        self._director_engine = engines.director_engine
+        self._memory_decay_engine = engines.memory_decay_engine
+        self._scheme_advance_engine = engines.scheme_advance_engine
+        self._scheme_detection_engine = engines.scheme_detection_engine
         self._consolidation_advance_interval = max(1, consolidation_advance_interval)
         self._chapter_interval = max(1, chapter_interval)
         self._advance_count = 0

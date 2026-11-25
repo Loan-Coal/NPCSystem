@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 from npc_engine.api.dependencies import get_db_session, get_tick_scheduler
 from npc_engine.api.routes.world import clock as clock_module
 from npc_engine.config import Settings, get_settings
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_budget_guard import TickBudgetGuard
 from npc_engine.scheduler.tick_scheduler import TickScheduler
@@ -73,12 +74,14 @@ async def test_advance_clock_skips_llm_engines_when_budget_exhausted() -> None:
     exhausted_guard = _make_exhausted_guard()
 
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        event_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        gossip_interval=1,
-        event_interval=1,
-        chapter_engine=chapter_engine,
+        EngineRegistry(
+            gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            event_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            chapter_engine=chapter_engine,
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
         chapter_interval=1,
         budget_guard=exhausted_guard,
         distributed_lease_enabled=False,
@@ -128,12 +131,14 @@ async def test_advance_clock_runs_llm_engines_when_budget_available() -> None:
     fresh_guard = TickBudgetGuard(max_per_minute=10)
 
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        event_handler=AsyncMock(**{"run_tick.return_value": {}}),
-        gossip_interval=1,
-        event_interval=1,
-        chapter_engine=chapter_engine,
+        EngineRegistry(
+            gossip_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            event_handler=AsyncMock(**{"run_tick.return_value": {}}),
+            chapter_engine=chapter_engine,
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
         chapter_interval=1,
         budget_guard=fresh_guard,
         distributed_lease_enabled=False,

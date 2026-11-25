@@ -17,8 +17,17 @@ from npc_engine.api.dependencies_engines import (
     _assert_every_engine_slot_wired,
     get_tick_scheduler,
 )
+from npc_engine.scheduler.engine_registry import EngineRegistry
 
 EXPECTED_ENGINE_SLOT_COUNT = 20
+
+
+def _full_registry(**overrides: object) -> EngineRegistry:
+    """Build an EngineRegistry with every field set to a stub object unless overridden."""
+    eng = object()
+    kwargs = {f: eng for f in EngineRegistry.__dataclass_fields__}
+    kwargs.update(overrides)
+    return EngineRegistry(**kwargs)  # type: ignore[arg-type]
 
 
 def test_composition_root_wires_the_memory_consolidation_engine() -> None:
@@ -34,9 +43,9 @@ def test_composition_root_wires_the_memory_consolidation_engine() -> None:
 
 
 def test_the_slot_set_is_not_silently_empty() -> None:
-    """The slot set is derived by matching annotation text, so a rename can empty it.
+    """The slot set is derived by inspecting EngineRegistry, so a rename can empty it.
 
-    Renaming the engine protocol drops TICK_SCHEDULER_ENGINE_SLOTS to zero and every
+    Renaming an engine protocol drops TICK_SCHEDULER_ENGINE_SLOTS to zero and every
     check built on it starts iterating nothing and passing vacuously — measured
     during R3.5, when BaseEngine became TickEngine. Pin the count so the guard
     cannot fail open again.
@@ -47,7 +56,7 @@ def test_the_slot_set_is_not_silently_empty() -> None:
 def test_composition_root_leaves_no_engine_slot_unwired() -> None:
     """The general form of the bug above: a None slot is a silent no-op.
 
-    TickScheduler types 22 of its 23 engine slots Optional so tests can wire a
+    TickScheduler types 18 of its 20 engine slots Optional so tests can wire a
     subset. That is right for the class and wrong for the composition root, which
     is responsible for filling every one of them.
     """
@@ -60,35 +69,29 @@ def test_composition_root_leaves_no_engine_slot_unwired() -> None:
 
 def test_unwired_slot_is_rejected() -> None:
     """The guard names the offending slots rather than failing opaquely."""
+    registry = _full_registry(chapter_engine=None)
     with pytest.raises(EngineWiringError) as caught:
-        _assert_every_engine_slot_wired(
-            {"gossip_handler": object(), "chapter_engine": None},
-            expected=frozenset({"gossip_handler", "chapter_engine"}),
-        )
+        _assert_every_engine_slot_wired(registry)
 
     assert "chapter_engine" in caught.value.slots
 
 
-def test_fully_wired_kwargs_are_accepted() -> None:
+def test_fully_wired_registry_is_accepted() -> None:
     """The happy path stays silent and returns nothing."""
-    result = _assert_every_engine_slot_wired(
-        {"gossip_handler": object(), "chapter_engine": object()},
-        expected=frozenset({"gossip_handler", "chapter_engine"}),
-    )
+    registry = _full_registry()
+    result = _assert_every_engine_slot_wired(registry)
 
     assert result is None
 
 
-def test_missing_slot_is_rejected_like_an_explicit_none() -> None:
-    """An absent key is as unwired as a key set to None.
+def test_null_slot_is_rejected() -> None:
+    """An explicitly-None field is as unwired as an absent kwargs key was before.
 
-    The composition root builds its kwargs by dict merge, so a forgotten entry
-    shows up as a missing key rather than a None value.
+    With EngineRegistry the absent-dict vs explicit-None distinction is gone —
+    both map to a None field value.
     """
+    registry = _full_registry(chapter_engine=None)
     with pytest.raises(EngineWiringError) as caught:
-        _assert_every_engine_slot_wired(
-            {"gossip_handler": object()},
-            expected=frozenset({"gossip_handler", "chapter_engine"}),
-        )
+        _assert_every_engine_slot_wired(registry)
 
     assert caught.value.slots == ("chapter_engine",)

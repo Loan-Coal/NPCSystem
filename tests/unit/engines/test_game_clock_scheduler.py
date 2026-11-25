@@ -9,6 +9,7 @@ Dependencies injected: Fake handlers.
 import pytest
 from typing import Any, cast
 
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 
@@ -121,7 +122,7 @@ async def test_scheduler_triggers_handlers_on_intervals() -> None:
     clock = GameClock(mode="game_driven")
     gossip = FakeHandler()
     event = FakeHandler()
-    scheduler = TickScheduler(clock=clock, gossip_handler=gossip, event_handler=event, gossip_interval=2, event_interval=3)
+    scheduler = TickScheduler(EngineRegistry(gossip_handler=gossip, event_handler=event), clock, 2, 3)
 
     fake_session = cast(Any, FakeSession())
 
@@ -142,7 +143,7 @@ async def test_scheduler_processes_crossed_intervals_when_jump_advancing() -> No
     clock = GameClock(mode="game_driven")
     gossip = FakeHandler()
     event = FakeHandler()
-    scheduler = TickScheduler(clock=clock, gossip_handler=gossip, event_handler=event, gossip_interval=2, event_interval=3)
+    scheduler = TickScheduler(EngineRegistry(gossip_handler=gossip, event_handler=event), clock, 2, 3)
 
     fake_session = cast(Any, FakeSession())
     await scheduler.advance(session=fake_session, tick_delta=6, time_delta_seconds=6)
@@ -157,7 +158,7 @@ async def test_throwing_event_does_not_stop_loop_and_clock_advances() -> None:
     clock = GameClock(mode="game_driven")
     gossip = FakeHandler()
     event = FailingHandler(fail_on_tick=3)
-    scheduler = TickScheduler(clock=clock, gossip_handler=gossip, event_handler=event, gossip_interval=2, event_interval=3)
+    scheduler = TickScheduler(EngineRegistry(gossip_handler=gossip, event_handler=event), clock, 2, 3)
 
     fake_session = cast(Any, FakeSession())
 
@@ -186,20 +187,18 @@ async def test_distributed_lease_allows_only_one_scheduler_to_run_tick() -> None
     event_b = FakeHandler()
 
     scheduler_a = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=gossip_a,
-        event_handler=event_a,
-        gossip_interval=2,
-        event_interval=2,
+        EngineRegistry(gossip_handler=gossip_a, event_handler=event_a),
+        GameClock(mode="game_driven"),
+        2,
+        2,
         distributed_lease_enabled=True,
         lease_repo=shared_lease,
     )
     scheduler_b = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=gossip_b,
-        event_handler=event_b,
-        gossip_interval=2,
-        event_interval=2,
+        EngineRegistry(gossip_handler=gossip_b, event_handler=event_b),
+        GameClock(mode="game_driven"),
+        2,
+        2,
         distributed_lease_enabled=True,
         lease_repo=shared_lease,
     )
@@ -221,11 +220,10 @@ async def test_distributed_lease_engine_failure_is_isolated_and_lease_marked_fai
     gossip = FirstTickFailingHandler()
     event = FakeHandler()
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=gossip,
-        event_handler=event,
-        gossip_interval=1,
-        event_interval=99,
+        EngineRegistry(gossip_handler=gossip, event_handler=event),
+        GameClock(mode="game_driven"),
+        1,
+        99,
         distributed_lease_enabled=True,
         lease_repo=shared_lease,
     )
@@ -248,11 +246,10 @@ async def test_distributed_lease_engine_failure_is_isolated_and_lease_marked_fai
 @pytest.mark.asyncio
 async def test_distributed_unresolved_tick_does_not_advance_clock() -> None:
     scheduler = TickScheduler(
-        clock=GameClock(mode="game_driven"),
-        gossip_handler=FakeHandler(),
-        event_handler=FakeHandler(),
-        gossip_interval=1,
-        event_interval=99,
+        EngineRegistry(gossip_handler=FakeHandler(), event_handler=FakeHandler()),
+        GameClock(mode="game_driven"),
+        1,
+        99,
         distributed_lease_enabled=True,
         lease_repo=BlockedLeaseRepo(),
     )

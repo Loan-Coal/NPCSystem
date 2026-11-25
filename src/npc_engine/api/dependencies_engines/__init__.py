@@ -14,7 +14,7 @@ Used by: api.dependency_singletons, api.routes.quest, api.routes.dialogue,
 
 from __future__ import annotations
 
-import inspect
+import dataclasses
 from functools import lru_cache
 from typing import Any
 
@@ -56,6 +56,7 @@ from npc_engine.api.dependencies_engines.tick_slots import (
 from npc_engine.api.dependencies_stores import get_engine_status_store, get_game_clock
 from npc_engine.config import get_settings
 from npc_engine.api.dependencies_engines.engine_slots import AdvancedEngineSlots, CoreEngineSlots
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.tick_budget_guard import TickBudgetGuard
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 from npc_engine.utils.errors import EngineWiringError
@@ -147,47 +148,39 @@ def _core_engine_kwargs() -> CoreEngineSlots:
     }
 
 
-def _engine_kwargs() -> dict[str, Any]:
-    """Return every engine slot this composition root is responsible for filling."""
-    return {**_core_engine_kwargs(), **_advanced_engine_kwargs()}
-
 
 def _tick_scheduler_engine_slots() -> frozenset[str]:
-    """Return every TickScheduler parameter that takes an engine.
+    """Return every field name on EngineRegistry.
 
-    Derived from the signature rather than copied into a list, so an engine slot
-    added to TickScheduler and forgotten here reds the guard instead of silently
-    no-opping on every tick (R3.4b). Engine slots are exactly the parameters
-    annotated with a ``*TickEngine`` protocol; the rest are clock, intervals and
-    lease config. The count is pinned by test_tick_scheduler_wiring.py because a
-    protocol rename empties this set without failing anything (R3.5).
+    Derived from EngineRegistry fields rather than copied into a list, so an engine
+    slot added to EngineRegistry and forgotten in the composition root reds the guard
+    instead of silently no-opping on every tick (R3.4b). The count is pinned by
+    test_tick_scheduler_wiring.py because a protocol rename empties this set without
+    failing anything (R3.5).
 
     Returns:
-        Frozenset of parameter names.
+        Frozenset of field names.
     """
-    return frozenset(
-        name
-        for name, param in inspect.signature(TickScheduler.__init__).parameters.items()
-        if "TickEngine" in str(param.annotation)
-    )
+    return frozenset(f.name for f in dataclasses.fields(EngineRegistry))
 
 
 TICK_SCHEDULER_ENGINE_SLOTS: frozenset[str] = _tick_scheduler_engine_slots()
 
 
-def _assert_every_engine_slot_wired(engines: dict[str, Any], *, expected: frozenset[str] | None = None) -> None:
-    """Fail fast when an engine slot is missing or None.
+def _assert_every_engine_slot_wired(registry: EngineRegistry) -> None:
+    """Fail fast when any engine slot on the registry is None.
 
     Args:
-        engines: The engine kwargs about to be passed to TickScheduler.
-        expected: Slot names that must all be present; defaults to every slot
-            TickScheduler declares.
+        registry: Fully assembled engine registry from the composition root.
 
     Raises:
-        EngineWiringError: If any expected slot is absent or None.
+        EngineWiringError: If any field is None.
     """
-    required = TICK_SCHEDULER_ENGINE_SLOTS if expected is None else expected
-    unwired = tuple(sorted(name for name in required if engines.get(name) is None))
+    unwired = tuple(sorted(
+        f.name
+        for f in dataclasses.fields(registry)
+        if getattr(registry, f.name) is None
+    ))
     if unwired:
         raise EngineWiringError(slots=unwired)
 
@@ -208,15 +201,21 @@ def get_tick_scheduler() -> TickScheduler:
     """Return the singleton TickScheduler wired to all shared engine singletons.
 
     Raises:
-        EngineWiringError: If any TickScheduler engine slot would be left None.
+        EngineWiringError: If any EngineRegistry slot is None.
     """
     settings = get_settings()
-    engines = _engine_kwargs()
-    _assert_every_engine_slot_wired(engines)
+    registry = EngineRegistry(**_core_engine_kwargs(), **_advanced_engine_kwargs())
+    _assert_every_engine_slot_wired(registry)
     return TickScheduler(
+        engines=registry,
         clock=get_game_clock(),
+        gossip_interval=settings.GOSSIP_TICK_INTERVAL,
+        event_interval=settings.EVENT_TICK_INTERVAL,
+        chapter_interval=settings.CHAPTER_TICK_INTERVAL,
+        distributed_lease_enabled=settings.DISTRIBUTED_TICK_LEASE_ENABLED,
+        scheduler_id=settings.TICK_SCHEDULER_ID,
+        lease_owner_id=settings.TICK_LEASE_OWNER_ID,
+        lease_ttl_seconds=settings.TICK_LEASE_TTL_SECONDS,
         engine_status_store=get_engine_status_store(),
         budget_guard=get_tick_budget_guard(),
-        **engines,
-        **_scheduler_config_kwargs(settings),
     )

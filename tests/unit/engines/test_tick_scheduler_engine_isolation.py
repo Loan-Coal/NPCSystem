@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.engine_status_store import EngineStatusStore
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.scheduler.tick_scheduler import TickScheduler
@@ -66,15 +67,16 @@ def _make_scheduler(
     routine_engine: Any = None,
     status_store: EngineStatusStore | None = None,
 ) -> TickScheduler:
-    clock = GameClock(mode="game_driven")
     return TickScheduler(
-        clock=clock,
-        gossip_handler=gossip_engine or _GoodEngine(),
-        event_handler=event_engine or _GoodEngine(),
-        gossip_interval=1,
-        event_interval=1,
-        story_pacing_engine=story_pacing_engine,
-        routine_engine=routine_engine,
+        EngineRegistry(
+            gossip_handler=gossip_engine or _GoodEngine(),
+            event_handler=event_engine or _GoodEngine(),
+            story_pacing_engine=story_pacing_engine,
+            routine_engine=routine_engine,
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
         engine_status_store=status_store,
     )
 
@@ -106,14 +108,15 @@ async def test_throwing_optional_engine_does_not_stop_gossip() -> None:
     gossip = _GoodEngine()
     event = _GoodEngine()
     throwing_opt = _ThrowingEngine()
-    clock = GameClock(mode="game_driven")
     scheduler = TickScheduler(
-        clock=clock,
-        gossip_handler=gossip,
-        event_handler=event,
-        gossip_interval=1,
-        event_interval=1,
-        agenda_engine=throwing_opt,
+        EngineRegistry(
+            gossip_handler=gossip,
+            event_handler=event,
+            agenda_engine=throwing_opt,
+        ),
+        GameClock(mode="game_driven"),
+        1,
+        1,
     )
     await scheduler.advance(session=_FakeSession(), tick_delta=2, time_delta_seconds=0)
     assert gossip.tick_ids == [1, 2]
@@ -220,13 +223,11 @@ async def test_engine_status_empty_when_no_store() -> None:
 async def test_gossip_runs_only_on_interval_ticks() -> None:
     gossip = _GoodEngine()
     event = _GoodEngine()
-    clock = GameClock(mode="game_driven")
     scheduler = TickScheduler(
-        clock=clock,
-        gossip_handler=gossip,
-        event_handler=event,
-        gossip_interval=3,
-        event_interval=1,
+        EngineRegistry(gossip_handler=gossip, event_handler=event),
+        GameClock(mode="game_driven"),
+        3,
+        1,
     )
     await scheduler.advance(session=_FakeSession(), tick_delta=6, time_delta_seconds=0)
     assert gossip.tick_ids == [3, 6]
@@ -237,13 +238,11 @@ async def test_gossip_runs_only_on_interval_ticks() -> None:
 async def test_event_runs_only_on_interval_ticks() -> None:
     gossip = _GoodEngine()
     event = _GoodEngine()
-    clock = GameClock(mode="game_driven")
     scheduler = TickScheduler(
-        clock=clock,
-        gossip_handler=gossip,
-        event_handler=event,
-        gossip_interval=1,
-        event_interval=4,
+        EngineRegistry(gossip_handler=gossip, event_handler=event),
+        GameClock(mode="game_driven"),
+        1,
+        4,
     )
     await scheduler.advance(session=_FakeSession(), tick_delta=8, time_delta_seconds=0)
     assert event.tick_ids == [4, 8]
