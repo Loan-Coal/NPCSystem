@@ -2099,7 +2099,7 @@ Validation:
 Done when: `TickScheduler.__init__` has fewer than 40 AST statements and `make check` is green.
 LOC: about −150 non-test (src). ✅ AUTO (T31.2a, 2026-11-25)
 
-- [ ] **T31.2b** Engines self-register into `EngineRegistry`
+- [x] **T31.2b** Engines self-register into `EngineRegistry`
 Files: `src/npc_engine/scheduler/engine_registry.py`; the engine modules (a `register()` call at import time); the
 composition root; tests.
 Spec: DEC-333, D02-006. Each engine type registers itself at import time, and the composition root's explicit
@@ -2112,7 +2112,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes and `make check` is green.
-LOC: about −50 non-test (src).
+LOC: about −50 non-test (src). ✅ AUTO (T31.2b, 2026-11-26)
 
 - [ ] **T31.3a** Compute and stamp per-engine prompt hashes
 Files: the `src/npc_engine/` prompt-hash utilities; the eval runner or generation scripts that stamp

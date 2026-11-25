@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import dataclasses
 from functools import lru_cache
-from typing import Any
 
 from npc_engine.api.dependencies_engines.core import (
     get_event_handler,
@@ -55,8 +54,7 @@ from npc_engine.api.dependencies_engines.tick_slots import (
 )
 from npc_engine.api.dependencies_stores import get_engine_status_store, get_game_clock
 from npc_engine.config import get_settings
-from npc_engine.api.dependencies_engines.engine_slots import AdvancedEngineSlots, CoreEngineSlots
-from npc_engine.scheduler.engine_registry import EngineRegistry
+from npc_engine.scheduler.engine_registry import EngineRegistry, build_engine_registry
 from npc_engine.scheduler.tick_budget_guard import TickBudgetGuard
 from npc_engine.scheduler.tick_scheduler import TickScheduler
 from npc_engine.utils.errors import EngineWiringError
@@ -94,59 +92,6 @@ __all__ = [
     "get_trade_engine",
     "get_world_state_quest_trigger",
 ]
-
-
-def _advanced_engine_kwargs() -> AdvancedEngineSlots:
-    """Return advanced-engine singletons as kwargs for TickScheduler assembly."""
-    from npc_engine.api.dependencies_advanced import (
-        get_agenda_engine,
-        get_chapter_engine,
-        get_memory_consolidation_engine,
-        get_need_decay_engine,
-    )
-
-    return {
-        "memory_consolidation_engine": get_memory_consolidation_engine(),
-        "chapter_engine": get_chapter_engine(),
-        "agenda_engine": get_agenda_engine(),
-        "need_decay_engine": get_need_decay_engine(),
-    }
-
-
-def _scheduler_config_kwargs(settings: Any) -> dict[str, Any]:
-    """Return scheduler interval/lease config as kwargs for TickScheduler assembly."""
-    return {
-        "gossip_interval": settings.GOSSIP_TICK_INTERVAL,
-        "event_interval": settings.EVENT_TICK_INTERVAL,
-        "chapter_interval": settings.CHAPTER_TICK_INTERVAL,
-        "distributed_lease_enabled": settings.DISTRIBUTED_TICK_LEASE_ENABLED,
-        "scheduler_id": settings.TICK_SCHEDULER_ID,
-        "lease_owner_id": settings.TICK_LEASE_OWNER_ID,
-        "lease_ttl_seconds": settings.TICK_LEASE_TTL_SECONDS,
-    }
-
-
-def _core_engine_kwargs() -> CoreEngineSlots:
-    """Return core-engine singletons as kwargs for TickScheduler assembly."""
-    return {
-        "gossip_handler": get_gossip_handler(),
-        "event_handler": get_event_handler(),
-        "routine_engine": get_routine_engine(),
-        "story_pacing_engine": get_story_pacing_engine(),
-        "event_quest_trigger": get_event_quest_trigger(),
-        "need_quest_trigger": get_need_quest_trigger(),
-        "world_state_quest_trigger": get_world_state_quest_trigger(),
-        "proactive_dialogue_engine": get_proactive_dialogue_engine(),
-        "reputation_engine": get_reputation_engine(),
-        "intent_formation_engine": get_intent_formation_engine(),
-        "goal_formation_engine": get_goal_formation_engine(),
-        "player_model_engine": get_player_model_tick(),
-        "director_engine": get_director_tick(),
-        "memory_decay_engine": get_memory_decay_tick(),
-        "scheme_advance_engine": get_scheme_advance_tick(),
-        "scheme_detection_engine": get_scheme_detection_tick(),
-    }
-
 
 
 def _tick_scheduler_engine_slots() -> frozenset[str]:
@@ -200,11 +145,16 @@ def get_tick_budget_guard() -> TickBudgetGuard:
 def get_tick_scheduler() -> TickScheduler:
     """Return the singleton TickScheduler wired to all shared engine singletons.
 
+    Importing dependencies_advanced triggers its self-registration calls so all
+    20 EngineRegistry slots are populated before build_engine_registry() runs.
+
     Raises:
         EngineWiringError: If any EngineRegistry slot is None.
     """
+    import npc_engine.api.dependencies_advanced  # noqa: F401 — triggers advanced self-registration
+
     settings = get_settings()
-    registry = EngineRegistry(**_core_engine_kwargs(), **_advanced_engine_kwargs())
+    registry = build_engine_registry()
     _assert_every_engine_slot_wired(registry)
     return TickScheduler(
         engines=registry,

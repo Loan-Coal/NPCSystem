@@ -175,3 +175,14 @@ def get_routine_engine() -> RoutineEngine:
     from npc_engine.graph.repositories.routine_repository import Neo4jRoutineRepository
 
     return RoutineEngine(routine_repo=Neo4jRoutineRepository(get_graph_db()))
+
+
+# --- Import-time self-registration (T31.2b, DEC-333) -------------------------
+# Each line registers one slot so the composition root needs no explicit wiring.
+
+from npc_engine.scheduler.engine_registry import register_engine_slot as _register_slot  # noqa: E402
+
+_register_slot("gossip_handler", get_gossip_handler)
+_register_slot("event_handler", get_event_handler)
+_register_slot("routine_engine", get_routine_engine)
+_register_slot("story_pacing_engine", get_story_pacing_engine)

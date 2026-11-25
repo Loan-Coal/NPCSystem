@@ -1,17 +1,64 @@
 """
-engine_registry.py - EngineRegistry dataclass holding all tick engines for TickScheduler.
+engine_registry.py - EngineRegistry dataclass and import-time self-registration.
 Layer: engines
 Purpose: Groups all engine slots into one object so TickScheduler.__init__ takes a single
-         structured argument instead of 24+ Optional kwargs (DEC-333, D02-001).
-Does NOT: register engines at import time (that is T31.2b) or perform I/O.
+         structured argument instead of 24+ Optional kwargs (DEC-333, D02-001, D02-006).
+         Also exposes register_engine_slot() so dependency modules self-register at import
+         time and build_engine_registry() so the composition root shrinks to imports (T31.2b).
+Does NOT: perform I/O or construct engine instances.
 Dependencies injected: None — dataclass only; callers inject concrete engine instances.
 Used by: npc_engine.scheduler.tick_scheduler; npc_engine.api.dependencies_engines
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, fields
+from typing import Any
 
 from npc_engine.engines.base_engine import ConsolidationTickEngine, RoutineTickEngine, TickEngine
+
+_SLOT_REGISTRY: dict[str, Callable[[], Any]] = {}
+
+
+def register_engine_slot(slot_name: str, factory: Callable[[], Any]) -> None:
+    """Register a factory callable under its EngineRegistry field name.
+
+    Called at module level by each dependency module so the slot appears in
+    registered_slots() without editing the composition root.
+
+    Args:
+        slot_name: Must match a field name on EngineRegistry.
+        factory: Zero-argument callable returning the engine instance.
+    """
+    _SLOT_REGISTRY[slot_name] = factory
+
+
+def registered_slots() -> frozenset[str]:
+    """Return the set of currently-registered slot names."""
+    return frozenset(_SLOT_REGISTRY)
+
+
+def build_engine_registry() -> EngineRegistry:
+    """Build an EngineRegistry by calling every registered slot factory.
+
+    Only slots that match a real EngineRegistry field are passed to the
+    constructor; unknown names in _SLOT_REGISTRY are silently ignored so
+    test helpers can register stub slots without breaking the build.
+
+    Returns:
+        EngineRegistry with every registered field populated.
+
+    Raises:
+        TypeError: If a required field (gossip_handler, event_handler) was not
+            registered before this call.
+    """
+    valid = frozenset(f.name for f in fields(EngineRegistry))
+    kwargs: dict[str, Any] = {
+        slot: factory()
+        for slot, factory in _SLOT_REGISTRY.items()
+        if slot in valid
+    }
+    return EngineRegistry(**kwargs)
 
 
 @dataclass

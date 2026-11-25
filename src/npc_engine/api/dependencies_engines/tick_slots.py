@@ -270,3 +270,18 @@ def get_reputation_engine() -> ReputationTickAdapter:
         player_id=settings.WORLD_ID,
         config=config,
     )
+
+
+# --- Import-time self-registration (T31.2b, DEC-333) -------------------------
+
+from npc_engine.scheduler.engine_registry import register_engine_slot as _register_slot  # noqa: E402
+
+_register_slot("proactive_dialogue_engine", get_proactive_dialogue_engine)
+_register_slot("intent_formation_engine", get_intent_formation_engine)
+_register_slot("player_model_engine", get_player_model_tick)
+_register_slot("director_engine", get_director_tick)
+_register_slot("scheme_advance_engine", get_scheme_advance_tick)
+_register_slot("scheme_detection_engine", get_scheme_detection_tick)
+_register_slot("memory_decay_engine", get_memory_decay_tick)
+_register_slot("goal_formation_engine", get_goal_formation_engine)
+_register_slot("reputation_engine", get_reputation_engine)

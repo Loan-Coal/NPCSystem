@@ -106,3 +106,11 @@ def get_memory_consolidation_engine() -> MemoryConsolidationEngine:
         max_tokens=engine_config.llm.max_tokens,
         temperature=engine_config.llm.temperature,
     )
+
+
+# --- Import-time self-registration (T31.2b, DEC-333) -------------------------
+
+from npc_engine.scheduler.engine_registry import register_engine_slot as _register_slot  # noqa: E402
+
+_register_slot("memory_consolidation_engine", get_memory_consolidation_engine)
+_register_slot("chapter_engine", get_chapter_engine)

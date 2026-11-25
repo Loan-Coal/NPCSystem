@@ -214,3 +214,12 @@ def get_world_state_quest_trigger() -> WorldStateQuestTrigger:
         trigger_repo=Neo4jEventTriggerRepository(graph_db),
         llm_budget=get_quest_trigger_llm_budget(),
     )
+
+
+# --- Import-time self-registration (T31.2b, DEC-333) -------------------------
+
+from npc_engine.scheduler.engine_registry import register_engine_slot as _register_slot  # noqa: E402
+
+_register_slot("event_quest_trigger", get_event_quest_trigger)
+_register_slot("need_quest_trigger", get_need_quest_trigger)
+_register_slot("world_state_quest_trigger", get_world_state_quest_trigger)

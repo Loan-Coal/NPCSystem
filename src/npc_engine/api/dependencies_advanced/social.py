@@ -36,6 +36,13 @@ def get_need_decay_engine() -> NeedDecayEngine:
     return NeedDecayEngine(need_repo=Neo4jNeedRepository(get_graph_db()))
 
 
+# --- Import-time self-registration (T31.2b, DEC-333) -------------------------
+
+from npc_engine.scheduler.engine_registry import register_engine_slot as _register_slot  # noqa: E402
+
+_register_slot("need_decay_engine", get_need_decay_engine)
+
+
 @lru_cache(maxsize=1)
 def get_negotiation_store() -> NegotiationStore:
     """Create the singleton in-memory NegotiationStore for trade sessions.
