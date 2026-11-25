@@ -1,7 +1,8 @@
 """
 mock_adapter.py - Deterministic in-memory LLM adapter for tests and local runs.
 Layer: engines
-Purpose: Deterministic in-memory LLM adapter for tests and local runs.
+Purpose: Deterministic in-memory LLM adapter for tests and local runs. Registers
+         itself with the LLM backend factory at import time (T31.1, DEC-332).
 
 Does NOT: perform external API calls.
 
@@ -10,10 +11,15 @@ Dependencies injected: Optional canned response payload, optional structured res
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD as DEFAULT_RESPONSE
+from npc_engine.engines.llm.factory import register_backend as _register_backend
 from npc_engine.engines.llm.protocols import LLMClientProtocol
+
+if TYPE_CHECKING:
+    from npc_engine.config import Settings
+    from npc_engine.engines.llm_config_models import EngineModelConfig
 
 _GARBAGE_RESPONSE: dict[str, Any] = {"__garbage__": True}
 
@@ -197,3 +203,19 @@ class MockLLMAdapter(LLMClientProtocol):
             Always "mock".
         """
         return "mock"
+
+
+def _build_mock(engine_config: EngineModelConfig, settings: Settings) -> LLMClientProtocol:
+    """Construct a MockLLMAdapter (no config needed; always deterministic).
+
+    Args:
+        engine_config: Unused — mock ignores all backend configuration.
+        settings: Unused — mock ignores all settings.
+
+    Returns:
+        New MockLLMAdapter instance.
+    """
+    return MockLLMAdapter()
+
+
+_register_backend("mock", _build_mock)

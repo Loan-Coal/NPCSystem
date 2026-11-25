@@ -2063,7 +2063,7 @@ statements; per-folder README gate.
 
 ### Phase T31
 
-- [ ] **T31.1** LLM backend factory and distortion strategy registry use import-time self-registration
+- [x] **T31.1** LLM backend factory and distortion strategy registry use import-time self-registration
 Files: `src/npc_engine/engines/llm/factory.py` and backend modules; distortion strategy modules;
 `src/npc_engine/engines/gossip/distortion_strategy.py`; tests.
 Spec: DEC-332. All three LLM backends register inside `factory.py`; `STRATEGY_REGISTRY` is a hardcoded
@@ -2079,7 +2079,7 @@ Done when:
 - the test passes;
 - `make check` is green.
 
-LOC: about −100 non-test (src).
+LOC: about −100 non-test (src). ✅ AUTO (T31.1, 2026-11-25)
 
 - [ ] **T31.2a** An `EngineRegistry` dataclass collapses `TickScheduler.__init__`
 Files: `src/npc_engine/scheduler/tick_scheduler.py`; a new `src/npc_engine/scheduler/engine_registry.py`; the

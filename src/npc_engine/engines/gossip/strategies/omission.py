@@ -2,6 +2,7 @@
 Module: omission
 Layer: engines
 Purpose: Omission distortion strategy — trims a summary to the first half of its words.
+         Self-registers into STRATEGY_REGISTRY at import time (T31.1, DEC-332).
 Does NOT: perform I/O, access the graph, or call LLMs.
 Dependencies: none
 Dependencies injected: None.
@@ -9,6 +10,8 @@ Used by: distortion_strategy.STRATEGY_REGISTRY
 """
 
 from __future__ import annotations
+
+from npc_engine.engines.gossip.distortion_strategy import register_strategy as _register_strategy
 
 
 class OmissionStrategy:
@@ -32,3 +35,4 @@ class OmissionStrategy:
 
 
 omission = OmissionStrategy()
+_register_strategy("omission", omission)

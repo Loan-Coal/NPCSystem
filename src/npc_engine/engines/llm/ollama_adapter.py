@@ -1,7 +1,8 @@
 """
 ollama_adapter.py - HTTP adapter for Ollama-compatible backend.
 Layer: engines
-Purpose: HTTP adapter for Ollama-compatible backend.
+Purpose: HTTP adapter for Ollama-compatible backend. Registers itself with the LLM
+         backend factory at import time (T31.1, DEC-332).
 
 Does NOT: choose backend implementations, or shape the request body (see ollama_payload).
 
@@ -9,13 +10,14 @@ Dependencies injected: base_url, model_name, timeout_seconds, keep_alive.
 """
 from __future__ import annotations
 
-from time import perf_counter
-from typing import Any
 import json
+from time import perf_counter
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
 from npc_engine.config import DEFAULT_OLLAMA_KEEP_ALIVE, get_settings
+from npc_engine.engines.llm.factory import _resolve_timeout, register_backend as _register_backend
 from npc_engine.engines.llm.llm_metrics import (
     OLLAMA_BACKEND_LABEL,
     LlmCallMode,
@@ -25,6 +27,10 @@ from npc_engine.engines.llm.ollama_payload import build_ollama_options, build_ol
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.engines.llm.prompt_eval_log import log_prompt_eval
 from npc_engine.utils.errors import LLMRequestError, LLMTimeoutError
+
+if TYPE_CHECKING:
+    from npc_engine.config import Settings
+    from npc_engine.engines.llm_config_models import EngineModelConfig
 
 
 class OllamaAdapter(LLMClientProtocol):
@@ -226,3 +232,30 @@ class OllamaAdapter(LLMClientProtocol):
             Model name string as provided at construction time.
         """
         return self._model_name
+
+
+def _build_ollama(engine_config: EngineModelConfig, settings: Settings) -> LLMClientProtocol:
+    """Construct an OllamaAdapter from per-engine config and application settings.
+
+    Args:
+        engine_config: Validated per-engine LLM configuration.
+        settings: Application settings providing OLLAMA_API_URL and keep-alive.
+
+    Returns:
+        Configured OllamaAdapter instance.
+
+    Raises:
+        ValueError: If OLLAMA_API_URL is empty.
+    """
+    if settings.OLLAMA_API_URL.strip() == "":
+        raise ValueError("OLLAMA_API_URL is required for ollama backend")
+    return OllamaAdapter(
+        base_url=settings.OLLAMA_API_URL,
+        model_name=engine_config.llm.model,
+        timeout_seconds=_resolve_timeout(engine_config, settings),
+        keep_alive=settings.OLLAMA_KEEP_ALIVE,
+        engine_name=engine_config.engine,
+    )
+
+
+_register_backend("ollama", _build_ollama)

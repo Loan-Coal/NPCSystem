@@ -79,7 +79,7 @@ def test_per_engine_full_timeout_overrides_global_for_ollama(monkeypatch: Any) -
         from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
         return MockLLMAdapter()
 
-    monkeypatch.setattr("npc_engine.engines.llm.factory.OllamaAdapter", _spy)
+    monkeypatch.setattr("npc_engine.engines.llm.ollama_adapter.OllamaAdapter", _spy)
     settings = Settings(**_BASE_SETTINGS)  # LLM_TIMEOUT_SECONDS=10.0
 
     create_llm_client_for_engine(
@@ -103,7 +103,7 @@ def test_per_engine_full_timeout_overrides_global_for_openai(monkeypatch: Any) -
         return MockLLMAdapter()
 
     monkeypatch.setattr(
-        "npc_engine.engines.llm.factory.OpenAICompatibleAdapter", _spy
+        "npc_engine.engines.llm.openai_adapter.OpenAICompatibleAdapter", _spy
     )
     settings = Settings(**{**_BASE_SETTINGS, "OPENAI_API_KEY": "sk-test"})
 
@@ -140,7 +140,7 @@ def test_global_timeout_is_fallback_when_no_engine_timeout(monkeypatch: Any) -> 
         from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
         return MockLLMAdapter()
 
-    monkeypatch.setattr("npc_engine.engines.llm.factory.OllamaAdapter", _spy)
+    monkeypatch.setattr("npc_engine.engines.llm.ollama_adapter.OllamaAdapter", _spy)
     settings = Settings(**{**_BASE_SETTINGS, "LLM_TIMEOUT_SECONDS": 7.5})
 
     engine_config_mock = mock.MagicMock()
@@ -181,7 +181,7 @@ def test_every_yaml_timeout_field_is_consumed(monkeypatch: Any) -> None:
             return _spy
 
         monkeypatch.setattr(
-            "npc_engine.engines.llm.factory.OllamaAdapter", _make_spy(captured)
+            "npc_engine.engines.llm.ollama_adapter.OllamaAdapter", _make_spy(captured)
         )
         settings = Settings(**_BASE_SETTINGS)  # LLM_TIMEOUT_SECONDS=10.0 differs
 

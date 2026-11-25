@@ -63,6 +63,9 @@ def test_engines_do_not_import_concrete_llm_adapters() -> None:
             continue
         if path.parent.name == "llm" and path.name.endswith("_adapter.py"):
             continue
+        if path.parent.name == "llm" and path.name == "__init__.py":
+            # llm/__init__.py imports adapter modules by name to trigger self-registration (T31.1)
+            continue
         banned_imports = (
             "mistral_adapter",
             "llama_adapter",

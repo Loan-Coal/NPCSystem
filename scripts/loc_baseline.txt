@@ -4,8 +4,8 @@
 #   T15.1 (~200 src/npc_engine scheduler+metrics), T16.2 (~100 src metrics).
 # T15.1 and T16.2 list this file in their Files: and will bump it when they land.
 #
-src/npc_engine: 58381
+src/npc_engine: 58463
 scripts: 10694
 evals: 19436
 demo_game: 9881
-total: 98392
+total: 98474

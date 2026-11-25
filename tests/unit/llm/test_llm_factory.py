@@ -141,7 +141,7 @@ def test_factory_forwards_the_ollama_keep_alive_setting(monkeypatch) -> None:
         captured.update(kwargs)
         return MockLLMAdapter()
 
-    monkeypatch.setattr("npc_engine.engines.llm.factory.OllamaAdapter", _capturing_adapter)
+    monkeypatch.setattr("npc_engine.engines.llm.ollama_adapter.OllamaAdapter", _capturing_adapter)
     settings = Settings(**{**_base_settings(), "OLLAMA_KEEP_ALIVE": "45m"})
 
     create_llm_client_for_engine(_make_engine_config("ollama"), settings)

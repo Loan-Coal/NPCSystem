@@ -4,6 +4,7 @@ Layer: engines
 Purpose: SHIP-02 / DEC-126 bring-your-own-API-key path. Talks the OpenAI chat-completions
          wire format against a configurable base_url so one adapter serves OpenAI, OpenRouter,
          Groq, Together, DeepSeek, and local OpenAI-compatible servers (LM Studio, llama.cpp).
+         Registers itself with the LLM backend factory at import time (T31.1, DEC-332).
 
 Does NOT: choose backend implementations (the factory does) or store the API key.
 
@@ -14,14 +15,19 @@ LLMRequestError. Callers (DialogueLLMClient) map these to canned fallback respon
 """
 from __future__ import annotations
 
-from typing import Any
 import json
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
 from npc_engine.config import get_settings
+from npc_engine.engines.llm.factory import _resolve_timeout, register_backend as _register_backend
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.utils.errors import LLMRequestError, LLMTimeoutError
+
+if TYPE_CHECKING:
+    from npc_engine.config import Settings
+    from npc_engine.engines.llm_config_models import EngineModelConfig
 
 _CHAT_COMPLETIONS_PATH = "/chat/completions"
 _MODELS_PATH = "/models"
@@ -222,5 +228,33 @@ class OpenAICompatibleAdapter(LLMClientProtocol):
             Model name string as provided at construction time.
         """
         return self._model_name
+
+
+def _build_openai(engine_config: EngineModelConfig, settings: Settings) -> LLMClientProtocol:
+    """Construct an OpenAICompatibleAdapter from per-engine config and application settings.
+
+    Args:
+        engine_config: Validated per-engine LLM configuration.
+        settings: Application settings providing OPENAI_API_URL and OPENAI_API_KEY.
+
+    Returns:
+        Configured OpenAICompatibleAdapter instance.
+
+    Raises:
+        ValueError: If OPENAI_API_URL is empty or OPENAI_API_KEY is missing.
+    """
+    if settings.OPENAI_API_URL.strip() == "":
+        raise ValueError("OPENAI_API_URL is required for openai backend")
+    if settings.OPENAI_API_KEY is None or settings.OPENAI_API_KEY.strip() == "":
+        raise ValueError("OPENAI_API_KEY is required for openai backend")
+    return OpenAICompatibleAdapter(
+        base_url=settings.OPENAI_API_URL,
+        api_key=settings.OPENAI_API_KEY,
+        model_name=engine_config.llm.model,
+        timeout_seconds=_resolve_timeout(engine_config, settings),
+    )
+
+
+_register_backend("openai", _build_openai)
 
 
