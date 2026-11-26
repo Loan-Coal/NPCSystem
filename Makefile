@@ -311,7 +311,7 @@ roadmap-audit:
 # check-roadmap-long-runs: fail when an open queue task asks for a long run (a full judge,
 # an unbounded judge-agreement, a full eval or batch run, mixtral) without an `Owner-run:`
 # line. An unattended session cannot finish a multi-hour run, and the 2026-11-26 T31.4c
-# session lost the night trying (DEC-360). Patterns: LONG_RUN_PATTERNS in
+# session lost the night trying (DEC-361). Patterns: LONG_RUN_PATTERNS in
 # scripts/_roadmap_cursor_core.py.
 check-roadmap-long-runs:
 	$(PYTHON) scripts/roadmap_cursor.py --lint-long-runs
@@ -453,7 +453,7 @@ check-engine-logs:
 #         files, invisible on every push (ISSUE-375 tracks the drive-to-zero, waits on T13.2).
 # T26.2: check-api-stability removed, 25 -> 24. Deleted (DEC-324, ISSUE-269): strict subset
 #         of check-api-contract; baseline consolidated into contracts/openapi_v1.json.
-# DEC-360: check-roadmap-long-runs added, 24 -> 25. Placed beside check-ledger-ids: both
+# DEC-361: check-roadmap-long-runs added, 24 -> 25. Placed beside check-ledger-ids: both
 #          audit the planning ledgers, not the code, and must fire before lint can short-circuit.
 check: check-harness check-ledger-ids check-roadmap-long-runs lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet
 

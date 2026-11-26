@@ -149,10 +149,23 @@ def test_cli_owner_run_check_exits_3_and_names_the_command_when_evidence_is_miss
 def test_cli_owner_run_check_exits_0_once_every_file_is_tracked(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (repo / "ev").mkdir()
     for name in ("a.txt", "b.txt"):
-        (repo / "ev" / name).write_text("done\n", encoding="utf-8")
+        (repo / "ev" / name).write_text("status: complete\nkappa: 0.41\n", encoding="utf-8")
     _git(repo, "add", "ev")
     assert roadmap_cursor.main(["--owner-run-check", "A.2"]) == 0
     assert roadmap_cursor.main(["--owner-run-check", "A.3"]) == 0
+
+
+def test_cli_owner_run_check_treats_a_tracked_file_without_the_complete_line_as_missing(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The owner's command writes `status: complete` first; anything else is not done."""
+    (repo / "ev").mkdir()
+    (repo / "ev" / "a.txt").write_text("status: complete\n", encoding="utf-8")
+    (repo / "ev" / "b.txt").write_text("status: partial\n", encoding="utf-8")
+    _git(repo, "add", "ev")
+    assert roadmap_cursor.main(["--owner-run-check", "A.2"]) == 3
+    out = capsys.readouterr().out
+    assert "ev/b.txt" in out and "ev/a.txt" not in out
 
 
 def test_cli_lint_long_runs_exits_1_with_a_finding(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

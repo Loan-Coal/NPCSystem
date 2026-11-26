@@ -90,7 +90,7 @@ def test_two_bare_execution_errors_halt_as_before(tmp_path: Path) -> None:
 
 def test_a_log_with_other_content_is_resumed_not_retried(tmp_path: Path) -> None:
     """Only a bare "Execution error" is re-run fresh; anything else takes the one resume
-    (DEC-360), and a resume with no token halts. call2.log is absent, so cp fails and the
+    (DEC-361), and a resume with no token halts. call2.log is absent, so cp fails and the
     resume's log is empty."""
     out = _run_task(tmp_path, ["Execution error\nTraceback: something real broke\n"])
 

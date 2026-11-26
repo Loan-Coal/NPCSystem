@@ -56,8 +56,10 @@ from _roadmap_cursor_core import (  # noqa: E402
 DEFAULT_ROADMAP = "planning/ROADMAP.md"
 ALL_DONE = "ALL_DONE"
 EXIT_USAGE = 2
-# --owner-run-check: the owner's batch has not produced every evidence file yet (DEC-360).
+# --owner-run-check: the owner's batch has not produced every evidence file yet (DEC-361).
 EXIT_OWNER_RUN_NEEDED = 3
+# First line of an evidence file the owner's command finished (`make judge-agreement-run`).
+EVIDENCE_COMPLETE_LINE = "status: complete"
 
 
 def _roadmap_path() -> Path:
@@ -145,22 +147,31 @@ def _cmd_audit_deferred(lines: list[str]) -> tuple[str, int]:
 
 
 def _tracked_present(root: Path, paths: tuple[str, ...]) -> frozenset[str]:
-    """Those of ``paths`` that exist under ``root`` and are tracked by git there."""
+    """Those of ``paths`` tracked by git under ``root`` whose file says the run completed."""
     listed = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--", *paths],
         capture_output=True,
         text=True,
         check=True,
     ).stdout.splitlines()
-    return frozenset(p for p in listed if (root / p).is_file())
+    return frozenset(p for p in listed if _is_complete(root / p))
+
+
+def _is_complete(path: Path) -> bool:
+    """True when ``path`` is a file whose first line is ``EVIDENCE_COMPLETE_LINE``."""
+    if not path.is_file():
+        return False
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        return handle.readline().strip() == EVIDENCE_COMPLETE_LINE
 
 
 def _cmd_owner_run_check(path: Path, lines: list[str], task_id: str) -> int:
     """Exit 3 and name the owner's command while ``task_id``'s evidence is incomplete.
 
-    Evidence paths are relative to the git toplevel holding the roadmap. A file that exists
-    but is untracked counts as missing: the contract is that it exists only when its run is
-    complete, and the loop's clean-tree preflight refuses untracked files anyway.
+    Evidence paths are relative to the git toplevel holding the roadmap. A file counts only
+    when it is tracked by git AND its first line is ``status: complete``: the owner's command
+    writes it atomically when a judge's run finishes and commits it. An untracked file also
+    fails the loop's clean-tree preflight.
     """
     owner_run = find_task(parse_roadmap(lines), task_id).owner_run
     if owner_run is None:

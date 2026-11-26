@@ -44,7 +44,7 @@ FLAG_ASK_GATE = "ask-gate"
 FLAG_LIVE = "live"
 FLAG_DEFERRED = "deferred"
 
-# Owner-run marker (DEC-360). A task line of the form
+# Owner-run marker (DEC-361). A task line of the form
 #   Owner-run: `<command>` evidence: `<path>`[, `<path>`...]
 # names a long batch only the owner runs, and the repo-relative files it writes. The driver
 # stops before dispatching such a task until every file exists and is tracked by git.

@@ -2,7 +2,7 @@
 Module: test_expand_loop_resume
 Layer: test (unit)
 Purpose: Pin expand_loop.sh's resume-once on a missing status token, and its owner-run
-    stop before a session is spawned (DEC-360).
+    stop before a session is spawned (DEC-361).
 Does NOT: launch claude, touch the roadmap, or run the loop's preflight.
 Dependencies: scripts/expand_loop.sh (sourced, its `main` guarded), Git Bash.
 Used by: pytest (make test / make check)

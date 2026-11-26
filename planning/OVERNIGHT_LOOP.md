@@ -124,7 +124,7 @@ python scripts/roadmap_cursor.py --list-flagged
 A task is skipped without spending a session if its body carries `⚠️ ask-gate`, `(live`,
 or `⏸️`. Today that is EVAL-P0.3, EVAL-P0.4, EVAL-P1.2, EVAL-P6.3.
 
-### Owner-run tasks: the loop stops, it does not skip (DEC-360)
+### Owner-run tasks: the loop stops, it does not skip (DEC-361)
 
 A task whose block carries a line of exactly this form is gated on the owner's own run:
 
@@ -138,17 +138,19 @@ that starts `Owner-run:` but does not parse, so a typo cannot silently dispatch 
 
 Before spawning any session the driver runs `roadmap_cursor.py --owner-run-check <task>`:
 
-- **Any evidence file absent, or present but untracked by git** (exit 3): the loop logs
+- **Any evidence file absent, untracked by git, or whose first line is not
+  `status: complete`** (exit 3): the loop logs
   `owner run needed: <command>` and the missing paths, writes the same into
   `overnight_logs/human_verification.md`, and **stops the run cleanly**. Not a skip (the
   task stays next in the queue, so later tasks wait), and not a halt counted toward any
   tolerance. Run the command by hand, let its evidence be committed, relaunch the loop.
-- **Every file present and tracked** (exit 0): dispatched as normal. The task's spec is then
+- **Every file present, tracked and complete** (exit 0): dispatched as normal. The task's spec is then
   "verify the evidence, commit if modified, tick"; it never runs the command.
 - **The check itself fails** (any other exit): the loop halts rather than dispatching.
 
 The contract with the owner's command: a file exists at an evidence path **only** when that
-run is complete. Today T31.4c and T31.4d carry the marker.
+run is complete; it is written atomically with `status: complete` as its first line, and the
+command commits it itself. Today T31.4c and T31.4d carry the marker.
 
 ### Long-run lint: `make check-roadmap-long-runs` (in `make check`)
 
@@ -218,7 +220,7 @@ The mixtral judge is deliberately NOT loop work: 26.44 GB on a 12 GB GPU means C
 inference. Judging is a deliberate batch (see `OVERNIGHT_LOOP_PLAN.md` §6.4), run by the
 owner; the owner-run marker and the long-run lint above enforce it.
 
-## Resume once on no status token (DEC-360)
+## Resume once on no status token (DEC-361)
 
 Every task session is started with a fresh `claude -p … --session-id <uuid>` (a v4 UUID
 generated in bash). If it ends with no bare `AUTO_STATUS:` line, the driver resumes **that

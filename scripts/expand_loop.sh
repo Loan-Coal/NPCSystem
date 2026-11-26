@@ -17,12 +17,12 @@
 # file, no run-state JSON, no persisted session id. Do not add one. (The one session id
 # the driver holds lives in memory for a single task, for the resume-once below.)
 #
-# RESUME ONCE (DEC-360): each task session gets a fresh `--session-id <uuid>`. If it ends
+# RESUME ONCE (DEC-361): each task session gets a fresh `--session-id <uuid>`. If it ends
 # with no status token (and it is not a usage limit, a timeout or a bare "Execution
 # error"), the driver resumes THAT session once with `--resume <uuid>` and the prompt in
 # .claude/commands/expand-linear-resume.md. A second missing token halts as before.
 #
-# OWNER-RUN STOP (DEC-360): a task whose roadmap body carries an `Owner-run:` line is
+# OWNER-RUN STOP (DEC-361): a task whose roadmap body carries an `Owner-run:` line is
 # dispatched only once every evidence file it names exists and is tracked. Until then the
 # loop prints "owner run needed: <command>", flags it, and stops cleanly BEFORE spawning a
 # session: a stop, not a skip, and not a halt counted toward any tolerance.
@@ -868,7 +868,7 @@ handle_task_result() {
       fi
       flag_for_human "no status token from task $task" \
         "The session ended without a bare AUTO_STATUS line, and so did its one resume
-(DEC-360; a usage limit or a bare 'Execution error' is never resumed). Log: $tasklog"
+(DEC-361; a usage limit or a bare 'Execution error' is never resumed). Log: $tasklog"
       log "HALT: no status token (see $tasklog)"
       return 2 ;;
 
@@ -942,7 +942,7 @@ run_one_task() {
     return $?
   fi
 
-  # DEC-360: resume the same session once. Never for a usage limit (its own restart path) or
+  # DEC-361: resume the same session once. Never for a usage limit (its own restart path) or
   # a bare "Execution error" (no work to resume; ISSUE-370 above re-runs it fresh).
   if [ -z "$token" ] && ! looks_like_usage_limit "$tasklog" && ! is_bare_execution_error "$tasklog"; then
     tasklog="$LOOP_LOG_DIR/task-$task$suffix-resume-$(date +%s).log"
@@ -958,7 +958,7 @@ run_one_task() {
 
 owner_run_gate() {
   # Usage: owner_run_gate <task>  -> 0 dispatch, 3 owner run needed (clean stop), 2 halt.
-  # DEC-360. Deterministic and before any session: the cursor reads the task's Owner-run:
+  # DEC-361. Deterministic and before any session: the cursor reads the task's Owner-run:
   # line and checks every evidence file exists and is tracked. A failing CHECK halts rather
   # than dispatches: a session must never get a task whose evidence it might go and make.
   local task="$1" out rc=0
@@ -1018,7 +1018,7 @@ main() {
     task="$(echo "$next"  | sed -n 's/.*TASK=\([^ ]*\).*/\1/p')"
     [ -n "$phase" ] && [ -n "$task" ] || fatal "could not parse cursor output: $next"
 
-    # DEC-360: an owner-run task with missing evidence stops the run before any session.
+    # DEC-361: an owner-run task with missing evidence stops the run before any session.
     owner_run_gate "$task"; rc=$?
     [ "$rc" -eq 3 ] && { log "stopping: owner run needed for $task (clean stop, not a halt)"; break; }
     [ "$rc" -eq 2 ] && { log "stopping: halt condition"; break; }
