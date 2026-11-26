@@ -1175,3 +1175,14 @@ now runs `warn_on_stale_prompt_hashes`, one stale engine logs the same warning u
 the file is parsed four times.
 **Why deferred:** out of scope for the hash fix; the duplication is harmless.
 **To fix:** read the transcript once in the row builder and pass the `TranscriptFile` to the helpers.
+
+## ISSUE-401: An owner-run stop still runs the end-of-run live demo report
+**Found:** 2026-11-26, during the pre-launch loop hardening
+**Severity:** P3 (nice-to-fix)
+**Where:** `scripts/expand_loop.sh` end-of-run reports (`report_demo_live`)
+**Description:** When the loop stops for an owner-run task (DEC-361) or a halt, the end-of-run reports still run.
+With Docker up, `report_demo_live` rebuilds the eval stack at HEAD, which can take up to about 45 min. Meanwhile
+the loop lock is held, so the owner cannot start `make judge-agreement-run`.
+**Why deferred:** no night is planned where the loop reaches the owner-run stop and the judge is started straight
+after; the owner runs the judge on nights the loop does not run.
+**To fix:** skip `report_demo_live` when the run ended at an owner-run stop, or release the lock before the reports.
