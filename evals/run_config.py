@@ -37,7 +37,7 @@ from _run_config_corpus import corpus_fields
 from _run_config_hashing import (
     GoldenSetVersionError,
     hash_dialogue_prompts as _hash_dialogue_prompts,
-    hash_engine_prompts as _hash_engine_prompts,
+    resolve_engine_hashes,
     resolve_case_set_version,
     resolve_golden_set_version,
     resolve_harness_version,
@@ -240,7 +240,10 @@ class RunConfig(BaseModel):
             Defaults to None so runs generated before T16.4 still load. The two fields
             differing from git_sha is the stale-image signal.
         npc_engine_hash: Tolerant reader for the monolithic hash deleted by T31.3b (DEC-334). Field kept so older generation records still load; new runs always leave it empty.
-        dialogue_hash: Per-engine hash for prompts/dialogue/ (DEC-334). '' on older runs.
+        dialogue_hash: Per-engine hash (DEC-334) over prompts/dialogue/, the moderation
+            content ceiling it also reads, and llm_config prompt.version (DEC-307).
+            Every <engine>_hash covers all that engine's prompt inputs
+            (_run_config_hashing.resolve_engine_hashes). '' on older runs.
         gossip_hash: Per-engine hash for prompts/gossip/. '' on older runs.
         chapter_hash: Per-engine hash for prompts/chapter/. '' on older runs.
         memory_consolidation_hash: Per-engine hash for prompts/memory_consolidation/.
@@ -440,6 +443,9 @@ def resolve_run_config(
 
     resolved_cases_dir = cases_dir or _CASES_DIR
     resolved_prompts_dir = dialogue_prompts_dir or _DIALOGUE_PROMPTS_DIR
+    engine_hashes = resolve_engine_hashes(
+        resolved_prompts_dir, dialogue_prompt_version=str(prompt[_VERSION_KEY])
+    )
 
     return RunConfig(
         prompt_version=str(prompt[_VERSION_KEY]),
@@ -466,12 +472,12 @@ def resolve_run_config(
             prompt_version=str(prompt[_VERSION_KEY]),
         ),
         engine_build_sha=build_sha_fn(),
-        dialogue_hash=_hash_engine_prompts(resolved_prompts_dir, "dialogue"),
-        gossip_hash=_hash_engine_prompts(resolved_prompts_dir, "gossip"),
-        chapter_hash=_hash_engine_prompts(resolved_prompts_dir, "chapter"),
-        memory_consolidation_hash=_hash_engine_prompts(resolved_prompts_dir, "memory_consolidation"),
-        proactive_hash=_hash_engine_prompts(resolved_prompts_dir, "proactive"),
-        quest_generation_hash=_hash_engine_prompts(resolved_prompts_dir, "quest_generation"),
-        warmup_hash=_hash_engine_prompts(resolved_prompts_dir, "warmup"),
+        dialogue_hash=engine_hashes["dialogue"],
+        gossip_hash=engine_hashes["gossip"],
+        chapter_hash=engine_hashes["chapter"],
+        memory_consolidation_hash=engine_hashes["memory_consolidation"],
+        proactive_hash=engine_hashes["proactive"],
+        quest_generation_hash=engine_hashes["quest_generation"],
+        warmup_hash=engine_hashes["warmup"],
         **corpus_fields(fetch_corpus_fingerprint),
     )
