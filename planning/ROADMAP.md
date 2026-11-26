@@ -2235,7 +2235,7 @@ Validation:
 Done when: the test passes and `make check` is green.
 LOC: about 0 non-test. ✅ AUTO (T31.5a, 2026-11-26)
 
-- [ ] **T31.5b** An unknown node type raises instead of passing unvalidated
+- [x] **T31.5b** An unknown node type raises instead of passing unvalidated
 Pre-approved: public-interface · owner 2026-11-17 · DEC-342
 Files: `src/npc_engine/type_registry/node_validator.py`; `src/npc_engine/utils/errors.py`; tests.
 Spec: DEC-342, D04-src-core-006. `validate_node_write()` returns the payload unvalidated when the node type has no
@@ -2250,7 +2250,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes and `make check` is green.
-LOC: about +10 non-test (src).
+LOC: about +10 non-test (src). ✅ AUTO (T31.5b, 2026-11-27)
 
 - [ ] **T31.6a** The `check-folder-readmes` gate, and READMEs for the code folders
 Files: a new `scripts/check_folder_readmes.py`; the `check-folder-readmes` target in the `Makefile` (**not** yet in

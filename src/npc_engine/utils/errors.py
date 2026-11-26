@@ -361,6 +361,17 @@ class PromptWindowError(StructuredNPCSystemError):
     detail: str
 
 
+@dataclass(frozen=True)
+class UnknownNodeTypeError(StructuredNPCSystemError):
+    """Raised when validate_node_write receives a node_type with no registered model.
+
+    Attributes:
+        node_type: The unregistered node type string the caller passed.
+    """
+
+    node_type: str
+
+
 @dataclass
 class ContextBudgetError(StructuredNPCSystemError):
     """Raised for tier-specific context budget overflow during prompt assembly.

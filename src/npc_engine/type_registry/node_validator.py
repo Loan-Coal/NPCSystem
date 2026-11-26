@@ -12,13 +12,11 @@ from __future__ import annotations
 
 from typing import Any
 from npc_engine.type_registry.contracts import TypeRegistry
+from npc_engine.utils.errors import UnknownNodeTypeError
 
 
 def validate_node_write(registry: TypeRegistry, node_type: str, props: dict[str, Any]) -> dict[str, Any]:
     """Validate and normalise a raw props dict[str, Any] against the registry model for node_type.
-
-    If the node_type has no registered model (e.g. it is an unregistered ad-hoc type),
-    the dict[str, Any] is returned as-is so callers are not broken by missing registrations.
 
     Args:
         registry: Immutable type registry holding dynamic node models.
@@ -29,9 +27,10 @@ def validate_node_write(registry: TypeRegistry, node_type: str, props: dict[str,
         Validated, None-stripped dict[str, Any] suitable for graph node writes.
 
     Raises:
+        UnknownNodeTypeError: If node_type has no registered model in the registry.
         pydantic.ValidationError: If props fail validation against the registered model.
     """
     model_cls = registry.node_models.get(node_type)
     if model_cls is None:
-        return props
+        raise UnknownNodeTypeError(node_type=node_type)
     return model_cls.model_validate(props).model_dump(exclude_none=True)
