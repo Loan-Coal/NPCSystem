@@ -35,9 +35,11 @@ class DistortionStrategy(Protocol):
 
 
 # Open registry populated by each strategy module at import time (T31.1, DEC-332).
-# Insertion order is deterministic; legacy index mapping is preserved by the import
-# order at the bottom of this file (omission=0, exaggeration=1, role_swap=2, timeline_shift=3).
 STRATEGY_REGISTRY: dict[str, DistortionStrategy] = {}
+
+# Legacy index of each built-in in the seed-to-strategy mapping. Pinned here, not by
+# import order: importing a strategy module first makes it register last (circular import).
+_BUILTIN_ORDER: tuple[str, ...] = ("omission", "exaggeration", "role_swap", "timeline_shift")
 
 
 def register_strategy(key: str, strategy: DistortionStrategy) -> None:
@@ -54,20 +56,20 @@ def register_strategy(key: str, strategy: DistortionStrategy) -> None:
 
 
 def registry_keys() -> tuple[str, ...]:
-    """Live, insertion-ordered tuple of registered strategy keys (SEV-22).
+    """Live tuple of registered strategy keys (SEV-22).
 
-    Reflects strategies registered after import so a new strategy file is reachable
-    without editing this module. Order is deterministic (dict insertion order), so the
-    seed-to-strategy mapping stays stable for the existing built-ins.
+    Built-ins come first in _BUILTIN_ORDER whatever order they registered in, so the
+    seed-to-strategy mapping is stable; other strategies follow in registration order,
+    so a new strategy file is reachable once something imports it.
 
     Returns:
-        Tuple of strategy key strings in registration order.
+        Tuple of strategy key strings: built-ins in legacy order, then the rest.
     """
-    return tuple(STRATEGY_REGISTRY)
+    builtins = tuple(key for key in _BUILTIN_ORDER if key in STRATEGY_REGISTRY)
+    return builtins + tuple(key for key in STRATEGY_REGISTRY if key not in _BUILTIN_ORDER)
 
 
-# Trigger self-registration of built-in strategies in stable legacy order:
-#   index 0 → omission, index 1 → exaggeration, index 2 → role_swap, index 3 → timeline_shift
+# Trigger self-registration of the built-in strategies (index order is _BUILTIN_ORDER).
 # These imports must follow register_strategy() so the partially-initialized module
 # already exposes it when strategy modules do `from distortion_strategy import register_strategy`.
 from npc_engine.engines.gossip.strategies import omission as _omission_m  # noqa: F401, E402
