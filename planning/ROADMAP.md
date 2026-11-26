@@ -2145,7 +2145,7 @@ Validation:
 Done when: the grep meets the anchor and `make check` is green.
 LOC: about −80 non-test (evals). ✅ AUTO (T31.3b, 2026-11-26)
 
-- [ ] **T31.4a** One human-readable ground-truth file per judge
+- [x] **T31.4a** One human-readable ground-truth file per judge
 Files: a new `evals/ground_truth/<judge>.yaml` per judge; a test.
 Spec: DEC-336, D08-004. Ground truth is `evals/calibration/labels_v1.jsonl` (393 owner and 354 Opus labels; each
 record keeps its `labeller` field).
@@ -2163,7 +2163,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes and `make check` is green.
-LOC: about +40 non-test (evals).
+LOC: about +40 non-test (evals). ✅ AUTO (T31.4a, 2026-11-26)
 
 - [ ] **T31.4b** `make check-judge-agreement`, proven on a fixture and a small live sample
 Files: a new agreement script under `evals/`; the `check-judge-agreement` target in the `Makefile`; tests.
