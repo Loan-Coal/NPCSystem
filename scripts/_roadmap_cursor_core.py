@@ -6,7 +6,8 @@ Purpose: Pure parsing/marking logic for the overnight loop's view of ROADMAP.md 
     marker written here always parses back here.
 Dependencies: pydantic (v2) only. No I/O, no argparse — every function is pure over a
     list of physical lines produced by ``str.splitlines(keepends=True)``.
-Used by: scripts/roadmap_cursor.py (thin CLI), tests/unit/harness/test_roadmap_cursor.py.
+Used by: scripts/roadmap_cursor.py (thin CLI), tests/unit/harness/test_roadmap_cursor.py,
+    tests/unit/harness/test_roadmap_owner_run.py.
 
 Grammar notes specific to THIS repo (they differ from the upstream kit):
 
@@ -43,6 +44,27 @@ FLAG_ASK_GATE = "ask-gate"
 FLAG_LIVE = "live"
 FLAG_DEFERRED = "deferred"
 
+# Owner-run marker (DEC-361). A task line of the form
+#   Owner-run: `<command>` evidence: `<path>`[, `<path>`...]
+# names a long batch only the owner runs, and the repo-relative files it writes. The driver
+# stops before dispatching such a task until every file exists and is tracked by git.
+OWNER_RUN_PREFIX = "Owner-run:"
+OWNER_RUN_RE = re.compile(
+    r"^Owner-run:\s+`(?P<command>[^`]+)`\s+evidence:\s+(?P<paths>`[^`]+`(?:\s*,\s*`[^`]+`)*)"
+)
+BACKTICKED_RE = re.compile(r"`([^`]+)`")
+
+# Long-run lint: an open task whose body matches one of these, with no Owner-run line, asks
+# an unattended session for a multi-hour run (the 26.4 GB mixtral judge runs on the CPU at
+# ~1.5 min/record). Explicit and small on purpose; widen it when a new long run appears.
+LONG_RUN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("full judge run", re.compile(r"\bfull judge", re.IGNORECASE)),
+    ("judge-agreement without --limit", re.compile(r"judge-agreement(?!.*--limit)", re.IGNORECASE)),
+    ("full eval run", re.compile(r"\bfull eval(?:uation)? run", re.IGNORECASE)),
+    ("batch run", re.compile(r"\bbatch run", re.IGNORECASE)),
+    ("mixtral", re.compile(r"mixtral", re.IGNORECASE)),
+)
+
 MARKER_TEMPLATE = " ✅ AUTO ({task_id}, {date})"
 UNVERIFIED_TEMPLATE = " ✅ AUTO ⚠️ UNVERIFIED ({task_id}, {reason}, {date})"
 CHECKED_BOX = "- [x]"
@@ -57,8 +79,17 @@ class RoadmapCursorError(Exception):
         self.kind = kind
 
 
+class OwnerRun(BaseModel):
+    """A task's ``Owner-run:`` marker: the owner's command and the evidence it writes."""
+
+    model_config = ConfigDict(frozen=True)
+
+    command: str
+    evidence: tuple[str, ...]
+
+
 class TaskEntry(BaseModel):
-    """One ``- [ ] **ID**`` task: its id, phase, done state, skip flags and line span."""
+    """One ``- [ ] **ID**`` task: id, phase, done state, skip flags, owner run, line span."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -68,6 +99,7 @@ class TaskEntry(BaseModel):
     flags: frozenset[str]
     start: int
     end: int
+    owner_run: OwnerRun | None = None
 
     @property
     def skippable(self) -> bool:
@@ -140,6 +172,47 @@ def _flags_for(lines: list[str], start: int, end: int) -> frozenset[str]:
     return frozenset(found)
 
 
+def _owner_run_for(lines: list[str], start: int, end: int) -> OwnerRun | None:
+    """The first well-formed ``Owner-run:`` line in a task block, parsed; else None."""
+    for line in lines[start:end]:
+        match = OWNER_RUN_RE.match(line.strip())
+        if match:
+            paths = tuple(BACKTICKED_RE.findall(match.group("paths")))
+            return OwnerRun(command=match.group("command"), evidence=paths)
+    return None
+
+
+def missing_evidence(owner_run: OwnerRun, present: frozenset[str]) -> tuple[str, ...]:
+    """Evidence paths of ``owner_run`` not in ``present`` (exists and tracked), in order.
+
+    Args:
+        owner_run: The task's parsed marker.
+        present: Repo-relative paths that exist on disk and are tracked by git.
+    Returns:
+        The missing paths; empty when the owner's run is complete.
+    """
+    return tuple(path for path in owner_run.evidence if path not in present)
+
+
+def long_run_findings(phases: tuple[PhaseEntry, ...], lines: list[str]) -> list[str]:
+    """One finding per open, unmarked task line that asks for a long run.
+
+    Args:
+        phases: Parsed phases, file order.
+        lines: Physical roadmap lines.
+    Returns:
+        ``task <id>: line <n>: <pattern>: <text>`` rows; empty when the queue is clean.
+    """
+    findings: list[str] = []
+    for task in (t for p in phases for t in p.tasks if not t.done and t.owner_run is None):
+        for index in range(task.start, task.end):
+            hits = [name for name, rx in LONG_RUN_PATTERNS if rx.search(lines[index])]
+            if hits:
+                text = lines[index].strip()
+                findings.append(f"task {task.id}: line {index + 1}: {', '.join(hits)}: {text}")
+    return findings
+
+
 def flag_evidence(lines: list[str], task: TaskEntry) -> dict[str, tuple[str, ...]]:
     """Map each flag on ``task`` to the stripped lines of its block that raised it.
 
@@ -184,6 +257,7 @@ def _parse_tasks(lines: list[str], phase_id: str, start: int, end: int) -> tuple
                 flags=_flags_for(lines, index, block_end),
                 start=index,
                 end=block_end,
+                owner_run=_owner_run_for(lines, index, block_end),
             )
         )
     return tuple(tasks)
@@ -336,4 +410,15 @@ def verify(phases: tuple[PhaseEntry, ...], lines: list[str]) -> list[str]:
             if task.id in seen_tasks:
                 findings.append(f"task {task.id}: duplicate task id")
             seen_tasks.add(task.id)
+            findings.extend(_owner_run_findings(lines, task))
     return findings
+
+
+def _owner_run_findings(lines: list[str], task: TaskEntry) -> list[str]:
+    """A finding for each ``Owner-run:`` line in ``task`` that does not parse."""
+    return [
+        f"task {task.id}: line {i + 1}: unparseable {OWNER_RUN_PREFIX} line "
+        "(want: Owner-run: `<command>` evidence: `<path>`[, `<path>`])"
+        for i in range(task.start, task.end)
+        if lines[i].strip().startswith(OWNER_RUN_PREFIX) and not OWNER_RUN_RE.match(lines[i].strip())
+    ]

@@ -2184,24 +2184,39 @@ Validation:
 Done when: the tests pass, the limited live run exits 0, and `make check` is green.
 LOC: about +60 non-test (evals). ✅ AUTO (T31.4b, 2026-11-26)
 
-- [ ] **T31.4c** Full judge-agreement run for `tone_judge`, raw output committed
-Files: a new `planning/evidence/T31.4_agreement_tone_judge.txt`.
-Spec: rebuild the eval stack, then run `make check-judge-agreement ARGS="--judge tone_judge"` over every tone record.
-Commit the raw output with the `/health` sha. Do not tune the judge to raise kappa; O6 reviews the numbers.
+- [ ] **T31.4c** Verify and commit the owner-run judge-agreement evidence for `tone_judge`
+Owner-run: `make judge-agreement-run` evidence: `planning/evidence/T31.4_agreement_tone_judge.txt`
+Files: `planning/evidence/T31.4_agreement_tone_judge.txt`, written by the owner's run, never by this task.
+Spec: DEC-336. The judge is `mixtral:8x7b` (26.4 GB on a 12 GB GPU, about 1.5 min per record on the CPU; 246 tone
+records), so the owner runs it by hand with `make judge-agreement-run`, over one or more nights. It is never loop
+work. The driver dispatches this task only once the evidence file exists and is tracked by git, and stops before
+the session otherwise (the `Owner-run:` line above).
+- **Do not launch the judge in any form**: not `make judge-agreement-run`, not `make check-judge-agreement`, not the
+  script, not in the background.
+- Read the file and check it records: agreement; Cohen's kappa, or "undefined"; `n_scored`; infra failures; and
+  provenance: the git sha, the judge model name and its Ollama digest, the ground-truth YAML hash and the judge
+  prompt hash. No stack `/health` sha: the judge talks to Ollama directly.
+- If a field is missing, do not recompute or invent it: halt `blocked-prerequisite owner-run evidence incomplete
+  <field>`.
+- Commit the file if `git status` shows it modified, then tick.
+- Do not tune the judge to raise kappa; O6 reviews the numbers.
+
 RED anchor: `test -f planning/evidence/T31.4_agreement_tone_judge.txt` fails today.
-Validation: the run, then `make check`.
-Done when: the evidence file is committed with per-judge agreement, kappa and the sha, and `make check` is green.
+Validation: the field check above, then `make check`.
+Done when: the evidence file is committed with every field above, and `make check` is green.
 LOC: 0 non-test.
 
-- [ ] **T31.4d** Full judge-agreement run for the remaining judges, raw output committed
-Files: a new `planning/evidence/T31.4_agreement_<judge>.txt` for each judge in `IN_SCOPE_SCORERS` other than
-`tone_judge`.
-Spec: as T31.4c, one run and one file per judge (`affirms_judge`, `commits_judge`, and any other in-scope judge).
-If one judge's run cannot finish inside the session, commit the files that finished, and log an issue naming the
-rest.
+- [ ] **T31.4d** Verify and commit the owner-run judge-agreement evidence for `affirms_judge` and `commits_judge`
+Owner-run: `make judge-agreement-run` evidence: `planning/evidence/T31.4_agreement_affirms_judge.txt`, `planning/evidence/T31.4_agreement_commits_judge.txt`
+Files: `planning/evidence/T31.4_agreement_affirms_judge.txt` and `planning/evidence/T31.4_agreement_commits_judge.txt`,
+written by the owner's run, never by this task.
+Spec: as T31.4c, for the other two in-scope judges (267 affirms and 111 commits records). The driver dispatches this
+task only once both files exist and are tracked by git. Do not launch the judge in any form. Check each file for
+the T31.4c fields, halt `blocked-prerequisite owner-run evidence incomplete <file> <field>` if one is missing,
+commit a modified file, then tick. Do not tune the judge to raise kappa.
 RED anchor: `test -f planning/evidence/T31.4_agreement_affirms_judge.txt` fails today.
-Validation: the runs, then `make check`.
-Done when: one evidence file per remaining in-scope judge is committed, and `make check` is green.
+Validation: the field check, then `make check`.
+Done when: both evidence files are committed with every T31.4c field, and `make check` is green.
 LOC: 0 non-test.
 
 - [ ] **T31.5a** The 40-line gate counts AST statements

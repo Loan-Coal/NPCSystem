@@ -15,7 +15,7 @@ API_KEY  ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)'
         test-v14-p4 test-v14-p5 \
         check-contracts check-contract-sync lint type check \
         check-rules check-rules-update check-evals-rules check-evals-rules-update \
-        check-layers check-docstrings roadmap-verify roadmap-audit check-conservation check-label-survival check-test-quality check-mutations \
+        check-layers check-docstrings roadmap-verify roadmap-audit check-roadmap-long-runs check-conservation check-label-survival check-test-quality check-mutations \
         check-migrations check-api-contract check-engine-logs \
         check-base-rate check-base-rate-update check-dead-keywords-update \
         check-ledger-ids \
@@ -308,6 +308,14 @@ roadmap-verify:
 roadmap-audit:
 	$(PYTHON) scripts/roadmap_cursor.py --audit-deferred
 
+# check-roadmap-long-runs: fail when an open queue task asks for a long run (a full judge,
+# an unbounded judge-agreement, a full eval or batch run, mixtral) without an `Owner-run:`
+# line. An unattended session cannot finish a multi-hour run, and the 2026-11-26 T31.4c
+# session lost the night trying (DEC-361). Patterns: LONG_RUN_PATTERNS in
+# scripts/_roadmap_cursor_core.py.
+check-roadmap-long-runs:
+	$(PYTHON) scripts/roadmap_cursor.py --lint-long-runs
+
 # check-conservation: gate on conservation identity violations over the committed artifact.
 # Exits non-zero when any identity fails (wired as a gate by EVAL-P17.6).
 # Identity 4 is DEFERRED (spans two different artifact producers).
@@ -445,7 +453,9 @@ check-engine-logs:
 #         files, invisible on every push (ISSUE-375 tracks the drive-to-zero, waits on T13.2).
 # T26.2: check-api-stability removed, 25 -> 24. Deleted (DEC-324, ISSUE-269): strict subset
 #         of check-api-contract; baseline consolidated into contracts/openapi_v1.json.
-check: check-harness check-ledger-ids lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet
+# DEC-361: check-roadmap-long-runs added, 24 -> 25. Placed beside check-ledger-ids: both
+#          audit the planning ledgers, not the code, and must fire before lint can short-circuit.
+check: check-harness check-ledger-ids check-roadmap-long-runs lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet
 
 # ---------------------------------------------------------------------------
 # Eval targets. Every one below is a thin alias over `python -m evals <verb>`
