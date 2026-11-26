@@ -36,7 +36,6 @@ import judge_config as _judge_config
 from _run_config_corpus import corpus_fields
 from _run_config_hashing import (
     GoldenSetVersionError,
-    hash_all_prompts as _hash_all_prompts,
     hash_dialogue_prompts as _hash_dialogue_prompts,
     hash_engine_prompts as _hash_engine_prompts,
     resolve_case_set_version,
@@ -240,7 +239,7 @@ class RunConfig(BaseModel):
             unreachable at config-resolution time — non-fatal, does not block the run.
             Defaults to None so runs generated before T16.4 still load. The two fields
             differing from git_sha is the stale-image signal.
-        npc_engine_hash: Monolithic hash of all prompts/ YAMLs (DEC-334, T31.3a; deleted T31.3b). '' on older runs.
+        npc_engine_hash: Tolerant reader for the monolithic hash deleted by T31.3b (DEC-334). Field kept so older generation records still load; new runs always leave it empty.
         dialogue_hash: Per-engine hash for prompts/dialogue/ (DEC-334). '' on older runs.
         gossip_hash: Per-engine hash for prompts/gossip/. '' on older runs.
         chapter_hash: Per-engine hash for prompts/chapter/. '' on older runs.
@@ -467,7 +466,6 @@ def resolve_run_config(
             prompt_version=str(prompt[_VERSION_KEY]),
         ),
         engine_build_sha=build_sha_fn(),
-        npc_engine_hash=_hash_all_prompts(resolved_prompts_dir),
         dialogue_hash=_hash_engine_prompts(resolved_prompts_dir, "dialogue"),
         gossip_hash=_hash_engine_prompts(resolved_prompts_dir, "gossip"),
         chapter_hash=_hash_engine_prompts(resolved_prompts_dir, "chapter"),

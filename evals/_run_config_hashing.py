@@ -12,6 +12,7 @@ Purpose: Content-hash helpers for run_config — golden_set_version, harness_ver
          and prompt.version — so editing an unrelated prompt YAML does not break
          comparability.
          T31.3a (DEC-334): per-engine hashes and staleness check.
+         T31.3b (DEC-334): monolithic hash_all_prompts deleted; npc_engine_hash is a tolerant reader in RunConfig.
 Dependencies: hashlib, logging, pathlib (stdlib only).
 Used by: evals/run_config.py
 """
@@ -207,11 +208,6 @@ def _hash_yaml_dir(root: Path) -> str:
 def hash_engine_prompts(prompts_dir: Path, engine_name: str) -> str:
     """Hash all YAML files under prompts_dir/<engine_name>/ recursively (DEC-334 T31.3a)."""
     return _hash_yaml_dir(prompts_dir / engine_name)
-
-
-def hash_all_prompts(prompts_dir: Path) -> str:
-    """Hash all YAML files under prompts_dir/ recursively (monolithic npc_engine_hash, DEC-334)."""
-    return _hash_yaml_dir(prompts_dir)
 
 
 def check_per_engine_hash_staleness(

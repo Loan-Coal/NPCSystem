@@ -2131,7 +2131,7 @@ Validation:
 Done when: the test passes and `make check` is green.
 LOC: about +30 non-test (evals). ✅ AUTO (T31.3a, 2026-11-26)
 
-- [ ] **T31.3b** Delete the monolithic `npc_engine_hash`
+- [x] **T31.3b** Delete the monolithic `npc_engine_hash`
 Files: every remaining reader and writer of `npc_engine_hash` in `src/`, `evals/` and `scripts/`; tests.
 Spec: DEC-334. Migrate the remaining callers to the per-engine hashes from T31.3a, then delete the monolithic hash.
 Recorded generations keep the field on disk, and readers ignore it. Never write `evals/generations/k3_73e6c36/`.
@@ -2143,7 +2143,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor and `make check` is green.
-LOC: about −80 non-test (evals).
+LOC: about −80 non-test (evals). ✅ AUTO (T31.3b, 2026-11-26)
 
 - [ ] **T31.4a** One human-readable ground-truth file per judge
 Files: a new `evals/ground_truth/<judge>.yaml` per judge; a test.

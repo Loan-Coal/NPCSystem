@@ -387,3 +387,35 @@ def test_resolve_raises_when_judge_digest_unavailable(tmp_llm_config: Path) -> N
             config_path=tmp_llm_config,
             **_offline_probes(fetch_judge_digest=lambda _m, _u: None),
         )
+
+
+# ---------------------------------------------------------------------------
+# T31.3b: npc_engine_hash is a tolerant reader — not stamped on new configs
+# ---------------------------------------------------------------------------
+
+
+def test_resolve_does_not_stamp_npc_engine_hash(tmp_llm_config: Path) -> None:
+    """resolve_run_config() leaves npc_engine_hash empty — monolithic hash deleted (DEC-334 T31.3b)."""
+    config = resolve_run_config(config_path=tmp_llm_config, **_offline_probes())
+    assert config.npc_engine_hash == ""
+
+
+def test_run_config_accepts_legacy_npc_engine_hash() -> None:
+    """RunConfig tolerates a non-empty npc_engine_hash from older generation records (DEC-334 T31.3b)."""
+    legacy_hash = "abc123def456"
+    config = RunConfig(
+        prompt_version="1",
+        generation_model="m:7b",
+        temperature=0.5,
+        top_p=0.9,
+        max_tokens=256,
+        judge_model="j:7b",
+        retrieval_profile="default",
+        git_sha="abc1234",
+        golden_set_version="g" * 12,
+        harness_version="h" * 12,
+        generation_model_digest="sha256:gen",
+        judge_model_digest="sha256:jud",
+        npc_engine_hash=legacy_hash,
+    )
+    assert config.npc_engine_hash == legacy_hash
