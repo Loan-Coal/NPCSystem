@@ -1155,3 +1155,13 @@ A clean tree is unaffected, which is why `make check` has not tripped on it.
 **Description:** The T30.4 route census (`planning/evidence/T30.4_route_census.txt`) did not count `evals/` callers, so it deleted three routes that live eval runs still call. Those runs now get 404: the reputation seed step, the retrieval-context capture, and the vector-store identity check. `make check` does not boot the app, so nothing caught it. The dashboard (`server_ui/`) is unaffected (O13 checked every call).
 **Why deferred:** no loop task tonight runs a live eval; the fix is a choice per route between restoring it (on the admin port, DEC-330 / T32.1) and deleting the eval feature that needs it (rule 2), which wants an owner call.
 **To fix:** per route, either restore it on the admin app (T32.1a/d) or delete the eval code path that calls it; then add the evals tree to the route-census caller scan.
+
+## ISSUE-399: `make check-judge-agreement` keeps the 30 s judge timeout
+**Found:** 2026-11-26, during the pre-launch judge-command build
+**Severity:** P3 (nice-to-fix)
+**Where:** `JUDGE_TIMEOUT_SECONDS` default (evals judge config); `check-judge-agreement` target in `Makefile`
+**Description:** CPU-bound mixtral can take longer than 30 s for a record (the smoke run's first record took 42 s
+with model load). `make judge-agreement-run` overrides the timeout to 600 s in its wrapper, but the plain
+`make check-judge-agreement` target still uses 30 s, so a small hand run can report spurious infra failures.
+**Why deferred:** the owner-run batch, which is what produces evidence, is not affected.
+**To fix:** set the same override in the `check-judge-agreement` target, or raise the default for mixtral only.
