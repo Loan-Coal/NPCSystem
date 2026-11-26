@@ -2,9 +2,11 @@
 Module: roadmap_cursor
 Layer: harness
 Purpose: The ONLY reader and writer of the overnight loop's roadmap grammar — finds the
-    next actionable task, slices one phase's body, ticks a task, audits the queue, and reports deferred work.
+    next actionable task, slices one phase's body, ticks a task, audits the queue, reports deferred work,
+    gates owner-run tasks on their evidence, and lints for unmarked long runs.
 Dependencies: scripts/_roadmap_cursor_core (pure logic), stdlib argparse/pathlib/os.
-Used by: scripts/expand_loop.sh, .claude/commands/expand-linear-next.md, `make roadmap-verify`.
+Used by: scripts/expand_loop.sh, .claude/commands/expand-linear-next.md, `make roadmap-verify`,
+    `make check-roadmap-long-runs`.
 
 Both the loop and the skill go through this CLI; nothing else parses ROADMAP.md. That
 one-parser rule is why a marker written by ``--mark`` always parses back on the next run.
@@ -27,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,6 +45,8 @@ from _roadmap_cursor_core import (  # noqa: E402
     fence_bounds,
     find_task,
     flag_evidence,
+    long_run_findings,
+    missing_evidence,
     parse_roadmap,
     render_marked,
     slice_range,
@@ -51,6 +56,8 @@ from _roadmap_cursor_core import (  # noqa: E402
 DEFAULT_ROADMAP = "planning/ROADMAP.md"
 ALL_DONE = "ALL_DONE"
 EXIT_USAGE = 2
+# --owner-run-check: the owner's batch has not produced every evidence file yet (DEC-360).
+EXIT_OWNER_RUN_NEEDED = 3
 
 
 def _roadmap_path() -> Path:
@@ -137,6 +144,59 @@ def _cmd_audit_deferred(lines: list[str]) -> tuple[str, int]:
     return "\n".join(rows), 1 if count else 0
 
 
+def _tracked_present(root: Path, paths: tuple[str, ...]) -> frozenset[str]:
+    """Those of ``paths`` that exist under ``root`` and are tracked by git there."""
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--", *paths],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    return frozenset(p for p in listed if (root / p).is_file())
+
+
+def _cmd_owner_run_check(path: Path, lines: list[str], task_id: str) -> int:
+    """Exit 3 and name the owner's command while ``task_id``'s evidence is incomplete.
+
+    Evidence paths are relative to the git toplevel holding the roadmap. A file that exists
+    but is untracked counts as missing: the contract is that it exists only when its run is
+    complete, and the loop's clean-tree preflight refuses untracked files anyway.
+    """
+    owner_run = find_task(parse_roadmap(lines), task_id).owner_run
+    if owner_run is None:
+        print("OWNER_RUN=none")
+        return 0
+    root = Path(
+        subprocess.run(
+            ["git", "-C", str(path.resolve().parent), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    )
+    missing = missing_evidence(owner_run, _tracked_present(root, owner_run.evidence))
+    if not missing:
+        print("OWNER_RUN=evidence-present")
+        return 0
+    print(f"owner run needed: {owner_run.command}")
+    print(f"task: {task_id}")
+    for item in missing:
+        print(f"missing (absent or untracked): {item}")
+    return EXIT_OWNER_RUN_NEEDED
+
+
+def _cmd_lint_long_runs(lines: list[str]) -> int:
+    """Exit 1 when an open task asks for a long run without an Owner-run line."""
+    findings = long_run_findings(parse_roadmap(lines), lines)
+    for finding in findings:
+        print(f"LONG RUN: {finding}", file=sys.stderr)
+    if findings:
+        print("add an `Owner-run:` line, or bound the run (e.g. --limit 5)", file=sys.stderr)
+        return 1
+    print("ROADMAP LONG-RUN LINT OK")
+    return 0
+
+
 def _cmd_phase_done(lines: list[str], phase_id: str) -> int:
     """Exit 0 iff every task in ``phase_id`` is done or flagged (roadmap state, not tokens)."""
     phases = parse_roadmap(lines)
@@ -162,6 +222,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--audit-deferred", action="store_true", help="flagged tasks + the line raising each"
     )
     action.add_argument("--phase-done", metavar="PHASE", help="exit 0 if PHASE is complete")
+    action.add_argument(
+        "--owner-run-check", metavar="TASK", help="exit 3 while TASK's owner-run evidence is missing"
+    )
+    action.add_argument(
+        "--lint-long-runs", action="store_true", help="open tasks asking for an unmarked long run"
+    )
     parser.add_argument("--date", default="", help="ISO date for --mark")
     parser.add_argument("--unverified", default=None, help="mark as UNVERIFIED with this reason")
     parser.add_argument("--exclude", default="", help="comma-separated phase ids to skip")
@@ -198,6 +264,15 @@ def _dispatch(args: argparse.Namespace, path: Path, lines: list[str]) -> int:
         return code
     if args.phase_done:
         return _cmd_phase_done(lines, args.phase_done)
+    if args.owner_run_check:
+        return _cmd_owner_run_check(path, lines, args.owner_run_check)
+    if args.lint_long_runs:
+        return _cmd_lint_long_runs(lines)
+    return _cmd_verify(lines)
+
+
+def _cmd_verify(lines: list[str]) -> int:
+    """Print every grammar finding to stderr; exit 1 if any, else print the OK line."""
     findings = verify(parse_roadmap(lines), lines)
     low, high = fence_bounds(lines)
     for finding in findings:
