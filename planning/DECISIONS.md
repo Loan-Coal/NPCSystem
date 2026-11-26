@@ -9355,3 +9355,33 @@ turn; a headless turn ends the session, so the job died about 11 of 246 records 
 
 **Rejected.** *The T31.4c/d loop task commits the evidence:* untracked evidence would sit in the loop worktree
 between the run and the next loop night, and the dirty-tree preflight refuses that.
+
+## DEC-361: Owner-run marker, resume-once and a long-run lint in the overnight loop
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, pre-launch session) · **Task:** loop hardening · **Related:** DEC-360
+
+**Context.** Three nights ended with "no status token": T31.4c backgrounded the mixtral judge and ended its turn
+(the job died with the session), T28.2 lost its API connection, and T17.1 hit an expired login (ISSUE-396). The
+T31.4c/d specs also asked a loop session for a multi-hour judge run that `OVERNIGHT_LOOP.md` already said was not
+loop work. Owner choices: resume once, ban backgrounding, lint long runs; no login preflight (ISSUE-396 stays open).
+
+**Decision.**
+1. **Owner-run marker.** A task line ``Owner-run: `<cmd>` evidence: `<path>`[, `<path>`…]`` marks work only the
+   owner runs. Before spawning a session the driver calls `roadmap_cursor.py --owner-run-check <task>`. If any
+   evidence file is absent, untracked, or does not start with `status: complete`, the loop logs
+   `owner run needed: <cmd>`, writes it to `overnight_logs/human_verification.md` and **stops cleanly**: a stop,
+   not a skip and not a halt, and it counts toward no tolerance (owner: the judge runs on its own nights, and the
+   loop resumes after). With the evidence complete, the task only verifies and ticks. Enforced in the cursor and
+   driver, not in prose (rule 8); the cursor is the only reader of the grammar.
+2. **Resume once.** Every task session starts with `claude -p … --session-id <uuid>` (flag verified against
+   `claude --help`, 2.1.191). A session that ends without an `AUTO_STATUS` line is resumed once with
+   `--resume <uuid>` and `/expand-linear-resume`, and the post-session guards run again. A second missing token
+   halts. Usage limits, timeouts and a bare `Execution error` are never resumed (the last keeps its fresh retry,
+   ISSUE-370).
+3. **No backgrounding.** `expand-linear-next.md` bans backgrounding anything. A command that cannot finish inside
+   the session means `AUTO_STATUS: HALT blocked-prerequisite <what>`.
+4. **Long-run lint.** `make check-roadmap-long-runs`, part of `make check`, fails on an open queue task that asks
+   for a long run (a short explicit pattern list in `_roadmap_cursor_core.py`) without the marker. It is not in
+   the autofix list: a repair session must not "fix" it by adding a marker.
+
+**Rejected.** *Skip owner-run tasks and continue:* the owner chose a clean stop. *Auto-discover a login failure
+before the night (a login preflight):* not chosen by the owner.

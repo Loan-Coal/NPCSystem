@@ -233,9 +233,36 @@ again after it. Halt only if the resume is also tokenless.
 Not resumed: a usage-limit log (its own restart path), a timeout (rc 124, already halted),
 and a log holding only `Execution error` (re-run fresh once instead, ISSUE-370).
 
-## Owner-run: judge agreement
+## Owner-run: judge agreement (T31.4c/d, DEC-360) — not loop work
 
-(filled in by the parent)
+The three mixtral agreement judges (tone, then commits, then affirms; about 15 h on this
+machine, so plan on two nights) run by hand, in the foreground, **from the loop worktree**,
+with the loop stopped:
+
+```powershell
+cd C:\Users\lohan\Documents\hackathons\NPCSystem-loop
+& 'C:\Program Files\Git\bin\bash.exe' scripts/judge_agreement_run.sh   # = make judge-agreement-run
+```
+
+- **Refuses to start** (and changes nothing) when the loop holds `planning/.loop-state/loop.lock`
+  (exit 3), when Ollama is unreachable or `mixtral:8x7b` is not pulled, or when the judge is an
+  Opus model (exit 2). While it runs it holds that same lock, so the loop cannot start.
+- **Progress** shows in the same window: a pending-records / ETA line at start, then
+  `[<judge>] N/M judged, ~X min left` every 5 records.
+- **To stop:** Ctrl-C. The per-record checkpoint (`planning/.loop-state/judge_agreement/`,
+  git-ignored) is kept and the lock released; the tree stays clean.
+- **To resume:** run the same command again. It continues at the first unjudged record and
+  skips every judge whose evidence is already committed.
+- **Finished** when it prints `all judge-agreement evidence committed` and `git log` shows
+  three `chore(evidence): T31.4 agreement for <judge>` commits. Each evidence file
+  (`planning/evidence/T31.4_agreement_<judge>.txt`) starts `status: complete` and carries
+  agreement, kappa (or `undefined`), n_scored, infra failures, git HEAD, judge model and Ollama
+  digest, and the ground-truth and prompt sha256.
+- `STOPPED: … consecutive judge infra failures` (exit 1) means Ollama died: restart it and
+  re-run; nothing is lost.
+
+Until all three files are committed, the loop stops at T31.4c/d with
+`owner run needed: make judge-agreement-run` (the owner-run marker above).
 
 ## Validating a change to the loop — without burning a night
 
@@ -252,6 +279,7 @@ touching the loop. When copying a fixed script into the rig, copy it **after** a
   `compat_run_timeout`, which reaps via `taskkill //T //F` and **verifies** the reap.
 - Every Python child runs with `PYTHONUTF8=1`; the roadmap is full of `—→✅⚠️` and a
   cp1252 child dies on it.
-- `ROADMAP.md` is CRLF and `core.autocrlf=false`; the cursor reads and writes with
-  `newline=""` so a `--mark` touches two lines, not 1183.
+- `core.autocrlf=false`, and the cursor reads and writes `ROADMAP.md` with `newline=""`, so a
+  `--mark` keeps whatever line endings the file has (LF as of 2026-11-26) and touches two
+  lines, not thousands.
 - Disable Windows sleep, or the run dies at the first suspend.
