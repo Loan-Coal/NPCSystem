@@ -9311,3 +9311,30 @@ Raw evidence: `planning/evidence/T29.4_first_turn.txt`.
 
 **Decision.** The ≤2x target is met. DEC-308's T7.5 waiver closes. No further remediation needed on this metric
 under T29; subsequent work may revisit via a new task if the ratio regresses.
+
+## DEC-360: The T31.4 judge-agreement batch is owner-run, and commits its own evidence
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, pre-launch session) · **Task:** T31.4c, T31.4d · **Amends:** DEC-336
+
+**Context.** On 2026-11-26 the T31.4c loop session started the tone-judge run in the background and ended its
+turn; a headless turn ends the session, so the job died about 11 of 246 records in. The judge is `mixtral:8x7b`
+(26.4 GB) on a 12 GB GPU, so it runs mostly on the CPU: about 15 h for tone, commits and affirms together.
+`OVERNIGHT_LOOP.md` already said mixtral judging is not loop work; the T31.4c/d specs contradicted it.
+
+**Decision.**
+1. The owner runs `make judge-agreement-run` (`scripts/judge_agreement_run.sh` → `evals/judge_agreement_run.py`)
+   in the foreground, from the loop worktree, over one or more nights. Judges run in order: tone, commits, affirms.
+2. It holds the loop's own lock (`planning/.loop-state/loop.lock`, taken with `loop_compat.sh`'s
+   `compat_lock_acquire`), so the loop and the batch can never run at the same time.
+3. Partial progress lives only in a git-ignored per-record checkpoint (`planning/.loop-state/judge_agreement/`).
+   Re-running the command resumes. Ctrl-C keeps the checkpoint and releases the lock.
+4. An evidence file `planning/evidence/T31.4_agreement_<judge>.txt` is written atomically, and only when that
+   judge is complete over every record. The command commits it itself, naming that one path in `git add` and
+   `git commit` (never `git add -A`). So an interrupted run leaves the tree clean and the loop's dirty-tree
+   preflight never trips. Committed evidence means done, and a re-run skips it.
+5. Provenance per file: git HEAD, judge model and its Ollama digest, sha256 of the ground-truth YAML and of the
+   judge prompt. **No `/health` sha:** the judge talks to Ollama directly, so the stack sha adds nothing (owner).
+6. The loop stops before T31.4c/d while their evidence is missing (the owner-run marker, DEC-361). Once the
+   evidence is committed, those tasks only verify and tick.
+
+**Rejected.** *The T31.4c/d loop task commits the evidence:* untracked evidence would sit in the loop worktree
+between the run and the next loop night, and the dirty-tree preflight refuses that.
