@@ -8858,6 +8858,23 @@ The harness cuts run before the shrink, because they shrink what every later ses
 
 **Owner notes.** None. Option 1 chosen.
 
+**Amended 2026-11-26:** Hashes are stamped **per run, not per case**: every run's
+`RunConfig` carries all seven `<engine>_hash` fields, because an eval case does not map to a
+single engine (a case names a judge kind, not an engine). The
+staleness check runs when a stored run is loaded (`eval_records.read_transcript` →
+`run_config.warn_on_stale_prompt_hashes`) and warns once per stale engine; it is
+informational and refuses nothing, and empty hashes from pre-DEC-334 runs never warn. Each
+engine's hash covers **every** prompt input that engine reads, not just
+`prompts/<engine>/**/*.yaml`: `_run_config_hashing._ENGINE_EXTRA_PROMPT_INPUTS` lists files
+read across directories (today only dialogue → `moderation/content_ceiling_v1.yaml`), and
+dialogue's hash also covers its `llm_config.yaml` `prompt.version`, which `build_prompt`
+embeds in the prompt — so `dialogue_hash` covers the DEC-307 input set. That made
+`dialogue_prompt_hash` / `hash_dialogue_prompts` a second path to one concept (rule 7); both
+are deleted, with readers (`run_variance.VARIANT_FIELDS`, `TrendRow`, `trend_row_builder`)
+moved to `dialogue_hash`. The reader-less `RunConfig.npc_engine_hash` is deleted too. Stored
+`meta.json` files and trend rows carrying either retired key still load (`RunConfig` ignores
+extras; `TrendRow` allows them); their old values are recorded, not recomputable.
+
 ---
 
 ## DEC-335: 40-line rule counts AST statements; no orchestrator exemption

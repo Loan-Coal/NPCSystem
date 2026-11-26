@@ -1,11 +1,11 @@
 """
 Module: test_run_config_hashing
 Layer: tests (unit)
-Purpose: T20.1 — hash_dialogue_prompts must cover exactly the four designated inputs
-         (DEC-307). Editing an unrelated prompt YAML must not change the hash; editing
-         any of the four inputs must change it.
-         T31.3a — per-engine hash staleness check warns for the stale engine only
-         (DEC-334).
+Purpose: T31.3a (DEC-334, amended 2026-11-26) — each per-engine prompt hash covers every
+         prompt input that engine reads, including files outside its own prompts/ subdir
+         (dialogue reads moderation/content_ceiling_v1.yaml and embeds llm_config
+         prompt.version, DEC-307). Editing one engine's input flags that engine only, and the
+         staleness check warns for the stale engine only.
 Dependencies: _run_config_hashing (evals/).
 """
 from __future__ import annotations
@@ -19,77 +19,102 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[3] / "evals"))
 
 from _run_config_hashing import (
+    ENGINE_PROMPT_DIRS,
     check_per_engine_hash_staleness,
-    hash_dialogue_prompts,
-    hash_engine_prompts,
+    resolve_engine_hashes,
 )
 
 _STUB_PROMPT_VERSION = "stage_b_v2.13"
 
 
 def _make_prompt_tree(tmp_path: Path) -> Path:
-    """Create a minimal prompt tree with the four hashed inputs plus an unrelated file."""
-    (tmp_path / "dialogue").mkdir()
+    """Create a prompt tree with one YAML per engine dir plus the moderation ceiling."""
+    for engine in ENGINE_PROMPT_DIRS:
+        (tmp_path / engine).mkdir()
+        (tmp_path / engine / "prompt_v1.yaml").write_text(f"content: {engine}")
     (tmp_path / "moderation").mkdir()
-    (tmp_path / "gossip").mkdir()
-    (tmp_path / "dialogue" / "system_v1.yaml").write_text("content: system_v1")
-    (tmp_path / "dialogue" / "system_state_v1.yaml").write_text("content: system_state_v1")
     (tmp_path / "moderation" / "content_ceiling_v1.yaml").write_text("ceiling: low")
-    (tmp_path / "gossip" / "unrelated.yaml").write_text("unrelated: data")
     return tmp_path
 
 
-def test_unrelated_prompt_does_not_change_hash(tmp_path: Path) -> None:
-    """Editing an unrelated YAML must not change dialogue_prompt_hash (DEC-307).
+def _changed_engines(before: dict[str, str], after: dict[str, str]) -> set[str]:
+    return {engine for engine in before if before[engine] != after[engine]}
 
-    Before T20.1 the function hashed all YAML files under prompts_dir, so touching
-    gossip/unrelated.yaml would invalidate every stored run. After T20.1 only the
-    four designated inputs feed the hash.
-    """
+
+def test_every_engine_gets_a_non_empty_hash(tmp_path: Path) -> None:
+    hashes = resolve_engine_hashes(_make_prompt_tree(tmp_path), dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    assert set(hashes) == set(ENGINE_PROMPT_DIRS)
+    assert all(len(h) == 12 for h in hashes.values())
+
+
+def test_moderation_edit_flags_dialogue_and_nothing_else(tmp_path: Path) -> None:
+    """The content ceiling is a dialogue prompt input that lives outside prompts/dialogue/."""
     tree = _make_prompt_tree(tmp_path)
-    before = hash_dialogue_prompts(tree, prompt_version=_STUB_PROMPT_VERSION)
-    (tree / "gossip" / "unrelated.yaml").write_text("modified: yes")
-    after = hash_dialogue_prompts(tree, prompt_version=_STUB_PROMPT_VERSION)
-    assert before == after
-
-
-def test_moderation_ceiling_changes_hash(tmp_path: Path) -> None:
-    """Editing moderation/content_ceiling_v1.yaml must change dialogue_prompt_hash."""
-    tree = _make_prompt_tree(tmp_path)
-    before = hash_dialogue_prompts(tree, prompt_version=_STUB_PROMPT_VERSION)
+    before = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
     (tree / "moderation" / "content_ceiling_v1.yaml").write_text("ceiling: modified")
-    after = hash_dialogue_prompts(tree, prompt_version=_STUB_PROMPT_VERSION)
-    assert before != after
+    after = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    assert _changed_engines(before, after) == {"dialogue"}
 
 
-def test_stale_dialogue_hash_warns_for_dialogue_not_gossip(
+def test_prompt_version_edit_flags_dialogue_and_nothing_else(tmp_path: Path) -> None:
+    """build_prompt embeds prompt.version in the dialogue prompt text (DEC-307)."""
+    tree = _make_prompt_tree(tmp_path)
+    before = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    after = resolve_engine_hashes(tree, dialogue_prompt_version="stage_b_v2.14")
+    assert _changed_engines(before, after) == {"dialogue"}
+
+
+def test_gossip_edit_flags_gossip_and_nothing_else(tmp_path: Path) -> None:
+    tree = _make_prompt_tree(tmp_path)
+    before = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    (tree / "gossip" / "prompt_v1.yaml").write_text("modified: yes")
+    after = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    assert _changed_engines(before, after) == {"gossip"}
+
+
+def test_quest_template_edit_flags_quest_generation(tmp_path: Path) -> None:
+    """quest_generation reads prompts/quest_generation/templates/*.yaml (template_loader)."""
+    tree = _make_prompt_tree(tmp_path)
+    (tree / "quest_generation" / "templates").mkdir()
+    (tree / "quest_generation" / "templates" / "fetch_item.yaml").write_text("id: fetch")
+    before = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    (tree / "quest_generation" / "templates" / "fetch_item.yaml").write_text("id: fetch2")
+    after = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    assert _changed_engines(before, after) == {"quest_generation"}
+
+
+def test_missing_moderation_file_records_unknown_dialogue_hash(tmp_path: Path) -> None:
+    """An unreadable extra input yields '' (unknown), never a hash over a partial input set."""
+    tree = _make_prompt_tree(tmp_path)
+    (tree / "moderation" / "content_ceiling_v1.yaml").unlink()
+    hashes = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    assert hashes["dialogue"] == ""
+    assert hashes["gossip"] != ""
+
+
+def test_moderation_edit_makes_only_dialogue_stale(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Stale dialogue_hash warns about dialogue, unchanged gossip_hash does not (DEC-334 T31.3a).
-
-    RED anchor for T31.3a: loading an eval case generated under dialogue_hash=X with a
-    changed dialogue prompt gives a stale-hash warning on that case, but not on gossip cases.
-    """
-    (tmp_path / "dialogue").mkdir()
-    (tmp_path / "gossip").mkdir()
-    (tmp_path / "dialogue" / "system_v1.yaml").write_text("dialogue: v1")
-    (tmp_path / "gossip" / "distortion.yaml").write_text("gossip: v1")
-
-    stored_dialogue = hash_engine_prompts(tmp_path, "dialogue")
-    stored_gossip = hash_engine_prompts(tmp_path, "gossip")
-
-    # Simulate dialogue prompt change after the generation was recorded
-    (tmp_path / "dialogue" / "system_v1.yaml").write_text("dialogue: v2 changed")
+    """Stored hashes from before a moderation edit: the check flags dialogue only."""
+    tree = _make_prompt_tree(tmp_path)
+    stored = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
+    (tree / "moderation" / "content_ceiling_v1.yaml").write_text("ceiling: modified")
 
     with caplog.at_level(logging.WARNING, logger="_run_config_hashing"):
         stale = check_per_engine_hash_staleness(
-            {"dialogue": stored_dialogue, "gossip": stored_gossip},
-            tmp_path,
+            stored, tree, dialogue_prompt_version=_STUB_PROMPT_VERSION
         )
 
-    assert "dialogue" in stale, "Stale dialogue_hash must be detected"
-    assert "gossip" not in stale, "Unchanged gossip_hash must not be flagged"
-    assert any("dialogue" in r.message for r in caplog.records), (
-        "Warning must name the stale engine"
+    assert stale == {"dialogue"}
+    assert any("engine=dialogue" in r.getMessage() for r in caplog.records)
+    assert not any("engine=gossip" in r.getMessage() for r in caplog.records)
+
+
+def test_empty_stored_hash_is_never_stale(tmp_path: Path) -> None:
+    """Runs recorded before DEC-334 carry '' — unknown is not the same as stale."""
+    tree = _make_prompt_tree(tmp_path)
+    stale = check_per_engine_hash_staleness(
+        {engine: "" for engine in ENGINE_PROMPT_DIRS}, tree, dialogue_prompt_version=_STUB_PROMPT_VERSION
     )
+    assert stale == set()

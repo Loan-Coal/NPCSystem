@@ -3,7 +3,7 @@ Module: run_config
 Layer: evals (eval harness — not part of src/)
 Purpose: Frozen Pydantic v2 run-config model capturing exact reproducibility metadata
          for one eval generation run: LLM config, judge model, model digests, git state,
-         golden-set version, harness version, and dialogue prompt hash.
+         golden-set version, harness version, and per-engine prompt hashes.
 Dependencies: pydantic, subprocess, logging, pathlib, yaml, judge_config, engine_adapter,
               _run_config_hashing (evals/).
 Used by: evals/eval_records.py (EVAL-P1.3), evals/generate_runner.py (EVAL-P1.4).
@@ -35,9 +35,10 @@ from pydantic import BaseModel, ConfigDict
 import judge_config as _judge_config
 from _run_config_corpus import corpus_fields
 from _run_config_hashing import (
+    ENGINE_PROMPT_DIRS,
     GoldenSetVersionError,
-    hash_dialogue_prompts as _hash_dialogue_prompts,
-    hash_engine_prompts as _hash_engine_prompts,
+    check_per_engine_hash_staleness,
+    resolve_engine_hashes,
     resolve_case_set_version,
     resolve_golden_set_version,
     resolve_harness_version,
@@ -84,6 +85,7 @@ __all__ = [
     "UNKNOWN_DIGEST",
     "resolve_golden_set_version",
     "resolve_run_config",
+    "warn_on_stale_prompt_hashes",
 ]
 
 
@@ -224,8 +226,6 @@ class RunConfig(BaseModel):
             .yaml case files under evals/cases/. Changes on any case edit; does NOT
             affect ComparabilityKey or baseline selection (case-set drift is handled
             by compare.py's case-intersection refusal).
-        dialogue_prompt_hash: First 12 hex chars of a SHA-256 digest over all YAML files
-            under src/npc_engine/prompts/ — changes when any runtime LLM prompt changes.
         corpus_item_count: Entries the vector store held when this run started. None
             means the engine could not be asked, which is DELIBERATELY distinct from 0.
         corpus_embedding_model: Model that produced the stored vectors.
@@ -239,14 +239,9 @@ class RunConfig(BaseModel):
             unreachable at config-resolution time — non-fatal, does not block the run.
             Defaults to None so runs generated before T16.4 still load. The two fields
             differing from git_sha is the stale-image signal.
-        npc_engine_hash: Tolerant reader for the monolithic hash deleted by T31.3b (DEC-334). Field kept so older generation records still load; new runs always leave it empty.
-        dialogue_hash: Per-engine hash for prompts/dialogue/ (DEC-334). '' on older runs.
-        gossip_hash: Per-engine hash for prompts/gossip/. '' on older runs.
-        chapter_hash: Per-engine hash for prompts/chapter/. '' on older runs.
-        memory_consolidation_hash: Per-engine hash for prompts/memory_consolidation/.
-        proactive_hash: Per-engine hash for prompts/proactive/. '' on older runs.
-        quest_generation_hash: Per-engine hash for prompts/quest_generation/.
-        warmup_hash: Per-engine hash for prompts/warmup/. '' on older runs.
+        dialogue_hash .. warmup_hash: One hash per engine over every prompt input it reads
+            (_run_config_hashing.resolve_engine_hashes; dialogue's adds the moderation
+            ceiling and prompt.version, DEC-307). Per run, not per case. '' on older runs.
 
     The ``seed`` field is honest as of EVAL-P20.0 (DEC-176): the protocol carries an
     optional seed, ollama_adapter.py sets ``options.seed``, and the dialogue engine forwards
@@ -275,13 +270,11 @@ class RunConfig(BaseModel):
     golden_set_version: str
     harness_version: str
     case_set_version: str = ""
-    dialogue_prompt_hash: str = ""
     corpus_item_count: int | None = None
     corpus_embedding_model: str = ""
     corpus_embedding_dim: int | None = None
     corpus_sha: str = ""
     engine_build_sha: str | None = None
-    npc_engine_hash: str = ""
     dialogue_hash: str = ""
     gossip_hash: str = ""
     chapter_hash: str = ""
@@ -303,6 +296,22 @@ def _read_llm_config(config_path: Path) -> dict[str, Any]:
     """
     with config_path.open(encoding="utf-8") as fh:
         return yaml.safe_load(fh) or {}
+
+
+def warn_on_stale_prompt_hashes(config: RunConfig) -> set[str]:
+    """Warn per engine whose stored prompt hash no longer matches the prompt tree (DEC-334).
+
+    Called when a stored run is loaded (eval_records.read_transcript). Informational only.
+
+    Args:
+        config: The stored run's RunConfig.
+    Returns:
+        Names of the stale engines.
+    """
+    current_version = str(_read_llm_config(_DIALOGUE_LLM_CONFIG)[_PROMPT_KEY][_VERSION_KEY])
+    stored = {engine: str(getattr(config, f"{engine}_hash")) for engine in ENGINE_PROMPT_DIRS}
+    stale: set[str] = check_per_engine_hash_staleness(stored, _DIALOGUE_PROMPTS_DIR, dialogue_prompt_version=current_version)
+    return stale
 
 
 def _resolve_git_sha() -> str:
@@ -440,6 +449,8 @@ def resolve_run_config(
 
     resolved_cases_dir = cases_dir or _CASES_DIR
     resolved_prompts_dir = dialogue_prompts_dir or _DIALOGUE_PROMPTS_DIR
+    engine_hashes = resolve_engine_hashes(resolved_prompts_dir, dialogue_prompt_version=str(prompt[_VERSION_KEY]))
+    engine_hash_fields: dict[str, Any] = {f"{engine}_hash": h for engine, h in engine_hashes.items()}
 
     return RunConfig(
         prompt_version=str(prompt[_VERSION_KEY]),
@@ -461,17 +472,7 @@ def resolve_run_config(
             matchers_path=matchers_path or _MATCHERS_FILE,
         ),
         case_set_version=resolve_case_set_version(resolved_cases_dir),
-        dialogue_prompt_hash=_hash_dialogue_prompts(
-            resolved_prompts_dir,
-            prompt_version=str(prompt[_VERSION_KEY]),
-        ),
         engine_build_sha=build_sha_fn(),
-        dialogue_hash=_hash_engine_prompts(resolved_prompts_dir, "dialogue"),
-        gossip_hash=_hash_engine_prompts(resolved_prompts_dir, "gossip"),
-        chapter_hash=_hash_engine_prompts(resolved_prompts_dir, "chapter"),
-        memory_consolidation_hash=_hash_engine_prompts(resolved_prompts_dir, "memory_consolidation"),
-        proactive_hash=_hash_engine_prompts(resolved_prompts_dir, "proactive"),
-        quest_generation_hash=_hash_engine_prompts(resolved_prompts_dir, "quest_generation"),
-        warmup_hash=_hash_engine_prompts(resolved_prompts_dir, "warmup"),
+        **engine_hash_fields,
         **corpus_fields(fetch_corpus_fingerprint),
     )

@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
 
-from run_config import RunConfig
+from run_config import RunConfig, warn_on_stale_prompt_hashes
 from transcript_models import (
     LEGACY_HARNESS_VERSION,
     DeterministicMatcherKind,
@@ -143,7 +143,7 @@ def read_transcript(path: Path) -> TranscriptFile:
 
 
 def _read_generation_dir(outputs_path: Path, meta_path: Path) -> TranscriptFile:
-    """Reassemble a TranscriptFile from the gen-dir split format.
+    """Reassemble a TranscriptFile from the gen-dir split format; warn on stale prompt hashes.
 
     Args:
         outputs_path: Path to outputs.jsonl (one GenerationRecord per line).
@@ -172,4 +172,7 @@ def _read_generation_dir(outputs_path: Path, meta_path: Path) -> TranscriptFile:
         meta["config"] = {**config, "harness_version": LEGACY_HARNESS_VERSION}
     lines = [line for line in outputs_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     meta["records"] = [json.loads(line) for line in lines]
-    return TranscriptFile.model_validate(meta)
+    transcript = TranscriptFile.model_validate(meta)
+    if transcript.config is not None:
+        warn_on_stale_prompt_hashes(transcript.config)
+    return transcript

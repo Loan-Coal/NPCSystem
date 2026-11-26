@@ -34,13 +34,13 @@ def _row(**overrides: object) -> TrendRow:
 def test_trend_row_records_the_variant_that_produced_it() -> None:
     row = _row(
         retrieval_profile="aggressive",
-        dialogue_prompt_hash="aaaa1111bbbb",
+        dialogue_hash="aaaa1111bbbb",
         git_sha="1234567",
         prompt_token_budget=512,
     )
 
     assert row.retrieval_profile == "aggressive"
-    assert row.dialogue_prompt_hash == "aaaa1111bbbb"
+    assert row.dialogue_hash == "aaaa1111bbbb"
     assert row.git_sha == "1234567"
     assert row.prompt_token_budget == 512
 
@@ -56,7 +56,7 @@ def test_attribution_fields_default_so_existing_rows_still_load() -> None:
     row = _row()
 
     assert row.retrieval_profile is None
-    assert row.dialogue_prompt_hash is None
+    assert row.dialogue_hash is None
     assert row.git_sha is None
     assert row.prompt_token_budget is None
     assert row.mean_precision_at_k is None
@@ -65,14 +65,14 @@ def test_attribution_fields_default_so_existing_rows_still_load() -> None:
 def test_run_identity_names_the_fields_that_differ_between_two_arms() -> None:
     from run_variance import describe_variant_delta  # noqa: E402
 
-    before = {"retrieval_profile": "default", "dialogue_prompt_hash": "aaaa", "git_sha": "111"}
-    after = {"retrieval_profile": "aggressive", "dialogue_prompt_hash": "aaaa", "git_sha": "111"}
+    before = {"retrieval_profile": "default", "dialogue_hash": "aaaa", "git_sha": "111"}
+    after = {"retrieval_profile": "aggressive", "dialogue_hash": "aaaa", "git_sha": "111"}
 
     delta = describe_variant_delta(before, after)
 
     assert "retrieval_profile" in delta
     assert "default" in delta and "aggressive" in delta
-    assert "dialogue_prompt_hash" not in delta  # unchanged fields are not noise
+    assert "dialogue_hash" not in delta  # unchanged fields are not noise
 
 
 def test_identical_arms_report_no_delta_explicitly() -> None:
@@ -91,3 +91,38 @@ def test_a_missing_field_on_one_side_is_reported_not_hidden() -> None:
     delta = describe_variant_delta({"git_sha": "111"}, {"git_sha": "111", "retrieval_profile": "x"})
 
     assert "retrieval_profile" in delta
+
+
+def test_a_dialogue_prompt_change_is_named_in_the_variant_delta() -> None:
+    """dialogue_hash is the dialogue prompt's identity since DEC-334 replaced dialogue_prompt_hash."""
+    from run_variance import describe_variant_delta  # noqa: E402
+
+    delta = describe_variant_delta({"dialogue_hash": "aaaa"}, {"dialogue_hash": "bbbb"})
+
+    assert "dialogue_hash: 'aaaa' -> 'bbbb'" in delta
+
+
+def test_legacy_trend_row_with_dialogue_prompt_hash_still_loads() -> None:
+    """trend_v1.jsonl is append-only; rows written before DEC-334 carry the old key."""
+    legacy = '{"gen_id": "k3_old", "harness_version": "h", "recorded_at": "t", "dialogue_prompt_hash": "dc8acfb5e069"}'
+
+    row = TrendRow.model_validate_json(legacy)
+
+    assert row.gen_id == "k3_old"
+    assert row.dialogue_hash is None
+
+
+def test_trend_row_variant_fields_read_dialogue_hash_from_meta(tmp_path: Path) -> None:
+    import json
+
+    from trend_row_builder import _variant_fields  # noqa: E402
+
+    (tmp_path / "meta.json").write_text(
+        json.dumps({"config": {"dialogue_hash": "cccc2222dddd", "dialogue_prompt_hash": "old"}}),
+        encoding="utf-8",
+    )
+
+    fields = _variant_fields(tmp_path)
+
+    assert fields["dialogue_hash"] == "cccc2222dddd"
+    assert "dialogue_prompt_hash" not in fields
