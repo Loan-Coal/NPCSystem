@@ -452,3 +452,195 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 **Unblocks:** layout-sprint README tasks; a new `check-folder-readmes` gate.
 
 **Answer:** default (option 1)
+
+---
+
+## D-027: One tick-dedup path — `IdempotencyService`, not `TickLease` (S6b backlog)
+
+**Context:** D10-graph-004 and D04-src-engines-006. `TickLeaseRepository` (`scheduler/tick_lease.py`, queries in `graph/scheduling/tick_lease_queries.py`) records claim/done/failed per (engine, tick) when `DISTRIBUTED_TICK_LEASE_ENABLED` is on, and never deletes its `:TickLease` nodes. T33.1 (DEC-339) will record the same (tick, engine) pair with `IdempotencyService`, which already has an atomic claim (`create_pending_if_absent`, `engines/idempotency/service.py:117`) and retention (`cleanup_expired`, `:192`). Two stores for one fact (rule 7). ISSUE-335, cited as the blocker, is actually closed (`ISSUES_RESOLVED.md:5463`). `TickLeaseRepositoryProtocol` (1 implementor, 1 caller) escapes `check-dip-threshold` only because the gate scans `engines/ports/` alone.
+
+**Options:**
+1. T33.1 uses `IdempotencyService`; delete `TickLeaseRepository`, its queries, protocol, constraint and the `DISTRIBUTED_TICK_LEASE_ENABLED` setting.
+2. T33.1 reuses `TickLease` (always on), add retention, delete the protocol.
+3. Finding as written: keep both, add `cleanup_old_leases`, delete the protocol.
+4. Park.
+
+**Recommended default:** Option 1. Retention and cross-worker claim come from the existing service; about −330 LOC.
+
+**Unblocks:** T33.1 spec amendment; D10-graph-004 and D04-src-engines-006 closed by deletion; T37.8's D10-tick-006 item becomes moot.
+
+**Answer:** option 1. Approved: file-deletion, public-interface (`TickScheduler(lease_repo=…)`, the setting).
+**Agent note (not part of the answer):** proposed task guard — T33.1 first proves with a test that `IdempotencyService`'s pending timeout covers the lease TTL across two workers, and stops to re-ask if it cannot.
+
+---
+
+## D-028: Module docstring spec equals the gate; delegators exempt (S6b backlog)
+
+**Context:** D03-src-api-007, D03-src-core-007 (and D03-src-core-008, obsolete as a rule challenge: the skill already allows one-line docstrings for simple functions, `SKILL.md:28`, and its Redis examples were deleted by T29.1). The npc-documentation skill prescribes Module/Layer/Purpose/Dependencies/Used by; files also carry Does NOT and Dependencies injected. `make check-docstrings` (`scripts/docstring_audit.py`) enforces only Layer + Purpose (+ Public surface for `__init__.py`). "Used by" rots (e.g. `engines/interaction/dispatch.py:12` names a caller that no longer exists). `config.py` holds 10 "Delegate to check_X" docstrings.
+
+**Options:**
+1. Module docstring = Layer, Purpose, optional Does NOT (`__init__.py` keeps Public surface); drop Module, Dependencies, Dependencies injected, Used by. One-call delegating functions are exempt from docstrings. One scripted sweep task strips the dropped fields.
+2. Same rule, no sweep (trim on touch).
+3. Delegator exemption only.
+4. Keep the rule.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** CLAUDE.md "Documentation" lines and the npc-documentation skill; one sweep task (net-negative LOC); D03-src-api-007, D03-src-core-007, D03-src-core-008 closed.
+
+**Answer:** option 1: gate is the spec, plus one sweep task. Approved: CLAUDE.md rule change (Documentation), skill edit.
+
+---
+
+## D-029: Delete the unused synchronous trade-dispatch path (S6b backlog)
+
+**Context:** D04-src-engines-003 (mutable `_trade_handler` global + `set_trade_handler`) and D04-src-engines-004 (`trade_handler_sync.py` mixes protocol, stub and real handler). Re-check on 2026-11-26: `dispatch_interaction` (`engines/interaction/dispatch.py:73`) has no production caller — only tests and the package `__init__` re-export; no route handles trades. `get_sync_trade_handler` (`api/dependencies.py:70`) and `main.py:120` both wire a handler nobody calls.
+
+**Options:**
+1. Delete `dispatch.py`, `trade_handler_sync.py`, `get_sync_trade_handler`, the `main.py` wiring, the `__init__` re-export and their tests (rule 2).
+2. `DispatchService` refactor (finding 003).
+3. Split the file only (finding 004).
+4. Park.
+
+**Recommended default:** Option 1 (about −250 LOC).
+
+**Unblocks:** both findings closed by deletion; sequence against T32.5b (both edit `api/dependencies*.py`).
+
+**Answer:** option 1. Approved: file-deletion, public-interface (`dispatch_interaction`, `set_trade_handler`, `get_sync_trade_handler`).
+
+---
+
+## D-030: Fold `mutation/` into `graph/relations/` (S6b backlog)
+
+**Context:** D04-src-graph-001. `mutation/` (`delta_log_manager.py`, `modifier_bounds_validator.py`) has one non-test importer, `graph/relations/relation_delta_writer.py:23-24`. The finding cites rule 4, which is about Protocols; the real grounds are rules 2/7 and layer-list length. CLAUDE.md also says `services/` holds "mutation bounds", but `services/` holds only the two moderation modules.
+
+**Options:**
+1. Move both files to `graph/relations/`, delete `mutation/`, update the CLAUDE.md layer list, `scripts/check_layers.py`, `scripts/docstring_audit.py`; fix the stale `services/` line.
+2. Keep `mutation/`; fix only the `services/` line.
+3. Park.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** one task; CLAUDE.md layer list one entry shorter; one fewer folder README for T31.6a.
+
+**Answer:** option 1. Approved: file moves/deletion of `mutation/`, CLAUDE.md layer-list change, edits to `check_layers.py` and `docstring_audit.py`.
+
+---
+
+## D-031: Split `quest_generation_repository.py`? (S6b backlog)
+
+**Context:** D03-src-graph-003. The file (216 lines) holds `Neo4jQuestGenerationRepository`, `Neo4jEventTriggerRepository`, `Neo4jNeedTriggerRepository` — all one SRP category (adapter), so CLAUDE.md's "one module, one category" is not broken. Two importers outside the module (`api/dependencies_engines/quest.py`, `graph/emotion/mood_queries.py`). LOC-neutral.
+
+**Options:** 1. Reject (close the finding). 2. Approve the three-file split. 3. Park.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** nothing; the finding closes.
+
+**Answer:** option 1: reject; no task.
+
+---
+
+## D-032: Disperse `graph/graph_reader.py`? (S6b backlog)
+
+**Context:** D03-src-graph-009. Eight readers (269 lines), all one category (reader); domain folders `graph/character/`, `location/`, `event/` exist. About seven importer files plus test monkeypatches through `context_graph_readers`. LOC-neutral; the gain would be discoverability only.
+
+**Options:** 1. Reject. 2. Approve the dispersal. 3. Park until T31.6a's `graph/` README.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** nothing; the finding closes.
+
+**Answer:** option 1: reject; no task.
+
+---
+
+## D-033: Merge the two moderation modules (S6b backlog)
+
+**Context:** D04-src-engines-010. `services/input_moderation.py` (89) and `services/output_moderation.py` (68) share the regex-compilation pattern, and output already imports `BLOCKLISTS` from input. Importers: `api/dependencies.py`, `engines/dialogue/dialogue_handler.py`, about ten tests.
+
+**Options:** 1. Approve the merge into `services/moderation.py` (about −15 LOC). 2. Reject. 3. Park.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** one task.
+
+**Answer:** option 1. Approved: public-interface (import paths of `InputModerationService`, `OutputModerationService`, their builders and `BLOCKLISTS`), file-deletion of the two old modules.
+
+---
+
+## D-034: `evals/calibration.py` over 800 lines — delete the pre-label axis (S6b backlog)
+
+**Context:** D03-evals-001, D04-evals-002. The stated blocker (T17.1) is done (ROADMAP T17.1 `[x]`). The file is 874 lines (R001 baseline 875). About 180 lines are the pre-label secondary axis (`pre_label_confusion_counts`, `pre_label_kappa`, `pre_label_kappa_interval`, `_secondary_axis_rows`, `_pre_label_stats`, `_print_secondary_matrix`), read only by `calibration.py` and its tests; `check_judge_agreement.py`, `dashboard/headline.py`, `battery_trust.py`, `trend_row_builder.py` use only the headline kappa and bootstrap.
+
+**Options:**
+1. Delete the pre-label secondary axis, reading D-009's "prelabel machinery" as covering it; remove the R001 entry.
+2. Split bootstrap internals into `evals/bootstrap.py` (finding as written).
+3. Park until O6.
+4. Keep; R001 permanently.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** one task; R001 entry for `calibration.py` removed from `scripts/evals_baseline.txt`; about −180 LOC.
+
+**Answer:** option 1: delete the pre-label secondary axis (D-009 covers it). Approved: deletion of those functions and their tests.
+
+---
+
+## D-035: Cold-path context reads run concurrently (S6b backlog)
+
+**Context:** D15-001, D15-009 (and D15-006, see D-039). On a context-cache miss, `retrieval/context/context_graph_readers.py` awaits about 20 graph readers one after another on one session (base reads `:93-98`, profile `:146-159`, beliefs/goals `:160-166`, player reads). Latency was never measured. A combined Cypher query would duplicate 10 readers that have callers outside `retrieval/context/` (e.g. `get_world_state` has 12), breaching rule 7; 7 readers are context-only.
+
+**Options:**
+1. Combined Cypher queries (findings as written), with sub-variants: shared Cypher fragments; combine only the 7 context-only readers; full combine with a waiver.
+2. Run the independent reads concurrently — bounded `gather`, one session per read — keeping every reader as is.
+3. Measure a live cold turn first, then pick 1 or 2.
+4. Park.
+
+**Recommended default:** Option 3 (then likely 2).
+
+**Unblocks:** one task; D15-001 and D15-009 closed.
+
+**Answer:** option 2: run the reads in parallel, each reader unchanged (no second query path). Measurement is not a precondition: any latency saved is budget the LLM prompt path needs. Approved: none needed beyond the task (no public-interface change).
+
+---
+
+## D-036: CI stale target count and dependency cache fold into O11 (S6b backlog)
+
+**Context:** D06-013 (`.github/workflows/ci.yml:33` says "Full gate (19 targets)"; `check:` has 27, and the count rots) and D13-006 (six `setup-python` steps, no cache). O11 (DEC-345) already replaces `pip install` with `uv sync --frozen` after T33.3.
+
+**Options:** 1. Fold both into O11: `astral-sh/setup-uv` with `enable-cache: true`; rename the step "Full gate (`make check`)" with no count. 2. Pip cache and comment fix now, redo for uv later. 3. Park.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** O11 text amendment; no loop task (CI is owner work).
+
+**Answer:** option 1: fold both into O11.
+
+---
+
+## D-037: Keep the Dockerfile HEALTHCHECK, delete the compose duplicate (S6b backlog)
+
+**Context:** D13-009. The same `/health` probe is at `Dockerfile:37` and in the `app` service healthcheck of `docker-compose.yml`. `tests/.../test_container_hardening.py` pins the Dockerfile one as hardening. Compose inherits the image's HEALTHCHECK when it defines none.
+
+**Options:** 1. Keep the Dockerfile copy; delete the compose `app` healthcheck. 2. Finding as written: delete the Dockerfile copy and its test. 3. Keep both.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** one small task (the neo4j service healthcheck stays).
+
+**Answer:** option 1.
+
+---
+
+## D-038: Pin exact patch image tags (S6b backlog)
+
+**Context:** D14-004. `docker-compose.yml:36` uses `neo4j:5`, `Dockerfile:1` uses `python:3.14-slim`. The finding's proposed `neo4j:5.28.2` is the Python driver's version, not a server image tag; real tags were not looked up during the walkthrough.
+
+**Options:** 1. Pin exact patch tags, chosen from Docker Hub by the task at implementation time, with a one-line bump procedure in `docs/`. 2. Pin the minor line only. 3. Keep floating.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** one small task.
+
+**Answer:** option 1.
