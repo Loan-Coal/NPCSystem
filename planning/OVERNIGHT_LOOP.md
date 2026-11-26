@@ -138,8 +138,8 @@ that starts `Owner-run:` but does not parse, so a typo cannot silently dispatch 
 
 Before spawning any session the driver runs `roadmap_cursor.py --owner-run-check <task>`:
 
-- **Any evidence file absent, untracked by git, or whose first line is not
-  `status: complete`** (exit 3): the loop logs
+- **Any evidence file absent, untracked by git, or whose first line after any `#`
+  header is not `status: complete`** (exit 3): the loop logs
   `owner run needed: <command>` and the missing paths, writes the same into
   `overnight_logs/human_verification.md`, and **stops the run cleanly**. Not a skip (the
   task stays next in the queue, so later tasks wait), and not a halt counted toward any
@@ -149,7 +149,7 @@ Before spawning any session the driver runs `roadmap_cursor.py --owner-run-check
 - **The check itself fails** (any other exit): the loop halts rather than dispatching.
 
 The contract with the owner's command: a file exists at an evidence path **only** when that
-run is complete; it is written atomically with `status: complete` as its first line, and the
+run is complete; it is written atomically with `status: complete` as its first line after a `#` header, and the
 command commits it itself. Today T31.4c and T31.4d carry the marker.
 
 ### Long-run lint: `make check-roadmap-long-runs` (in `make check`)

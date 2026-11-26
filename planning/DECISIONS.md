@@ -9367,7 +9367,7 @@ loop work. Owner choices: resume once, ban backgrounding, lint long runs; no log
 **Decision.**
 1. **Owner-run marker.** A task line ``Owner-run: `<cmd>` evidence: `<path>`[, `<path>`…]`` marks work only the
    owner runs. Before spawning a session the driver calls `roadmap_cursor.py --owner-run-check <task>`. If any
-   evidence file is absent, untracked, or does not start with `status: complete`, the loop logs
+   evidence file is absent, untracked, or does not start with `status: complete` (after any `#` header lines), the loop logs
    `owner run needed: <cmd>`, writes it to `overnight_logs/human_verification.md` and **stops cleanly**: a stop,
    not a skip and not a halt, and it counts toward no tolerance (owner: the judge runs on its own nights, and the
    loop resumes after). With the evidence complete, the task only verifies and ticks. Enforced in the cursor and
@@ -9385,6 +9385,12 @@ loop work. Owner choices: resume once, ban backgrounding, lint long runs; no log
 
 **Rejected.** *Skip owner-run tasks and continue:* the owner chose a clean stop. *Auto-discover a login failure
 before the night (a login preflight):* not chosen by the owner.
+
+**Amended 2026-11-26 (after the owner's judge run).** The writer (`evals/judge_agreement_run.py` `render_evidence`)
+opens each evidence file with a `# T31.4 judge agreement …` header, then `status: complete`; the gate read only
+line 1, so it refused all three committed, complete files and the loop would have stopped at T31.4c. The gate
+now skips leading `#` lines. The reader changed, not the writer, because the committed evidence is the owner's
+run and is not rewritten. Pinned by a test that feeds the writer's real output to the gate.
 
 ## DEC-362: One tick-dedup path: `IdempotencyService`; delete `TickLease`
 **Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-027) · **Task:** T33.1, T41.3 · **Related:** DEC-339, ISSUE-390

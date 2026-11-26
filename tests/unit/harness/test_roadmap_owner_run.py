@@ -173,3 +173,22 @@ def test_cli_lint_long_runs_exits_1_with_a_finding(repo: Path, capsys: pytest.Ca
     roadmap.write_text(ROADMAP.replace("plain work", "plain work, a batch run"), encoding="utf-8")
     assert roadmap_cursor.main(["--lint-long-runs"]) == 1
     assert "A.3" in capsys.readouterr().err
+
+
+def test_cli_owner_run_check_accepts_the_judge_writers_real_evidence(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Writer/reader contract: the judge's evidence opens with a `#` header line, then
+    `status: complete`. On 2026-11-26 the gate read only line 1 and refused all three
+    committed, complete evidence files, so the loop would have stopped at T31.4c."""
+    sys.path.insert(0, str(REPO_ROOT))
+    from evals.check_judge_agreement import AgreementReport
+    from evals.judge_agreement_run import render_evidence
+
+    (repo / "ev").mkdir()
+    for name in ("a", "b"):
+        report = AgreementReport(judge=name, n_total=2, n_infra_failure=0, n_scored=2, agreement=1.0, kappa=None)
+        (repo / "ev" / f"{name}.txt").write_text(render_evidence(report, ["git_head: abc"]), encoding="utf-8")
+    _git(repo, "add", "ev")
+    assert roadmap_cursor.main(["--owner-run-check", "A.2"]) == 0
+    assert capsys.readouterr().out.strip() == "OWNER_RUN=evidence-present"

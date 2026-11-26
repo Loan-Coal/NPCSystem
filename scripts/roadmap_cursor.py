@@ -158,18 +158,18 @@ def _tracked_present(root: Path, paths: tuple[str, ...]) -> frozenset[str]:
 
 
 def _is_complete(path: Path) -> bool:
-    """True when ``path`` is a file whose first line is ``EVIDENCE_COMPLETE_LINE``."""
+    """True when ``path``'s first line after any ``#`` header is ``EVIDENCE_COMPLETE_LINE``."""
     if not path.is_file():
         return False
     with open(path, encoding="utf-8", errors="replace") as handle:
-        return handle.readline().strip() == EVIDENCE_COMPLETE_LINE
+        return next((ln.strip() for ln in handle if not ln.startswith("#")), "") == EVIDENCE_COMPLETE_LINE
 
 
 def _cmd_owner_run_check(path: Path, lines: list[str], task_id: str) -> int:
     """Exit 3 and name the owner's command while ``task_id``'s evidence is incomplete.
 
     Evidence paths are relative to the git toplevel holding the roadmap. A file counts only
-    when it is tracked by git AND its first line is ``status: complete``: the owner's command
+    when it is tracked by git AND its first line after any ``#`` header is ``status: complete``: the owner's command
     writes it atomically when a judge's run finishes and commits it. An untracked file also
     fails the loop's clean-tree preflight.
     """
