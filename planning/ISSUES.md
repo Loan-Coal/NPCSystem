@@ -1186,3 +1186,14 @@ the loop lock is held, so the owner cannot start `make judge-agreement-run`.
 **Why deferred:** no night is planned where the loop reaches the owner-run stop and the judge is started straight
 after; the owner runs the judge on nights the loop does not run.
 **To fix:** skip `report_demo_live` when the run ended at an owner-run stop, or release the lock before the reports.
+
+## ISSUE-402: rules_baseline.txt keeps rows for files T30.4c deleted
+**Found:** 2026-11-26, during the pre-launch queue-spec fixes
+**Severity:** P3 (nice-to-fix)
+**Where:** `scripts/rules_baseline.txt` (rows for `action.py`, `economy.py`, `debug_retrieval.py`)
+**Description:** T30.4c (`0a3dd8b5`) deleted these route modules, but their grandfathered-rule rows remain. A stale
+row grants nothing today, but it would silently re-grandfather a new file created at the same path. T38.4 now
+deletes only the `interaction.py` row.
+**Why deferred:** not blocking; a baseline edit is a gate change and wants its own commit and review.
+**To fix:** delete the three rows (widen T38.4, or a one-line task), and have `check_rules.py` report rows whose file
+no longer exists.
