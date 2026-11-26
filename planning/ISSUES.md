@@ -1165,3 +1165,13 @@ with model load). `make judge-agreement-run` overrides the timeout to 600 s in i
 `make check-judge-agreement` target still uses 30 s, so a small hand run can report spurious infra failures.
 **Why deferred:** the owner-run batch, which is what produces evidence, is not affected.
 **To fix:** set the same override in the `check-judge-agreement` target, or raise the default for mixtral only.
+
+## ISSUE-400: trend_row_builder re-reads one transcript up to 4 times, repeating stale-hash warnings
+**Found:** 2026-11-26, during the pre-launch T31.3a fix (wiring the per-engine staleness check)
+**Severity:** P3 (nice-to-fix)
+**Where:** `evals/trend_row_builder.py:63,74,105,279`
+**Description:** Four helpers each call `read_transcript(gen_dir / TRANSCRIPT_FILENAME)`. Since `read_transcript`
+now runs `warn_on_stale_prompt_hashes`, one stale engine logs the same warning up to four times per trend row, and
+the file is parsed four times.
+**Why deferred:** out of scope for the hash fix; the duplication is harmless.
+**To fix:** read the transcript once in the row builder and pass the `TranscriptFile` to the helpers.
