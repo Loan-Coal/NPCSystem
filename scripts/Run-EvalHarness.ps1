@@ -201,18 +201,18 @@ Test-EnginePrecondition "eval worlds seeded (demo + village + tavern representat
 # AFTER a regeneration has already written judged.jsonl -- could never pass its
 # own preflight; planning/Run-OvernightCombined.ps1 documents that dirtiness
 # as by-design.
-# evals/trend/ and the label_order_* files are written by steps 9 and 8 of
-# Run-OvernightCombined.ps1 respectively, immediately BEFORE that script runs this
-# one as its step 10. Neither is gitignored, so without these two entries step 9
-# created the file that made step 10 abort one line later, and EVAL-P22B.2 could
-# never pass (found 2026-08-25). evals/calibration/ as a whole stays in scope on
+# evals/trend/ is written by step 9 of Run-OvernightCombined.ps1, immediately
+# BEFORE that script runs this one as its step 10. It is not gitignored, so without
+# this entry step 9 created the file that made step 10 abort one line later, and
+# EVAL-P22B.2 could never pass (found 2026-08-25). The evals/calibration/label_order_*
+# exemption was dropped 2026-11-26 (O14): nothing writes those files any more, so a
+# stray one is now a real dirty tree. evals/calibration/ as a whole stays in scope on
 # purpose: labels_v1.jsonl is a real input to calibration, and an uncommitted edit
 # to it must still fail preflight.
 $ArtifactPathPrefixes = @(
     "evals/generations/",
     "evals/reports/",
     "evals/trend/",
-    "evals/calibration/label_order_",
     "planning/overnight_logs/"
 )
 

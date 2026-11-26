@@ -300,8 +300,6 @@ def test_pipeline_written_artifacts_are_exempt_from_the_clean_tree_precondition(
         "evals/reports/report.md",
         "planning/overnight_logs/phase1.log",
         "evals/trend/trend_v1.jsonl",
-        "evals/calibration/label_order_k3_abc1234_regen1.order.txt",
-        "evals/calibration/label_order_k3_abc1234_regen1.coverage_gaps.txt",
     ]
     for path in exempt:
         assert any(path.startswith(p) for p in prefixes), f"{path} would abort preflight"
@@ -310,6 +308,8 @@ def test_pipeline_written_artifacts_are_exempt_from_the_clean_tree_precondition(
         "src/npc_engine/engines/dialogue/dialogue_handler.py",
         "evals/cases/case_001_grieving_elder.yaml",
         "evals/calibration/labels_v1.jsonl",  # a real calibration input, not an artifact
+        # O14 (2026-11-26): nothing writes label_order_* any more, so a stray one is dirt.
+        "evals/calibration/label_order_k3_abc1234_regen1.order.txt",
         "scripts/Run-EvalHarness.ps1",
     ]
     for path in still_in_scope:
