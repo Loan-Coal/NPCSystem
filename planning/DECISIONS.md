@@ -8856,7 +8856,7 @@ The harness cuts run before the shrink, because they shrink what every later ses
 
 **Amended 2026-11-26:** Hashes are stamped **per run, not per case**: every run's
 `RunConfig` carries all seven `<engine>_hash` fields, because an eval case does not map to a
-single engine (one dialogue turn can exercise retrieval, gossip and quest state at once). The
+single engine (a case names a judge kind, not an engine). The
 staleness check runs when a stored run is loaded (`eval_records.read_transcript` →
 `run_config.warn_on_stale_prompt_hashes`) and warns once per stale engine; it is
 informational and refuses nothing, and empty hashes from pre-DEC-334 runs never warn. Each
