@@ -6,7 +6,6 @@ Purpose: Groups all engine slots into one object so TickScheduler.__init__ takes
          Also exposes register_engine_slot() so dependency modules self-register at import
          time and build_engine_registry() so the composition root shrinks to imports (T31.2b).
 Does NOT: perform I/O or construct engine instances.
-Dependencies: engines.base_engine, utils.errors.
 Dependencies injected: None — dataclass only; callers inject concrete engine instances.
 Used by: npc_engine.scheduler.tick_scheduler; npc_engine.api.dependencies_engines
 """
@@ -45,9 +44,8 @@ def registered_slots() -> frozenset[str]:
 def build_engine_registry() -> EngineRegistry:
     """Build an EngineRegistry by calling every registered slot factory.
 
-    Slot names are checked before any factory runs. A name with no EngineRegistry
-    field is a wiring bug, not a stub to ignore: a new engine needs a field here plus
-    TickScheduler wiring, and self-registration alone does not supply either.
+    Slot names are checked before any factory runs: a new engine needs an EngineRegistry
+    field plus TickScheduler wiring, which self-registration alone does not supply.
 
     Returns:
         EngineRegistry with every registered field populated.
@@ -61,8 +59,7 @@ def build_engine_registry() -> EngineRegistry:
     unknown = tuple(sorted(frozenset(_SLOT_REGISTRY) - valid))
     if unknown:
         raise EngineWiringError(slots=unknown, missing=_UNKNOWN_SLOT_FIX)
-    kwargs: dict[str, Any] = {slot: factory() for slot, factory in _SLOT_REGISTRY.items()}
-    return EngineRegistry(**kwargs)
+    return EngineRegistry(**{slot: factory() for slot, factory in _SLOT_REGISTRY.items()})
 
 
 @dataclass

@@ -331,10 +331,8 @@ class EngineWiringError(StructuredNPCSystemError):
     makes an unwired slot a silent no-op in production, which is how memory
     consolidation never ran on a tick (R3.4).
 
-    Also raised when a slot is registered under a name EngineRegistry has no field for.
-
     Attributes:
-        slots: Names of the slots that were missing, None, or unknown, sorted.
+        slots: Names of the slots that were None, or registered with no EngineRegistry field.
         missing: The piece of wiring the caller must add to fix it.
     """
 
