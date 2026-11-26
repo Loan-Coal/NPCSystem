@@ -1197,3 +1197,14 @@ deletes only the `interaction.py` row.
 **Why deferred:** not blocking; a baseline edit is a gate change and wants its own commit and review.
 **To fix:** delete the three rows (widen T38.4, or a one-line task), and have `check_rules.py` report rows whose file
 no longer exists.
+
+## ISSUE-403: Nothing visibly consumes chapter output
+**Found:** 2026-11-26, during the S6b owner walkthrough (D-042, DEC-368)
+**Severity:** P3 (nice-to-fix)
+**Where:** `src/npc_engine/engines/chapter/`; `graph/narrative/chapter_writer.py`; `retrieval/graph_rag/graph_rag.py:54`
+**Description:** The chapter engine writes `CHAPTER` nodes, LLM-written titles and `PART_OF_CHAPTER` edges. No reader
+of chapter titles was found in `demo_game/`, `server_ui/` or the API routes. Graph RAG lists `PART_OF_CHAPTER` as a
+traversable edge, but whether a chapter's title or description ever reaches a prompt was not verified.
+**Why deferred:** a product question; D-042 kept the LLM call.
+**To fix:** trace whether chapter fields reach any prompt or route. If none does, propose deleting the chapter
+engine (rule 2) in DECISIONS for owner approval.

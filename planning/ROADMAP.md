@@ -2618,6 +2618,11 @@ Spec: DEC-339. 14 non-interval tick engines have no dedup; a retried range may a
 D10-tick-002, D10-tick-003. After each engine finishes a tick, record
 `(tick, engine)` with `IdempotencyService`. On retry, skip already-recorded pairs. Note: ISSUE-390
 tracks the gap (engine crash before the pair is recorded); do not over-engineer for it here.
+DEC-362: `IdempotencyService` becomes the only tick-dedup store, and T41.3 deletes `TickLease` afterwards. Do not
+read or extend `TickLeaseRepository` here. Add a second test: two workers racing on the same `(tick, engine)` pair,
+where exactly one claims it, and a claim left pending past its timeout becomes claimable again (the lease TTL's job).
+If `IdempotencyService` cannot pass that test unchanged, halt `blocked-prerequisite idempotency-claim <cause>`:
+DEC-362 rests on it.
 RED anchor: a test fails today: retrying a tick range must skip engines whose `(tick, engine)` pair
 is already recorded.
 Validation:
@@ -2625,7 +2630,7 @@ Validation:
 - `make check`.
 
 Done when:
-- the test passes;
+- both tests pass;
 - all 14 non-interval engines are covered by the dedup;
 - `make check` is green.
 
@@ -3517,24 +3522,21 @@ Done when:
 
 LOC: about −5 non-test (src).
 
-- [ ] **T37.8** Tick-lease and tick-loop small fixes
-Files: `src/npc_engine/graph/scheduling/tick_lease_queries.py` :51-57; `src/npc_engine/scheduler/tick_scheduler.py`
-(`_advance_ticks`, and the `_max_per_minute` read); `src/npc_engine/scheduler/tick_autopilot.py` :90;
-`src/npc_engine/scheduler/tick_budget_guard.py`; tests.
-Spec: runs after T31.2 and T33.1, which reshape `tick_scheduler.py`; find the code by name, not line.
-- **D10-tick-006.** `_CYPHER_MARK_FAILED` leaves `status = 'claimed'`. Set `l.status = 'failed'`. A failed lease must
-  stay re-claimable: read the claim query first and add a test that claims a failed lease.
+- [ ] **T37.8** Tick-loop small fixes
+Files: `src/npc_engine/scheduler/tick_scheduler.py` (`_advance_ticks`, and the `_max_per_minute` read);
+`src/npc_engine/scheduler/tick_autopilot.py` :90; `src/npc_engine/scheduler/tick_budget_guard.py`; tests.
+Spec: runs after T31.2 and T33.1, which reshape `tick_scheduler.py`; find the code by name, not line. D10-tick-006
+(a `TickLease` status fix) is dropped: T41.3 deletes the lease (DEC-362).
 - **D10-tick-007.** `_advance_ticks` reads `world_state` before the loop and again at the top of every iteration.
   Delete the pre-loop read; when the range is empty, read it once after the loop so the return value is unchanged.
   `tests/unit/scheduler/test_advance_rereads_world_state.py` must still pass.
 - **D10-tick-008.** `TickAutopilot` and `TickScheduler` read `self._budget_guard._max_per_minute`. Add a read-only
   `max_per_minute` property to `TickBudgetGuard` and use it.
 
-RED anchor: tests fail today: a failed lease has `status == 'failed'` and can be claimed again; advancing N ticks
-calls `get_world_state` N times; `grep -rn "_budget_guard._max_per_minute" src` prints 2 lines and must print none.
+RED anchor: tests fail today: advancing N ticks calls `get_world_state` N times; `grep -rn "_budget_guard._max_per_minute" src` prints 2 lines and must print none.
 Validation:
 - the targeted pytest;
-- `pytest tests/unit/scheduler tests/unit/engines -q -k "tick or lease"`;
+- `pytest tests/unit/scheduler tests/unit/engines -q -k "tick"`;
 - `make check`.
 
 Done when:
@@ -4164,7 +4166,7 @@ LOC: 0 non-test.
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 
-This is the phase's last task, and the queue's last task: run `python scripts/check_loc_ratchet.py --update`.
+This is the phase's last task: run `python scripts/check_loc_ratchet.py --update`.
 RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
 Validation:
 - `python scripts/check_loc_ratchet.py --update`;
@@ -4175,6 +4177,253 @@ Done when:
 - `make check` is green.
 
 LOC: 0 non-test. Phase T40 total ≈ −15.
+
+---
+
+# SPRINT 32 — Audit-2026-11 S6b answers: one path each, and less to read
+
+**Self-contained goal:** the owner's S6b answers (D-027 to D-042, DEC-362 to DEC-368) land. Module docstrings carry
+only what the gate checks, tick dedup has one store, dead trade and `mutation/` surface is gone, `calibration.py`
+is under 800 lines, context reads run concurrently, and the images are pinned. The docstring sweep funds the phase.
+
+### Phase T41
+
+- [ ] **T41.1** The documentation rule says what the gate checks
+Files: `planning/CLAUDE.md` ("Documentation" lines); `.claude/skills/npc-documentation/SKILL.md`; any template that
+prescribes the old module format (find with `grep -rln "Used by:" .claude planning/PATTERNS.md docs`).
+Spec: DEC-363 (ACCEPTED, owner D-028; a CLAUDE.md rule change the owner approved). A module docstring is `Layer:`,
+`Purpose:` and an optional `Does NOT:`; `__init__.py` adds `Public surface:` (keep its `Package:` line). Drop
+`Module:`, `Dependencies:`, `Dependencies injected:` and `Used by:` from the prescribed format, and say why in one
+line: the filename and import block already state them, and "Used by" rots. Add to "What does NOT need
+documentation": a function whose body is a single delegating call. Do not touch module files here (T41.2 does).
+RED anchor: `grep -c "Used by:" .claude/skills/npc-documentation/SKILL.md` prints 1 or more today and must print 0.
+Validation:
+- the grep;
+- `make check-docstrings`;
+- `make check`.
+
+Done when: the grep prints 0, CLAUDE.md's Documentation lines match the skill, and `make check` is green.
+LOC: 0 non-test.
+
+- [ ] **T41.2** Strip the dropped docstring fields from every module
+Files: every `src/npc_engine/**/*.py` and `evals/**/*.py` whose module docstring carries a dropped field;
+`src/npc_engine/config.py` (the "Delegate to …" validator docstrings).
+Spec: DEC-363. In each file's **module** docstring only (the first statement; never a function or class docstring),
+delete the lines `Module:`, `Dependencies:`, `Dependencies injected:` and `Used by:`, each with its continuation
+lines (following lines indented past column 0, up to the next `Field:` line or the docstring end). Keep every other
+field and its text byte-identical. Do it with a one-off script you run from the session scratch directory and do not
+commit. Then delete the docstrings of `config.py`'s validators whose body is one delegating call (13 read
+`"""Delegate to …"""` on 2026-11-26); keep docstrings on validators with logic. `scripts/` and tests are out of scope.
+RED anchor: `git grep -lE "^(Module|Dependencies|Dependencies injected|Used by):" -- 'src/*.py' 'evals/*.py'` prints
+about 450 files today and must print none.
+Validation:
+- the grep;
+- `python -m compileall -q src evals`;
+- `make check-docstrings`;
+- `make check`.
+
+Done when: the grep prints nothing, `git diff --stat` shows only deletions, and `make check` is green.
+LOC: about −1,700 non-test. This deletion funds the phase.
+
+- [ ] **T41.3** Delete `TickLease`: `IdempotencyService` is the only tick-dedup store
+Pre-approved: file-deletion, public-interface, graph-schema · owner 2026-11-26 · DEC-362
+Files: `src/npc_engine/scheduler/tick_lease.py` (delete); `src/npc_engine/graph/scheduling/tick_lease_queries.py`
+(delete); `src/npc_engine/scheduler/tick_scheduler.py` (`lease_repo`, `distributed_lease_enabled`);
+`src/npc_engine/main.py` (the `TickLeaseRepository` wiring); `src/npc_engine/api/dependencies_engines/__init__.py`;
+`src/npc_engine/config.py` (`DISTRIBUTED_TICK_LEASE_ENABLED`); `.env.example`; docs that name the setting; a new
+`scripts/migrations/drop_tick_lease.py`; tests (`tests/integration/test_tick_lease_repository.py` and every test
+that builds a lease).
+Spec: DEC-362, D10-graph-004, D04-src-engines-006. Runs after T33.1, whose two-worker claim test proves
+`IdempotencyService` covers the lease's job. If T33.1 is not ticked, halt `blocked-prerequisite T33.1`. Delete the
+lease repository, protocol, queries and constraint, the setting and both `TickScheduler` parameters. Add a migration
+that drops the `:TickLease` uniqueness constraint and deletes existing `:TickLease` nodes in batches, in the style
+of `scripts/migrations/`. Existing `IdempotencyService` retention now covers tick records; add nothing for it.
+RED anchor: `git grep -n "TickLease\|DISTRIBUTED_TICK_LEASE_ENABLED" -- src .env.example` prints lines today and must
+print none.
+Validation:
+- the grep;
+- `pytest tests/unit/scheduler tests/unit/engines -q -k "tick"`;
+- `make check`.
+
+Done when: the grep prints nothing, the migration exists, and `make check` is green.
+LOC: about −330 non-test.
+
+- [ ] **T41.4** Delete the unused synchronous trade-dispatch path
+Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-364
+Files: `src/npc_engine/engines/interaction/dispatch.py` (delete); `src/npc_engine/engines/interaction/trade_handler_sync.py`
+(delete); `src/npc_engine/engines/interaction/__init__.py`; `src/npc_engine/api/dependencies.py`
+(`get_sync_trade_handler`); `src/npc_engine/main.py` (the `set_trade_handler` wiring); tests
+(`tests/unit/engines/test_trade_dispatch.py`, `tests/unit/api/test_interaction_phase1.py`, the `set_trade_handler`
+monkeypatches in `tests/unit/api/test_main_*.py`).
+Spec: DEC-364, D04-src-engines-003, D04-src-engines-004 (rule 2). Runs after T32.5b, which also edits
+`api/dependencies*.py`. First re-run `git grep -n "dispatch_interaction\|set_trade_handler" -- src demo_game evals
+server_ui`; if any caller outside `engines/interaction/`, `api/dependencies.py` and `main.py` appears, halt
+`blocked-prerequisite dispatch_interaction-has-a-caller <file>`: DEC-364 assumed none. Delete the path and its tests; then delete any provider the deletion
+leaves uncalled (`check-dead-surface` names it). Keep tests in `test_interaction_phase1.py` that cover something
+other than `dispatch_interaction`.
+RED anchor: `git ls-files src/npc_engine/engines/interaction/dispatch.py` prints a path today and must print nothing.
+Validation:
+- `git grep -n "set_trade_handler\|dispatch_interaction\|SyncTradeHandler" -- src` prints nothing;
+- `pytest tests/unit/engines tests/unit/api -q`;
+- `make check`.
+
+Done when: both greps print nothing and `make check` is green.
+LOC: about −250 non-test.
+
+- [ ] **T41.5** Fold `mutation/` into `graph/relations/`
+Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-365
+Files: `git mv src/npc_engine/mutation/delta_log_manager.py src/npc_engine/mutation/modifier_bounds_validator.py
+src/npc_engine/graph/relations/`; delete `src/npc_engine/mutation/` (with any README T31.6a wrote);
+`src/npc_engine/graph/relations/relation_delta_writer.py`; `scripts/check_layers.py`; `scripts/docstring_audit.py`;
+`planning/CLAUDE.md` (layer list); `docs/overview.md` if it lists `mutation/`; tests that import `npc_engine.mutation`.
+Spec: DEC-365, D04-src-graph-001. Point the importers at the new paths. Remove `mutation` from the layer rank map
+in `check_layers.py` and the directory-to-layer map in `docstring_audit.py`. In CLAUDE.md, delete the `mutation/`
+line, and make the `services/` line name what it holds (content moderation), since it does not hold mutation bounds.
+RED anchor: `test -d src/npc_engine/mutation` succeeds today and must fail.
+Validation:
+- `git grep -n "npc_engine.mutation\|\"mutation\"" -- src scripts tests` prints nothing;
+- `make check-layers`;
+- `make check-docstrings`;
+- `make check`.
+
+Done when: the directory is gone, the grep prints nothing, and `make check` is green.
+LOC: about −15 non-test.
+
+- [ ] **T41.6** One moderation module
+Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-365
+Files: a new `src/npc_engine/services/moderation.py`; delete `src/npc_engine/services/input_moderation.py` and
+`src/npc_engine/services/output_moderation.py`; `src/npc_engine/api/dependencies.py`;
+`src/npc_engine/engines/dialogue/dialogue_handler.py`; every test importing either module.
+Spec: DEC-365, D04-src-engines-010. Move `BLOCKLISTS`, both service classes and both builders into
+`services/moderation.py` unchanged in behaviour; share the regex-compilation step the two `__init__`s duplicate.
+Repoint every importer.
+RED anchor: `git ls-files src/npc_engine/services/input_moderation.py` prints a path today and must print nothing.
+Validation:
+- `git grep -n "input_moderation\|output_moderation" -- src tests` prints nothing;
+- `pytest tests/unit/engines/test_input_moderation.py tests/unit/engines/test_output_moderation.py -q` (or their
+  renamed successors);
+- `make check`.
+
+Done when: the grep prints nothing and `make check` is green.
+LOC: about −15 non-test.
+
+- [ ] **T41.7** Delete the pre-label secondary axis from `evals/calibration.py`
+Pre-approved: file-deletion · owner 2026-11-26 · DEC-366
+Files: `evals/calibration.py`; `scripts/evals_baseline.txt`; `tests/unit/evals/test_pre_label_drift.py` (delete);
+the pre-label cases in `tests/unit/evals/test_calibration.py`, `test_no_silent_drops.py` and any other test the
+grep below finds.
+Spec: DEC-366, D03-evals-001, D04-evals-002. Delete `pre_label_confusion_counts`, `pre_label_kappa`,
+`pre_label_kappa_interval`, `_secondary_axis_rows`, `_pre_label_stats`, `_print_secondary_matrix` and every call to
+them; `make eval-calibrate` then prints the headline matrix only. Keep `_kappa_from_matrix`, `kappa_interval`,
+`IN_SCOPE_SCORERS`, the bootstrap constants and `UndefinedKappaError`: other modules import them. Do not touch
+`evals/calibration/` (frozen) or `calibration_records.py`'s `pre_label` fields (they describe frozen data). Update
+the module docstring's size note. Remove each `calibration.py` row from `scripts/evals_baseline.txt` that
+`make check-evals-rules` no longer needs.
+RED anchor: `grep -c "def pre_label_kappa" evals/calibration.py` prints 1 or more today and must print 0, and
+`wc -l < evals/calibration.py` must print under 800.
+Validation:
+- `git grep -n "pre_label_kappa\|pre_label_confusion_counts\|_print_secondary_matrix" -- evals scripts tests` prints
+  nothing;
+- `pytest tests/unit/evals -q`;
+- `make check-evals-rules`;
+- `make check`.
+
+Done when: both RED checks hold, the grep prints nothing, and `make check` is green.
+LOC: about −180 non-test.
+
+- [ ] **T41.8** Context reads run concurrently through one session factory
+Pre-approved: public-interface · owner 2026-11-26 · DEC-367
+Files: `src/npc_engine/retrieval/context/*.py` (every function that takes `session: AsyncSession`);
+`src/npc_engine/retrieval/dialogue_context/dialogue_context_adapter.py`; `src/npc_engine/retrieval/context/__init__.py`;
+`src/npc_engine/graph/needs_goals/need_queries.py` (`get_needs_for_character`); any other caller of the context
+builder (find with `git grep -n "build_serialized_context" -- src evals`); tests in `tests/unit/retrieval/`,
+`tests/unit/engines/test_player_relation_context.py` and an integration test for the needs reader.
+Spec: DEC-367, D15-001, D15-009, D15-006.
+- **One way, everywhere (owner).** Define one type alias `SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]`
+  in `retrieval/context/` (an alias, not a Protocol: rule 4). Every context function that takes a session takes the
+  factory instead and opens its own session per read; no context function keeps a `session` parameter. The adapter
+  passes `self._graph_db.get_session`.
+- **Concurrency.** Run independent reads with `asyncio.gather`, bounded by an `asyncio.Semaphore` of
+  `_CONTEXT_READ_CONCURRENCY = 8` (as T37.7). Keep real data dependencies in order: the base reads come first (the
+  cache check needs them), `location_id` feeds the profile reads, and the profile's events feed the trust-score
+  read. Every reader function stays as it is: no new Cypher.
+- **Results do not change.** The existing context tests (which monkeypatch readers by name) must pass unchanged in
+  their assertions; adapt only how they pass a session.
+- **The receipt-free wrapper.** Delete `build_serialized_context` if it still has no non-test caller; keep one
+  builder.
+- **D15-006.** `get_needs_for_character` gains optional `below: int | None = None` and `limit: int | None = None`;
+  when set, the Cypher filters `level < $below`, orders by level ascending and limits. Its other callers pass
+  nothing and see no change. `_fetch_top_unmet_need` asks for one row and drops its Python filter.
+- **Needs Neo4j** for the needs-reader integration test. Run under the loop's `--with-services`; if the integration
+  test skips because Neo4j is not reachable, halt `blocked-prerequisite neo4j <cause>` and never tick.
+RED anchor: `git grep -n "session: AsyncSession" -- src/npc_engine/retrieval/context` prints lines today and must
+print none; a new unit test with a fake factory fails today: it records more than one session open at once during
+one cold build.
+Validation:
+- the grep and the new test;
+- `pytest tests/unit/retrieval tests/unit/engines -q`;
+- the needs-reader integration test;
+- `make check`.
+
+Done when: the grep prints nothing, both new tests pass, and `make check` is green.
+LOC: about +30 non-test.
+
+- [ ] **T41.9** One HEALTHCHECK, and pinned image tags
+Files: `Dockerfile`; `docker-compose.yml`; the doc that describes the Docker stack (find with
+`git grep -ln "docker compose" -- docs README.md`).
+Spec: DEC-368, D13-009, D14-004.
+- **HEALTHCHECK.** Delete the `app` service's `healthcheck:` from `docker-compose.yml`; compose builds the app from
+  this `Dockerfile` and inherits its `HEALTHCHECK`. Keep the `neo4j` service's healthcheck and the Dockerfile's;
+  `test_container_hardening.py` stays unchanged.
+- **Pins.** Read the versions the floating tags resolve to today: `docker run --rm neo4j:5 neo4j --version` and
+  `docker run --rm python:3.14-slim python -V`. Pin to those exact patch tags in the form Docker Hub publishes (e.g.
+  `python:3.14.N-slim`), confirming each with `docker pull <tag>`. Never take a version from the Python driver or
+  from memory.
+- **Bump procedure.** Add three lines to the Docker doc: how to find a newer tag, edit both files, rebuild.
+- Needs Docker: halt `blocked-prerequisite eval-stack <cause>` if Docker is down or a pull fails.
+RED anchor: `grep -nE "^FROM python:3.14-slim$" Dockerfile` and `grep -nE "image: neo4j:5$" docker-compose.yml` each
+print a line today and must print none.
+Validation:
+- the greps;
+- `docker compose config` succeeds;
+- `docker compose build app`, then `docker inspect` shows the image's healthcheck;
+- `make check`.
+
+Done when: the greps print nothing, the built image carries the healthcheck, and `make check` is green.
+LOC: about −4 non-test.
+
+- [ ] **T41.10** Archive the next-generation case-set record
+Pre-approved: file-deletion · owner 2026-11-26 · DEC-368
+Files: `git mv docs/EVAL_NEXT_GENERATION_CASE_SET.md planning/archive/`; live references to its old path in
+`planning/DECISIONS.md`, `planning/ROADMAP.md`, `docs/` and `README.md`.
+Spec: DEC-368, D08-007. The run it planned happened (`evals/generations/k3_61b01dad_negadv`, 2026-09-04, per its own
+addendum), but its **Status:** line says "unrun". Rewrite that line to say the run happened and point at the
+addendum. Keep the rest byte-identical. `docs/SCORER_TRUST_POLICY.md` stays where it is. Leave archive files, audit
+records under `planning/audit-2026-11/` and the frozen `evals/generations/` note untouched.
+RED anchor: `git ls-files docs/EVAL_NEXT_GENERATION_CASE_SET.md` prints a path today and must print nothing.
+Validation:
+- `git grep -n "docs/EVAL_NEXT_GENERATION_CASE_SET" -- planning/DECISIONS.md planning/ROADMAP.md docs README.md`
+  prints nothing;
+- `make check`.
+
+Done when: the file is under `planning/archive/`, the grep prints nothing, and `make check` is green.
+LOC: 0 non-test.
+
+- [ ] **T41.11** Update LOC baseline — phase last
+*Phase last.*
+Files: `scripts/loc_baseline.txt`.
+
+This is the phase's last task, and the queue's last task: run `python scripts/check_loc_ratchet.py --update`.
+RED anchor: `python scripts/check_loc_ratchet.py` exits non-zero (total does not equal the last committed baseline).
+Validation:
+- `python scripts/check_loc_ratchet.py --update`;
+- `make check`.
+
+Done when:
+- `scripts/loc_baseline.txt` total equals the measured count;
+- `make check` is green.
+
+LOC: 0 non-test. Phase T41 total ≈ −2,460.
 
 <!-- LOOP:QUEUE end -->
 
@@ -4192,59 +4441,35 @@ Each item names the date it is due and what it unblocks.
 | O4 | **T17.1 detailing:** done by the roadmap builder on 2026-10-21 (DEC-322). Review the spec. | 2026-10-27 | — |
 | O5 | **DemoGame repo:** repoint `Scripts/check_contract_sync.py` at this repo's `contracts/openapi_v1.json`, and drop the hand copy (DEC-298, DEC-324). | within 7 days of T26.2 | the Unreal contract pillar |
 | O6 | **Judged layer review:** T30.2 deletes the calibration machinery; T31.4 rebuilds the ground-truth layer from `evals/calibration/labels_v1.jsonl` (DEC-336). Review the kappa numbers that `make check-judge-agreement` outputs. Verify judges are not running on the Opus model. | within 14 days of T31.4 | T18.1 (if kappa is acceptable) |
-| O7 | **T18.1 relabel and freeze, T18.2 re-baseline and sign-off:** write these as a follow-up roadmap once O6 lands. They accept or reject real kappa numbers; affirms (0.530) would be RESTRICTED and commits (0.308) HIDDEN (`docs/SCORER_TRUST_POLICY.md:22-24`). | after O6 | T20.2, the quest slot-fill deletion |
+| O7 | **T18.1 relabel and freeze, T18.2 re-baseline and sign-off:** write these as a follow-up roadmap once O6 lands. They accept or reject real kappa numbers; affirms (0.530) would be RESTRICTED and commits (0.308) HIDDEN (`docs/SCORER_TRUST_POLICY.md:22-24`). | after O6 | T20.2 |
 | O8 | ~~**T19.1 tie-break:** decide what wins when Rule 16 (standing) and Rule 2 (reputation) disagree (ISSUE-327). This is a product-behaviour call.~~ **Done:** decided 2026-11-16: DEC-358 (T19.5 implements it). | before T18.2 | the prompt revision's last part |
 | O9 | **T20.2:** re-baseline the judged evals against the new prompt and publish the delta. | after O7 | — |
 | O10 | ~~**Rename `project-harness/` → `planning/`** (DEC-329). Do while the loop is stopped. Edit `scripts/expand_loop.sh` and `scripts/loop.config.sh` (frozen paths — DEC-316) to reference `planning/` instead. Update every other reference (`Makefile`, CI, `CLAUDE.md`).~~ **Done:** 2026-11-17, commit `8b0ae565` (DEC-329). | after T30.6 | layout legibility goal |
-| O11 | **CI: use `uv sync --frozen`** (DEC-345). After T33.3 commits `uv.lock`, update the CI workflow to run `uv sync --frozen` instead of `pip install`. | after T33.3 | reproducible CI |
+| O11 | **CI: use `uv sync --frozen`** (DEC-345). After T33.3 commits `uv.lock`, update the CI workflow to run `uv sync --frozen` instead of `pip install`. Install uv with `astral-sh/setup-uv` and its cache enabled (D13-006), and rename the `make check` step "Full gate (`make check`)" with no target count (D06-013; DEC-368). | after T33.3 | reproducible CI |
 | O12 | **CI: add `contracts/openapi.json` drift check** (DEC-338). After T32.4 commits the initial `openapi.json`, add a CI step that regenerates and fails if the committed file differs. | after T32.4 | studio onboarding guarantee |
 | O13 | **Dashboard route audit** (DEC-348). After T30.4 (unused route deletion), confirm that no route needed by `server_ui/` was accidentally deleted. If yes, add a dashboard-only route to the admin port per DEC-330. | after T30.4 | dashboard completeness |
 | O14 | ~~**Calibration data artefacts** (DEC-336, D08-004). `evals/calibration/` is frozen (DEC-316), so T30.2a-c delete only the `evals/*.py` machinery. Delete by hand, with the loop stopped: `raw_labels.jsonl`, `raw_labels_negadv.jsonl`, `label_order_*`, `stratified_batches_negadv/`, `case_strata.yaml`, and any label prompt no surviving target reads. Keep `labels_v1.jsonl`. Also confirm T31.4a's `evals/ground_truth/` location.~~ **Done:** 2026-11-26. Deleted the raw/negadv labels, `label_order_*`, `stratified_batches_negadv/`, `case_strata.yaml` and `p04_grounded_responses.json`; kept `labels_v1.jsonl` and, by owner choice, `LABEL_PROMPT.md` / `OPUS_LABEL_PROMPT.md` as history. `evals/ground_truth/` confirmed (246+111+267 = 624, the in-scope part of labels_v1). | after T30.2c | the judged-layer rebuild being the only copy |
 
 ### Waiting on owner (audit-2026-11)
 
-All 26 D-nnn entries in `OWNER_DECISIONS_2026-11.md` have non-blank answers. No undecided items remain.
+All 42 D-nnn entries in `OWNER_DECISIONS_2026-11.md` have non-blank answers. No undecided items remain.
 Items producing no task (covered above):
 - **D-002** (rename `planning/`): assigned to O10 — requires editing frozen-path files while the loop is stopped.
 - **D-011** (CI drift check): CI change assigned to O12.
-- **D-013** (quest slot-fill LLM calls): owner explicitly rejected D11-004; deferred to if quest performance degrades. See "Parked".
+- **D-013** (quest slot-fill LLM calls): owner explicitly rejected D11-004 (DEC-340); the LLM call stays.
 - **D-018** (uv CI): CI change assigned to O11.
 - **D-022** (per-case judge_prompt exemption): documentation only; DEC-349 is the authoritative exemption, no code change required.
 
-**Backlog merge (S6b, 2026-11-17).** These audit findings need an owner decision before they can become loop tasks.
-Each line is one finding; the full disposition of all 164 backlog ids is `audit-2026-11/roadmap/STAGE6b.md`.
-- **D03-evals-001:** Weakens T17.1 (splits `calibration.py` while T17.1 edits it).
-- **D04-evals-002:** Weakens T17.1 (the same `calibration.py` split).
-- **D03-src-graph-003:** Splitting `quest_generation_repository.py` moves public classes, changing import paths for callers outside the module; no DEC approves it.
-- **D04-src-engines-004:** Splitting `trade_handler_sync.py` moves public classes between modules; no DEC approves the interface change.
-- **D03-src-graph-009:** Dispersing `graph_reader.py` changes the import path of public readers used outside `graph/`; no DEC.
-- **D04-src-engines-010:** Merging the two moderation modules changes the import paths of public services; no DEC.
-- **D04-src-engines-003:** Replacing `set_trade_handler` with a `DispatchService` changes a public interface called from `main.py` and `api/dependencies.py`; it also interacts with T32.5.
-- **D10-graph-004:** `:TickLease` retention is ISSUE-335, parked until the owner picks one retention policy.
-- **D15-001:** Batching nine cold-path readers into one Cypher query on a single session duplicates shared readers (rule 7); needs a design decision.
-- **D15-009:** The same design question as D15-001, for the three base reads.
-- **D15-006:** Pushing the need filter into Cypher changes the shared `get_needs_for_character` or adds a second reader (rule 7); part of the D15-001 design.
-- **D08-007:** Merging `SCORER_TRUST_POLICY.md` breaks O7's citation of its `:22-24`; deleting `EVAL_NEXT_GENERATION_CASE_SET.md` is an eval-programme call.
-- **D06-013:** Edits `.github/workflows/ci.yml`; CI changes are owner work.
-- **D13-006:** Adds pip caching to the CI jobs; CI changes are owner work, and O11 moves CI to `uv`.
-- **D13-009:** The Dockerfile `HEALTHCHECK` is pinned by `test_container_hardening.py:53` as a deliberate hardening; removing it is an owner call.
-- **D14-004:** Which image versions to pin is a choice; the proposed `neo4j:5.28.2` is the Python driver's version, not a server tag.
-- **D05-011:** Splitting `evals/cases/` is not among DEC-329's moves, and case paths feed the loader and content hashes.
-- **D03-src-api-007:** Rule challenge (npc-documentation): exempt one-line delegating validators from docstrings. No DEC decides it.
-- **D03-src-core-007:** Rule challenge (npc-documentation): shrink the six-field module docstring. No DEC decides it.
-- **D03-src-core-008:** Rule challenge (npc-documentation): one-line docstrings for ≤5-line `check_`/`validate_` functions. No DEC decides it.
-- **D04-src-graph-001:** Rule challenge (rule 4): fold `mutation/` into its one caller, which also changes CLAUDE.md's layer list. No DEC decides it.
-- **D04-src-engines-006:** Rule challenge (rule 4): `TickLeaseRepositoryProtocol` has 1 implementor and 1 caller; deleting it changes a public interface in the file T31.2 rewrites. No DEC.
-- **D07-b-001:** Rule challenge (rule 5): the demo test-quality baseline. T39.3 drives it to 0; whether the demo tree's gate or CLAUDE.md's rule-5 wording changes is the owner's call.
-- **D11-003:** Rule challenge (rule 8): delete the chapter LLM call in favour of the rule-based labeler. DEC-346 demotes rule 8 to a heuristic and DEC-340 kept a comparable LLM call: a product call.
+**Backlog merge (S6b), answered 2026-11-26.** The 24 S6b waiting-on-owner findings are D-027 to D-042
+(DEC-362 to DEC-368). Phase T41 holds their tasks; D-031, D-032 and D-041 are rejections, D-036 amends O11,
+D-042 is ISSUE-403, and D07-b-001 was obsolete (T39.3 covers it).
 
 ### Parked
 
 These are not scheduled. They are recorded so they are not rediscovered as new.
 - **Rebuilding the political layer.** It is recoverable from git. Do it only if a studio needs it.
-- **Deleting the quest slot-fill LLM call** in favour of `_deterministic_fill` (`quest_generation_engine.py:353`).
-  It waits on O7, because quality is not measurable until then.
-- **`:TickLease` / `SchedulerState` growth** (ISSUE-335). It needs one retention policy.
+- **`SchedulerState` tick-id array growth** (ISSUE-335). It needs a retention policy. (`:TickLease` growth ends with
+  T41.3, DEC-362.)
 - **Memory consolidation asks for JSON through `generate`** rather than `generate_structured` (ISSUE-323).
 
 ### Not scheduled (theme T3, evaluator first run)

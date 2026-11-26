@@ -9385,3 +9385,117 @@ loop work. Owner choices: resume once, ban backgrounding, lint long runs; no log
 
 **Rejected.** *Skip owner-run tasks and continue:* the owner chose a clean stop. *Auto-discover a login failure
 before the night (a login preflight):* not chosen by the owner.
+
+## DEC-362: One tick-dedup path: `IdempotencyService`; delete `TickLease`
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-027) · **Task:** T33.1, T41.3 · **Related:** DEC-339, ISSUE-390
+
+**Context.** `TickLeaseRepository` (`scheduler/tick_lease.py`, `graph/scheduling/tick_lease_queries.py`) records
+claim/done/failed per (engine, tick) when `DISTRIBUTED_TICK_LEASE_ENABLED` is on, and never deletes its `:TickLease`
+nodes (D10-graph-004). T33.1 records the same (tick, engine) pair with `IdempotencyService`, which already has an
+atomic claim (`create_pending_if_absent`) and retention (`cleanup_expired`). That is two stores for one fact (rule 7).
+`TickLeaseRepositoryProtocol` has 1 implementor and 1 caller (D04-src-engines-006); `check-dip-threshold` misses it
+because the gate scans `engines/ports/` only.
+
+**Decision.** `IdempotencyService` is the only tick-dedup store. T33.1 proves with a test that its pending timeout
+covers the lease TTL across two workers. T41.3 deletes `TickLeaseRepository`, its protocol, queries and constraint,
+the `DISTRIBUTED_TICK_LEASE_ENABLED` setting and the `TickScheduler(lease_repo=…)` parameter. T37.8 drops
+D10-tick-006 (a lease fix). Pre-approved: file-deletion, public-interface.
+
+**Rejected.** *Reuse `TickLease` as the store:* keeps a bespoke store when a generic one with retention exists.
+*Keep both and add lease cleanup (finding as written):* two paths for one concept.
+
+## DEC-363: Module docstring spec equals the gate; one-call delegators need no docstring
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-028) · **Task:** T41.1, T41.2 · **Related:** DEC-249
+
+**Context.** The npc-documentation skill prescribes Module/Layer/Purpose/Dependencies/Used by; files also carry
+Does NOT and Dependencies injected. `make check-docstrings` enforces only Layer and Purpose (plus Public surface for
+`__init__.py`). "Used by" rots: `engines/interaction/dispatch.py:12` names a caller that no longer exists. `config.py`
+holds 13 "Delegate to check_X" docstrings (D03-src-api-007, D03-src-core-007). D03-src-core-008 is obsolete: the
+skill already allows a one-line docstring for simple functions.
+
+**Decision.** A module docstring is Layer, Purpose and an optional Does NOT; `__init__.py` adds Public surface. The
+fields Module, Dependencies, Dependencies injected and Used by are dropped. A function whose body is one delegating
+call needs no docstring. T41.1 changes CLAUDE.md and the skill. T41.2 strips the dropped fields from every
+`src/` and `evals/` module in one scripted commit. Pre-approved: CLAUDE.md rule change (Documentation), skill edit.
+
+**Rejected.** *Trim on touch:* two docstring styles for months. *Delegator exemption only:* leaves the rotting field.
+
+## DEC-364: Delete the unused synchronous trade-dispatch path
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-029) · **Task:** T41.4 · **Related:** DEC-350
+
+**Context.** D04-src-engines-003 proposed a `DispatchService` in place of the mutable `_trade_handler` global and
+`set_trade_handler`; D04-src-engines-004 proposed splitting `trade_handler_sync.py`. On re-check, `dispatch_interaction`
+has no production caller: only tests and the `engines/interaction/__init__.py` re-export. No route handles trades.
+`get_sync_trade_handler` (`api/dependencies.py`) and `main.py` wire a handler nobody calls.
+
+**Decision.** Delete `engines/interaction/dispatch.py`, `engines/interaction/trade_handler_sync.py`,
+`get_sync_trade_handler`, the `main.py` wiring, the re-export and their tests (rule 2). It runs after T32.5b, which
+also edits `api/dependencies*.py`. Pre-approved: file-deletion, public-interface.
+
+**Rejected.** *`DispatchService` refactor or file split:* proper structure for code with no caller.
+
+## DEC-365: Fold `mutation/` into `graph/relations/`; merge the moderation modules
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-030, D-033) · **Task:** T41.5, T41.6
+
+**Context.** `mutation/` (`delta_log_manager.py`, `modifier_bounds_validator.py`) has one non-test importer,
+`graph/relations/relation_delta_writer.py` (D04-src-graph-001; it cited rule 4, but rule 4 is about Protocols: the
+grounds are rules 2 and 7 and layer-list length). CLAUDE.md says `services/` holds "mutation bounds"; it holds only
+`input_moderation.py` and `output_moderation.py`, and output imports `BLOCKLISTS` from input (D04-src-engines-010).
+
+**Decision.** T41.5 moves both `mutation/` modules into `graph/relations/`, deletes `mutation/`, and removes it from
+the CLAUDE.md layer list, `scripts/check_layers.py` and `scripts/docstring_audit.py`; the `services/` line names
+what is there. T41.6 merges the two moderation modules into `services/moderation.py`. Pre-approved: file-deletion,
+public-interface (import paths), CLAUDE.md layer-list change.
+
+**Rejected.** *Keep `mutation/` as a peer layer:* one caller does not justify a layer.
+
+## DEC-366: Delete the pre-label secondary axis from `evals/calibration.py`
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-034) · **Task:** T41.7 · **Related:** DEC-336
+
+**Context.** `evals/calibration.py` is 874 lines, grandfathered at R001 (D03-evals-001, D04-evals-002). Their stated
+blocker, T17.1, is done. About 180 lines are the pre-label secondary axis (`pre_label_confusion_counts`,
+`pre_label_kappa`, `pre_label_kappa_interval`, `_secondary_axis_rows`, `_pre_label_stats`, `_print_secondary_matrix`),
+read only by `calibration.py` and its tests. Other readers use only the headline kappa and bootstrap.
+
+**Decision.** D-009's "delete the prelabel machinery" covers this axis. T41.7 deletes it with its tests and removes
+both `calibration.py` rows from `scripts/evals_baseline.txt` once the file is under 800 lines. Pre-approved:
+file-deletion (functions and tests).
+
+**Rejected.** *Split bootstrap internals into `evals/bootstrap.py`:* LOC-neutral, and keeps an axis nobody reads.
+
+## DEC-367: Context reads run concurrently through a session factory
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-035, D-039) · **Task:** T41.8
+
+**Context.** On a context-cache miss, `retrieval/context/` awaits about 20 graph readers one after another on one
+`AsyncSession` (D15-001, D15-009). A combined Cypher query would duplicate the 10 readers that have callers outside
+`retrieval/context/` (rule 7). One session cannot run queries concurrently. `_fetch_top_unmet_need` loads every need
+and keeps one in Python (D15-006). Latency was never measured; the owner wants any saved time for the LLM budget.
+
+**Decision.** The context builder takes a session factory (`GraphDB.get_session`) instead of a session. Every
+context read opens its own session from it, and independent reads run under a bounded `asyncio.gather`. Every
+reader stays as it is. This is uniform (owner): no context function keeps a single-session parameter, and the
+receipt-free `build_serialized_context` wrapper is deleted if it still has no non-test caller.
+`get_needs_for_character` gains optional `below`/`limit` parameters; the context path asks for one row.
+Pre-approved: public-interface.
+
+**Rejected.** *Combined Cypher:* duplicates shared readers. *Measure first:* the owner takes the gain regardless.
+
+## DEC-368: The small S6b answers and the rejections
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, D-031, D-032, D-036 to D-038, D-040 to D-042) · **Task:** T41.9, T41.10, O11
+
+**Decision.**
+- **Rejected, no task:** splitting `graph/repositories/quest_generation_repository.py` (D-031) and dispersing
+  `graph/graph_reader.py` (D-032), since each file holds one SRP category; splitting `evals/cases/` (D-041), since
+  `case_set_version` hashes relative paths and a move orphans every past run.
+- **O11 (CI, owner work):** use `astral-sh/setup-uv` with its cache, and name the step "Full gate (`make check`)"
+  with no target count (D-036: D06-013, D13-006).
+- **T41.9:** keep the Dockerfile `HEALTHCHECK`, delete the compose `app` duplicate (D-037: D13-009); pin
+  `neo4j` and `python` to exact patch tags read from the images, with a bump procedure in `docs/` (D-038: D14-004).
+- **T41.10:** keep `docs/SCORER_TRUST_POLICY.md`; move `docs/EVAL_NEXT_GENERATION_CASE_SET.md` to
+  `planning/archive/` and fix its "unrun" header: its run happened (`k3_61b01dad_negadv`) (D-040: D08-007).
+  Pre-approved: file move.
+- **Chapter labelling keeps its LLM call** (D-042: D11-003). The rule-based fallback is not equivalent: it reads
+  `events[0]` only and returns one of six fixed titles. ISSUE-403 asks whether anything consumes chapter output.
+- **D07-b-001 is obsolete:** CLAUDE.md's rule-5 line no longer says "no gate", and T39.3 drives the baseline to 0.
+- **Parked list:** the quest slot-fill deletion leaves it (DEC-340 rejected it); the `:TickLease` half of the
+  ISSUE-335 entry leaves it (DEC-362). `SchedulerState` growth stays parked.
