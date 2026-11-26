@@ -191,7 +191,7 @@ def _fake_run_config(profile: str = "default"):
         git_sha="abc1234",
         golden_set_version="gsv123456789",
         harness_version="hv0123456789",
-        dialogue_prompt_hash="dph012345678",
+        dialogue_hash="dph012345678",
     )
 
 

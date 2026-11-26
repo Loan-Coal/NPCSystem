@@ -3,7 +3,7 @@ Module: run_config
 Layer: evals (eval harness — not part of src/)
 Purpose: Frozen Pydantic v2 run-config model capturing exact reproducibility metadata
          for one eval generation run: LLM config, judge model, model digests, git state,
-         golden-set version, harness version, and dialogue prompt hash.
+         golden-set version, harness version, and per-engine prompt hashes.
 Dependencies: pydantic, subprocess, logging, pathlib, yaml, judge_config, engine_adapter,
               _run_config_hashing (evals/).
 Used by: evals/eval_records.py (EVAL-P1.3), evals/generate_runner.py (EVAL-P1.4).
@@ -38,7 +38,6 @@ from _run_config_hashing import (
     ENGINE_PROMPT_DIRS,
     GoldenSetVersionError,
     check_per_engine_hash_staleness,
-    hash_dialogue_prompts as _hash_dialogue_prompts,
     resolve_engine_hashes,
     resolve_case_set_version,
     resolve_golden_set_version,
@@ -227,8 +226,6 @@ class RunConfig(BaseModel):
             .yaml case files under evals/cases/. Changes on any case edit; does NOT
             affect ComparabilityKey or baseline selection (case-set drift is handled
             by compare.py's case-intersection refusal).
-        dialogue_prompt_hash: First 12 hex chars of a SHA-256 digest over all YAML files
-            under src/npc_engine/prompts/ — changes when any runtime LLM prompt changes.
         corpus_item_count: Entries the vector store held when this run started. None
             means the engine could not be asked, which is DELIBERATELY distinct from 0.
         corpus_embedding_model: Model that produced the stored vectors.
@@ -281,7 +278,6 @@ class RunConfig(BaseModel):
     golden_set_version: str
     harness_version: str
     case_set_version: str = ""
-    dialogue_prompt_hash: str = ""
     corpus_item_count: int | None = None
     corpus_embedding_model: str = ""
     corpus_embedding_dim: int | None = None
@@ -490,10 +486,6 @@ def resolve_run_config(
             matchers_path=matchers_path or _MATCHERS_FILE,
         ),
         case_set_version=resolve_case_set_version(resolved_cases_dir),
-        dialogue_prompt_hash=_hash_dialogue_prompts(
-            resolved_prompts_dir,
-            prompt_version=str(prompt[_VERSION_KEY]),
-        ),
         engine_build_sha=build_sha_fn(),
         dialogue_hash=engine_hashes["dialogue"],
         gossip_hash=engine_hashes["gossip"],

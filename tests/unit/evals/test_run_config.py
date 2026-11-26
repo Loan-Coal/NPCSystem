@@ -362,8 +362,7 @@ def test_meta_records_model_digest_not_just_tag(
     assert config_a.judge_model_digest != config_b.judge_model_digest
     assert config_a.ollama_version == "0.1.0"
     assert isinstance(config_a.judge_temperature, float)
-    assert isinstance(config_a.dialogue_prompt_hash, str)
-    assert len(config_a.dialogue_prompt_hash) == 12
+    assert len(config_a.dialogue_hash) == 12
 
 
 # ---------------------------------------------------------------------------
@@ -419,3 +418,33 @@ def test_run_config_accepts_legacy_npc_engine_hash() -> None:
         npc_engine_hash=legacy_hash,
     )
     assert config.npc_engine_hash == legacy_hash
+
+
+# ---------------------------------------------------------------------------
+# DEC-334 (amended 2026-11-26): dialogue_hash is the one dialogue-prompt identity
+# ---------------------------------------------------------------------------
+
+
+def test_run_config_has_no_duplicate_dialogue_prompt_hash() -> None:
+    """dialogue_hash covers the DEC-307 inputs, so the second path is gone (rule 7)."""
+    assert "dialogue_prompt_hash" not in RunConfig.model_fields
+
+
+def test_stored_config_with_legacy_dialogue_prompt_hash_still_loads() -> None:
+    """Every meta.json written before the deletion carries dialogue_prompt_hash."""
+    legacy = {
+        "prompt_version": "1",
+        "generation_model": "m:7b",
+        "temperature": 0.5,
+        "top_p": 0.9,
+        "max_tokens": 256,
+        "judge_model": "j:7b",
+        "retrieval_profile": "default",
+        "git_sha": "abc1234",
+        "golden_set_version": "g" * 12,
+        "harness_version": "h" * 12,
+        "dialogue_prompt_hash": "dc8acfb5e069",
+    }
+    config = RunConfig.model_validate(legacy)
+    assert config.harness_version == "h" * 12
+    assert config.dialogue_hash == ""

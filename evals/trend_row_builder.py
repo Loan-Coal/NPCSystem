@@ -404,7 +404,7 @@ def _variant_fields(gen_dir: Path) -> dict[str, object]:
         # which are the independent variable (DEC-194 decision 5, DEC-197).
         "judge_identity": resolve_judge_identity(gen_dir, config.get("judge_model")) or "",
         "retrieval_profile": config.get("retrieval_profile"),
-        "dialogue_prompt_hash": config.get("dialogue_prompt_hash"),
+        "dialogue_hash": config.get("dialogue_hash"),
         "git_sha": config.get("git_sha"),
         # prompt_token_budget is deliberately absent: it comes from the engine's context
         # receipts (_receipt_token_budget), not from this client-written config block, where

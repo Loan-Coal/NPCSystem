@@ -2,18 +2,16 @@
 Module: _run_config_hashing
 Layer: evals (eval harness — not part of src/)
 Purpose: Content-hash helpers for run_config — golden_set_version, harness_version,
-         case_set_version, dialogue_prompt_hash, and per-engine prompt hashes.
+         case_set_version, and per-engine prompt hashes with their staleness check.
          Extracted from run_config.py to keep that module within the 300-line limit
          (EVAL-P18.2).
          T16.3: harness_version covers only the instrument (matchers + prompts/eval/);
          case_set_version covers only the subject (evals/cases/).
-         T20.1 (DEC-307): dialogue_prompt_hash covers exactly four inputs —
-         dialogue/system_v1, dialogue/system_state_v1, moderation/content_ceiling_v1,
-         and prompt.version — so editing an unrelated prompt YAML does not break
-         comparability.
-         T31.3a (DEC-334): per-engine hashes and staleness check.
-         T31.3b (DEC-334): monolithic hash_all_prompts deleted; npc_engine_hash is a tolerant reader in RunConfig.
-Dependencies: hashlib, logging, pathlib (stdlib only).
+         T31.3a (DEC-334, amended 2026-11-26): one hash per engine over every prompt
+         input that engine reads. dialogue's covers the DEC-307 set (its own YAMLs, the
+         moderation content ceiling, prompt.version), which retired the duplicate
+         dialogue_prompt_hash.
+Dependencies: hashlib, logging, pathlib, typing (stdlib only).
 Used by: evals/run_config.py
 """
 
@@ -29,15 +27,8 @@ _logger = logging.getLogger(__name__)
 _GOLDEN_SET_HEX_CHARS = 12
 _HARNESS_VERSION_HEX_CHARS = 12
 _CASE_SET_VERSION_HEX_CHARS = 12
-_DIALOGUE_PROMPT_HEX_CHARS = 12
 _ENGINE_PROMPT_HEX_CHARS = 12
 _CASE_YAML_GLOB = "*.yaml"
-
-_DIALOGUE_PROMPT_INPUTS: tuple[Path, ...] = (
-    Path("dialogue") / "system_v1.yaml",
-    Path("dialogue") / "system_state_v1.yaml",
-    Path("moderation") / "content_ceiling_v1.yaml",
-)
 
 
 class GoldenSetVersionError(ValueError):
@@ -158,34 +149,6 @@ def resolve_harness_version(
     _feed_prompt_yamls(digest, prompts_eval_dir)
     digest.update(matchers_path.read_bytes())
     return digest.hexdigest()[:_HARNESS_VERSION_HEX_CHARS]
-
-
-def hash_dialogue_prompts(prompts_dir: Path, *, prompt_version: str) -> str:
-    """Hash exactly the four dialogue-prompt inputs (DEC-307).
-
-    Covers: dialogue/system_v1.yaml, dialogue/system_state_v1.yaml,
-    moderation/content_ceiling_v1.yaml, and the prompt.version string from
-    llm_config.yaml.  Editing any other YAML under prompts_dir does not change
-    this hash, preserving run comparability across unrelated prompt edits.
-
-    Args:
-        prompts_dir: Root of the runtime prompt tree (src/npc_engine/prompts/).
-        prompt_version: The ``prompt.version`` value from llm_config.yaml.
-    Returns:
-        12-hex-char content hash, or '' if any designated file is unreadable.
-    """
-    digest = hashlib.sha256()
-    for rel in _DIALOGUE_PROMPT_INPUTS:
-        p = prompts_dir / rel
-        try:
-            digest.update(str(rel).encode())
-            digest.update(p.read_bytes())
-        except (FileNotFoundError, OSError) as exc:
-            _logger.warning("dialogue_prompt_hash: cannot read %s: %s", p, exc)
-            return ""
-    digest.update(b"prompt.version:")
-    digest.update(prompt_version.encode())
-    return digest.hexdigest()[:_DIALOGUE_PROMPT_HEX_CHARS]
 
 
 ENGINE_PROMPT_DIRS: tuple[str, ...] = (

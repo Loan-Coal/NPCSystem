@@ -27,7 +27,7 @@ and an A/B whose arms turned out identical is a finding, not a blank.
 
 VARIANT_FIELDS: tuple[str, ...] = (
     "retrieval_profile",
-    "dialogue_prompt_hash",
+    "dialogue_hash",
     "git_sha",
     "prompt_token_budget",
 )

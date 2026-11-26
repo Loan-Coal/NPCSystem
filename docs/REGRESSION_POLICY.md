@@ -38,7 +38,7 @@ gate *authoritative over* `compare.py` — so a panel-scored baseline was gating
 single-judge candidate, putting the instrument change inside the delta and reporting it as
 an engine verdict.
 
-`retrieval_profile`, `git_sha` and `dialogue_prompt_hash` are deliberately **not**
+`retrieval_profile`, `git_sha` and `dialogue_hash` are deliberately **not**
 comparability conditions: they are the independent variable, and refusing on them would
 refuse every A/B worth running (DEC-194).
 

@@ -44,7 +44,7 @@ class ComparabilityKey(BaseModel):
       candidate puts the instrument change inside the delta and reports it as an
       engine verdict, which is the confound DEC-190 exists to prevent.
 
-    Deliberately NOT included: retrieval_profile, git_sha, dialogue_prompt_hash.
+    Deliberately NOT included: retrieval_profile, git_sha, dialogue_hash.
     Those are the independent variable — the thing an A/B is varying on purpose —
     and refusing on them would refuse every comparison worth making (DEC-194).
 
