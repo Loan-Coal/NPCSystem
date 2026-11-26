@@ -1147,3 +1147,11 @@ DEC-316), the harness's `run_one_task` saw them as "frozen path written by TASK"
 A clean tree is unaffected, which is why `make check` has not tripped on it.
 **Why deferred:** not blocking: commit loop-script edits before running the suite.
 **To fix:** run the harness in a throwaway `git init` repo under `tmp_path` (copy the scripts in) instead of `_REPO_ROOT`.
+
+## ISSUE-398: Live evals call three admin routes T30.4 deleted
+**Found:** 2026-11-26, during the pre-launch queue audit (O13)
+**Severity:** P2 (annoying)
+**Where:** `evals/runner.py:244-245` (`PUT /v1/admin/characters/{id}/reputation/{fid}`); `evals/arm_probe_client.py:36,38` and `evals/context_capture.py:22` (`GET /v1/admin/debug/retrieval`); `evals/engine_adapter.py:311` (`GET /v1/admin/debug/vector-store`)
+**Description:** The T30.4 route census (`planning/evidence/T30.4_route_census.txt`) did not count `evals/` callers, so it deleted three routes that live eval runs still call. Those runs now get 404: the reputation seed step, the retrieval-context capture, and the vector-store identity check. `make check` does not boot the app, so nothing caught it. The dashboard (`server_ui/`) is unaffected (O13 checked every call).
+**Why deferred:** no loop task tonight runs a live eval; the fix is a choice per route between restoring it (on the admin port, DEC-330 / T32.1) and deleting the eval feature that needs it (rule 2), which wants an owner call.
+**To fix:** per route, either restore it on the admin app (T32.1a/d) or delete the eval code path that calls it; then add the evals tree to the route-census caller scan.
