@@ -2165,7 +2165,7 @@ Validation:
 Done when: the test passes and `make check` is green.
 LOC: about +40 non-test (evals). ✅ AUTO (T31.4a, 2026-11-26)
 
-- [ ] **T31.4b** `make check-judge-agreement`, proven on a fixture and a small live sample
+- [x] **T31.4b** `make check-judge-agreement`, proven on a fixture and a small live sample
 Files: a new agreement script under `evals/`; the `check-judge-agreement` target in the `Makefile`; tests.
 Spec: DEC-336.
 - Re-run the current judges over the ground-truth records, and print per-judge agreement and Cohen's kappa. Reuse
@@ -2182,7 +2182,7 @@ Validation:
 - `make check`.
 
 Done when: the tests pass, the limited live run exits 0, and `make check` is green.
-LOC: about +60 non-test (evals).
+LOC: about +60 non-test (evals). ✅ AUTO (T31.4b, 2026-11-26)
 
 - [ ] **T31.4c** Full judge-agreement run for `tone_judge`, raw output committed
 Files: a new `planning/evidence/T31.4_agreement_tone_judge.txt`.

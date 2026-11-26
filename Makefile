@@ -616,6 +616,12 @@ eval-score:
 		--aliases evals/cases/entity_aliases.yaml \
 		$(ARGS)
 
+# check-judge-agreement: re-run judges over ground-truth records; print per-judge agreement and
+# Cohen's kappa. Refuses Opus judge models. DEC-336, T31.4b.
+# Usage: make check-judge-agreement [ARGS="--judge tone_judge --limit 5"]
+check-judge-agreement:
+	PYTHONPATH=evals $(PYTHON) evals/check_judge_agreement.py $(ARGS)
+
 # eval-calibrate: per-scorer confusion matrices, Cohen's κ with bootstrap CI (EVAL-P5.4).
 # Usage: make eval-calibrate [LABELS=evals/calibration/labels_v1.jsonl]
 eval-calibrate:
