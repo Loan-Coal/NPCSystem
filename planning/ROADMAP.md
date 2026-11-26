@@ -2184,7 +2184,7 @@ Validation:
 Done when: the tests pass, the limited live run exits 0, and `make check` is green.
 LOC: about +60 non-test (evals). ✅ AUTO (T31.4b, 2026-11-26)
 
-- [ ] **T31.4c** Verify and commit the owner-run judge-agreement evidence for `tone_judge`
+- [x] **T31.4c** Verify and commit the owner-run judge-agreement evidence for `tone_judge`
 Owner-run: `make judge-agreement-run` evidence: `planning/evidence/T31.4_agreement_tone_judge.txt`
 Files: `planning/evidence/T31.4_agreement_tone_judge.txt`, written by the owner's run, never by this task.
 Spec: DEC-336. The judge is `mixtral:8x7b` (26.4 GB on a 12 GB GPU, about 1.5 min per record on the CPU; 246 tone
@@ -2204,7 +2204,7 @@ the session otherwise (the `Owner-run:` line above).
 RED anchor: `test -f planning/evidence/T31.4_agreement_tone_judge.txt` fails today.
 Validation: the field check above, then `make check`.
 Done when: the evidence file is committed with every field above, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T31.4c, 2026-11-26)
 
 - [ ] **T31.4d** Verify and commit the owner-run judge-agreement evidence for `affirms_judge` and `commits_judge`
 Owner-run: `make judge-agreement-run` evidence: `planning/evidence/T31.4_agreement_affirms_judge.txt`, `planning/evidence/T31.4_agreement_commits_judge.txt`
