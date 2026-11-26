@@ -2236,9 +2236,13 @@ Done when: the test passes and `make check` is green.
 LOC: about 0 non-test.
 
 - [ ] **T31.5b** An unknown node type raises instead of passing unvalidated
+Pre-approved: public-interface · owner 2026-11-17 · DEC-342
 Files: `src/npc_engine/type_registry/node_validator.py`; `src/npc_engine/utils/errors.py`; tests.
 Spec: DEC-342, D04-src-core-006. `validate_node_write()` returns the payload unvalidated when the node type has no
 registered model (`if model_cls is None: return props`). Raise `UnknownNodeTypeError` from `utils/errors.py` instead.
+Its callers outside the module (`engines/events/event_handler.py`, `engines/quest/quest_engine_helpers.py`,
+`engines/scheming/covert_event_factory.py`, `engines/scheming/scheme_advance_tick.py`) now see the raise; that
+behaviour change is the pre-approved `public-interface` class.
 RED anchor: a test fails today: `validate_node_write()` with an unregistered node type returns the props instead of
 raising.
 Validation:
@@ -2253,8 +2257,12 @@ Files: a new `scripts/check_folder_readmes.py`; the `check-folder-readmes` targe
 `check`); tests; `README.md` in `src/`, `tests/`, `scripts/`, `evals/`, `demo_game/` and `docs/`.
 Spec: DEC-353. No per-folder navigation docs exist. Each README is at most 30 lines: purpose, what belongs, what does
 not, entry points, and where to read more. No file listings. The gate checks presence and the line cap for every
-top-level folder; it states its own exclusions (for example hidden directories), each with a reason. Split from
-T31.6 (2026-11-19).
+top-level folder; it states its own exclusions, each with a reason. Split from T31.6 (2026-11-19).
+- **Folder set.** Derive the folders from `git ls-files` (the first path segment of every tracked file), never from
+  the filesystem, so the result is the same in every checkout and worktree (untracked `.venv/`, `logs/` or build
+  output must not appear).
+- **Exclusions.** Exclude every hidden directory (a name starting with `.`): a README in `.github/` would be a CI
+  edit, and `.claude/` holds the loop's own machinery.
 RED anchor: `make check-folder-readmes` does not exist today.
 Validation:
 - the targeted pytest;
@@ -2268,6 +2276,8 @@ LOC: about +80 non-test (scripts).
 Files: one `README.md` for each folder `make check-folder-readmes` still reports; the `Makefile` (add the gate to
 `check`); `planning/CLAUDE.md` (name the convention).
 Spec: DEC-353. Write the remaining READMEs for the layout that DEC-329 and T30.5 established, under T31.6a's rules.
+Do not write `packaging/README.md`: T35.2 deletes `packaging/` (DEC-329). Add `packaging/` to the gate's exclusions,
+with that reason; T35.2 deletes that exclusion when it removes the folder.
 RED anchor: `make check-folder-readmes` exits non-zero today.
 Validation:
 - `make check-folder-readmes` exits 0;
@@ -2303,23 +2313,123 @@ YAML paths.
 
 ### Phase T32
 
-- [ ] **T32.1** Bind admin routes to a separate internal port
-Files: `src/npc_engine/api/` (admin router binding); `src/npc_engine/config.py`
-(new `ADMIN_PORT` setting, default 8081); `docs/API.md`; tests.
-Spec: DEC-330. Admin routes share the main port; a misconfigured proxy exposes them. D01-004.
-Create a second `FastAPI` app bound to `ADMIN_PORT`; mount admin routes there only. The reverse proxy
-must not expose `ADMIN_PORT`.
-RED anchor: a test fails today: starting the app binds admin routes reachable on the main port.
+- [ ] **T32.1a** A second ASGI app serves the admin routes on `ADMIN_PORT`, in the same process
+Files: `src/npc_engine/api/router_registry.py` (an admin-app builder that registers `_register_admin_routers`);
+`src/npc_engine/main.py`; a new `src/npc_engine/serve.py` (the process entry point running both servers);
+`src/npc_engine/config.py` (new `ADMIN_PORT` setting, default 8081); `Dockerfile` (`EXPOSE 8081`, and `CMD` runs
+`python -m npc_engine.serve`); `docs/API.md`; tests.
+Spec: DEC-330, D01-004. Admin routes share the main port; a misconfigured proxy exposes them. Split from T32.1 on
+2026-11-26 into T32.1a-d; run them in order.
+- Build a second `FastAPI` app holding the admin routers. Run it in the **same process** as the public app: one
+  `uvicorn.Server` per app under one event loop, the admin app reading the public app's `app.state` and running no
+  lifespan of its own. Two processes would each start a tick scheduler and hold separate caches, metrics and engine
+  status, so the admin routes would read a different engine.
+- The admin routes **stay on the public app in this task** too, so every caller keeps working until T32.1c repoints
+  it. T32.1d removes them from the public app. The public `openapi()` is unchanged, so `check-api-contract` stays
+  green here.
+
+RED anchor: a test fails today: a `TestClient` on the admin app returns 200 for an admin route (for example
+`GET /v1/admin/system/engines` with an admin key), and `Settings().ADMIN_PORT == 8081`.
 Validation:
 - the targeted pytest;
 - `make check`.
 
 Done when:
-- admin routes are reachable only on `ADMIN_PORT` in test;
-- the test passes;
+- the test passes, and `grep -n "npc_engine.serve" Dockerfile` prints the `CMD` line;
 - `make check` is green.
 
-LOC: about +50 non-test (src).
+LOC: about +40 non-test (src).
+
+- [ ] **T32.1b** Publish the admin port, loopback only, in the dev and eval stacks
+Files: `docker-compose.yml` (the `app` `ports:` list, and the reverse-proxy header comment at :21-28);
+`docker-compose.eval.yml` (the `app` `ports: !override` list); the `Makefile` (`EVAL_ADMIN_URL`); `docs/API.md`.
+Spec: DEC-330. Runs after T32.1a.
+- Dev stack: add `"127.0.0.1:8081:8081"` beside `127.0.0.1:8000:8000` (`docker-compose.yml:69-70`).
+- Eval stack: add a distinct host port, `"127.0.0.1:8091:8081"`, beside `127.0.0.1:8001:8000`
+  (`docker-compose.eval.yml:66-68`), so both stacks can run at once.
+- `Makefile`: add `EVAL_ADMIN_URL ?= http://localhost:8091` beside `EVAL_BASE_URL` (:113).
+- Never bind 8081 to `0.0.0.0`. Rewrite the header comment: the proxy exposes 8000 only, and admin traffic never
+  reaches it.
+
+RED anchor: `grep -n "8081" docker-compose.yml docker-compose.eval.yml` prints nothing today.
+Validation:
+- the grep prints one `127.0.0.1:` mapping per file;
+- rebuild with `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`; halt
+  `blocked-prerequisite eval-stack <cause>` if Docker is down or the stack does not boot;
+- `curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $API_KEY" http://localhost:8091/v1/admin/system/engines`
+  prints 200;
+- `make check`.
+
+Done when: both compose files carry the loopback mapping, the curl prints 200 against the eval stack at this
+commit's sha, and `make check` is green.
+LOC: 0 non-test.
+
+- [ ] **T32.1c** Every admin-route caller uses an admin base URL
+Pre-approved: public-interface · owner 2026-11-17 · DEC-330
+Files: the list below, from `git grep -lE "^[^#]*(_ADMIN\b|[\"'f{}]/v1/admin|ADMIN_PREFIX)" -- e2e evals scripts
+demo_game src ':!*/tests/*' ':!evals/cases'` on 2026-11-26, plus the settings and Makefile lines that feed them:
+- `demo_game/config.py` (new `NPC_ADMIN_URL`, default `http://localhost:8081`); `demo_game/client/_base.py`;
+  `demo_game/client/_clock.py`, `_knowledge.py`, `_quest.py`, `_social.py`; `demo_game/beats/determinism_beat.py`;
+  `demo_game/runners/run_scenes.py`;
+- `src/npc_engine/data/api_seeder.py` and `src/npc_engine/data/seed_http.py` (an `--admin-url` argument);
+- `evals/anti_hallucination_runner.py`, `evals/arm_probe_client.py`, `evals/context_capture.py`,
+  `evals/engine_adapter.py`, `evals/runner.py`, `evals/scenario_adapter_utils.py`, `evals/scenario_adapters.py`,
+  `evals/scenario_adapters_extra.py`;
+- `e2e/scripts/faction_setup.py`, `e2e/scripts/gateway_smoke.py`, `e2e/scripts/measure_reset_fidelity.py`, and the
+  28 `e2e/scenarios/scenario_*.py` files the grep prints;
+- `scripts/bench_nfr.py`, `scripts/probe_context_ceiling.py`, `scripts/probe_inner_life.py`;
+- the `Makefile` (`demo-run-live`, `seed-api` and any other target running the above pass the admin URL,
+  defaulting to `$(EVAL_ADMIN_URL)` for the eval stack);
+- the tests of those modules.
+
+Spec: DEC-330. Runs after T32.1b. Each caller builds `/v1/admin/...` URLs from an admin base URL, read from
+`NPC_ADMIN_URL` (default `http://localhost:8081`), never from the public base URL. Keep it one setting or constant
+per tree: `demo_game/config.py`, `evals/scenario_adapter_utils.py` (`ADMIN_PREFIX`), and one module constant per e2e
+file (an absolute URL works on an `httpx.Client` that has a `base_url`). The admin routes are still on the public
+app (T32.1a), so nothing breaks mid-task. `src/npc_engine/auth/`, `config.py` and `config_validators.py` match the
+grep only because they name the admin scope, not a URL; they stay.
+RED anchor: a test fails today: `EngineClient` built with `admin_url="http://admin.test"` sends
+`GET /v1/admin/system/events` to `http://admin.test`, not to its `base_url`.
+Validation:
+- `pytest tests/unit -q -k "client or runner or adapter or probe or seed"`;
+- `make test-demo`;
+- rebuild the eval stack (as in T32.1b), then `make demo-run-live` against it passes;
+- `make check`.
+
+Done when: every file above reads the admin URL, `make demo-run-live` passes against the eval stack at this
+commit's sha, and `make check` is green.
+LOC: about +15 non-test.
+
+- [ ] **T32.1d** Admin routes and the dashboard leave the public app
+Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
+Files: `src/npc_engine/api/router_registry.py`; `src/npc_engine/api/dashboard/dashboard_static.py`
+(`register_dashboard`, :26); `contracts/openapi_v1.json` (re-recorded with
+`python scripts/check_api_contract.py --update`); `docs/API.md`; `docs/API_STABILITY.md`; the tests that reach admin
+routes or `/server_ui` through the public app (`git grep -l "v1/admin\|server_ui" -- tests demo_game/tests`).
+Spec: DEC-330; DEC-348 (a dashboard-only route lives on the internal admin port). Runs after T32.1c.
+- Stop registering the admin routers on the public app; they live on the admin app only.
+- Call `register_dashboard` on the admin app only, and also mount there the three `/v1/graph/*` routes the dashboard
+  calls (`GET /v1/graph/nodes/{node_type}`, `GET /v1/graph/edges/{edge_type}`, `POST /v1/graph/nodes/{node_type}`;
+  `server_ui/js/api.js:69-71`). They **stay on the public app** as well, because `demo_game/client/_graph.py` uses
+  them. `server_ui/js/api.js` calls relative paths, so served from the admin app it needs no edit.
+- 8081 stays loopback-only (T32.1b); the reverse proxy never exposes it.
+- Removing the admin routes from the public `openapi()` is a deliberate contract break: re-record the baseline
+  with `--update` in this commit, and name the removed paths in the commit body.
+
+RED anchor: a test fails today: a `TestClient` on the public app gets 404 for `GET /v1/admin/system/engines` and
+for `GET /server_ui/`.
+Validation:
+- the targeted pytest;
+- `python scripts/check_api_contract.py --update`, then `make check-api-contract`;
+- rebuild the eval stack (as in T32.1b), then `make demo-run-live` against it passes;
+- `make check`.
+
+Done when:
+- admin routes and `/server_ui` answer only on the admin app in test, and the test passes;
+- `contracts/openapi_v1.json` lists no `/v1/admin` path;
+- `make check` is green.
+
+LOC: about −5 non-test (src).
 
 - [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
 Files: `src/npc_engine/config.py`; `src/npc_engine/main.py` (conditional CORSMiddleware);
@@ -2359,14 +2469,24 @@ LOC: 0 non-test.
 - [ ] **T32.3b** Envelope the allowlisted routes in `admin/`, `dialogue/` and `economy/`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: the allowlisted route files under those packages; their tests; the `demo_game/` client methods that read
-those responses; the allowlist.
+those responses; the allowlist; `contracts/openapi_v1.json` (re-recorded with
+`python scripts/check_api_contract.py --update`); every other consumer that parses a re-shaped response. For
+`POST /v1/dialogue` that is, on 2026-11-26: `demo_game/quickstart.py:236`; `evals/runner.py:133`,
+`evals/anti_hallucination_runner.py:230`, `evals/generation_collection.py:66`, `evals/scenario_adapters.py:85,90`,
+`evals/scenario_adapters_extra.py:53`; `e2e/scripts/measure_reset_fidelity.py:198`; and the e2e scenarios that post
+to it (`scenario_demo_video.py:283`, `scenario_demo_game_judge.py:95` and the rest of
+`git grep -ln '"/v1/dialogue"' -- e2e/scenarios`).
 Spec: wrap each bare response in `OkEnvelope`, delete the custom response wrapper it replaced, and remove the route
-from `ENVELOPE_ALLOWLIST`.
+from `ENVELOPE_ALLOWLIST`. Find each route's consumers with `git grep -n "<route path>" -- demo_game e2e evals
+scripts` and move their field reads under `data`. Enveloping moves every response field, which
+`check-api-contract` reads as a break: re-record the baseline with `--update` in the same commit, and name the
+re-shaped routes in the commit body (DEC-337 is the approval).
 RED anchor: the allowlist names routes in these packages today, and must name none.
 Validation:
 - `pytest tests/unit/api -q`;
+- `pytest tests/unit/evals -q -k "runner or adapter or collection"`;
 - `make test-demo`;
-- `make check-api-contract`;
+- `python scripts/check_api_contract.py --update`, then `make check-api-contract`;
 - `make check`.
 
 Done when: the allowlist names no route in these packages, and `make check` is green.
@@ -2375,13 +2495,15 @@ LOC: about −40 non-test (src).
 - [ ] **T32.3c** Envelope the remaining allowlisted routes and delete the allowlist
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: the remaining allowlisted route files; their tests; the matching `demo_game/` client methods; the conformance
-test.
-Spec: as T32.3b, for every remaining route. Then delete `ENVELOPE_ALLOWLIST`.
+test; `contracts/openapi_v1.json` (re-recorded with `python scripts/check_api_contract.py --update`); every other
+consumer in `demo_game/`, `e2e/`, `evals/` and `scripts/` that parses a re-shaped response.
+Spec: as T32.3b, for every remaining route, including finding each route's consumers with `git grep` and
+re-recording the contract baseline in the same commit. Then delete `ENVELOPE_ALLOWLIST`.
 RED anchor: `ENVELOPE_ALLOWLIST` is non-empty today.
 Validation:
-- `pytest tests/unit/api -q`;
+- `pytest tests/unit/api tests/unit/evals -q`;
 - `make test-demo`;
-- `make check-api-contract`;
+- `python scripts/check_api_contract.py --update`, then `make check-api-contract`;
 - `make check`.
 
 Done when: every HTTP route returns `{"ok": bool, "data": T | null, "error": str | null}`, the allowlist is gone, and
@@ -2393,6 +2515,10 @@ Files: `contracts/openapi.json` (generated, committed); `Makefile` (`generate-op
 (verify file exists and parses as valid JSON).
 Spec: DEC-338. No `contracts/openapi.json` is checked in. D09-004. Generate via FastAPI's `openapi()`
 method; commit the output. Coexists with `contracts/openapi_v1.json` (DEC-324, T26.2).
+- **One dump path (rule 7).** `scripts/check_api_contract.py` already writes a raw `app.openapi()` dump and takes
+  `--baseline`. The target is `python scripts/check_api_contract.py --update --baseline contracts/openapi.json`; do
+  not write a second dump script. It dumps `create_app()` under the gate's pinned env, which after T32.1d is the
+  public app only, so the file never lists `/v1/admin`.
 RED anchor: `git ls-files contracts/openapi.json` prints nothing today.
 Validation:
 - `make generate-openapi` exits 0 and writes `contracts/openapi.json`;
@@ -2408,10 +2534,12 @@ LOC: 0 non-test.
 
 - [ ] **T32.5a** Route modules stop importing `dependency_singletons`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-350
-Files: the route modules under `src/npc_engine/api/routes/` that import `dependency_singletons` (16 on 2026-11-19);
+Files: the route modules under `src/npc_engine/api/routes/` that import `dependency_singletons` (8 on 2026-11-26,
+after T30.4 deleted routes);
 `src/npc_engine/api/dependencies*.py` (any `Depends()` provider they need); tests.
 Spec: DEC-350, D04-src-api-002. `dependency_singletons.py` is a module-level mutable state bag. Replace each route's
-use of it with an inline FastAPI `Depends()`. Split from T32.5 (2026-11-19): 35 files import it.
+use of it with an inline FastAPI `Depends()`. Split from T32.5 (2026-11-19); 27 files under `src/` import it on
+2026-11-26.
 RED anchor: `git grep -l "dependency_singletons" -- src/npc_engine/api/routes` prints files today and must print none.
 Validation:
 - the grep;
@@ -2422,7 +2550,7 @@ Done when: the grep prints nothing and `make check` is green.
 LOC: about −50 non-test (src).
 
 - [ ] **T32.5b** Dissolve `dependency_singletons.py`
-Pre-approved: public-interface · owner 2026-11-17 · DEC-350
+Pre-approved: file-deletion, public-interface · owner 2026-11-17 · DEC-350
 Files: `src/npc_engine/api/dependency_singletons.py` (delete); its remaining importers (`api/dependencies*.py`,
 `api/dependencies_advanced/`, `api/dependencies_engines/`, `main.py`, `scheduler/tick_scheduler.py`); the docstrings
 that name it under `engines/`, `graph/` and `retrieval/`; tests.
@@ -2483,12 +2611,11 @@ replaces pip/venv everywhere coherent; LICENSE file and SPDX identifier added.
 
 ### Phase T33
 
-- [ ] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`; resolve ISSUE-165
+- [ ] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`
 Files: `src/npc_engine/scheduler/tick_scheduler.py` or the dispatcher that runs engines;
-`src/npc_engine/engines/idempotency/service.py`; `planning/ISSUES.md`;
-`planning/archive/ISSUES_RESOLVED.md`; tests.
+`src/npc_engine/engines/idempotency/service.py`; tests.
 Spec: DEC-339. 14 non-interval tick engines have no dedup; a retried range may apply effects twice.
-D10-tick-002, D10-tick-003. Resolves ISSUE-165. After each engine finishes a tick, record
+D10-tick-002, D10-tick-003. After each engine finishes a tick, record
 `(tick, engine)` with `IdempotencyService`. On retry, skip already-recorded pairs. Note: ISSUE-390
 tracks the gap (engine crash before the pair is recorded); do not over-engineer for it here.
 RED anchor: a test fails today: retrying a tick range must skip engines whose `(tick, engine)` pair
@@ -2500,7 +2627,6 @@ Validation:
 Done when:
 - the test passes;
 - all 14 non-interval engines are covered by the dedup;
-- ISSUE-165 is marked `[FIXED]` and moved to `planning/archive/ISSUES_RESOLVED.md`;
 - `make check` is green.
 
 LOC: about +80 non-test (src).
@@ -2509,40 +2635,68 @@ LOC: about +80 non-test (src).
 Files: `tests/conftest.py` or a new `tests/integration/conftest.py`; existing integration test
 fixtures; docs update if any.
 Spec: DEC-347. Integration tests share the live Neo4j; running them during eval generation risks
-corrupting snapshots. D07-b-006. Add a session-level fixture that snapshots and restores Neo4j DB
-state via transaction rollback (or dump/restore). Tests run against a consistent baseline.
+corrupting snapshots. D07-b-006. Tests must run against a consistent baseline.
+- **Needs Neo4j.** Run under the loop's `--with-services`. If the integration tests skip because Neo4j is not
+  reachable, halt `blocked-prerequisite neo4j <cause>` and never tick: a skipped test proves nothing.
+- **Mechanism.** Transaction rollback cannot wrap these tests: every repository opens its own auto-commit session
+  (`async with self._graph_db.get_session()`, `graph/infra/db.py:63`), so a fixture-owned transaction never sees
+  their writes. Use one of these two, chosen up front and named in the fixture's docstring:
+  - a per-test unique-id namespace (every node a test creates carries a test-run id, and teardown deletes by it); or
+  - snapshot and restore through Cypher (export the baseline subgraph before the session, `DETACH DELETE` and
+    re-create it after).
+- Do not use `neo4j-admin` dump/restore: it needs the database stopped.
 RED anchor: a test fails today: two integration tests back-to-back against a mutated DB state produce
 different results without the fixture.
 Validation:
-- the targeted pytest (two integration tests with the fixture show consistent DB state);
+- the targeted pytest (two integration tests with the fixture show consistent DB state), which must run, not skip;
 - `make check`.
 
 Done when:
-- the fixture exists and test passes;
+- the fixture exists and the test passes against the live Neo4j (not skipped);
 - `make check` is green.
 
 LOC: about +80 non-test (tests, excluded from ratchet).
 
 - [ ] **T33.3a** Adopt `uv` for the local venv: commit `uv.lock`, and the `Makefile` uses it
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
-Files: `uv.lock` (new, committed); the `Makefile` (replace the pip and venv calls; delete the old venv-setup
-targets).
+Files: `uv.lock` (new, committed); `pyproject.toml` (`[[tool.uv.index]]` and `[tool.uv.sources]` only); the `Makefile`
+(replace the pip and venv calls; delete the old venv-setup targets).
 Spec: DEC-345, D14-002. There is no lock file, so reproducibility depends on pip's resolver. Run `uv lock` and commit
 `uv.lock`. Use `uvx` for one-off tools. Split from T33.3 on 2026-11-19; the Dockerfile is T33.3b and the docs are
 T33.3c. The CI change (`uv sync --frozen`) is owner work O11.
+- **CPU torch on Linux.** The image installs CPU torch from the PyTorch index (`Dockerfile:11-16`) because the
+  default wheel drags in the CUDA libraries; `pyproject.toml:23` only says `torch>=2.9.1,<3`. Add an explicit
+  `[[tool.uv.index]]` named `pytorch-cpu` (`https://download.pytorch.org/whl/cpu`, `explicit = true`) and
+  `[tool.uv.sources] torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]`, so the lock resolves
+  CPU wheels for Linux and leaves other platforms as they are. `uv.lock` must name no `nvidia-` package.
+- **Keep the loop's `.venv` whole.** Plain `uv sync --frozen` is an exact sync: it removes the `dev` extra (pytest,
+  mypy, ruff) and the demo packages from `demo_game/requirements.txt` (not in `pyproject.toml`), and `type-demo` in
+  `make check` and `make test-demo` go red. Never run it on the loop's `.venv`. The `.venv` must keep the dev and demo
+  packages after this task.
+
 RED anchor: `git ls-files uv.lock` prints nothing today.
 Validation:
-- `uv sync --frozen` exits 0;
+- `UV_PROJECT_ENVIRONMENT=<scratch dir> uv sync --frozen --extra dev` exits 0 (a throwaway env, never the loop's
+  `.venv`), or, on the loop's own env, `uv sync --frozen --extra dev --inexact`;
+- `git grep -c "nvidia-" -- uv.lock` prints nothing;
+- `make test-demo`;
 - `make check`.
 
-Done when: `git ls-files uv.lock` prints the path, the `Makefile` has no bare `pip install` for the main venv, and
-`make check` is green.
+Done when: `git ls-files uv.lock` prints the path, the `Makefile` has no bare `pip install` for the main venv, the
+loop's `.venv` still has the dev and demo packages, and `make check` is green.
 LOC: 0 non-test.
 
 - [ ] **T33.3b** The `Dockerfile` installs with `uv sync --frozen`
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
 Files: `Dockerfile`.
-Spec: DEC-345. Replace the image's `pip install` with `uv sync --frozen` against the committed `uv.lock`.
+Spec: DEC-345. Replace the image's `pip install` with `uv sync --frozen` against the committed `uv.lock`. Runs
+after T33.3a, whose `uv.lock` already resolves CPU torch for Linux.
+- Install uv with `COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/` (a pinned tag, never `latest`).
+- `COPY pyproject.toml uv.lock ./` in the dependency layer, so the layer's cache key is the lock.
+- Delete the separate CPU-torch `pip install` layer (`Dockerfile:11-16`); the lock now carries it.
+- Put the synced environment on `PATH` (for example `ENV PATH="/app/.venv/bin:$PATH"`), so the `CMD` and the
+  `HEALTHCHECK` find the installed packages.
+- Needs Docker: halt `blocked-prerequisite eval-stack <cause>` if Docker is down or the image does not build.
 RED anchor: `grep -n "pip install" Dockerfile` prints lines today and must print none.
 Validation:
 - the grep;
@@ -2553,11 +2707,10 @@ Done when: the grep prints nothing, the eval stack's `/health` returns 200 at th
 green.
 LOC: 0 non-test.
 
-- [ ] **T33.3c** The setup docs say `uv`; delete the setup scripts it supersedes
-Pre-approved: file-deletion · owner 2026-11-17 · DEC-345
-Files: `README.md` and the developer setup docs under `docs/`; any `scripts/setup*.sh` or `scripts/install*.sh` that
-uv supersedes (delete them).
-Spec: DEC-345. Replace the pip and venv instructions with `uv`, and delete the scripts uv replaces.
+- [ ] **T33.3c** The setup docs say `uv`
+Files: `README.md` and the developer setup docs under `docs/`.
+Spec: DEC-345. Replace the pip and venv instructions with `uv`. No setup script is superseded: keep
+`scripts/setup_local.py`, which pulls the Ollama models and is not a venv installer. Delete no file in this task.
 RED anchor: `git grep -n "pip install\|python -m venv" -- README.md docs` prints lines today and must print none
 outside a section that explains a non-uv fallback.
 Validation:
@@ -2566,13 +2719,14 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor and `make check` is green.
-LOC: about −100 non-test (scripts).
+LOC: 0 non-test (docs only; the −100 estimate assumed a setup script to delete, and there is none).
 
 - [ ] **T33.4** Add `LICENSE` file; add SPDX identifier to `pyproject.toml`
 Files: `LICENSE` (new); `pyproject.toml`.
 Spec: DEC-344. No `LICENSE` file exists; studios cannot confirm IP provenance. D14-001.
 Write: `Copyright (c) 2026 Lohann Colle. All rights reserved.`
-Add to `pyproject.toml`: `license = {text = "LicenseRef-Proprietary"}`.
+Add to `pyproject.toml`: `license = "LicenseRef-Proprietary"` (the SPDX string form; the `{text = ...}` table form is
+deprecated in setuptools).
 RED anchor: `git ls-files LICENSE` prints nothing today.
 Validation:
 - `git ls-files LICENSE` prints `LICENSE`;
@@ -2600,7 +2754,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T33 total ≈ −60.
+LOC: 0 non-test. Phase T33 total ≈ +40 (T33.3c no longer deletes a script).
 
 ---
 
@@ -2837,7 +2991,8 @@ LOC: about −30 non-test (scripts).
 - [ ] **T35.2** Move `packaging/npc_engine.spec` into `scripts/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv packaging/npc_engine.spec scripts/npc_engine.spec`; `Makefile` :33-37; `pyproject.toml` :36;
-`tests/unit/scripts/test_packaging_spec.py` :5,30; `README.md` and `docs/` lines naming the old path.
+`tests/unit/scripts/test_packaging_spec.py` :5,30; `README.md` and `docs/` lines naming the old path;
+`scripts/check_folder_readmes.py` (delete the `packaging/` exclusion T31.6b added).
 Spec: DEC-329 ("Move `packaging/` spec file into `scripts/`"); D05-008, D03-scripts-packaging-root-007. The spec
 derives its paths from `SPECPATH`, the directory holding the spec. Its `REPO_ROOT` currently resolves one level up
 from `packaging/`; from `scripts/` that is still one level up, so check every `SPECPATH`-relative path still
@@ -2858,21 +3013,28 @@ LOC: 0 non-test (`.spec` is not counted).
 
 - [ ] **T35.3** Move `prompts/canned/` to `demo_game/fixtures/canned/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
-Files: `git mv prompts/canned demo_game/fixtures/canned`; `src/npc_engine/config.py` :129
-(`CANNED_RESPONSES_DIR` default); `.env.example`; `.dockerignore` (confirm `demo_game/fixtures/` is not excluded);
+Files: `git mv prompts/canned demo_game/fixtures/canned`; `src/npc_engine/config.py` :126
+(`CANNED_RESPONSES_DIR` default); `.env.example`; `.dockerignore` (add `!demo_game/fixtures/canned/` after the
+`demo_game/` exclusion at :34);
 docs naming the old path; tests.
 Spec: DEC-329 ("Move `prompts/canned/` to `demo_game/fixtures/`"). D11-011 asked for a rename; DEC-329 supersedes it
 with this move. The engine reads the directory at run time through `CANNED_RESPONSES_DIR`
 (`degradation.py:44-70`, the one fallback path after T28.2), so change the default to
 `demo_game/fixtures/canned` and keep the setting. `prompts/eval/` stays where it is (CLAUDE.md names it).
-RED anchor: `git ls-files prompts/canned` prints 4 paths today and must print nothing.
+`.dockerignore:34` excludes `demo_game/`, so without the `!demo_game/fixtures/canned/` re-include the moved files
+leave the image and the engine's only fallback reads an empty directory.
+RED anchor: `git ls-files prompts/canned` prints 6 paths today and must print nothing.
 Validation:
 - `git ls-files prompts/canned demo_game/fixtures/canned`;
 - `pytest tests/unit/utils/test_degradation.py -q`;
+- rebuild with `bash scripts/eval_stack_at.sh HEAD --reset`, then
+  `docker compose -p npcsystem-eval exec app ls /app/demo_game/fixtures/canned` (the `CANNED_RESPONSES_DIR` default
+  inside the image) lists the 6 YAML files; halt `blocked-prerequisite eval-stack <cause>` if the stack cannot be built;
 - `make check`.
 
 Done when:
-- `git ls-files prompts/canned` prints nothing and `git ls-files demo_game/fixtures/canned` prints 4 paths;
+- `git ls-files prompts/canned` prints nothing and `git ls-files demo_game/fixtures/canned` prints 6 paths;
+- the image holds the 6 canned files at the `CANNED_RESPONSES_DIR` default;
 - `git grep -n "prompts/canned" -- . ':!planning/archive' ':!planning/audit-2026-11'` prints nothing;
 - `make check` is green.
 
@@ -2926,16 +3088,26 @@ LOC: about +16 non-test (two package docstrings).
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `scripts/probes/`: `bench_nfr.py`, `hedge_responder_probe.py`, `mutation_probe.py`,
 `probe_context_ceiling.py`, `probe_inner_life.py`, `seed_reproduction_probe.py`, `verify_rag.py`; `Makefile`;
-their tests under `tests/unit/scripts/`; `.claude/commands/` files (except `expand-linear-next.md`) and `docs/`
-lines naming the old paths.
+their tests under `tests/unit/scripts/`; `scripts/rules_baseline.txt` (re-path the
+`scripts/seed_reproduction_probe.py::measure` row); `.claude/commands/` files (except `expand-linear-next.md`) and
+`docs/` lines naming the old paths.
 Spec: D03-scripts-packaging-root-001, D05-005, DEC-329. `scripts/` holds 72 flat files. None of these seven is named
 by the frozen loop machinery (checked 2026-11-17). Move a file only if all its imports resolve from its new directory
 (stdlib, third-party, `npc_engine`, or another moved file); a file importing a root `scripts/` module stays and the
-commit body names it. Keep each `if __name__ == "__main__"` entry working: run each moved script with `--help`.
+commit body names it. Keep each `if __name__ == "__main__"` entry working.
+- **Root constants.** Moving one level down breaks every repo-root constant: fix `parents[N]` and `parent.parent`
+  in each moved file (`mutation_probe.py:18`, `hedge_responder_probe.py:29`, `seed_reproduction_probe.py:34`,
+  `verify_rag.py:27`, and any other the grep `parents\[\|parent\.parent` finds).
+- **`probe_context_ceiling.py`** imports the root `scripts/ceiling_baseline.py` through its own directory
+  (`:53-55`). Either it stays in `scripts/`, or `ceiling_baseline.py` moves with it and every importer follows.
+- **`mutation_probe.py`** has no argparse: `--help` runs the whole mutation probe (`:196-211`). Check it with an
+  import, not `--help`.
 RED anchor: `ls scripts/bench_nfr.py scripts/mutation_probe.py` succeeds today and must fail.
 Validation:
 - `pytest tests/unit/scripts -q`;
-- `python scripts/probes/<each moved>.py --help` exits 0;
+- `python scripts/probes/<each moved>.py --help` exits 0, for every moved file except `mutation_probe.py`;
+- `python -c "import runpy; runpy.run_path('scripts/probes/mutation_probe.py', run_name='probe_import')"` exits 0
+  (the import check for `mutation_probe.py`);
 - `make check`.
 
 Done when:
@@ -3034,7 +3206,7 @@ Done when:
 
 LOC: about −40 non-test (evals).
 
-- [ ] **T36.2** Split `runner._run_case`, `runner.main` and `anti_hallucination_runner._classify_case` (ISSUE-150)
+- [ ] **T36.2** Split `runner._run_case`, `runner.main` and `anti_hallucination_runner._classify_case`
 Files: `evals/runner.py` :66-228,256-348; `evals/anti_hallucination_runner.py` :186-290; `scripts/evals_baseline.txt`;
 tests in `tests/unit/evals/` and `tests/unit/engines/test_eval_runner_*.py`.
 Spec: D03-evals-002, D03-evals-003, D04-evals-003, D03-evals-004; DEC-335 (the limit counts AST statements).
@@ -3045,8 +3217,8 @@ Spec: D03-evals-002, D03-evals-003, D04-evals-003, D03-evals-004; DEC-335 (the l
 - `_classify_case`: extract `_post_dialogue(case, client, base_url)` and `_score_refusal_outcome(...)`.
 
 Each function ends at 40 statements or fewer and depth 3 or less. Behaviour is unchanged: the existing runner tests
-pass untouched. Delete the three `R006` rows from `scripts/evals_baseline.txt`. ISSUE-150 also names
-`evals/report.py`; archive it only if `report.py` has no R006 row left, otherwise add a dated note to it.
+pass untouched. Delete the three `R006` rows from `scripts/evals_baseline.txt`. ISSUE-150 is already closed
+(`planning/archive/ISSUES_RESOLVED.md:5216`); touch no ledger file.
 RED anchor: `grep -cE "R006\|evals/runner.py::(_run_case|main)|R006\|evals/anti_hallucination_runner.py::_classify_case" scripts/evals_baseline.txt`
 prints 3 today and must print 0.
 Validation:
@@ -3114,14 +3286,17 @@ Files: `git mv` into a new `evals/judging/`, each only if it exists and is not r
 `judge_run_artifacts.py`, `judge_runner.py`, `judged_persistence.py`, `headline_refusal.py`, `scorer_trust_policy.py`,
 `verdict_sources.py`, `criteria_rendering.py`, `criteria_replay.py`, `instrument_gate.py`; every importer;
 `scripts/evals_baseline.txt`.
-Spec: continues T36.3 (DEC-329). Runs after T31.4, which adds `make check-judge-agreement`; that target must still
-pass. Follow the phase's move convention.
+Spec: continues T36.3 (DEC-329). Runs after T31.4b, which added `evals/check_judge_agreement.py`; after the move it
+must still import, parse its arguments and pass its unit tests. Never run it on records in this task: with no
+arguments it judges every ground-truth record with the default judge model (`evals/judge_config.py:29`), which runs
+for hours, far past the 5400 s session cap. Follow the phase's move convention.
 RED anchor: `ls evals/judge_identity.py evals/judge_config.py` succeeds today and must fail.
 Validation:
 - `pytest tests/unit/evals -q`;
 - `make check-evals-rules`;
 - `make type-evals`;
-- `make check-judge-agreement` if T31.4 created it;
+- `pytest tests/unit/evals/test_judge_agreement.py -q`;
+- `PYTHONPATH=evals python evals/check_judge_agreement.py --help` exits 0 (`--help` only, never a scoring run);
 - `make check`.
 
 Done when:
@@ -3467,26 +3642,23 @@ Done when:
 
 LOC: about +12 non-test (src).
 
-- [ ] **T38.4** Flatten `post_interaction`
-Files: `src/npc_engine/api/routes/dialogue/interaction.py` :114-252; `scripts/rules_baseline.txt`; tests in
-`tests/unit/api/test_interaction_phase1.py` and neighbours.
-Spec: D03-src-api-002, D04-src-api-005. `post_interaction` nests to depth 4 and builds the same four-key response dict
-in seven branches. Extract `_state_to_ok(state)` for the repeated projection and `_write_debt_edge_if_deferred(...)`
-for the `propose_trade` debt block; dispatch each `proposal.kind` to a private handler. Responses are byte-identical.
-Runs after T30.4 and T32.3; if T30.4 deleted the route, tick with the deletion's commit named in the commit body.
-RED anchor: the depth counter on `src/npc_engine/api/routes/dialogue/interaction.py post_interaction` prints 4 today and
-must print 3 or less.
+- [ ] **T38.4** Delete the stale `post_interaction` baseline row
+Files: `scripts/rules_baseline.txt`.
+Spec: D03-src-api-002, D04-src-api-005 asked to flatten `post_interaction`, but T30.4c (`0a3dd8b5`, DEC-348) deleted
+`src/npc_engine/api/routes/dialogue/interaction.py`, so there is nothing to flatten. Its row
+`R006|src/npc_engine/api/routes/dialogue/interaction.py::post_interaction` (`scripts/rules_baseline.txt:16`) is
+stale: delete it and tick, naming `0a3dd8b5` in the commit body. Touch no other row.
+RED anchor: `grep -c "interaction.py::post_interaction" scripts/rules_baseline.txt` prints 1 today and must print 0.
 Validation:
-- the counter;
-- `pytest tests/unit/api -q -k "interaction or negotiation"`;
+- the grep;
+- `make check-rules`;
 - `make check`.
 
 Done when:
-- the counter prints 3 or less;
-- the `R006|...interaction.py::post_interaction` row is gone;
+- the grep prints 0;
 - `make check` is green.
 
-LOC: about −10 non-test (src).
+LOC: 0 non-test.
 
 - [ ] **T38.5** Split the two seeders' `seed_all`
 Files: `demo_game/seeds/seed.py` :128 (`seed_all`); `demo_game/seeds/worlds/seed_village_world.py` (`seed_all`, moved
@@ -3747,18 +3919,18 @@ Done when:
 LOC: 0 non-test; about −150 test.
 
 - [ ] **T39.6** Shared integration-test helpers: one Neo4j skip fixture, a registered `integration` mark
-Files: `tests/integration/conftest.py`; the 13 files under `tests/integration/` defining `_skip_if_no_neo4j`;
+Files: `tests/integration/conftest.py`; the 12 files under `tests/integration/` defining `_skip_if_no_neo4j`;
 `tests/unit/scripts/test_check_dead_surface.py` :303-330; a new `tests/integration/test_check_dead_surface_live.py`;
 `pyproject.toml` (`[tool.pytest.ini_options].markers`).
 Spec: runs after T33.2, which adds the rollback fixture to the same conftest.
-- **D03-tests-004.** 13 integration files each define `_skip_if_no_neo4j()`. Add one session-scoped
-  `neo4j_credentials` fixture that skips when the env vars are absent and returns `(uri, user, password)`; delete the
-  13 copies.
+- **D03-tests-004.** 12 integration files each define `_skip_if_no_neo4j()` (13 when the audit counted). Add one
+  session-scoped `neo4j_credentials` fixture that skips when the env vars are absent and returns
+  `(uri, user, password)`; delete the 12 copies.
 - **D03-tests-003.** `TestLiveRepo` in a unit file carries `@pytest.mark.integration`, which is not registered (32
   `PytestUnknownMarkWarning` lines). Move the class to `tests/integration/test_check_dead_surface_live.py` and
   register the `integration` marker.
 
-RED anchor: `git grep -c "def _skip_if_no_neo4j" -- tests/integration` prints 13 today and must print 0;
+RED anchor: `git grep -l "def _skip_if_no_neo4j" -- tests/integration | wc -l` prints 12 today and must print 0;
 `pytest tests/unit/scripts/test_check_dead_surface.py -q` prints `PytestUnknownMarkWarning` today and must not.
 Validation:
 - `pytest tests/unit/scripts/test_check_dead_surface.py -q`;
@@ -3976,7 +4148,9 @@ RED anchor: `python -c "import tomllib;d=tomllib.load(open('pyproject.toml','rb'
 fails today.
 Validation:
 - the check;
-- `uv sync --frozen` (or `pip install -e .[dev]` if T33.3 has not landed);
+- `UV_PROJECT_ENVIRONMENT=<scratch dir> uv sync --frozen --extra dev` into a throwaway env (never plain
+  `uv sync --frozen` on the loop's `.venv`: an exact sync removes the dev extra and the `demo_game/requirements.txt`
+  packages, and `type-demo` goes red), or `pip install -e .[dev]` if T33.3 has not landed;
 - `make check`.
 
 Done when:
