@@ -2206,7 +2206,7 @@ Validation: the field check above, then `make check`.
 Done when: the evidence file is committed with every field above, and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T31.4c, 2026-11-26)
 
-- [ ] **T31.4d** Verify and commit the owner-run judge-agreement evidence for `affirms_judge` and `commits_judge`
+- [x] **T31.4d** Verify and commit the owner-run judge-agreement evidence for `affirms_judge` and `commits_judge`
 Owner-run: `make judge-agreement-run` evidence: `planning/evidence/T31.4_agreement_affirms_judge.txt`, `planning/evidence/T31.4_agreement_commits_judge.txt`
 Files: `planning/evidence/T31.4_agreement_affirms_judge.txt` and `planning/evidence/T31.4_agreement_commits_judge.txt`,
 written by the owner's run, never by this task.
@@ -2217,7 +2217,7 @@ commit a modified file, then tick. Do not tune the judge to raise kappa.
 RED anchor: `test -f planning/evidence/T31.4_agreement_affirms_judge.txt` fails today.
 Validation: the field check, then `make check`.
 Done when: both evidence files are committed with every T31.4c field, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T31.4d, 2026-11-26)
 
 - [ ] **T31.5a** The 40-line gate counts AST statements
 Files: `scripts/check_rules.py`; `scripts/rules_baseline.txt` (if rows resolve); `planning/CLAUDE.md` (the 40-line
