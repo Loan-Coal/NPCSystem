@@ -38,7 +38,7 @@ def generate(labels_file: Path = _LABELS_FILE, output_dir: Path = _OUTPUT_DIR) -
     output_dir.mkdir(parents=True, exist_ok=True)
 
     by_scorer: dict[str, list[dict]] = {s: [] for s in IN_SCOPE_SCORERS}
-    with labels_file.open() as fh:
+    with labels_file.open(encoding="utf-8") as fh:
         for line in fh:
             rec = json.loads(line)
             if rec["scorer"] in by_scorer:

@@ -34,7 +34,7 @@ _REQUIRED_RECORD_KEYS = {
 def _in_scope_count_by_scorer() -> dict[str, int]:
     """Return record count per in-scope scorer from labels_v1.jsonl."""
     counts: dict[str, int] = {s: 0 for s in IN_SCOPE_SCORERS}
-    with _LABELS_FILE.open() as fh:
+    with _LABELS_FILE.open(encoding="utf-8") as fh:
         for line in fh:
             rec = json.loads(line)
             if rec["scorer"] in counts:
@@ -83,3 +83,23 @@ def test_ground_truth_record_counts_sum_to_in_scope_total() -> None:
         f"total records across in-scope files: {actual_total}, "
         f"expected {expected_total} (from labels_v1.jsonl)"
     )
+
+
+def test_generate_reads_labels_as_utf8(tmp_path: Path) -> None:
+    """generate() decodes labels as UTF-8 whatever the locale (Windows is cp1252).
+
+    'Ł' encodes to C5 81; 0x81 is undefined in cp1252, so a locale-default open fails.
+    """
+    from generate_ground_truth import generate
+
+    labels = tmp_path / "labels.jsonl"
+    record = {
+        "record_id": "r1", "scorer": IN_SCOPE_SCORERS[0], "player_message": "hi",
+        "output_text": "Łukasz greets you", "criteria": "c", "pre_label": True,
+        "pre_labeller_model": "human", "notes": "",
+    }
+    labels.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
+    out = tmp_path / "out"
+    generate(labels, out)
+    data = yaml.safe_load((out / f"{IN_SCOPE_SCORERS[0]}.yaml").read_text(encoding="utf-8"))
+    assert data["records"][0]["npc_output"] == "Łukasz greets you"
