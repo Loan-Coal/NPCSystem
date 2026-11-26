@@ -14,11 +14,17 @@ end, finished and committed before this turn ends.
 
 ## ⛔ THE TWO RULES THAT LOSE NIGHTS
 
-### 1. NEVER BACKGROUND THE GATE. RUN `make check` IN THE FOREGROUND.
+### 1. NEVER BACKGROUND ANYTHING. RUN EVERY COMMAND IN THE FOREGROUND.
 
-A headless turn **ends the moment you stop calling tools.** If you background `make check`
-and say "I'll check the result shortly", this session dies right there and every edit you
-made is lost with it.
+A headless turn **ends the moment you stop calling tools.** If you background a command
+and say "I'll check the result shortly", this session dies right there, the job dies with
+it, and every edit you made is lost. On 2026-11-26 a session backgrounded the judge run and
+ended its turn; the run died 11 records in and the night halted.
+
+This covers **every** command, not just the gate: no `run_in_background`, no trailing `&`,
+no `nohup`, no `start`, no `disown`, no `Start-Process`, no polling or waiting on a job.
+**A command that cannot finish inside this session is not yours to run:** clean the tree
+and emit `AUTO_STATUS: HALT blocked-prerequisite <what>`.
 
 `make check` takes **about 7 to 12 minutes** on this repo (measured 2026-09-16: 425–595 s,
 4,571 tests; 11m58s on 2026-09-07). **Wait for it.** Seeing no output for several minutes is
@@ -30,7 +36,7 @@ back to it. Run it in the foreground and wait.
 green, once after a repair. Iterate with the task's targeted `pytest` path, never with
 `make check`.
 
-**Say it again: never background the gate. Run it in the foreground and wait for it.**
+**Say it again: never background anything. Run it in the foreground and wait for it.**
 
 ### 2. COMMIT BEFORE YOU STOP.
 
@@ -97,6 +103,8 @@ Emit the halt token and stop (no edits, clean tree) if any of these holds:
 | Task needs a running stack (Neo4j, Ollama, a seeded world, a live measurement) | do NOT halt — follow **Live checks** below. Halt `blocked-prerequisite eval-stack <cause>` only if the stack cannot be built or boot-checked |
 | Needs a 🔶 DECISIONS entry that is not ACCEPTED | `AUTO_STATUS: HALT needs-decision DEC-NNN` |
 | Needs something that does not exist yet | `AUTO_STATUS: HALT blocked-prerequisite <what>` |
+| Needs a command that cannot finish inside this session (a multi-hour judge, eval or batch run) | `AUTO_STATUS: HALT blocked-prerequisite <what>`. Never start it, in the background or otherwise |
+| Task carries an `Owner-run:` line | do NOT run its command, ever. The driver dispatched you only because the evidence files it names exist and are tracked: verify them against the spec, commit if modified, tick. Evidence incomplete -> `AUTO_STATUS: HALT blocked-prerequisite owner-run evidence incomplete <what>` |
 | Requires a layer violation, new dependency, graph schema change, or a public-interface change with callers outside the module | `AUTO_STATUS: HALT ask-gate <what>` |
 
 **The approval must match the action.** A task pre-approved for `file-deletion` still halts

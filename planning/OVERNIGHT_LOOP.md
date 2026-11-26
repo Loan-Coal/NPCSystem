@@ -81,7 +81,8 @@ $loop = 'C:\Users\lohan\Documents\hackathons\NPCSystem-loop\scripts\expand_loop.
 ```
 
 - `pause requested (task still running …)` means **do not disconnect yet**. A task that
-  loses network mid-session ends with no status token and halts the run.
+  loses network mid-session ends with no status token; its one resume (below) needs the
+  network too, and if that also ends tokenless the run halts.
 - `paused (idle — safe to disconnect)` means the loop has written `.loop-state/paused` and is
   checking every `PAUSE_POLL_SECS`. The lock, docker services, counters and stop deadline are
   all kept.
@@ -104,6 +105,7 @@ $loop = 'C:\Users\lohan\Documents\hackathons\NPCSystem-loop\scripts\expand_loop.
 | `scripts/classify_gate_failure.py` | Routes a red gate to AUTOFIX, HALT, or HARNESS (skip-and-log, T0.3). |
 | `scripts/scan_fix_diff.py` | Scans a repair diff for gate-gaming. |
 | `.claude/commands/expand-linear-next.md` | The per-task skill. |
+| `.claude/commands/expand-linear-resume.md` | The one resume prompt for a tokenless session. |
 | `.claude/commands/fix-make-failure.md` | The bounded repair skill. |
 
 ## The work queue
@@ -121,6 +123,49 @@ python scripts/roadmap_cursor.py --list-flagged
 
 A task is skipped without spending a session if its body carries `⚠️ ask-gate`, `(live`,
 or `⏸️`. Today that is EVAL-P0.3, EVAL-P0.4, EVAL-P1.2, EVAL-P6.3.
+
+### Owner-run tasks: the loop stops, it does not skip (DEC-360)
+
+A task whose block carries a line of exactly this form is gated on the owner's own run:
+
+```
+Owner-run: `make judge-agreement-run` evidence: `planning/evidence/a.txt`, `planning/evidence/b.txt`
+```
+
+One backticked command, then `evidence:` and one or more backticked repo-relative paths. The
+cursor (`_roadmap_cursor_core.py`) is the only reader; `make roadmap-verify` reports a line
+that starts `Owner-run:` but does not parse, so a typo cannot silently dispatch the task.
+
+Before spawning any session the driver runs `roadmap_cursor.py --owner-run-check <task>`:
+
+- **Any evidence file absent, or present but untracked by git** (exit 3): the loop logs
+  `owner run needed: <command>` and the missing paths, writes the same into
+  `overnight_logs/human_verification.md`, and **stops the run cleanly**. Not a skip (the
+  task stays next in the queue, so later tasks wait), and not a halt counted toward any
+  tolerance. Run the command by hand, let its evidence be committed, relaunch the loop.
+- **Every file present and tracked** (exit 0): dispatched as normal. The task's spec is then
+  "verify the evidence, commit if modified, tick"; it never runs the command.
+- **The check itself fails** (any other exit): the loop halts rather than dispatching.
+
+The contract with the owner's command: a file exists at an evidence path **only** when that
+run is complete. Today T31.4c and T31.4d carry the marker.
+
+### Long-run lint: `make check-roadmap-long-runs` (in `make check`)
+
+Fails when an open queue task's block asks for a long run and carries no `Owner-run:` line.
+The patterns are deliberately few and explicit (`LONG_RUN_PATTERNS` in
+`_roadmap_cursor_core.py`), matched per line, case-insensitive:
+
+| Pattern | Catches |
+|---|---|
+| `\bfull judge` | "full judge-agreement run", "full judge run" |
+| `judge-agreement` with no `--limit` on the same line | an unbounded `make check-judge-agreement` |
+| `\bfull eval(uation)? run` | a full eval run |
+| `\bbatch run` | a live batch run |
+| `mixtral` | the 26.4 GB judge model by name |
+
+Fix a finding by adding the `Owner-run:` line, or by bounding the run (`ARGS="--limit 5"`).
+Widen the list when a new long run appears; do not loosen it to silence a finding.
 
 ## Morning review
 
@@ -170,7 +215,25 @@ logged — it never turns the gate red.** Leave off for EVAL-P0..P7 (nearly pure
 turn on when a program touches `graph/`.
 
 The mixtral judge is deliberately NOT loop work: 26.44 GB on a 12 GB GPU means CPU
-inference. Judging is a deliberate batch (see `OVERNIGHT_LOOP_PLAN.md` §6.4).
+inference. Judging is a deliberate batch (see `OVERNIGHT_LOOP_PLAN.md` §6.4), run by the
+owner; the owner-run marker and the long-run lint above enforce it.
+
+## Resume once on no status token (DEC-360)
+
+Every task session is started with a fresh `claude -p … --session-id <uuid>` (a v4 UUID
+generated in bash). If it ends with no bare `AUTO_STATUS:` line, the driver resumes **that
+same session once**: `claude -p "/expand-linear-resume" --resume <uuid>`, with the prompt in
+`.claude/commands/expand-linear-resume.md` (finish in the foreground or clean the tree and
+halt, then print the token). The resume gets its own log, `task-<id>-resume-<ts>.log`, and
+the same post-session guards (baseline drift, frozen paths, worktree leak, timeout) run
+again after it. Halt only if the resume is also tokenless.
+
+Not resumed: a usage-limit log (its own restart path), a timeout (rc 124, already halted),
+and a log holding only `Execution error` (re-run fresh once instead, ISSUE-370).
+
+## Owner-run: judge agreement
+
+(filled in by the parent)
 
 ## Validating a change to the loop — without burning a night
 
