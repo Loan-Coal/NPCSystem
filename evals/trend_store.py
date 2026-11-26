@@ -163,11 +163,9 @@ class TrendRow(BaseModel):
         kappa_by_criterion: Per-judge_kind kappa, for localising a drop
             (tone_judge 1.000 against refusal_judge 0.225, ISSUE-184).
         retrieval_profile: Named retrieval configuration the run was generated under.
-        dialogue_hash: The run's per-engine dialogue prompt hash (RunConfig.dialogue_hash,
-            DEC-334) — identifies the runtime prompt variant. Changing it does NOT change
-            harness_version, so two runs on different prompts stay comparable; this field
-            is what names the difference. Rows written before DEC-334 carry the retired
-            dialogue_prompt_hash key instead, kept as an extra by extra="allow".
+        dialogue_hash: RunConfig.dialogue_hash (DEC-334) — names the prompt variant without
+            changing harness_version, so runs on different prompts stay comparable. Older
+            rows carry the retired dialogue_prompt_hash key, kept by extra="allow".
         git_sha: Short commit hash the run was generated at.
         prompt_token_budget: Serving-tier context budget in effect (see the retrieval- vs
             serving-tier split: this varies by restart, not per request).

@@ -143,10 +143,7 @@ def read_transcript(path: Path) -> TranscriptFile:
 
 
 def _read_generation_dir(outputs_path: Path, meta_path: Path) -> TranscriptFile:
-    """Reassemble a TranscriptFile from the gen-dir split format.
-
-    Warns, per engine, when the stored config's prompt hashes no longer match the current
-    prompt tree (run_config.warn_on_stale_prompt_hashes, DEC-334).
+    """Reassemble a TranscriptFile from the gen-dir split format; warn on stale prompt hashes.
 
     Args:
         outputs_path: Path to outputs.jsonl (one GenerationRecord per line).

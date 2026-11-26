@@ -239,16 +239,9 @@ class RunConfig(BaseModel):
             unreachable at config-resolution time — non-fatal, does not block the run.
             Defaults to None so runs generated before T16.4 still load. The two fields
             differing from git_sha is the stale-image signal.
-        dialogue_hash: Per-engine hash (DEC-334) over prompts/dialogue/, the moderation
-            content ceiling it also reads, and llm_config prompt.version (DEC-307).
-            Every <engine>_hash covers all that engine's prompt inputs
-            (_run_config_hashing.resolve_engine_hashes). '' on older runs.
-        gossip_hash: Per-engine hash for prompts/gossip/. '' on older runs.
-        chapter_hash: Per-engine hash for prompts/chapter/. '' on older runs.
-        memory_consolidation_hash: Per-engine hash for prompts/memory_consolidation/.
-        proactive_hash: Per-engine hash for prompts/proactive/. '' on older runs.
-        quest_generation_hash: Per-engine hash for prompts/quest_generation/.
-        warmup_hash: Per-engine hash for prompts/warmup/. '' on older runs.
+        dialogue_hash .. warmup_hash: One hash per engine over every prompt input it reads
+            (_run_config_hashing.resolve_engine_hashes; dialogue's adds the moderation
+            ceiling and prompt.version, DEC-307). Per run, not per case. '' on older runs.
 
     The ``seed`` field is honest as of EVAL-P20.0 (DEC-176): the protocol carries an
     optional seed, ollama_adapter.py sets ``options.seed``, and the dialogue engine forwards
@@ -306,12 +299,9 @@ def _read_llm_config(config_path: Path) -> dict[str, Any]:
 
 
 def warn_on_stale_prompt_hashes(config: RunConfig) -> set[str]:
-    """Warn for each engine whose stored prompt hash no longer matches the prompt tree.
+    """Warn per engine whose stored prompt hash no longer matches the prompt tree (DEC-334).
 
-    Called when a stored run is loaded (eval_records.read_transcript), so a run scored or
-    compared after one engine's prompt changed says which engine it no longer represents.
-    Hashes are stamped per run, not per case (DEC-334, amended 2026-11-26). Informational
-    only: nothing is refused, and empty hashes (runs before DEC-334) never warn.
+    Called when a stored run is loaded (eval_records.read_transcript). Informational only.
 
     Args:
         config: The stored run's RunConfig.
@@ -320,9 +310,8 @@ def warn_on_stale_prompt_hashes(config: RunConfig) -> set[str]:
     """
     current_version = str(_read_llm_config(_DIALOGUE_LLM_CONFIG)[_PROMPT_KEY][_VERSION_KEY])
     stored = {engine: str(getattr(config, f"{engine}_hash")) for engine in ENGINE_PROMPT_DIRS}
-    return check_per_engine_hash_staleness(
-        stored, _DIALOGUE_PROMPTS_DIR, dialogue_prompt_version=current_version
-    )
+    stale: set[str] = check_per_engine_hash_staleness(stored, _DIALOGUE_PROMPTS_DIR, dialogue_prompt_version=current_version)
+    return stale
 
 
 def _resolve_git_sha() -> str:
@@ -460,9 +449,8 @@ def resolve_run_config(
 
     resolved_cases_dir = cases_dir or _CASES_DIR
     resolved_prompts_dir = dialogue_prompts_dir or _DIALOGUE_PROMPTS_DIR
-    engine_hashes = resolve_engine_hashes(
-        resolved_prompts_dir, dialogue_prompt_version=str(prompt[_VERSION_KEY])
-    )
+    engine_hashes = resolve_engine_hashes(resolved_prompts_dir, dialogue_prompt_version=str(prompt[_VERSION_KEY]))
+    engine_hash_fields: dict[str, Any] = {f"{engine}_hash": h for engine, h in engine_hashes.items()}
 
     return RunConfig(
         prompt_version=str(prompt[_VERSION_KEY]),
@@ -485,12 +473,6 @@ def resolve_run_config(
         ),
         case_set_version=resolve_case_set_version(resolved_cases_dir),
         engine_build_sha=build_sha_fn(),
-        dialogue_hash=engine_hashes["dialogue"],
-        gossip_hash=engine_hashes["gossip"],
-        chapter_hash=engine_hashes["chapter"],
-        memory_consolidation_hash=engine_hashes["memory_consolidation"],
-        proactive_hash=engine_hashes["proactive"],
-        quest_generation_hash=engine_hashes["quest_generation"],
-        warmup_hash=engine_hashes["warmup"],
+        **engine_hash_fields,
         **corpus_fields(fetch_corpus_fingerprint),
     )
