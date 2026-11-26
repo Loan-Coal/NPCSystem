@@ -622,6 +622,19 @@ eval-score:
 check-judge-agreement:
 	PYTHONPATH=evals $(PYTHON) evals/check_judge_agreement.py $(ARGS)
 
+# judge-agreement-run: the owner-run T31.4 batch (tone, commits, affirms; ~15 h of mixtral).
+# Run in the loop worktree, foreground. Holds the loop lock, resumes from a git-ignored
+# checkpoint, commits each complete evidence file. Re-run the same command to resume.
+# Git Bash by full path on Windows: make's cmd.exe shell would resolve bare `bash` to WSL.
+ifeq ($(OS),Windows_NT)
+GIT_BASH ?= "C:/Program Files/Git/bin/bash.exe"
+else
+GIT_BASH ?= bash
+endif
+.PHONY: judge-agreement-run
+judge-agreement-run:
+	$(GIT_BASH) scripts/judge_agreement_run.sh
+
 # eval-calibrate: per-scorer confusion matrices, Cohen's κ with bootstrap CI (EVAL-P5.4).
 # Usage: make eval-calibrate [LABELS=evals/calibration/labels_v1.jsonl]
 eval-calibrate:

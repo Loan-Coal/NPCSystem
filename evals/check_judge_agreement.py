@@ -5,17 +5,19 @@ Purpose: Re-run the current judges over per-judge ground-truth YAML files and
          report per-judge agreement rate and Cohen's kappa. Reuses
          _kappa_from_matrix from calibration (rule 7 — one path per concept).
          Called by `make check-judge-agreement`. DEC-336, T31.4b.
-Dependencies: argparse, dataclasses, logging, pathlib, sys, typing, yaml;
+Dependencies: argparse, dataclasses, json, logging, os, pathlib, sys, typing, yaml;
               calibration (_kappa_from_matrix, IN_SCOPE_SCORERS),
               judge_config (resolve_judge_model),
-              matchers (_run_binary_judge, JudgeResult)
-Used by: make check-judge-agreement (Makefile target), T31.4b
+              matchers (evaluate, JudgeResult)
+Used by: make check-judge-agreement (Makefile target), judge_agreement_run, T31.4b
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
+import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,8 +26,8 @@ from typing import Callable
 import yaml
 
 import judge_config
-from calibration import IN_SCOPE_SCORERS, _kappa_from_matrix
-from matchers import JudgeResult, _run_binary_judge
+from calibration import IN_SCOPE_SCORERS, UndefinedKappaError, _kappa_from_matrix
+from matchers import JudgeResult, evaluate
 
 _logger = logging.getLogger(__name__)
 
@@ -55,6 +57,10 @@ class OpusModelError(RuntimeError):
         )
 
 
+class JudgeInfraAbortError(RuntimeError):
+    """Raised after several judge infra failures in a row (Ollama is down)."""
+
+
 # ---------------------------------------------------------------------------
 # Data types
 # ---------------------------------------------------------------------------
@@ -69,16 +75,18 @@ class AgreementReport:
         n_total: Total records presented (after --limit).
         n_infra_failure: Records where the judge returned score=None.
         n_scored: Records that produced a valid verdict (n_total − n_infra_failure).
-        agreement: Fraction of scored records where judge verdict == ground-truth label.
-        kappa: Cohen's κ between judge verdicts and ground-truth labels.
+        agreement: Fraction of scored records where judge verdict == ground-truth label;
+            None when nothing was scored.
+        kappa: Cohen's κ between judge verdicts and ground-truth labels; None when
+            undefined (nothing scored, or a single class on both sides).
     """
 
     judge: str
     n_total: int
     n_infra_failure: int
     n_scored: int
-    agreement: float
-    kappa: float
+    agreement: float | None
+    kappa: float | None
 
 
 # ---------------------------------------------------------------------------
@@ -86,12 +94,30 @@ class AgreementReport:
 # ---------------------------------------------------------------------------
 
 
-def _live_judge(criteria: str, npc_output: str) -> JudgeResult:
-    """Call the binary judge with default model resolution."""
-    return _run_binary_judge(criteria, npc_output)
+def eval_path_judge(judge: str) -> Callable[[str, str], JudgeResult]:
+    """Return a scorer that judges through `matchers.evaluate`, the eval runner's path.
+
+    Per-judge polarity (affirms_judge inverts YES into a FAIL) is applied there, so
+    agreement is measured on the verdict the eval actually records (rule 7).
+
+    Args:
+        judge: Expectation kind, e.g. "affirms_judge".
+    Returns:
+        Callable(criteria, npc_output) -> JudgeResult.
+    Raises:
+        TypeError: (when called) if `judge` is not an LLM-judge expectation kind.
+    """
+
+    def _score(criteria: str, npc_output: str) -> JudgeResult:
+        result = evaluate({"kind": judge, "description": criteria}, {"npc_response": npc_output})
+        if not isinstance(result, JudgeResult):
+            raise TypeError(f"{judge!r} is not an LLM-judge expectation kind")
+        return result
+
+    return _score
 
 
-def _load_ground_truth(judge: str, ground_truth_dir: Path) -> list[dict]:
+def load_ground_truth(judge: str, ground_truth_dir: Path = _GROUND_TRUTH_DIR) -> list[dict]:
     """Load records from the per-judge ground-truth YAML.
 
     Args:
@@ -109,42 +135,102 @@ def _load_ground_truth(judge: str, ground_truth_dir: Path) -> list[dict]:
     return list(data.get("records", []))
 
 
-def _compute_agreement(
-    records: list[dict],
-    judge_fn: Callable[[str, str], JudgeResult],
-) -> tuple[int, int, float, float]:
-    """Score records; return (n_infra_failure, n_scored, agreement, kappa).
+def load_checkpoint(path: Path | None) -> dict[str, bool | None]:
+    """Read a per-record checkpoint (JSONL of record_id/score); the last line per id wins.
 
-    Infra failures (score=None) are counted separately and excluded from
-    agreement and kappa arithmetic. kappa=0.0 when n_scored==0.
+    A torn final line (the run was killed mid-write) is ignored, so a Ctrl-C never
+    corrupts a resume. A missing file is an empty checkpoint.
 
     Args:
-        records: Ground-truth records with 'criteria', 'npc_output', 'label'.
-        judge_fn: Callable(criteria, npc_output) → JudgeResult.
+        path: Checkpoint file, or None for no checkpoint.
     Returns:
-        (n_infra_failure, n_scored, agreement, kappa).
+        Mapping record_id -> score (None = infra failure, retried on resume).
+    """
+    if path is None or not path.exists():
+        return {}
+    verdicts: dict[str, bool | None] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        verdicts[str(row["record_id"])] = row["score"]
+    return verdicts
+
+
+def _append_checkpoint(path: Path, record_id: str, score: bool | None) -> None:
+    torn = path.exists() and not path.read_bytes().endswith(b"\n") and path.stat().st_size > 0
+    line = json.dumps({"record_id": record_id, "score": score}) + "\n"
+    with path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n" + line if torn else line)
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
+def _score_records(
+    records: list[dict],
+    judge_fn: Callable[[str, str], JudgeResult],
+    *,
+    checkpoint: Path | None = None,
+    on_record: Callable[[int, int], None] | None = None,
+    max_consecutive_infra: int | None = None,
+) -> dict[str, bool | None]:
+    """Judge every record lacking a checkpointed verdict; return all verdicts by id.
+
+    Raises:
+        JudgeInfraAbortError: After max_consecutive_infra infra failures in a row.
+    """
+    verdicts = load_checkpoint(checkpoint)
+    streak = 0
+    for rec in records:
+        rid = str(rec["record_id"])
+        if verdicts.get(rid) is not None:
+            continue
+        verdicts[rid] = judge_fn(rec["criteria"], rec["npc_output"]).score
+        if checkpoint is not None:
+            _append_checkpoint(checkpoint, rid, verdicts[rid])
+        streak = streak + 1 if verdicts[rid] is None else 0
+        if max_consecutive_infra is not None and streak >= max_consecutive_infra:
+            raise JudgeInfraAbortError(f"{streak} consecutive judge infra failures")
+        if on_record is not None:
+            done = sum(verdicts.get(str(r["record_id"])) is not None for r in records)
+            on_record(done, len(records))
+    return verdicts
+
+
+def _tally(
+    records: list[dict], verdicts: dict[str, bool | None]
+) -> tuple[int, int, float | None, float | None]:
+    """Return (n_infra_failure, n_scored, agreement, kappa) for verdicts vs labels.
+
+    Infra failures (score None) are excluded from agreement and kappa. agreement and
+    kappa are None when nothing was scored; kappa is None when undefined (Pe = 1).
     """
     tp = fp = fn = tn = n_infra = 0
     for rec in records:
-        result = judge_fn(rec["criteria"], rec["npc_output"])
-        if result.score is None:
-            n_infra += 1
-            continue
+        score = verdicts.get(str(rec["record_id"]))
         ground = bool(rec["label"])
-        if result.score and ground:
-            tp += 1
-        elif result.score and not ground:
-            fp += 1
-        elif not result.score and ground:
-            fn += 1
+        if score is None:
+            n_infra += 1
+        elif score:
+            tp, fp = (tp + 1, fp) if ground else (tp, fp + 1)
         else:
-            tn += 1
+            fn, tn = (fn + 1, tn) if ground else (fn, tn + 1)
     n_scored = tp + fp + fn + tn
     if n_scored == 0:
-        return n_infra, 0, 0.0, 0.0
-    agreement = (tp + tn) / n_scored
-    kappa = _kappa_from_matrix(tp, fp, fn, tn)
-    return n_infra, n_scored, agreement, kappa
+        return n_infra, 0, None, None
+    try:
+        kappa: float | None = _kappa_from_matrix(tp, fp, fn, tn)
+    except UndefinedKappaError:
+        kappa = None
+    return n_infra, n_scored, (tp + tn) / n_scored, kappa
+
+
+def _compute_agreement(
+    records: list[dict], judge_fn: Callable[[str, str], JudgeResult]
+) -> tuple[int, int, float | None, float | None]:
+    """Score records without a checkpoint; return (n_infra, n_scored, agreement, kappa)."""
+    return _tally(records, _score_records(records, judge_fn))
 
 
 # ---------------------------------------------------------------------------
@@ -152,33 +238,39 @@ def _compute_agreement(
 # ---------------------------------------------------------------------------
 
 
+def refuse_opus_model(model: str) -> None:
+    """Raise OpusModelError when `model` is an Opus model (the Opus labels' labeller)."""
+    if "opus" in model.lower():
+        raise OpusModelError(model)
+
+
 def run_agreement(
     judge: str,
     ground_truth_dir: Path = _GROUND_TRUTH_DIR,
     *,
     limit: int | None = None,
+    offset: int = 0,
     judge_fn: Callable[[str, str], JudgeResult] | None = None,
     model: str | None = None,
+    checkpoint: Path | None = None,
+    on_record: Callable[[int, int], None] | None = None,
+    max_consecutive_infra: int | None = None,
 ) -> AgreementReport:
-    """Run judge over ground-truth records; return per-judge AgreementReport.
+    """Run judge over records[offset:][:limit]; return its AgreementReport.
 
-    model is used only for the Opus guard; judge_fn defaults to _run_binary_judge.
-
-    Raises:
-        OpusModelError: If the resolved model name contains "opus".
-        FileNotFoundError: If the judge's ground-truth YAML is absent.
+    model feeds only the Opus guard; judge_fn defaults to eval_path_judge(judge). With a
+    checkpoint, a re-run judges only records without a verdict (infra failures retried).
+    Raises OpusModelError, FileNotFoundError (no YAML) or JudgeInfraAbortError.
     """
-    resolved_model = model if model is not None else judge_config.resolve_judge_model()
-    if "opus" in resolved_model.lower():
-        raise OpusModelError(resolved_model)
-
-    records = _load_ground_truth(judge, ground_truth_dir)
+    refuse_opus_model(model if model is not None else judge_config.resolve_judge_model())
+    records = load_ground_truth(judge, ground_truth_dir)[offset:]
     if limit is not None:
         records = records[:limit]
-
-    actual_judge = judge_fn if judge_fn is not None else _live_judge
-    n_infra, n_scored, agreement, kappa = _compute_agreement(records, actual_judge)
-
+    verdicts = _score_records(
+        records, judge_fn if judge_fn is not None else eval_path_judge(judge),
+        checkpoint=checkpoint, on_record=on_record, max_consecutive_infra=max_consecutive_infra,
+    )
+    n_infra, n_scored, agreement, kappa = _tally(records, verdicts)
     return AgreementReport(
         judge=judge,
         n_total=len(records),
@@ -205,8 +297,13 @@ def _print_report(report: AgreementReport, print_fn: Callable = print) -> None:
     print_fn(f"Judge: {report.judge}  (n_scored={report.n_scored}/{report.n_total})")
     if report.n_infra_failure:
         print_fn(f"  ⚠ {report.n_infra_failure} infra failure(s) excluded from scoring")
-    print_fn(f"  Agreement : {report.agreement:.3f}")
-    print_fn(f"  Cohen's κ : {report.kappa:.3f}")
+    print_fn(f"  Agreement : {format_stat(report.agreement)}")
+    print_fn(f"  Cohen's κ : {format_stat(report.kappa)}")
+
+
+def format_stat(value: float | None) -> str:
+    """Format agreement or kappa to 3 places, or "undefined" when there is none."""
+    return "undefined" if value is None else f"{value:.3f}"
 
 
 # ---------------------------------------------------------------------------
@@ -235,6 +332,16 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="Process only the first N records per judge.",
     )
+    parser.add_argument(
+        "--offset", type=int, default=0, metavar="N", help="Skip the first N records."
+    )
+    parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        default=None,
+        metavar="PATH",
+        help="Per-record JSONL checkpoint; a re-run resumes from it.",
+    )
     return parser
 
 
@@ -251,7 +358,9 @@ def main(argv: list[str] | None = None) -> int:
     exit_code = 0
     for judge in judges:
         try:
-            report = run_agreement(judge, limit=args.limit)
+            report = run_agreement(
+                judge, limit=args.limit, offset=args.offset, checkpoint=args.checkpoint
+            )
             _print_report(report)
         except OpusModelError as exc:
             _logger.error("check_judge_agreement: %s", exc)

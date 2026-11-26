@@ -8894,6 +8894,8 @@ The harness cuts run before the shrink, because they shrink what every later ses
 
 **Owner notes.** Option 1 (overrides the default). Simplified ground truth; no new labelling pipeline.
 
+**Amended 2026-11-26:** `check_judge_agreement` scored every judge through the raw `_run_binary_judge`, so `affirms_judge` was measured with its polarity un-inverted (a YES verdict counted as a pass while the ground-truth label, and the eval runner, count it as a fail); the 5-record sample's affirms kappa 0.000 was this bug. Each judge is now scored through `matchers.evaluate`, the eval runner's own dispatch, so polarity is applied in one place (rule 7); `commits_judge` and `tone_judge` were already YES = pass. Kappa is reported as `undefined` (never 0.000) when nothing was scored or both sides are a single class (tone ground truth is 239 True / 7 False, so a small `--limit` hits it); agreement is `undefined` when nothing was scored.
+
 ---
 
 ## DEC-337: `OkEnvelope` `{"ok": bool, "data": T | null, "error": str | null}` enforced universally
