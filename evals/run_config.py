@@ -35,7 +35,9 @@ from pydantic import BaseModel, ConfigDict
 import judge_config as _judge_config
 from _run_config_corpus import corpus_fields
 from _run_config_hashing import (
+    ENGINE_PROMPT_DIRS,
     GoldenSetVersionError,
+    check_per_engine_hash_staleness,
     hash_dialogue_prompts as _hash_dialogue_prompts,
     resolve_engine_hashes,
     resolve_case_set_version,
@@ -84,6 +86,7 @@ __all__ = [
     "UNKNOWN_DIGEST",
     "resolve_golden_set_version",
     "resolve_run_config",
+    "warn_on_stale_prompt_hashes",
 ]
 
 
@@ -306,6 +309,26 @@ def _read_llm_config(config_path: Path) -> dict[str, Any]:
     """
     with config_path.open(encoding="utf-8") as fh:
         return yaml.safe_load(fh) or {}
+
+
+def warn_on_stale_prompt_hashes(config: RunConfig) -> set[str]:
+    """Warn for each engine whose stored prompt hash no longer matches the prompt tree.
+
+    Called when a stored run is loaded (eval_records.read_transcript), so a run scored or
+    compared after one engine's prompt changed says which engine it no longer represents.
+    Hashes are stamped per run, not per case (DEC-334, amended 2026-11-26). Informational
+    only: nothing is refused, and empty hashes (runs before DEC-334) never warn.
+
+    Args:
+        config: The stored run's RunConfig.
+    Returns:
+        Names of the stale engines.
+    """
+    current_version = str(_read_llm_config(_DIALOGUE_LLM_CONFIG)[_PROMPT_KEY][_VERSION_KEY])
+    stored = {engine: str(getattr(config, f"{engine}_hash")) for engine in ENGINE_PROMPT_DIRS}
+    return check_per_engine_hash_staleness(
+        stored, _DIALOGUE_PROMPTS_DIR, dialogue_prompt_version=current_version
+    )
 
 
 def _resolve_git_sha() -> str:
