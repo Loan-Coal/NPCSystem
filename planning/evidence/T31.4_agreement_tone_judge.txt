@@ -1,0 +1,15 @@
+# T31.4 judge agreement: tone_judge (written by make judge-agreement-run, DEC-336)
+status: complete
+agreement: 0.992
+kappa: 0.853
+n_total: 246
+n_scored: 246
+infra_failures: 0
+git_head: 052f89c651be16f0da90fff6f461acfa46f2ca71
+judge_model: mixtral:8x7b
+ollama_digest: a3b6bef0f836ff29ddb576a80eeb1b7def43ec9b809466f62e96adb871fe8498
+ground_truth: evals/ground_truth/tone_judge.yaml
+ground_truth_sha256: 7cf55e128345bad570f6e2f60c25d7fb938ec93a8ee2f3df1a0be8119abbc316
+judge_prompt: prompts/eval/tone_judge.yaml
+judge_prompt_sha256: 92ea4a63beef1302cb161e0c176912a463ebfd14a2a9478a7c1d49156ff8b65d
+finished_at: 2026-11-26T19:55:07+00:00
