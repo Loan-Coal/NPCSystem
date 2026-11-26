@@ -644,3 +644,59 @@ Evidence IDs map to `findings/` JSON files. Rule references map to CLAUDE.md "Th
 **Unblocks:** one small task.
 
 **Answer:** option 1.
+
+---
+
+## D-039: Push the need filter into the shared reader (S6b backlog)
+
+**Context:** D15-006. `_fetch_top_unmet_need` (`retrieval/context/context_graph_readers.py:61-91`) loads every need through `get_needs_for_character` and keeps one in Python. The reader has two other callers (`graph/repositories/planning_repository.py`, `graph/repositories/quest_generation_repository.py`). D-035's concurrency does not address it.
+
+**Options:** 1. Optional `below` / `limit` parameters on `get_needs_for_character`; the context path asks for one row; other callers unchanged (one reader, rule 7 kept). 2. Leave it.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** folds into the D-035 task; D15-006 closed.
+
+**Answer:** option 1.
+
+---
+
+## D-040: Keep the scorer trust policy; archive the next-generation case-set record (S6b backlog)
+
+**Context:** D08-007. The finding's premise (the judged layer cannot be published) no longer holds: D-009 repairs it. `docs/SCORER_TRUST_POLICY.md` is cited by 28 files (O7, `DECISIONS.md`, `evals/scorer_trust_policy.py`'s policy). `docs/EVAL_NEXT_GENERATION_CASE_SET.md` is the decision record for a run that did happen (`evals/generations/k3_61b01dad_negadv`, 2026-09-04, per its own addendum) although its header still says "unrun"; its only code-adjacent reader is `evals/calibration/case_strata.yaml`, which O14 deletes by hand.
+
+**Options:** 1. Keep the policy doc; archive the case-set record after O14 and fix its header. 2. Keep the policy; delete the record. 3. Finding as written (merge + delete). 4. Keep both.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** one small docs task, after O14.
+
+**Answer:** option 1. Approved: file move (archive) of `docs/EVAL_NEXT_GENERATION_CASE_SET.md`.
+
+---
+
+## D-041: Do not split `evals/cases/` (S6b backlog)
+
+**Context:** D05-011. 108 flat files already prefixed `case_pos_` / `case_neg_` / `case_adv_`. `case_set_version` hashes each file's relative path (`evals/_run_config_hashing.py:96`), so a move orphans every past run's comparability; `evals/runner.py:60` globs non-recursively and would load no cases after a split.
+
+**Options:** 1. Reject. 2. Split, switch to `rglob`, hash basenames. 3. Split and accept orphaning.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** nothing; the finding closes.
+
+**Answer:** option 1: reject; no task.
+
+---
+
+## D-042: Keep the chapter LLM call; check whether chapters have a consumer (S6b backlog)
+
+**Context:** D11-003. The finding says `label_chapter_by_rules` fully covers the LLM; it does not — it reads only `events[0]`'s type and returns one of six fixed titles. Rule 8 is a heuristic now (DEC-346), and DEC-340 kept the comparable quest LLM call. No consumer of chapter titles was found in `demo_game/`, `server_ui/` or the API routes; graph RAG traverses `PART_OF_CHAPTER` edges, unverified whether a title reaches a prompt.
+
+**Options:** 1. Keep the LLM call and log an ISSUE to find any consumer of chapter output; if none, the chapter engine is a rule-2 deletion candidate. 2. Delete the LLM path. 3. Keep, no follow-up.
+
+**Recommended default:** Option 1.
+
+**Unblocks:** one ISSUE entry (not a task); D11-003 rejected.
+
+**Answer:** option 1.
