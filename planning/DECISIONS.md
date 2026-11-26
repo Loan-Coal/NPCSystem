@@ -8822,6 +8822,8 @@ The harness cuts run before the shrink, because they shrink what every later ses
 
 **Owner notes.** Option 1 (overrides the default).
 
+**Amended 2026-11-26:** "Arrives as a new file" overstates it. Registration runs only when the module is imported, and nothing auto-discovers modules (the owner rejected auto-discovery). A new backend still needs one import line in `engines/llm/__init__.py`; a new distortion strategy still needs one import line in the list at the bottom of `engines/gossip/distortion_strategy.py`. Built-in strategy indices 0-3 (omission, exaggeration, role_swap, timeline_shift) are pinned by `_BUILTIN_ORDER` in that module, not by import order, because importing a strategy module first made it register last and shifted the seed-to-strategy mapping.
+
 ---
 
 ## DEC-333: `EngineRegistry` dataclass collapses `TickScheduler.__init__`; engines self-register
@@ -8837,6 +8839,8 @@ The harness cuts run before the shrink, because they shrink what every later ses
 **Rejected.** *Option 2 (code-gen helper, ratify 5-file pattern)*: does not fix the 40-line violation. *Option 3 (kwargs dict, 3-file edit)*: partial fix.
 
 **Owner notes.** None. Option 1 chosen.
+
+**Amended 2026-11-26:** The cost is not one file. Registration is `register_engine_slot()` in `scheduler/engine_registry.py` (not `EngineRegistry.register()`), called from the `api/dependencies_*` modules, with no auto-discovery (rejected by the owner). A new engine still needs an `EngineRegistry` field plus `TickScheduler` wiring to run it, and its dependency module must be imported. `build_engine_registry()` used to drop a slot name with no `EngineRegistry` field silently; it now raises `EngineWiringError` naming the slot and the missing piece.
 
 ---
 
