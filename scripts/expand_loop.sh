@@ -14,7 +14,18 @@
 # contains its own tick. The commit IS the transaction. Kill this script at any instant
 # — Ctrl-C, power cut, laptop lid — and there is nothing to reconcile: the next launch
 # reads the roadmap, finds the first unticked task, and continues. There is no cursor
-# file, no run-state JSON, no session id to resume. Do not add one.
+# file, no run-state JSON, no persisted session id. Do not add one. (The one session id
+# the driver holds lives in memory for a single task, for the resume-once below.)
+#
+# RESUME ONCE (DEC-360): each task session gets a fresh `--session-id <uuid>`. If it ends
+# with no status token (and it is not a usage limit, a timeout or a bare "Execution
+# error"), the driver resumes THAT session once with `--resume <uuid>` and the prompt in
+# .claude/commands/expand-linear-resume.md. A second missing token halts as before.
+#
+# OWNER-RUN STOP (DEC-360): a task whose roadmap body carries an `Owner-run:` line is
+# dispatched only once every evidence file it names exists and is tracked. Until then the
+# loop prints "owner run needed: <command>", flags it, and stops cleanly BEFORE spawning a
+# session: a stop, not a skip, and not a halt counted toward any tolerance.
 #
 # ------------------------------------------------------------------------------
 # STATUS TOKENS (the skill's last line, bare, never in backticks — scar 6.9)
@@ -29,7 +40,7 @@
 # ------------------------------------------------------------------------------
 # THE SCARS — each is a lost night upstream. Do not remove these.
 # ------------------------------------------------------------------------------
-#  6.1  Never background the gate. A headless turn ends the moment it stops calling
+#  6.1  Never background anything (the gate first). A headless turn ends when it stops calling
 #       tools; a session that backgrounds `make check` dies with work uncommitted.
 #       Enforced in the SKILL prompt, in bold, three times. It is load-bearing.
 #  6.2  Commit before you stop. Leftovers in the tree make the next run's clean-tree
@@ -128,7 +139,7 @@ STOP_EPOCH=""
 
 # Paths that task sessions must never write (DEC-316). Defined here — not in Python — so
 # the running session cannot edit the list it is checked against.
-TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|gate_attribution\.py|gate_confirm\.py|classify_gate_failure\.py|worktree_guard\.py|_roadmap_cursor_core\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-next\.md$|\.claude/settings)'
+TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|gate_attribution\.py|gate_confirm\.py|classify_gate_failure\.py|worktree_guard\.py|_roadmap_cursor_core\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-(next|resume)\.md$|\.claude/settings)'
 
 KEEP_SERVICES="${KEEP_SERVICES:-0}"
 
@@ -481,8 +492,9 @@ checkpoint_reports() {
 # claude sessions
 # ======================================================================================
 run_claude_session() {
-  # Usage: run_claude_session <logfile> <timeout> <model> <prompt>
-  local logfile="$1" timeout="$2" model="$3" prompt="$4" rc=0
+  # Usage: run_claude_session <logfile> <timeout> <model> <prompt> [<session-args>]
+  # <session-args> is "--session-id <uuid>" for a task, "--resume <uuid>" for its resume.
+  local logfile="$1" timeout="$2" model="$3" prompt="$4" session_args="${5:-}" rc=0
   if [ "$DRY_RUN" = "1" ]; then
     echo "DRY-RUN: would run claude with prompt: $prompt" > "$logfile"
     echo "AUTO_STATUS: DRY_RUN" >> "$logfile"
@@ -490,7 +502,7 @@ run_claude_session() {
   fi
   # shellcheck disable=SC2086
   compat_run_timeout "$timeout" "$logfile" \
-    claude -p "$prompt" --model "$model" $CLAUDE_PERMISSION_ARGS
+    claude -p "$prompt" --model "$model" $session_args $CLAUDE_PERMISSION_ARGS
   rc=$?
   [ "$rc" -eq 124 ] && log "session TIMED OUT after ${timeout}s (tree reaped)"
   return "$rc"
@@ -502,6 +514,17 @@ read_status_token() {
   # reading as a halt.
   grep -aoE '^AUTO_STATUS: [A-Z_]+( .*)?$' "$1" 2>/dev/null | tail -1 | sed 's/^AUTO_STATUS: //'
 }
+
+# A random version-4 UUID for `claude --session-id` (verified in `claude --help`, 2.1.191:
+# "--session-id <uuid>  Use a specific session ID for the conversation (must be a valid
+# UUID)"). Pure bash: Git Bash has no /proc/sys/kernel/random/uuid and no uuidgen.
+new_session_id() {
+  printf '%04x%04x-%04x-4%03x-%x%03x-%04x%04x%04x\n' "$RANDOM" "$RANDOM" "$RANDOM" \
+    $((RANDOM & 0xfff)) $((8 + RANDOM % 4)) $((RANDOM & 0xfff)) "$RANDOM" "$RANDOM" "$RANDOM"
+}
+
+# Resume-once prompt: a slash command, like the task prompt (.claude/commands/).
+RESUME_PROMPT="${RESUME_PROMPT:-/expand-linear-resume}"
 
 looks_like_usage_limit() {
   grep -qaiE 'usage limit reached|approaching your usage limit|resets at|rate.?limit exceeded' "$1" 2>/dev/null
@@ -844,7 +867,8 @@ handle_task_result() {
         return 0
       fi
       flag_for_human "no status token from task $task" \
-        "The session ended without a bare AUTO_STATUS line. Log: $tasklog"
+        "The session ended without a bare AUTO_STATUS line, and so did its one resume
+(DEC-360; a usage limit or a bare 'Execution error' is never resumed). Log: $tasklog"
       log "HALT: no status token (see $tasklog)"
       return 2 ;;
 
@@ -855,23 +879,11 @@ handle_task_result() {
   esac
 }
 
-run_one_task() {
-  # Usage: run_one_task <phase> <task> [<log-suffix>]  (the suffix marks the retry's log)
-  local phase="$1" task="$2" suffix="${3:-}"
-  local tasklog="$LOOP_LOG_DIR/task-$task$suffix-$(date +%s).log"
-  local rc token
-
-  local wt_before="$LOOP_STATE_DIR/worktrees-before-$task.json" leaks
-  local baseline_before before_sha
-  baseline_before="$(sha256sum "$LOOP_STATE_DIR/gate_baseline.json" 2>/dev/null | awk '{print $1}')"
-  before_sha="$(git rev-parse HEAD)"
-  log "--- task $task (phase $phase) -> $tasklog"
-  $PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" snapshot > "$wt_before" 2>>"$SESSION_LOG" \
-    || log "WARNING: worktree snapshot failed — this task runs without the leak guard"
-  run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" \
-    "/expand-linear-next --auto --single-task --phase $phase --task $task"
-  rc=$?
-
+post_session_checks() {
+  # Usage: post_session_checks <phase> <task> <rc> <baseline_before> <before_sha> <wt_before>
+  # The guards after ANY session of a task (first run or resume): 0 carry on, 2 halt. Re-run
+  # after a resume, because a resumed session can write as much as a fresh one.
+  local phase="$1" task="$2" rc="$3" baseline_before="$4" before_sha="$5" wt_before="$6" leaks
   check_gate_baseline_drift "$phase" "$task" "$baseline_before" || return 2
   check_frozen_paths "$phase" "$task" "$before_sha" || return 2
 
@@ -895,6 +907,28 @@ changes are NOT on $(git rev-parse --abbrev-ref HEAD) — reconcile before resum
     fi
     return 2
   fi
+  return 0
+}
+
+run_one_task() {
+  # Usage: run_one_task <phase> <task> [<log-suffix>]  (the suffix marks the retry's log)
+  local phase="$1" task="$2" suffix="${3:-}"
+  local tasklog="$LOOP_LOG_DIR/task-$task$suffix-$(date +%s).log"
+  local rc token session_id
+
+  local wt_before="$LOOP_STATE_DIR/worktrees-before-$task.json"
+  local baseline_before before_sha
+  baseline_before="$(sha256sum "$LOOP_STATE_DIR/gate_baseline.json" 2>/dev/null | awk '{print $1}')"
+  before_sha="$(git rev-parse HEAD)"
+  session_id="$(new_session_id)"
+  log "--- task $task (phase $phase, session $session_id) -> $tasklog"
+  $PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" snapshot > "$wt_before" 2>>"$SESSION_LOG" \
+    || log "WARNING: worktree snapshot failed — this task runs without the leak guard"
+  run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" \
+    "/expand-linear-next --auto --single-task --phase $phase --task $task" \
+    "--session-id $session_id"
+  rc=$?
+  post_session_checks "$phase" "$task" "$rc" "$baseline_before" "$before_sha" "$wt_before" || return 2
 
   token="$(read_status_token "$tasklog")"
   log "status token: '${token:-<none>}'"
@@ -907,7 +941,40 @@ changes are NOT on $(git rev-parse --abbrev-ref HEAD) — reconcile before resum
     run_one_task "$phase" "$task" "-retry"
     return $?
   fi
+
+  # DEC-360: resume the same session once. Never for a usage limit (its own restart path) or
+  # a bare "Execution error" (no work to resume; ISSUE-370 above re-runs it fresh).
+  if [ -z "$token" ] && ! looks_like_usage_limit "$tasklog" && ! is_bare_execution_error "$tasklog"; then
+    tasklog="$LOOP_LOG_DIR/task-$task$suffix-resume-$(date +%s).log"
+    log "task $task: no status token; resuming session $session_id once -> $tasklog"
+    run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" "$RESUME_PROMPT" "--resume $session_id"
+    rc=$?
+    post_session_checks "$phase" "$task" "$rc" "$baseline_before" "$before_sha" "$wt_before" || return 2
+    token="$(read_status_token "$tasklog")"
+    log "status token after resume: '${token:-<none>}'"
+  fi
   handle_task_result "$phase" "$task" "$token" "$tasklog"
+}
+
+owner_run_gate() {
+  # Usage: owner_run_gate <task>  -> 0 dispatch, 3 owner run needed (clean stop), 2 halt.
+  # DEC-360. Deterministic and before any session: the cursor reads the task's Owner-run:
+  # line and checks every evidence file exists and is tracked. A failing CHECK halts rather
+  # than dispatches: a session must never get a task whose evidence it might go and make.
+  local task="$1" out rc=0
+  out="$(cursor --owner-run-check "$task" 2>&1)" || rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  if [ "$rc" -eq 3 ]; then
+    printf '%s\n' "$out" | while IFS= read -r line; do log "$line"; done
+    flag_for_human "owner run needed before $task" "$out
+
+The loop stopped before spawning a session for $task. Run the command above by hand (it
+is not loop work), let its evidence be committed, then relaunch the loop."
+    return 3
+  fi
+  flag_for_human "owner-run check failed for $task" "rc=$rc: $out"
+  log "HALT: owner-run check failed for $task (rc=$rc)"
+  return 2
 }
 
 # ======================================================================================
@@ -950,6 +1017,11 @@ main() {
     phase="$(echo "$next" | sed -n 's/.*PHASE=\([^ ]*\).*/\1/p')"
     task="$(echo "$next"  | sed -n 's/.*TASK=\([^ ]*\).*/\1/p')"
     [ -n "$phase" ] && [ -n "$task" ] || fatal "could not parse cursor output: $next"
+
+    # DEC-360: an owner-run task with missing evidence stops the run before any session.
+    owner_run_gate "$task"; rc=$?
+    [ "$rc" -eq 3 ] && { log "stopping: owner run needed for $task (clean stop, not a halt)"; break; }
+    [ "$rc" -eq 2 ] && { log "stopping: halt condition"; break; }
 
     # ISSUE-126, root cause. Tasks are ticked by the SESSION (`cursor --mark` inside
     # /expand-linear-next), never by this driver — `grep "cursor --mark" scripts/expand_loop.sh`

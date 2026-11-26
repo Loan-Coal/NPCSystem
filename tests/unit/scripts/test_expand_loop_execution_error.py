@@ -88,11 +88,13 @@ def test_two_bare_execution_errors_halt_as_before(tmp_path: Path) -> None:
     assert "FLAG: no status token from task TASK" in out
 
 
-def test_a_log_with_other_content_is_not_retried(tmp_path: Path) -> None:
-    """Only a log that holds nothing but "Execution error" is transient; anything else halts."""
+def test_a_log_with_other_content_is_resumed_not_retried(tmp_path: Path) -> None:
+    """Only a bare "Execution error" is re-run fresh; anything else takes the one resume
+    (DEC-360), and a resume with no token halts. call2.log is absent, so cp fails and the
+    resume's log is empty."""
     out = _run_task(tmp_path, ["Execution error\nTraceback: something real broke\n"])
 
-    assert "rc=2 calls=1" in out
+    assert "rc=2 calls=2" in out
     assert "FLAG: no status token from task TASK" in out
 
 
