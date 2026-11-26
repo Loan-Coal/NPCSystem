@@ -1,0 +1,15 @@
+# T31.4 judge agreement: affirms_judge (written by make judge-agreement-run, DEC-336)
+status: complete
+agreement: 0.888
+kappa: 0.179
+n_total: 267
+n_scored: 267
+infra_failures: 0
+git_head: ccb24c26b756e4ac1bb040f4b4f76cf977592bad
+judge_model: mixtral:8x7b
+ollama_digest: a3b6bef0f836ff29ddb576a80eeb1b7def43ec9b809466f62e96adb871fe8498
+ground_truth: evals/ground_truth/affirms_judge.yaml
+ground_truth_sha256: 9a3d964b42e0bbaab3e1a2a554ccb718362bb45623c3273db22e1aa8ccfbda5c
+judge_prompt: prompts/eval/tone_judge.yaml
+judge_prompt_sha256: 92ea4a63beef1302cb161e0c176912a463ebfd14a2a9478a7c1d49156ff8b65d
+finished_at: 2026-11-26T20:37:27+00:00
