@@ -2287,6 +2287,40 @@ Done when: every top-level folder has a README of at most 30 lines, the gate is 
 `make check` is green.
 LOC: 0 non-test.
 
+- [ ] **T31.6c** Delete the eval, e2e and probe code that calls routes T30.4 deleted (ISSUE-398)
+Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-370
+Files (callers found 2026-11-26; re-run the grep below first and delete what it prints):
+- reputation set/get-one: `evals/runner.py` (the `player_reputation_standing` seed step, ~240-248) and
+  `evals/cases/reputation_dialogue_tone.yaml`, the one case that uses it; `evals/scenario_adapters.py` (the
+  reputation-drift adapter, ~133-135); `e2e/scenarios/scenario_dialogue_reputation.py`,
+  `e2e/scenarios/scenario_reputation_drift.py`;
+- `GET /v1/admin/debug/retrieval` and `GET /v1/admin/debug/vector-store`: `evals/context_capture.py`,
+  `evals/arm_probe_client.py` and the arm probe it feeds (`evals/arm_probe*.py`, `evals/mde.py` if nothing else
+  imports it), `evals/engine_adapter.py` (~292-311), `scripts/probe_context_ceiling.py`, `scripts/probe_inner_life.py`,
+  and `scripts/ceiling_baseline.py` with its `ceiling_baseline.json` (their last reader is `probe_context_ceiling.py`;
+  T22.2 already deleted `check_ceiling_baseline.py`);
+- every Makefile target, `scripts/evals_baseline.txt` / `scripts/rules_baseline.txt` row, docstring and test that
+  names a deleted module; `planning/ISSUES.md` and `planning/archive/ISSUES_RESOLVED.md` (ISSUE-398).
+
+Spec: DEC-370. The four routes stay deleted; delete their callers, and with each caller whatever exists only to feed
+it (cases, scenarios, models, reports, gates, tests). Do **not** repoint a caller to the surviving reputation routes
+(list standings, `POST …/adjust`): `e2e/scenarios/scenario_yaml_evals.py`, `scenario_llm_judge.py` and
+`demo_game/client/_social.py` already use `…/adjust` and stay. Where a surviving module only reads an optional
+field the deleted code filled (e.g. a transcript's retrieved-context items), keep the reader tolerant of old files
+on disk and stop writing the field; never edit `evals/generations/` or `evals/calibration/` (DEC-316). Comments that
+merely cite the old route as history may stay. Runs before T32.1c (which must then not list these callers) and
+before T41.8 (fewer context-builder callers). Mark ISSUE-398 `[FIXED]` and move it to the archive.
+RED anchor: `git grep -nE "[\"}]/v1/admin/debug/(retrieval|vector-store)|/reputation/\{(faction_id|FACTION_ID)\}\"" --
+'evals/*.py' e2e scripts ':!*.txt'` prints 14 call sites today (string literals only, not docstrings or the live
+`…/adjust` callers), and must print none.
+Validation:
+- the grep;
+- `pytest tests/unit/evals tests/unit/scripts -q`;
+- `make check`.
+
+Done when: the grep prints no call site, ISSUE-398 is archived, and `make check` is green.
+LOC: about −600 non-test (evals, scripts); state the measured delta in the commit body.
+
 - [ ] **T31.7** Update LOC baseline — phase last
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
@@ -2372,12 +2406,15 @@ demo_game src ':!*/tests/*' ':!evals/cases'` on 2026-11-26, plus the settings an
   `demo_game/client/_clock.py`, `_knowledge.py`, `_quest.py`, `_social.py`; `demo_game/beats/determinism_beat.py`;
   `demo_game/runners/run_scenes.py`;
 - `src/npc_engine/data/api_seeder.py` and `src/npc_engine/data/seed_http.py` (an `--admin-url` argument);
-- `evals/anti_hallucination_runner.py`, `evals/arm_probe_client.py`, `evals/context_capture.py`,
-  `evals/engine_adapter.py`, `evals/runner.py`, `evals/scenario_adapter_utils.py`, `evals/scenario_adapters.py`,
-  `evals/scenario_adapters_extra.py`;
+- `evals/anti_hallucination_runner.py`, `evals/engine_adapter.py`, `evals/runner.py`,
+  `evals/scenario_adapter_utils.py`, `evals/scenario_adapters.py`, `evals/scenario_adapters_extra.py` (whatever of
+  these T31.6c leaves);
 - `e2e/scripts/faction_setup.py`, `e2e/scripts/gateway_smoke.py`, `e2e/scripts/measure_reset_fidelity.py`, and the
-  28 `e2e/scenarios/scenario_*.py` files the grep prints;
-- `scripts/bench_nfr.py`, `scripts/probe_context_ceiling.py`, `scripts/probe_inner_life.py`;
+  `e2e/scenarios/scenario_*.py` files the grep prints (28 before T31.6c deleted two);
+- `scripts/bench_nfr.py`;
+- not the callers T31.6c deleted (`evals/arm_probe_client.py`, `evals/context_capture.py`,
+  `scripts/probe_context_ceiling.py`, `scripts/probe_inner_life.py`, the two reputation scenarios, DEC-370): if the
+  grep still prints one, T31.6c is not done; halt `blocked-prerequisite T31.6c`;
 - the `Makefile` (`demo-run-live`, `seed-api` and any other target running the above pass the admin URL,
   defaulting to `$(EVAL_ADMIN_URL)` for the eval stack);
 - the tests of those modules.
@@ -2908,7 +2945,7 @@ Done when:
 LOC: 0 non-test; about −350 test.
 
 - [ ] **T34.5** One honest `.env.example`; drop the Qdrant arm and the inert second copy (ISSUE-297)
-Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
+Pre-approved: file-deletion, public-interface · owner 2026-10-21, 2026-11-26 · DEC-311, DEC-369
 Files: `.env.example`; delete `src/npc_engine/.env.example`; `src/npc_engine/config.py` :184;
 `src/npc_engine/retrieval/embedding/vector_store_factory.py` :122-129; tests; `planning/ISSUES.md`,
 `planning/archive/ISSUES_RESOLVED.md`.
@@ -3092,7 +3129,8 @@ LOC: about +16 non-test (two package docstrings).
 - [ ] **T35.6** Move the probes and benchmarks into `scripts/probes/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `scripts/probes/`: `bench_nfr.py`, `hedge_responder_probe.py`, `mutation_probe.py`,
-`probe_context_ceiling.py`, `probe_inner_life.py`, `seed_reproduction_probe.py`, `verify_rag.py`; `Makefile`;
+`seed_reproduction_probe.py`, `verify_rag.py` (T31.6c deleted `probe_context_ceiling.py`, `probe_inner_life.py` and
+`ceiling_baseline.py`, DEC-370; ignore any mention of them below); `Makefile`;
 their tests under `tests/unit/scripts/`; `scripts/rules_baseline.txt` (re-path the
 `scripts/seed_reproduction_probe.py::measure` row); `.claude/commands/` files (except `expand-linear-next.md`) and
 `docs/` lines naming the old paths.
@@ -3315,7 +3353,9 @@ Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/labelling/`: every surviving root `label_*.py`, `raw_label_rows.py`,
 `synthetic_label_guard.py`, `export_item.py`, `adjudicat*.py`, `prelabel_runner.py`; into a new `evals/arms/`:
 `arm_probe.py`, `arm_probe_client.py`, `arm_probe_gates.py`, `arm_probe_models.py`, `arm_probe_report.py`,
-`arm_supply.py`; each only if T30.2 left it and it is not run as a script; every importer; `Makefile`
+`arm_supply.py`; each only if T30.2 and T31.6c (which deletes the arm probe, DEC-370) left it and it is not run as a
+script; if T31.6c left no `arm_probe*` file, drop `evals/arms/` and make the RED anchor `ls evals/arm_supply.py`;
+every importer; `Makefile`
 (`eval-arm-probe`); `scripts/evals_baseline.txt`.
 Spec: continues T36.3 (DEC-329). `calibration.py` and `calibration_records.py` stay at the root. Follow the phase's
 move convention. This is the last move: record the root's file count before and after in the commit body.

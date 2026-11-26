@@ -1153,8 +1153,11 @@ A clean tree is unaffected, which is why `make check` has not tripped on it.
 **Severity:** P2 (annoying)
 **Where:** `evals/runner.py:244-245` (`PUT /v1/admin/characters/{id}/reputation/{fid}`); `evals/arm_probe_client.py:36,38` and `evals/context_capture.py:22` (`GET /v1/admin/debug/retrieval`); `evals/engine_adapter.py:311` (`GET /v1/admin/debug/vector-store`)
 **Description:** The T30.4 route census (`planning/evidence/T30.4_route_census.txt`) did not count `evals/` callers, so it deleted three routes that live eval runs still call. Those runs now get 404: the reputation seed step, the retrieval-context capture, and the vector-store identity check. `make check` does not boot the app, so nothing caught it. The dashboard (`server_ui/`) is unaffected (O13 checked every call).
-**Why deferred:** no loop task tonight runs a live eval; the fix is a choice per route between restoring it (on the admin port, DEC-330 / T32.1) and deleting the eval feature that needs it (rule 2), which wants an owner call.
-**To fix:** per route, either restore it on the admin app (T32.1a/d) or delete the eval code path that calls it; then add the evals tree to the route-census caller scan.
+**Why deferred:** decided, not yet done: the owner chose to delete the callers, not restore the routes (DEC-370).
+It is loop task T31.6c, which runs before T32.1c and T41.8. The callers are wider than first logged: two e2e
+reputation scenarios, `evals/scenario_adapters.py`, `scripts/probe_context_ceiling.py` and `scripts/probe_inner_life.py`
+too, and a fourth deleted route (`GET /v1/graph/characters/{id}/reputation/{fid}`).
+**To fix:** T31.6c (DEC-370): delete every caller and what exists only to feed it; then archive this issue.
 
 ## ISSUE-399: `make check-judge-agreement` keeps the 30 s judge timeout
 **Found:** 2026-11-26, during the pre-launch judge-command build

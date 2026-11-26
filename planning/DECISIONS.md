@@ -9499,3 +9499,32 @@ Pre-approved: public-interface.
 - **D07-b-001 is obsolete:** CLAUDE.md's rule-5 line no longer says "no gate", and T39.3 drives the baseline to 0.
 - **Parked list:** the quest slot-fill deletion leaves it (DEC-340 rejected it); the `:TickLease` half of the
   ISSUE-335 entry leaves it (DEC-362). `SchedulerState` growth stays parked.
+
+## DEC-369: `VECTOR_STORE_BACKEND` accepts only `"memory"`
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, pre-launch session) · **Task:** T34.5 · **Finding:** D04-src-api-003
+
+**Context.** `Settings.VECTOR_STORE_BACKEND` is `Literal["memory", "qdrant"]` (`config.py:181`), but the qdrant
+branch of `vector_store_factory.py` only raises `NotImplementedError`. Setting `qdrant` boots the app and then
+crashes when the vector store is built. No shipped or local `.env` uses it.
+
+**Decision.** Narrow the field to `Literal["memory"]`, delete the qdrant branch and the empty `QDRANT_URL=` line.
+`VECTOR_STORE_BACKEND=qdrant` now fails at settings load with a validation error instead of at first use. This is
+a public-interface change (an accepted env value is removed), approved for T34.5. A real second backend returns as
+a new file with its own value (DEC-332's pattern).
+
+## DEC-370: Delete the eval and probe code that calls routes T30.4 deleted
+**Date:** 2026-11-26 · **Status:** ✅ ACCEPTED (owner, pre-launch session) · **Task:** T31.6c · **Resolves:** ISSUE-398
+
+**Context.** T30.4's route census did not count `evals/`, `e2e/` or `scripts/probe_*` callers, so four routes they
+still call are gone: `PUT /v1/admin/characters/{id}/reputation/{fid}` (set a standing), `GET
+/v1/graph/characters/{id}/reputation/{fid}` (one faction's standing), `GET /v1/admin/debug/retrieval` and `GET
+/v1/admin/debug/vector-store`. Live runs of those paths now 404; `make check` never boots the app, so no gate saw it.
+
+**Decision.** The routes stay deleted: they were deleted because nothing in the product needs them, and the eval
+paths built on them go too (rule 2), rather than restoring the routes on the admin port or repointing the callers
+to the two surviving reputation routes (list standings, `POST …/adjust`). Deleting a caller takes with it whatever
+exists only to feed it (its cases, scenarios, models, reports, gates and tests). It runs before T32.1c, so T32.1c
+does not repoint dead callers, and before T41.8, so T41.8 has fewer context-builder callers.
+
+**Rejected.** *Restore the routes on the admin app (DEC-330):* re-grows the debug surface T30.4 removed, for eval
+features no current gate or owner item reads.
