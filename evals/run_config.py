@@ -239,7 +239,6 @@ class RunConfig(BaseModel):
             unreachable at config-resolution time — non-fatal, does not block the run.
             Defaults to None so runs generated before T16.4 still load. The two fields
             differing from git_sha is the stale-image signal.
-        npc_engine_hash: Tolerant reader for the monolithic hash deleted by T31.3b (DEC-334). Field kept so older generation records still load; new runs always leave it empty.
         dialogue_hash: Per-engine hash (DEC-334) over prompts/dialogue/, the moderation
             content ceiling it also reads, and llm_config prompt.version (DEC-307).
             Every <engine>_hash covers all that engine's prompt inputs
@@ -283,7 +282,6 @@ class RunConfig(BaseModel):
     corpus_embedding_dim: int | None = None
     corpus_sha: str = ""
     engine_build_sha: str | None = None
-    npc_engine_hash: str = ""
     dialogue_hash: str = ""
     gossip_hash: str = ""
     chapter_hash: str = ""
