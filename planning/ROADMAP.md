@@ -2114,7 +2114,7 @@ Validation:
 Done when: the test passes and `make check` is green.
 LOC: about −50 non-test (src). ✅ AUTO (T31.2b, 2026-11-26)
 
-- [ ] **T31.3a** Compute and stamp per-engine prompt hashes
+- [x] **T31.3a** Compute and stamp per-engine prompt hashes
 Files: the `src/npc_engine/` prompt-hash utilities; the eval runner or generation scripts that stamp
 `npc_engine_hash`; the eval schema (if new fields are needed); tests.
 Spec: DEC-334, D02-004. One monolithic hash orphans every eval on any prompt change.
@@ -2129,7 +2129,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes and `make check` is green.
-LOC: about +30 non-test (evals).
+LOC: about +30 non-test (evals). ✅ AUTO (T31.3a, 2026-11-26)
 
 - [ ] **T31.3b** Delete the monolithic `npc_engine_hash`
 Files: every remaining reader and writer of `npc_engine_hash` in `src/`, `evals/` and `scripts/`; tests.

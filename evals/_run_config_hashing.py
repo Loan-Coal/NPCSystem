@@ -2,14 +2,16 @@
 Module: _run_config_hashing
 Layer: evals (eval harness — not part of src/)
 Purpose: Content-hash helpers for run_config — golden_set_version, harness_version,
-         case_set_version, and dialogue_prompt_hash. Extracted from run_config.py to
-         keep that module within the 300-line limit (EVAL-P18.2).
+         case_set_version, dialogue_prompt_hash, and per-engine prompt hashes.
+         Extracted from run_config.py to keep that module within the 300-line limit
+         (EVAL-P18.2).
          T16.3: harness_version covers only the instrument (matchers + prompts/eval/);
          case_set_version covers only the subject (evals/cases/).
          T20.1 (DEC-307): dialogue_prompt_hash covers exactly four inputs —
          dialogue/system_v1, dialogue/system_state_v1, moderation/content_ceiling_v1,
          and prompt.version — so editing an unrelated prompt YAML does not break
          comparability.
+         T31.3a (DEC-334): per-engine hashes and staleness check.
 Dependencies: hashlib, logging, pathlib (stdlib only).
 Used by: evals/run_config.py
 """
@@ -26,6 +28,7 @@ _GOLDEN_SET_HEX_CHARS = 12
 _HARNESS_VERSION_HEX_CHARS = 12
 _CASE_SET_VERSION_HEX_CHARS = 12
 _DIALOGUE_PROMPT_HEX_CHARS = 12
+_ENGINE_PROMPT_HEX_CHARS = 12
 _CASE_YAML_GLOB = "*.yaml"
 
 _DIALOGUE_PROMPT_INPUTS: tuple[Path, ...] = (
@@ -181,3 +184,51 @@ def hash_dialogue_prompts(prompts_dir: Path, *, prompt_version: str) -> str:
     digest.update(b"prompt.version:")
     digest.update(prompt_version.encode())
     return digest.hexdigest()[:_DIALOGUE_PROMPT_HEX_CHARS]
+
+
+def _hash_yaml_dir(root: Path) -> str:
+    try:
+        files = sorted(
+            (f for f in root.rglob(_CASE_YAML_GLOB) if f.is_file()),
+            key=lambda p: str(p.relative_to(root)),
+        )
+    except (FileNotFoundError, OSError) as exc:
+        _logger.warning("_hash_yaml_dir: cannot list %s: %s", root, exc)
+        return ""
+    if not files:
+        return ""
+    digest = hashlib.sha256()
+    for f in files:
+        digest.update(str(f.relative_to(root)).encode())
+        digest.update(f.read_bytes())
+    return digest.hexdigest()[:_ENGINE_PROMPT_HEX_CHARS]
+
+
+def hash_engine_prompts(prompts_dir: Path, engine_name: str) -> str:
+    """Hash all YAML files under prompts_dir/<engine_name>/ recursively (DEC-334 T31.3a)."""
+    return _hash_yaml_dir(prompts_dir / engine_name)
+
+
+def hash_all_prompts(prompts_dir: Path) -> str:
+    """Hash all YAML files under prompts_dir/ recursively (monolithic npc_engine_hash, DEC-334)."""
+    return _hash_yaml_dir(prompts_dir)
+
+
+def check_per_engine_hash_staleness(
+    engine_hashes: dict[str, str],
+    prompts_dir: Path,
+) -> set[str]:
+    """Return stale engine names and emit per-engine warnings (DEC-334 T31.3a)."""
+    stale: set[str] = set()
+    for engine, stored in engine_hashes.items():
+        if not stored:
+            continue
+        current = hash_engine_prompts(prompts_dir, engine)
+        if current and current != stored:
+            _logger.warning(
+                "per_engine_prompt_hash stale: engine=%s stored=%s current=%s; "
+                "rerun generation to refresh comparability",
+                engine, stored, current,
+            )
+            stale.add(engine)
+    return stale

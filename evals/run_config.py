@@ -36,7 +36,9 @@ import judge_config as _judge_config
 from _run_config_corpus import corpus_fields
 from _run_config_hashing import (
     GoldenSetVersionError,
+    hash_all_prompts as _hash_all_prompts,
     hash_dialogue_prompts as _hash_dialogue_prompts,
+    hash_engine_prompts as _hash_engine_prompts,
     resolve_case_set_version,
     resolve_golden_set_version,
     resolve_harness_version,
@@ -238,6 +240,14 @@ class RunConfig(BaseModel):
             unreachable at config-resolution time — non-fatal, does not block the run.
             Defaults to None so runs generated before T16.4 still load. The two fields
             differing from git_sha is the stale-image signal.
+        npc_engine_hash: Monolithic hash of all prompts/ YAMLs (DEC-334, T31.3a; deleted T31.3b). '' on older runs.
+        dialogue_hash: Per-engine hash for prompts/dialogue/ (DEC-334). '' on older runs.
+        gossip_hash: Per-engine hash for prompts/gossip/. '' on older runs.
+        chapter_hash: Per-engine hash for prompts/chapter/. '' on older runs.
+        memory_consolidation_hash: Per-engine hash for prompts/memory_consolidation/.
+        proactive_hash: Per-engine hash for prompts/proactive/. '' on older runs.
+        quest_generation_hash: Per-engine hash for prompts/quest_generation/.
+        warmup_hash: Per-engine hash for prompts/warmup/. '' on older runs.
 
     The ``seed`` field is honest as of EVAL-P20.0 (DEC-176): the protocol carries an
     optional seed, ollama_adapter.py sets ``options.seed``, and the dialogue engine forwards
@@ -272,6 +282,14 @@ class RunConfig(BaseModel):
     corpus_embedding_dim: int | None = None
     corpus_sha: str = ""
     engine_build_sha: str | None = None
+    npc_engine_hash: str = ""
+    dialogue_hash: str = ""
+    gossip_hash: str = ""
+    chapter_hash: str = ""
+    memory_consolidation_hash: str = ""
+    proactive_hash: str = ""
+    quest_generation_hash: str = ""
+    warmup_hash: str = ""
 
 
 def _read_llm_config(config_path: Path) -> dict[str, Any]:
@@ -449,5 +467,13 @@ def resolve_run_config(
             prompt_version=str(prompt[_VERSION_KEY]),
         ),
         engine_build_sha=build_sha_fn(),
+        npc_engine_hash=_hash_all_prompts(resolved_prompts_dir),
+        dialogue_hash=_hash_engine_prompts(resolved_prompts_dir, "dialogue"),
+        gossip_hash=_hash_engine_prompts(resolved_prompts_dir, "gossip"),
+        chapter_hash=_hash_engine_prompts(resolved_prompts_dir, "chapter"),
+        memory_consolidation_hash=_hash_engine_prompts(resolved_prompts_dir, "memory_consolidation"),
+        proactive_hash=_hash_engine_prompts(resolved_prompts_dir, "proactive"),
+        quest_generation_hash=_hash_engine_prompts(resolved_prompts_dir, "quest_generation"),
+        warmup_hash=_hash_engine_prompts(resolved_prompts_dir, "warmup"),
         **corpus_fields(fetch_corpus_fingerprint),
     )

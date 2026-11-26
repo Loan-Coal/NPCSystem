@@ -6,6 +6,6 @@
 #
 src/npc_engine: 58463
 scripts: 10694
-evals: 19436
+evals: 19513
 demo_game: 9881
-total: 98474
+total: 98531
