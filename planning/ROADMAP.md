@@ -2219,7 +2219,7 @@ Validation: the field check, then `make check`.
 Done when: both evidence files are committed with every T31.4c field, and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T31.4d, 2026-11-26)
 
-- [ ] **T31.5a** The 40-line gate counts AST statements
+- [x] **T31.5a** The 40-line gate counts AST statements
 Files: `scripts/check_rules.py`; `scripts/rules_baseline.txt` (if rows resolve); `planning/CLAUDE.md` (the 40-line
 rule description); tests.
 Spec: DEC-335, D03-src-engines-007. Several orchestrator functions are 50-80 physical lines, but mostly docstrings.
@@ -2233,7 +2233,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes and `make check` is green.
-LOC: about 0 non-test.
+LOC: about 0 non-test. ✅ AUTO (T31.5a, 2026-11-26)
 
 - [ ] **T31.5b** An unknown node type raises instead of passing unvalidated
 Pre-approved: public-interface · owner 2026-11-17 · DEC-342

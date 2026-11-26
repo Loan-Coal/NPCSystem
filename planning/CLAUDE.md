@@ -98,7 +98,7 @@ Each line is binding. The skill named after it holds the detail and the rational
 **Code style** → `npc-code-style`
 - Two-tier file size: 400 lines advisory, **800 hard and unwaivable**; a file on the R001
   baseline may not grow past its recorded count (DEC-226).
-- No function or method over **40 lines**. Control-flow nesting no deeper than **3**.
+- No function or method over **40 AST statements** (docstrings count as one statement). Control-flow nesting no deeper than **3**.
 - `snake_case` modules/functions, `PascalCase` classes, `UPPER_SNAKE` constants.
 - Type annotations on every public parameter, return and class attribute.
 - `from __future__ import annotations` at the top of every module.

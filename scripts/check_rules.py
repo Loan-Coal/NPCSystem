@@ -27,7 +27,7 @@ Rules:
                      outside utils/errors.py (AST). CLAUDE.md: custom exception hierarchy only.
   R005 cypher-leak - Cypher / session.run / begin_transaction in any src/npc_engine package
                      except graph/ (layer rule; all non-graph packages are scanned).
-  R006 fn-length   - function/method over 40 lines (CLAUDE.md "no function exceeds 40 lines").
+  R006 fn-length   - function/method over 40 AST statements; large docstrings count as one.
                      Scans: src/npc_engine, demo_game, scripts.
   R007 demo-import - demo_game importing npc_engine (zero-src-import contract)
 
@@ -51,7 +51,7 @@ EVALS_BASELINE_PATH = Path(__file__).resolve().parent / "evals_baseline.txt"
 
 SOFT_LINE_LIMIT = 400   # DEC-226: advisory only — no gate, no waiver list
 HARD_LINE_LIMIT = 800   # DEC-226: hard unwaivable gate
-MAX_FUNCTION_LINES = 40  # CLAUDE.md: "no function or method may exceed 40 lines"
+MAX_FUNCTION_STMTS = 40  # CLAUDE.md: "no function or method may exceed 40 AST statements"
 
 # Cypher / transaction patterns that must live in graph/ only.
 _CYPHER_RE = re.compile(r"\b(?:MATCH|MERGE|CREATE)\s*\(|session\.run\(|tx\.run\(|begin_transaction\(")
@@ -89,7 +89,7 @@ def _iter_py(root: Path) -> list[Path]:
 
 
 def _oversized_functions(text: str, rel: str) -> set[str]:
-    """Return R006 signatures for functions/methods exceeding MAX_FUNCTION_LINES.
+    """Return R006 signatures for functions/methods exceeding MAX_FUNCTION_STMTS.
 
     Signature is `R006|path::Qualified.name` (no line numbers) so it stays stable
     across edits that keep the function over-limit; a newly oversized function
@@ -104,9 +104,9 @@ def _oversized_functions(text: str, rel: str) -> set[str]:
     def walk(node: ast.AST, prefix: str) -> None:
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                span = (child.end_lineno or child.lineno) - child.lineno + 1
+                stmts = sum(1 for s in child.body for n in ast.walk(s) if isinstance(n, ast.stmt))
                 qual = f"{prefix}{child.name}"
-                if span > MAX_FUNCTION_LINES:
+                if stmts > MAX_FUNCTION_STMTS:
                     out.add(f"R006|{rel}::{qual}")
                 walk(child, f"{qual}.")
             elif isinstance(child, ast.ClassDef):
@@ -346,7 +346,7 @@ _RULE_HELP = {
     "R003": "swallowed error (`except: pass`) - log-and-(re)raise",
     "R004": "raise Exception(...) - use a typed error from utils/errors.py",
     "R005": "Cypher/transaction outside graph/ - move it into graph/<domain>_queries.py",
-    "R006": "function/method exceeds 40 lines - extract a named helper",
+    "R006": "function/method exceeds 40 AST statements - extract a named helper",
     "R007": "demo_game imports npc_engine - use the HTTP client only",
 }
 
