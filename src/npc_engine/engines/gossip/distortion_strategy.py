@@ -35,9 +35,10 @@ class DistortionStrategy(Protocol):
 
 
 # Open registry populated by each strategy module at import time (T31.1, DEC-332).
-# Insertion order is deterministic; legacy index mapping is preserved by the import
-# order at the bottom of this file (omission=0, exaggeration=1, role_swap=2, timeline_shift=3).
 STRATEGY_REGISTRY: dict[str, DistortionStrategy] = {}
+
+# Seed-to-strategy index of each built-in, pinned here: import order cannot pin it (circular import).
+_BUILTIN_ORDER: tuple[str, ...] = ("omission", "exaggeration", "role_swap", "timeline_shift")
 
 
 def register_strategy(key: str, strategy: DistortionStrategy) -> None:
@@ -54,21 +55,12 @@ def register_strategy(key: str, strategy: DistortionStrategy) -> None:
 
 
 def registry_keys() -> tuple[str, ...]:
-    """Live, insertion-ordered tuple of registered strategy keys (SEV-22).
-
-    Reflects strategies registered after import so a new strategy file is reachable
-    without editing this module. Order is deterministic (dict insertion order), so the
-    seed-to-strategy mapping stays stable for the existing built-ins.
-
-    Returns:
-        Tuple of strategy key strings in registration order.
-    """
-    return tuple(STRATEGY_REGISTRY)
+    """Live strategy keys: built-ins in _BUILTIN_ORDER, then the rest by registration (SEV-22)."""
+    builtins = tuple(key for key in _BUILTIN_ORDER if key in STRATEGY_REGISTRY)
+    return builtins + tuple(key for key in STRATEGY_REGISTRY if key not in _BUILTIN_ORDER)
 
 
-# Trigger self-registration of built-in strategies in stable legacy order:
-#   index 0 → omission, index 1 → exaggeration, index 2 → role_swap, index 3 → timeline_shift
-# These imports must follow register_strategy() so the partially-initialized module
+# Built-in self-registration. These imports must follow register_strategy() so the partially-initialized module
 # already exposes it when strategy modules do `from distortion_strategy import register_strategy`.
 from npc_engine.engines.gossip.strategies import omission as _omission_m  # noqa: F401, E402
 from npc_engine.engines.gossip.strategies import exaggeration as _exaggeration_m  # noqa: F401, E402

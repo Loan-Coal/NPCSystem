@@ -332,10 +332,12 @@ class EngineWiringError(StructuredNPCSystemError):
     consolidation never ran on a tick (R3.4).
 
     Attributes:
-        slots: Names of the slots that were missing or None, sorted.
+        slots: Names of the slots that were None, or registered with no EngineRegistry field.
+        missing: The piece of wiring the caller must add to fix it.
     """
 
     slots: tuple[str, ...]
+    missing: str = "a non-None engine from the slot's registered factory"
 
 
 @dataclass(frozen=True)

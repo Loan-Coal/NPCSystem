@@ -8,6 +8,9 @@ Used by: pytest
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
 import pytest
 
 from npc_engine.engines.gossip.distortion_strategy import (
@@ -25,6 +28,41 @@ from npc_engine.engines.gossip.gossip_distort import GossipDistortion, gossip_di
 def test_registry_keys_stable_order() -> None:
     """registry_keys() must keep the legacy built-in order for determinism."""
     assert registry_keys() == ("omission", "exaggeration", "role_swap", "timeline_shift")
+
+
+_BUILTIN_ORDER = ("omission", "exaggeration", "role_swap", "timeline_shift")
+
+
+def test_builtin_index_does_not_depend_on_registration_order() -> None:
+    """Index 0-3 is pinned even when built-ins register out of order.
+
+    The seed-to-strategy mapping is ``registry_keys()[seed % n]``, so registration
+    order must not move a built-in to another index.
+    """
+    snapshot = dict(STRATEGY_REGISTRY)
+    try:
+        STRATEGY_REGISTRY.clear()
+        for key in ("timeline_shift", "__tmp_test_strategy__", "role_swap", "omission", "exaggeration"):
+            STRATEGY_REGISTRY[key] = snapshot.get(key, lambda s: s)
+        assert registry_keys() == (*_BUILTIN_ORDER, "__tmp_test_strategy__")
+    finally:
+        STRATEGY_REGISTRY.clear()
+        STRATEGY_REGISTRY.update(snapshot)
+
+
+def test_builtin_order_survives_importing_a_strategy_module_first() -> None:
+    """Importing a strategy module before distortion_strategy keeps the legacy order.
+
+    Runs in a fresh interpreter: the circular import makes the first-imported strategy
+    register last, which in-process tests cannot observe once modules are cached.
+    """
+    code = (
+        "import npc_engine.engines.gossip.strategies.exaggeration\n"
+        "from npc_engine.engines.gossip.distortion_strategy import registry_keys\n"
+        "print(','.join(registry_keys()))\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert tuple(result.stdout.strip().split(",")) == _BUILTIN_ORDER
 
 
 def test_registry_keys_reflects_late_registration() -> None:

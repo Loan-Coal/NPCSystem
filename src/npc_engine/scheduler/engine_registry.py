@@ -16,6 +16,9 @@ from dataclasses import dataclass, fields
 from typing import Any
 
 from npc_engine.engines.base_engine import ConsolidationTickEngine, RoutineTickEngine, TickEngine
+from npc_engine.utils.errors import EngineWiringError
+
+_UNKNOWN_SLOT_FIX = "an EngineRegistry field for each slot, plus TickScheduler wiring to run it"
 
 _SLOT_REGISTRY: dict[str, Callable[[], Any]] = {}
 
@@ -41,24 +44,22 @@ def registered_slots() -> frozenset[str]:
 def build_engine_registry() -> EngineRegistry:
     """Build an EngineRegistry by calling every registered slot factory.
 
-    Only slots that match a real EngineRegistry field are passed to the
-    constructor; unknown names in _SLOT_REGISTRY are silently ignored so
-    test helpers can register stub slots without breaking the build.
+    Slot names are checked before any factory runs: a new engine needs an EngineRegistry
+    field plus TickScheduler wiring, which self-registration alone does not supply.
 
     Returns:
         EngineRegistry with every registered field populated.
 
     Raises:
+        EngineWiringError: If a registered slot name is not an EngineRegistry field.
         TypeError: If a required field (gossip_handler, event_handler) was not
             registered before this call.
     """
     valid = frozenset(f.name for f in fields(EngineRegistry))
-    kwargs: dict[str, Any] = {
-        slot: factory()
-        for slot, factory in _SLOT_REGISTRY.items()
-        if slot in valid
-    }
-    return EngineRegistry(**kwargs)
+    unknown = tuple(sorted(frozenset(_SLOT_REGISTRY) - valid))
+    if unknown:
+        raise EngineWiringError(slots=unknown, missing=_UNKNOWN_SLOT_FIX)
+    return EngineRegistry(**{slot: factory() for slot, factory in _SLOT_REGISTRY.items()})
 
 
 @dataclass
