@@ -1,108 +1,117 @@
 """
-test_llm_self_registration.py - TDD tests for T31.1 import-time self-registration.
+test_llm_self_registration.py - Tests for T31.1 import-time self-registration.
 
 Verifies that:
-1. Each LLM backend adapter registers itself via register_backend() at module level.
-2. Each distortion strategy module registers itself via register_strategy() at module level.
+1. Each built-in LLM backend builder is defined in its own adapter module.
+2. Importing a stub adapter module that calls register_backend() makes its builder the
+   one the factory dispatches to, with no edit to factory.py.
+3. Importing a stub strategy module that calls register_strategy() makes it reachable
+   through registry_keys() and STRATEGY_REGISTRY, with no edit to distortion_strategy.py.
 
-RED (before T31.1): adapter/strategy modules have no self-registration calls; builder
-    functions live in factory.py.
-GREEN (after T31.1): each adapter's builder is defined in its own module; factory.py is
-    a pure dispatcher.
+Stub modules are written to tmp_path and executed. Every test runs against a registry
+copy that is restored on teardown, pass or fail.
 
-Design note: tests verify WHERE the builders come from (builder.__module__) rather than
-manipulating sys.modules or reloading modules, which corrupts class identity and breaks
-other tests' isinstance checks.
+Does NOT: reload real adapter modules (that corrupts class identity for other tests).
 """
 
 from __future__ import annotations
 
+import importlib.util
+from collections.abc import Iterator
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from npc_engine.engines.gossip.distortion_strategy import STRATEGY_REGISTRY, registry_keys
+from npc_engine.engines.llm import factory
+
+_STUB_BACKEND_SOURCE = '''
+from npc_engine.engines.llm.factory import register_backend
+
+
+def build_stub(engine_config, settings):
+    return ("stub-client", engine_config, settings)
+
+
+register_backend("_stub_backend", build_stub)
+'''
+
+_STUB_STRATEGY_SOURCE = '''
+from npc_engine.engines.gossip.distortion_strategy import register_strategy
+
+
+def reverse_words(summary):
+    return " ".join(reversed(summary.split()))
+
+
+register_strategy("_stub_reverse", reverse_words)
+'''
+
+
+def _import_stub(tmp_path: Path, name: str, source: str) -> ModuleType:
+    """Write *source* to tmp_path/<name>.py and import (execute) it."""
+    path = tmp_path / f"{name}.py"
+    path.write_text(source, encoding="utf-8")
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def isolated_backends(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Swap in a copy of the backend registry; monkeypatch restores the real one."""
+    monkeypatch.setattr(factory, "_REGISTRY", dict(factory._REGISTRY))
+
+
+@pytest.fixture
+def restored_strategies() -> Iterator[None]:
+    """Snapshot STRATEGY_REGISTRY and restore it in place on teardown.
+
+    gossip_distort holds a reference to the dict object, so it is restored in place
+    rather than replaced.
+    """
+    snapshot = dict(STRATEGY_REGISTRY)
+    try:
+        yield
+    finally:
+        STRATEGY_REGISTRY.clear()
+        STRATEGY_REGISTRY.update(snapshot)
+
 
 # ---------------------------------------------------------------------------
-# LLM backend self-registration — builder lives in its adapter module
+# LLM backend self-registration
 # ---------------------------------------------------------------------------
 
 
-def test_mock_builder_lives_in_mock_adapter() -> None:
-    """The 'mock' backend builder must be defined in mock_adapter.py (self-registration).
+@pytest.mark.parametrize(
+    ("backend", "module"),
+    [
+        ("mock", "npc_engine.engines.llm.mock_adapter"),
+        ("ollama", "npc_engine.engines.llm.ollama_adapter"),
+        ("openai", "npc_engine.engines.llm.openai_adapter"),
+    ],
+)
+def test_builtin_builder_lives_in_its_adapter_module(backend: str, module: str) -> None:
+    """Each built-in backend's builder is defined in its adapter, not in factory.py."""
+    builder = factory._REGISTRY.get(backend)
 
-    RED: today _build_mock is defined in factory.py → builder.__module__ is factory.
-    GREEN: _build_mock is defined in mock_adapter.py → builder.__module__ is mock_adapter.
-    """
-    from npc_engine.engines.llm import factory
-
-    builder = factory._REGISTRY.get("mock")
-    assert builder is not None, "mock backend must be registered"
-    assert builder.__module__ == "npc_engine.engines.llm.mock_adapter", (
-        "mock builder must be defined in mock_adapter.py, not factory.py (T31.1)"
-    )
-
-
-def test_ollama_builder_lives_in_ollama_adapter() -> None:
-    """The 'ollama' backend builder must be defined in ollama_adapter.py."""
-    from npc_engine.engines.llm import factory
-
-    builder = factory._REGISTRY.get("ollama")
-    assert builder is not None, "ollama backend must be registered"
-    assert builder.__module__ == "npc_engine.engines.llm.ollama_adapter", (
-        "ollama builder must be defined in ollama_adapter.py, not factory.py (T31.1)"
-    )
+    assert builder is not None, f"{backend} backend must be registered"
+    assert builder.__module__ == module
 
 
-def test_openai_builder_lives_in_openai_adapter() -> None:
-    """The 'openai' backend builder must be defined in openai_adapter.py."""
-    from npc_engine.engines.llm import factory
+def test_importing_stub_adapter_registers_its_builder(
+    tmp_path: Path, isolated_backends: None
+) -> None:
+    """A stub adapter that self-registers on import is the builder the factory holds."""
+    before = factory.registered_backends()
 
-    builder = factory._REGISTRY.get("openai")
-    assert builder is not None, "openai backend must be registered"
-    assert builder.__module__ == "npc_engine.engines.llm.openai_adapter", (
-        "openai builder must be defined in openai_adapter.py, not factory.py (T31.1)"
-    )
+    stub = _import_stub(tmp_path, "stub_llm_adapter", _STUB_BACKEND_SOURCE)
 
-
-def test_mock_adapter_self_registers_on_import() -> None:
-    """Adding a stub backend by importing it (without editing factory.py) makes it available.
-
-    RED: today mock_adapter.py has no register_backend() call at module level —
-         factory.py is the sole registrar, so the builder lives in factory.
-    GREEN: mock_adapter.py calls register_backend('mock', ...) at module level;
-         verified indirectly by test_mock_builder_lives_in_mock_adapter.
-    """
-    from npc_engine.engines.llm import factory
-
-    assert "mock" in factory.registered_backends(), (
-        "mock backend must be registered after importing the llm package"
-    )
-    # Combined with test_factory_has_no_backend_specific_builders, this proves
-    # that mock_adapter.py registered itself (the only remaining registrar).
-
-
-def test_ollama_adapter_self_registers_on_import() -> None:
-    """ollama backend is registered after importing the llm package."""
-    from npc_engine.engines.llm import factory
-
-    assert "ollama" in factory.registered_backends()
-
-
-def test_openai_adapter_self_registers_on_import() -> None:
-    """openai backend is registered after importing the llm package."""
-    from npc_engine.engines.llm import factory
-
-    assert "openai" in factory.registered_backends()
-
-
-def test_factory_has_no_backend_specific_builders() -> None:
-    """factory.py must not define _build_mock, _build_ollama, or _build_openai.
-
-    These builder functions move to their respective adapter modules in T31.1.
-    A pure dispatcher has no backend knowledge.
-    """
-    import npc_engine.engines.llm.factory as factory_module
-
-    for name in ("_build_mock", "_build_ollama", "_build_openai"):
-        assert not hasattr(factory_module, name), (
-            f"factory.py must not define {name!r}; move it to its adapter module (T31.1)"
-        )
+    assert factory.registered_backends() == before | {"_stub_backend"}
+    assert factory._REGISTRY["_stub_backend"] is stub.build_stub
 
 
 # ---------------------------------------------------------------------------
@@ -110,26 +119,14 @@ def test_factory_has_no_backend_specific_builders() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_omission_strategy_self_registers_on_import() -> None:
-    """omission strategy must be registered after importing the gossip package.
+def test_importing_stub_strategy_registers_it(
+    tmp_path: Path, restored_strategies: None
+) -> None:
+    """A stub strategy that self-registers on import is appended and applied."""
+    before = registry_keys()
 
-    RED: today omission.py has no register_strategy() call; registry is a hardcoded dict
-         in distortion_strategy.py with no register_strategy() function.
-    """
-    from npc_engine.engines.gossip import distortion_strategy
+    stub = _import_stub(tmp_path, "stub_strategy", _STUB_STRATEGY_SOURCE)
 
-    assert "omission" in distortion_strategy.STRATEGY_REGISTRY, (
-        "omission strategy must be registered after importing the gossip package"
-    )
-
-
-def test_distortion_strategy_exposes_register_strategy() -> None:
-    """distortion_strategy.py must expose a register_strategy() function (T31.1).
-
-    RED: today, the registry is a hardcoded dict with no register_strategy() function.
-    """
-    from npc_engine.engines.gossip import distortion_strategy
-
-    assert callable(getattr(distortion_strategy, "register_strategy", None)), (
-        "distortion_strategy must define register_strategy(key, strategy)"
-    )
+    assert registry_keys() == (*before, "_stub_reverse")
+    assert STRATEGY_REGISTRY["_stub_reverse"] is stub.reverse_words
+    assert STRATEGY_REGISTRY["_stub_reverse"]("a b c") == "c b a"
