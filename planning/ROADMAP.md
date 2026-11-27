@@ -2359,7 +2359,7 @@ Spec: DEC-330, D01-004. Admin routes share the main port; a misconfigured proxy 
   lifespan of its own. Two processes would each start a tick scheduler and hold separate caches, metrics and engine
   status, so the admin routes would read a different engine.
 - The admin routes **stay on the public app in this task** too, so every caller keeps working until T32.1c repoints
-  it. T32.1d removes them from the public app. The public `openapi()` is unchanged, so `check-api-contract` stays
+  it. T32.1d2 removes them from the public app. The public `openapi()` is unchanged, so `check-api-contract` stays
   green here.
 
 RED anchor: a test fails today: a `TestClient` on the admin app returns 200 for an admin route (for example
@@ -2437,18 +2437,46 @@ Done when: every file above reads the admin URL, `make demo-run-live` passes aga
 commit's sha, and `make check` is green.
 LOC: about +15 non-test. ✅ AUTO (T32.1c, 2026-11-27)
 
-- [ ] **T32.1d** Admin routes and the dashboard leave the public app
+- [ ] **T32.1d1** The admin app also serves the dashboard, and tests reach admin routes through it
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
-Files: `src/npc_engine/api/router_registry.py`; `src/npc_engine/api/dashboard/dashboard_static.py`
-(`register_dashboard`, :26); `contracts/openapi_v1.json` (re-recorded with
-`python scripts/check_api_contract.py --update`); `docs/API.md`; `docs/API_STABILITY.md`; the tests that reach admin
-routes or `/server_ui` through the public app (`git grep -l "v1/admin\|server_ui" -- tests demo_game/tests`).
-Spec: DEC-330; DEC-348 (a dashboard-only route lives on the internal admin port). Runs after T32.1c.
-- Stop registering the admin routers on the public app; they live on the admin app only.
-- Call `register_dashboard` on the admin app only, and also mount there the three `/v1/graph/*` routes the dashboard
-  calls (`GET /v1/graph/nodes/{node_type}`, `GET /v1/graph/edges/{edge_type}`, `POST /v1/graph/nodes/{node_type}`;
-  `server_ui/js/api.js:69-71`). They **stay on the public app** as well, because `demo_game/client/_graph.py` uses
-  them. `server_ui/js/api.js` calls relative paths, so served from the admin app it needs no edit.
+Files: `src/npc_engine/api/router_registry.py` (`build_admin_app`); the tests that send a request to an admin route
+or `/server_ui` through the public app (`git grep -l "v1/admin\|server_ui" -- tests demo_game/tests` lists 25 files
+on 2026-11-27; about ten send requests, the rest only name a path), except the two conformance tests T32.1d2 changes.
+Spec: DEC-330; DEC-348 (a dashboard-only route lives on the internal admin port). Runs after T32.1c. Split from T32.1d
+on 2026-11-27, after one session doing all of it timed out at the 5400 s cap. This half is **additive**: the public
+app keeps every route, so each step stays green.
+- In `build_admin_app`, also call `register_dashboard` and mount the three `/v1/graph/*` routes the dashboard calls
+  (`GET /v1/graph/nodes/{node_type}`, `GET /v1/graph/edges/{edge_type}`, `POST /v1/graph/nodes/{node_type}`;
+  `server_ui/js/api.js:69-71`). They stay on the public app as well, because `demo_game/client/_graph.py` uses them.
+  `server_ui/js/api.js` calls relative paths, so served from the admin app it needs no edit.
+- Point each test that sends a request to an admin route or `/server_ui` at the admin app (a `TestClient` on
+  `build_admin_app(settings)`). A file that only names the path (a fixture, a base URL, a `.jsonl` row) needs no edit.
+- Leave `tests/unit/conformance/test_typed_payload_contract.py` and `tests/unit/conformance/test_v1_route_versioning.py`
+  alone: they walk the public app's routes and change with the removal in T32.1d2.
+- Do not touch `contracts/openapi_v1.json`: the public `openapi()` is unchanged.
+
+RED anchor: a test fails today: a `TestClient` on `build_admin_app(Settings())` gets 200 for `GET /server_ui/`.
+Validation:
+- the targeted pytest;
+- `pytest tests/unit/api tests/unit/engines -q`;
+- `make test-demo`;
+- `make check`.
+
+Done when: the admin app serves `/server_ui` and the dashboard's three graph routes in test, no test outside the two
+conformance files sends an admin or `/server_ui` request to the public app, and `make check` is green.
+LOC: about +5 non-test (src).
+
+- [ ] **T32.1d2** Admin routes and the dashboard leave the public app
+Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
+Files: `src/npc_engine/api/router_registry.py` (`register_routers`); `contracts/openapi_v1.json` (re-recorded with
+`python scripts/check_api_contract.py --update`); `docs/API.md`; `docs/API_STABILITY.md`;
+`tests/unit/conformance/test_typed_payload_contract.py`; `tests/unit/conformance/test_v1_route_versioning.py`; any
+test T32.1d1 missed that the removal turns red.
+Spec: DEC-330; DEC-348. Runs after T32.1d1, which mounted the dashboard on the admin app and moved the tests there.
+- Stop calling `_register_admin_routers` and `register_dashboard` from `register_routers`: they run on the admin app
+  only. The three `/v1/graph/*` routes stay on the public app.
+- Make the two conformance tests expect no `/v1/admin` and no `/server_ui` route on the public app.
+- Fix any other test the removal turns red the same way as T32.1d1, and name each one in the commit body.
 - 8081 stays loopback-only (T32.1b); the reverse proxy never exposes it.
 - Removing the admin routes from the public `openapi()` is a deliberate contract break: re-record the baseline
   with `--update` in this commit, and name the removed paths in the commit body.
@@ -2466,7 +2494,7 @@ Done when:
 - `contracts/openapi_v1.json` lists no `/v1/admin` path;
 - `make check` is green.
 
-LOC: about −5 non-test (src).
+LOC: about −10 non-test (src).
 
 - [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
 Files: `src/npc_engine/config.py`; `src/npc_engine/main.py` (conditional CORSMiddleware);
@@ -2491,7 +2519,7 @@ Files: a new conformance test under `tests/unit/api/`; `docs/API.md` (the canoni
 Spec: DEC-337, D09-003. Three inconsistent response patterns exist. Split from T32.3 (2026-11-19).
 - The test walks `app.routes` (HTTP, not WebSocket), and asserts that each route's response model is
   `OkEnvelope[...]` (`api/helpers/route_helpers.py`), unless the route is in an `ENVELOPE_ALLOWLIST` inside the test.
-- Commit the allowlist with exactly today's offenders. T32.3b and T32.3c empty it.
+- Commit the allowlist with exactly today's offenders. T32.3b1-T32.3b3 and T32.3c empty it.
 - Write the canonical shape into `docs/API.md`.
 
 Change no route.
@@ -2503,38 +2531,77 @@ Validation:
 Done when: the test passes with the committed allowlist, `docs/API.md` states the shape, and `make check` is green.
 LOC: 0 non-test.
 
-- [ ] **T32.3b** Envelope the allowlisted routes in `admin/`, `dialogue/` and `economy/`
+- [ ] **T32.3b1** Envelope `GET /v1/dialogue/pending`, `GET /v1/npc/{npc_id}/emotion`, and any allowlisted `admin/` or `economy/` route
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
-Files: the allowlisted route files under those packages; their tests; the `demo_game/` client methods that read
-those responses; the allowlist; `contracts/openapi_v1.json` (re-recorded with
-`python scripts/check_api_contract.py --update`); every other consumer that parses a re-shaped response. For
-`POST /v1/dialogue` that is, on 2026-11-26: `demo_game/quickstart.py:236`; `evals/runner.py:133`,
-`evals/anti_hallucination_runner.py:230`, `evals/generation_collection.py:66`, `evals/scenario_adapters.py:85,90`,
-`evals/scenario_adapters_extra.py:53`; `e2e/scripts/measure_reset_fidelity.py:198`; and the e2e scenarios that post
-to it (`scenario_demo_video.py:283`, `scenario_demo_game_judge.py:95` and the rest of
-`git grep -ln '"/v1/dialogue"' -- e2e/scenarios`).
-Spec: wrap each bare response in `OkEnvelope`, delete the custom response wrapper it replaced, and remove the route
-from `ENVELOPE_ALLOWLIST`. Find each route's consumers with `git grep -n "<route path>" -- demo_game e2e evals
-scripts` and move their field reads under `data`. Enveloping moves every response field, which
+Files: `src/npc_engine/api/routes/dialogue/dialogue.py` (`get_pending_intents`);
+`src/npc_engine/api/routes/dialogue/npc_state.py`; any allowlisted route file under `admin/` or `economy/` (none on
+2026-11-27); their tests; their consumers; the allowlist; `contracts/openapi_v1.json` (re-recorded with
+`python scripts/check_api_contract.py --update`).
+Spec: DEC-337. Split from T32.3b on 2026-11-27: about 33 files read `POST /v1/dialogue`'s fields, as many as the
+T32.1d session that timed out at the 5400 s cap, so that route gets T32.3b2 and T32.3b3 to itself. Wrap each bare
+response in `OkEnvelope`, delete the custom response wrapper it replaced, and remove the route from
+`ENVELOPE_ALLOWLIST`. Find each route's consumers with `git grep -n "<route path>" -- demo_game e2e evals scripts
+server_ui` and move their field reads under `data`. Enveloping moves every response field, which
 `check-api-contract` reads as a break: re-record the baseline with `--update` in the same commit, and name the
 re-shaped routes in the commit body (DEC-337 is the approval).
-RED anchor: the allowlist names routes in these packages today, and must name none.
+RED anchor: the allowlist names these routes today, and must not.
 Validation:
 - `pytest tests/unit/api -q`;
-- `pytest tests/unit/evals -q -k "runner or adapter or collection"`;
 - `make test-demo`;
 - `python scripts/check_api_contract.py --update`, then `make check-api-contract`;
 - `make check`.
 
-Done when: the allowlist names no route in these packages, and `make check` is green.
-LOC: about −40 non-test (src).
+Done when: the allowlist names none of these routes and no route in `admin/` or `economy/`, and `make check` is green.
+LOC: about −10 non-test (src).
+
+- [ ] **T32.3b2** Envelope `POST /v1/dialogue` in the engine and the demo game
+Pre-approved: public-interface · owner 2026-11-17 · DEC-337
+Files: `src/npc_engine/api/routes/dialogue/dialogue.py` (`dialogue`) and the custom response wrapper it replaces; the
+allowlist; the unit and integration tests that read its fields
+(`git grep -lE '\["(npc_response|relation_deltas|learned_facts|memories_recalled|facial_expression)"\]' -- tests`,
+14 files on 2026-11-27); the `demo_game/` readers (`demo_game/client/_social.py`, `demo_game/quickstart.py:236`,
+`demo_game/runners/`, `demo_game/beats/`) and their tests; `contracts/openapi_v1.json` (re-recorded with
+`python scripts/check_api_contract.py --update`).
+Spec: DEC-337. As T32.3b1, for `POST /v1/dialogue`. The `evals/`, `e2e/` and `scripts/` readers are T32.3b3, the next
+task. They only talk to a live stack, which `make check` never drives, so they read the old shape for one task: do
+not edit them here. If a `make check` test does drive one of them against the real app, move that reader here and
+name it in the commit body. Re-record the contract in this commit and name the route in the commit body.
+RED anchor: the allowlist names `POST /v1/dialogue` today, and must not.
+Validation:
+- `pytest tests/unit/api tests/unit/engines -q`;
+- `make test-demo`;
+- `python scripts/check_api_contract.py --update`, then `make check-api-contract`;
+- `make check`.
+
+Done when: the allowlist does not name `POST /v1/dialogue`, `make test-demo` passes, and `make check` is green.
+LOC: about −20 non-test (src).
+
+- [ ] **T32.3b3** The `evals/`, `e2e/` and `scripts/` readers of `POST /v1/dialogue` read under `data`
+Pre-approved: public-interface · owner 2026-11-17 · DEC-337
+Files: on 2026-11-26: `evals/runner.py:133`, `evals/anti_hallucination_runner.py:230`,
+`evals/generation_collection.py:66`, `evals/scenario_adapters.py:85,90`, `evals/scenario_adapters_extra.py:53`;
+`e2e/scripts/measure_reset_fidelity.py:198`; the e2e scenarios that post to it (`scenario_demo_video.py:283`,
+`scenario_demo_game_judge.py:95` and the rest of `git grep -ln '"/v1/dialogue"' -- e2e/scenarios`); any reader under
+`scripts/` (`git grep -ln "v1/dialogue" -- scripts`); their unit tests.
+Spec: DEC-337. Runs after T32.3b2, which re-shaped the response. Move each field read of a live `POST /v1/dialogue`
+response under `data`, and switch the stubbed responses in their unit tests to the enveloped shape. Records already
+on disk (`.jsonl`, transcripts, frozen generations) keep their shape: change only code that parses a live HTTP
+response.
+RED anchor: a unit test fails today: `evals/runner.py`'s dialogue call, fed an `OkEnvelope`-shaped response, does
+not return the NPC's reply.
+Validation:
+- `pytest tests/unit/evals -q -k "runner or adapter or collection"`;
+- `make check`.
+
+Done when: every listed reader reads under `data`, and `make check` is green.
+LOC: about 0 non-test.
 
 - [ ] **T32.3c** Envelope the remaining allowlisted routes and delete the allowlist
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: the remaining allowlisted route files; their tests; the matching `demo_game/` client methods; the conformance
 test; `contracts/openapi_v1.json` (re-recorded with `python scripts/check_api_contract.py --update`); every other
 consumer in `demo_game/`, `e2e/`, `evals/` and `scripts/` that parses a re-shaped response.
-Spec: as T32.3b, for every remaining route, including finding each route's consumers with `git grep` and
+Spec: as T32.3b1, for every remaining route, including finding each route's consumers with `git grep` and
 re-recording the contract baseline in the same commit. Then delete `ENVELOPE_ALLOWLIST`.
 RED anchor: `ENVELOPE_ALLOWLIST` is non-empty today.
 Validation:
@@ -2554,7 +2621,7 @@ Spec: DEC-338. No `contracts/openapi.json` is checked in. D09-004. Generate via 
 method; commit the output. Coexists with `contracts/openapi_v1.json` (DEC-324, T26.2).
 - **One dump path (rule 7).** `scripts/check_api_contract.py` already writes a raw `app.openapi()` dump and takes
   `--baseline`. The target is `python scripts/check_api_contract.py --update --baseline contracts/openapi.json`; do
-  not write a second dump script. It dumps `create_app()` under the gate's pinned env, which after T32.1d is the
+  not write a second dump script. It dumps `create_app()` under the gate's pinned env, which after T32.1d2 is the
   public app only, so the file never lists `/v1/admin`.
 RED anchor: `git ls-files contracts/openapi.json` prints nothing today.
 Validation:
@@ -2687,6 +2754,9 @@ corrupting snapshots. D07-b-006. Tests must run against a consistent baseline.
   - snapshot and restore through Cypher (export the baseline subgraph before the session, `DETACH DELETE` and
     re-create it after).
 - Do not use `neo4j-admin` dump/restore: it needs the database stopped.
+- **Scope (2026-11-27).** This task has one session (5400 s cap). The namespace option is in scope only if it
+  lives in the fixture and the repositories, not in each test; if it would need edits in more than a handful of
+  integration test files, choose snapshot and restore.
 RED anchor: a test fails today: two integration tests back-to-back against a mutated DB state produce
 different results without the fixture.
 Validation:
@@ -3160,16 +3230,35 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T35.7** Move the non-loop gate scripts into `scripts/gates/`
+- [ ] **T35.7a** Move the API-contract gate scripts into `scripts/gates/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `scripts/gates/`, each only if it still exists: `check_api_contract.py`,
-`api_contract_differ.py`, `api_contract_extractor.py`, `api_contract_models.py`, `check_base_rate.py`,
+`api_contract_differ.py`, `api_contract_extractor.py`, `api_contract_models.py`, `dump_openapi.py`; `Makefile`;
+`planning/HARNESS_GATES.md`; their tests under `tests/unit/scripts/`; `.claude/commands/` files (except
+`expand-linear-next.md`) and `docs/` lines naming the old paths.
+Spec: continues T35.6 for the gates (DEC-329). Split from T35.7 on 2026-11-27: 57 files reference the full set of
+scripts, too many for one 5400 s session; T35.7b moves the rest. T35.7b's stay-at-root list, import rule and
+baseline rule apply here too. A later task that names `python scripts/check_api_contract.py` means the moved path.
+RED anchor: `ls scripts/check_api_contract.py scripts/api_contract_differ.py` succeeds today and must fail.
+Validation:
+- `make check-api-contract` from the new path;
+- `pytest tests/unit/scripts -q`;
+- `make check`.
+
+Done when: `git ls-files scripts/gates/` lists the five files, `make check-api-contract` passes, and `make check`
+is green.
+LOC: 0 non-test.
+
+- [ ] **T35.7b** Move the remaining non-loop gate scripts into `scripts/gates/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into `scripts/gates/`, each only if it still exists: `check_base_rate.py`,
 `base_rate_contract.py`, `base_rate_baseline.json`, `check_conservation.py`, `check_dead_keywords.py`,
 `dead_keywords_baseline.txt`, `check_integration_baseline.py`, `integration_baseline.txt`, `check_label_adequacy.py`,
-`check_label_survival.py`, `check_ledger_ids.py`, `check_migrations.py`, `check_readme_paths.py`, `dump_openapi.py`,
+`check_label_survival.py`, `check_ledger_ids.py`, `check_migrations.py`, `check_readme_paths.py`,
 `mypy_evals_ratchet.py`, `record_trend_and_gate.py`; `Makefile`; `planning/HARNESS_GATES.md`; tests under
 `tests/unit/scripts/`; `.claude/commands/` files (except `expand-linear-next.md`).
-Spec: continues T35.6 for the gates (DEC-329). **Stay at the root:** every file the frozen loop machinery or
+Spec: continues T35.7a for the other gates (DEC-329). Split from T35.7 on 2026-11-27: 57 files reference
+the full set, too many for one 5400 s session. **Stay at the root:** every file the frozen loop machinery or
 `.claude/settings*` names (`check_dead_surface.py`, `check_dip_threshold.py`, `check_engine_census.py`,
 `check_harness_honesty.py`, `check_layers.py`, `check_loc_ratchet.py`, `check_rules.py`, `check_test_quality.py`,
 `docstring_audit.py`, `mypy_ratchet.py`, `loop_clock.py`, `eval_stack_at.sh`, their baselines, and the loop files
@@ -3177,7 +3266,7 @@ themselves), plus `launcher.py` (the PyInstaller entry). The same import rule as
 moved script reads by path moves with it, and the script's path constant is updated.
 RED anchor: `ls scripts/check_ledger_ids.py scripts/check_migrations.py` succeeds today and must fail.
 Validation:
-- every `make` target that ran a moved script: `make check-ledger-ids`, `make check-api-contract`,
+- every `make` target that ran a moved script: `make check-ledger-ids`,
   `make check-migrations`, `make check-readme-paths` and the rest named in the commit body;
 - `pytest tests/unit/scripts -q`;
 - `make check`.
@@ -3276,14 +3365,13 @@ Done when:
 
 LOC: about −20 non-test (evals).
 
-- [ ] **T36.3** Move the statistics modules into `evals/stats/`
+- [ ] **T36.3a** Move the statistical primitives into `evals/stats/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/stats/`, each only if it still exists at the root and is not run as a script:
-`chi_square.py`, `kappa_stats.py`, `mde.py`, `paired_stats.py`, `paired_arms.py`, `rate_stats.py`, `latency_stats.py`,
-`comparability.py`, `case_stats.py`, `panel_metrics.py`, `panel_metrics_format.py`, `panel_metric_records.py`,
-`battery_rates.py`, `battery_trust.py`, `null_baseline.py`; every importer in `evals/`, `tests/`, `scripts/`;
+`chi_square.py`, `kappa_stats.py`, `mde.py`, `paired_stats.py`, `paired_arms.py`, `rate_stats.py`,
+`latency_stats.py`, `comparability.py`; every importer in `evals/`, `tests/`, `scripts/`;
 `scripts/evals_baseline.txt`.
-Spec: D05-004, D08-003, DEC-329. Follow the phase's move convention.
+Spec: D05-004, D08-003, DEC-329. Follow the phase's move convention. Split from T36.3 on 2026-11-27: 48 files import the fifteen modules, too many for one 5400 s session.
 RED anchor: `ls evals/kappa_stats.py evals/chi_square.py` succeeds today and must fail.
 Validation:
 - `pytest tests/unit/evals -q`;
@@ -3299,6 +3387,29 @@ Done when:
 
 LOC: about +8 non-test (package docstring).
 
+- [ ] **T36.3b** Move the case, panel and battery statistics into `evals/stats/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into `evals/stats/`, each only if it still exists at the root and is not run as a script:
+`case_stats.py`, `panel_metrics.py`, `panel_metrics_format.py`, `panel_metric_records.py`,
+`battery_rates.py`, `battery_trust.py`, `null_baseline.py`; every importer in `evals/`, `tests/`, `scripts/`;
+`scripts/evals_baseline.txt`.
+Spec: D05-004, D08-003, DEC-329. Runs after T36.3a, which created `evals/stats/`. Follow the phase's
+move convention. Split from T36.3 on 2026-11-27: 48 files import the fifteen modules, too many for one 5400 s session.
+RED anchor: `ls evals/case_stats.py evals/panel_metrics.py` succeeds today and must fail.
+Validation:
+- `pytest tests/unit/evals -q`;
+- `make check-evals-rules`;
+- `make type-evals`;
+- `make check`.
+
+Done when:
+- `git ls-files evals/stats/` lists every moved file and `__init__.py`;
+- `git grep -nE "^(from|import) (case_stats|panel_metrics|panel_metric_records|battery_rates|battery_trust|null_baseline)\b" -- evals tests scripts`
+  prints nothing;
+- `make check` is green.
+
+LOC: 0 non-test.
+
 - [ ] **T36.4** Move the sequence and retrieval-eval modules into `evals/sequences/` and `evals/retrieval_eval/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/sequences/`: `sequence_fidelity.py`, `sequence_order_effect.py`, `sequence_rates.py`,
@@ -3306,7 +3417,7 @@ Files: `git mv` into a new `evals/sequences/`: `sequence_fidelity.py`, `sequence
 `retrieval_matchers.py`, `retrieval_ranking.py`, `retrieval_runner.py`, `retrieval_summary.py`, `retrieved_item.py`;
 each only if it exists and is not run as a script; every importer (including the `from evals.retrieval_*` imports);
 `scripts/evals_baseline.txt`.
-Spec: continues T36.3 (DEC-329). Follow the phase's move convention.
+Spec: continues T36.3a (DEC-329). Follow the phase's move convention.
 RED anchor: `ls evals/sequence_records.py evals/retrieval_summary.py` succeeds today and must fail.
 Validation:
 - `pytest tests/unit/evals tests/unit/retrieval -q`;
@@ -3322,17 +3433,16 @@ Done when:
 
 LOC: about +16 non-test (two package docstrings).
 
-- [ ] **T36.5** Move the judging modules into `evals/judging/`
+- [ ] **T36.5a** Move the judge modules into `evals/judging/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/judging/`, each only if it exists and is not run as a script:
 `judge_case_grouping.py`, `judge_config.py`, `judge_identity.py`, `judge_panel.py`, `judge_panel_runner.py`,
-`judge_run_artifacts.py`, `judge_runner.py`, `judged_persistence.py`, `headline_refusal.py`, `scorer_trust_policy.py`,
-`verdict_sources.py`, `criteria_rendering.py`, `criteria_replay.py`, `instrument_gate.py`; every importer;
+`judge_run_artifacts.py`, `judge_runner.py`; every importer;
 `scripts/evals_baseline.txt`.
-Spec: continues T36.3 (DEC-329). Runs after T31.4b, which added `evals/check_judge_agreement.py`; after the move it
+Spec: continues T36.3a (DEC-329). Runs after T31.4b, which added `evals/check_judge_agreement.py`; after the move it
 must still import, parse its arguments and pass its unit tests. Never run it on records in this task: with no
 arguments it judges every ground-truth record with the default judge model (`evals/judge_config.py:29`), which runs
-for hours, far past the 5400 s session cap. Follow the phase's move convention.
+for hours, far past the 5400 s session cap. Follow the phase's move convention. Split from T36.5 on 2026-11-27: 42 files import the fourteen modules, too many for one 5400 s session.
 RED anchor: `ls evals/judge_identity.py evals/judge_config.py` succeeds today and must fail.
 Validation:
 - `pytest tests/unit/evals -q`;
@@ -3348,6 +3458,31 @@ Done when:
 
 LOC: about +8 non-test.
 
+- [ ] **T36.5b** Move the verdict and criteria modules into `evals/judging/`
+Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
+Files: `git mv` into `evals/judging/`, each only if it exists and is not run as a script:
+`judged_persistence.py`, `headline_refusal.py`, `scorer_trust_policy.py`, `verdict_sources.py`,
+`criteria_rendering.py`, `criteria_replay.py`, `instrument_gate.py`; every importer;
+`scripts/evals_baseline.txt`.
+Spec: continues T36.5a (DEC-329), which created `evals/judging/`. Runs after T31.4b, which added `evals/check_judge_agreement.py`; after the move it
+must still import, parse its arguments and pass its unit tests. Never run it on records in this task: with no
+arguments it judges every ground-truth record with the default judge model (`evals/judge_config.py:29`), which runs
+for hours, far past the 5400 s session cap. Follow the phase's move convention. Split from T36.5 on 2026-11-27: 42 files import the fourteen modules, too many for one 5400 s session.
+RED anchor: `ls evals/verdict_sources.py evals/judged_persistence.py` succeeds today and must fail.
+Validation:
+- `pytest tests/unit/evals -q`;
+- `make check-evals-rules`;
+- `make type-evals`;
+- `pytest tests/unit/evals/test_judge_agreement.py -q`;
+- `PYTHONPATH=evals python evals/check_judge_agreement.py --help` exits 0 (`--help` only, never a scoring run);
+- `make check`.
+
+Done when:
+- `git ls-files evals/judging/` lists the moved files and `__init__.py`;
+- `make check` is green.
+
+LOC: 0 non-test.
+
 - [ ] **T36.6** Move the labelling and arm-probe modules into `evals/labelling/` and `evals/arms/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/labelling/`: every surviving root `label_*.py`, `raw_label_rows.py`,
@@ -3357,7 +3492,7 @@ Files: `git mv` into a new `evals/labelling/`: every surviving root `label_*.py`
 script; if T31.6c left no `arm_probe*` file, drop `evals/arms/` and make the RED anchor `ls evals/arm_supply.py`;
 every importer; `Makefile`
 (`eval-arm-probe`); `scripts/evals_baseline.txt`.
-Spec: continues T36.3 (DEC-329). `calibration.py` and `calibration_records.py` stay at the root. Follow the phase's
+Spec: continues T36.3a (DEC-329). `calibration.py` and `calibration_records.py` stay at the root. Follow the phase's
 move convention. This is the last move: record the root's file count before and after in the commit body.
 RED anchor: `ls evals/arm_probe.py evals/arm_supply.py` succeeds today and must fail.
 Validation:
@@ -3726,7 +3861,7 @@ Done when:
 LOC: about +10 non-test (demo_game).
 
 - [ ] **T38.6** Depth 3 in `check_dead_surface` and `check_migrations`
-Files: `scripts/check_dead_surface.py` :176-215; `check_migrations.py` :64-83 (in `scripts/gates/` after T35.7); their
+Files: `scripts/check_dead_surface.py` :176-215; `check_migrations.py` :64-83 (in `scripts/gates/` after T35.7b); their
 tests under `tests/unit/scripts/`.
 Spec: D03-scripts-packaging-root-004, D03-scripts-packaging-root-008. `_scan_glob_call_dirs` nests to depth 5:
 extract `_collect_ast_simple_assignments(tree) -> dict[str, str]`. `_declared_pairs` nests to depth 4: extract

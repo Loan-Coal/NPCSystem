@@ -9534,3 +9534,25 @@ does not repoint dead callers, and before T41.8, so T41.8 has fewer context-buil
 
 **Rejected.** *Restore the routes on the admin app (DEC-330):* re-grows the debug surface T30.4 removed, for eval
 features no current gate or owner item reads.
+
+## DEC-371: A loop task must fit one session: split by blast radius, not by LOC
+**Date:** 2026-11-27 · **Status:** ✅ ACCEPTED (owner, after the 2026-11-27 night) · **Task:** roadmap hygiene · **Related:** DEC-361
+
+**Context.** T32.1d timed out at the 5400 s session cap and halted the night. Its LOC estimate was −5, but it had to
+re-point 25 test files, re-record the API contract and run a live check. Duration tracks how many files a task must
+edit by hand, not its net LOC: T32.1c (67 min) and T30.4b/c (69-74 min) were the next-largest by that measure.
+
+**Decision.** The owner asked for T32.1d to be split and every other open task checked the same way. Each open task
+was sized by the files it must touch (its `git grep -l` hits, the importers of a moved module, the readers of a
+re-shaped response). Split, keeping `make check` green after each half:
+- T32.1d → T32.1d1 (additive: the admin app also serves the dashboard; tests move to it) and T32.1d2 (removal,
+  conformance tests, contract, live check).
+- T32.3b → T32.3b1 (two small dialogue routes), T32.3b2 (`POST /v1/dialogue` in the engine and demo game, ~20 files),
+  T32.3b3 (its `evals/`, `e2e/`, `scripts/` readers, which only a live stack drives, so they lag by one task).
+- T35.7 → T35.7a/b (57 referencing files); T36.3 → T36.3a/b (48 importers); T36.5 → T36.5a/b (42 importers).
+- T33.2 gains a scope guard: choose snapshot-and-restore if a namespace would need per-test edits.
+
+Kept whole: tasks under about 20 hand-edited files, and T41.2 (≈450 files, but done by a one-off script). A
+mechanical rewrite done by a script is cheap; semantic edits per file are what cost session time.
+
+**Rejected.** *Raise `CLAUDE_TIMEOUT`:* a longer cap only moves the timeout, and a killed session leaves a stash.
