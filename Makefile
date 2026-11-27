@@ -73,8 +73,7 @@ check-label-adequacy:
 	$(PYTHON) scripts/check_label_adequacy.py
 
 # check-folder-readmes: fail when a top-level git-tracked folder lacks a README.md,
-# or when any README.md exceeds 30 lines (DEC-353, T31.6a). NOT yet in `make check`
-# — T31.6b adds it once all remaining top-level folders have READMEs.
+# or when any README.md exceeds 30 lines (DEC-353, T31.6a/b).
 check-folder-readmes:
 	$(PYTHON) scripts/check_folder_readmes.py
 
@@ -461,7 +460,9 @@ check-engine-logs:
 #         of check-api-contract; baseline consolidated into contracts/openapi_v1.json.
 # DEC-361: check-roadmap-long-runs added, 24 -> 25. Placed beside check-ledger-ids: both
 #          audit the planning ledgers, not the code, and must fire before lint can short-circuit.
-check: check-harness check-ledger-ids check-roadmap-long-runs lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet
+# T31.6b: check-folder-readmes added, 25 -> 26. Every top-level folder has a README.md
+#          within 30 lines (DEC-353); placed at the end, after loc-ratchet.
+check: check-harness check-ledger-ids check-roadmap-long-runs lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
 
 # ---------------------------------------------------------------------------
 # Eval targets. Every one below is a thin alias over `python -m evals <verb>`

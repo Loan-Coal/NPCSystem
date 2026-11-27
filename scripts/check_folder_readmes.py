@@ -24,7 +24,7 @@ LINE_CAP = 30
 # Hidden directories (names starting with ".") are excluded automatically and
 # are not listed here — the loop below skips them before reaching this dict.
 _EXCLUSIONS: dict[str, str] = {
-    # No exclusions yet; T31.6b adds "packaging" (T35.2 deletes the folder).
+    "packaging": "T35.2 (DEC-329) will delete this folder; T35.2 removes this exclusion.",
 }
 
 

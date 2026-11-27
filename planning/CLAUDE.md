@@ -108,6 +108,7 @@ Each line is binding. The skill named after it holds the detail and the rational
 - Module docstring on every file, including `__init__.py`, in the prescribed format.
 - Docstring on every public function and every class.
 - Private functions may skip it only when under 10 lines with a self-evident name.
+- Every top-level folder has a `README.md` of at most 30 lines (DEC-353). **Gate: `make check-folder-readmes`** (T31.6b).
 
 **Testing** → `npc-testing`
 - New code: failing test first, confirmed failing for the right reason, then the code.

@@ -2272,7 +2272,7 @@ Validation:
 Done when: the six READMEs exist, the gate's tests pass, and `make check` is green.
 LOC: about +80 non-test (scripts). ✅ AUTO (T31.6a, 2026-11-27)
 
-- [ ] **T31.6b** READMEs for the remaining top-level folders; the gate joins `make check`
+- [x] **T31.6b** READMEs for the remaining top-level folders; the gate joins `make check`
 Files: one `README.md` for each folder `make check-folder-readmes` still reports; the `Makefile` (add the gate to
 `check`); `planning/CLAUDE.md` (name the convention).
 Spec: DEC-353. Write the remaining READMEs for the layout that DEC-329 and T30.5 established, under T31.6a's rules.
@@ -2285,7 +2285,7 @@ Validation:
 
 Done when: every top-level folder has a README of at most 30 lines, the gate is part of `make check`, and
 `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T31.6b, 2026-11-27)
 
 - [ ] **T31.6c** Delete the eval, e2e and probe code that calls routes T30.4 deleted (ISSUE-398)
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-370
