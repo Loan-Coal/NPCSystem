@@ -8,6 +8,7 @@ route deletion. Character and location creation (graph routes, KEEP) is retained
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timezone
 
@@ -17,7 +18,7 @@ from e2e.scenarios.conftest import Narrator, api_post, char_props, loc_props
 
 SCENARIO_ID = "scenario_economy"
 _GRAPH = "/v1/graph"
-_ADMIN = "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 
 def test_economy_trade(http_client: httpx.Client) -> None:

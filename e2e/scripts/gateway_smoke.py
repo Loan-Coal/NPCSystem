@@ -118,20 +118,20 @@ def _check_protected_with_auth(base: str, key: str, result: _Result) -> None:
         result.fail("GET /v1/clock/state with valid auth returns 200", f"got {status} body={body}")
 
 
-def _check_admin_without_auth(base: str, result: _Result) -> None:
-    status, _ = _get(f"{base}/v1/admin/system/engines")
+def _check_admin_without_auth(admin: str, result: _Result) -> None:
+    status, _ = _get(f"{admin}/v1/admin/system/engines")
     if status == 401:
         result.ok("GET /v1/admin/system/engines without auth returns 401")
     else:
         result.fail("GET /v1/admin/system/engines without auth returns 401", f"got {status}")
 
 
-def _check_admin_with_bearer_no_scope(base: str, key: str, result: _Result) -> None:
+def _check_admin_with_bearer_no_scope(admin: str, key: str, result: _Result) -> None:
     # A key without graph_admin scope should get 403 on admin routes.
     # With a single shared secret that may have admin scope, this check is
     # best-effort: we accept 200 or 403 and just confirm it's not 401 or 500.
     auth = {"Authorization": f"Bearer {key}"}
-    status, _ = _get(f"{base}/v1/admin/system/engines", headers=auth)
+    status, _ = _get(f"{admin}/v1/admin/system/engines", headers=auth)
     if status in {200, 403}:
         result.ok("GET /v1/admin/system/engines with bearer returns 200 or 403 (not 500)")
     else:
@@ -178,10 +178,12 @@ def _check_npc_emotion_route_exists(base: str, key: str, result: _Result) -> Non
 def main() -> int:
     parser = argparse.ArgumentParser(description="NPC Engine gateway smoke test")
     parser.add_argument("--base-url", default="http://localhost:8000", help="Base URL of running stack")
+    parser.add_argument("--admin-url", default=None, help="Admin API base URL (default: same as --base-url)")
     parser.add_argument("--api-key", default="local_dev_secret_change_this_2026", help="API key secret")
     args = parser.parse_args()
 
     base = args.base_url.rstrip("/")
+    admin = (args.admin_url or args.base_url).rstrip("/")
     key = args.api_key
 
     print(f"Smoke test against: {base}")
@@ -193,8 +195,8 @@ def main() -> int:
     _check_openapi_docs(base, result)
     _check_protected_without_auth(base, result)
     _check_protected_with_auth(base, key, result)
-    _check_admin_without_auth(base, result)
-    _check_admin_with_bearer_no_scope(base, key, result)
+    _check_admin_without_auth(admin, result)
+    _check_admin_with_bearer_no_scope(admin, key, result)
     _check_rate_limit_header(base, key, result)
     _check_npc_emotion_route_exists(base, key, result)
 

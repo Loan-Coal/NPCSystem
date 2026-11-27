@@ -24,6 +24,7 @@ NEO4J_USER = os.getenv("NEO4J_USER", "neo4j")
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "")
 
 API_BASE = os.getenv("API_BASE", "http://localhost:8000")
+ADMIN_BASE = os.getenv("NPC_ADMIN_URL", "http://localhost:8081")
 
 SETUP_CYPHER = """
 MERGE (alice:Character {id: 'mood_alice'})
@@ -85,7 +86,7 @@ async def run_scenario() -> None:
             async with httpx.AsyncClient(base_url=API_BASE, timeout=30.0) as client:
                 for tick_num in range(3):
                     resp = await client.post(
-                        "/v1/admin/advance",
+                        f"{ADMIN_BASE}/v1/admin/advance",
                         json={"tick_delta": 1, "time_delta_seconds": 3600},
                     )
                     if resp.status_code != 200:

@@ -10,12 +10,14 @@ Used by: evals/scenario_adapters.py, evals/scenario_adapters_extra.py
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 
 import httpx
 
 GRAPH_PREFIX: str = "/v1/graph"
 ADMIN_PREFIX: str = "/v1/admin"
+ADMIN_BASE_URL: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081")
 
 
 def now_iso() -> str:

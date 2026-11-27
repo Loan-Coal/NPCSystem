@@ -120,15 +120,15 @@ def resolve_api_key(args_key: str | None) -> str:
     return key
 
 
-def _seed_world_structure(base_url: str, api_key: str, now: str, c: Counter) -> None:
+def _seed_world_structure(base_url: str, admin_url: str, api_key: str, now: str, c: Counter) -> None:
     """Seed Faction, Location, and Character nodes (in dependency order)."""
     _LOGGER.info("seeder_phase", extra={"phase": "factions"})
     for faction in get_factions():
         label = f"Faction:{faction['id']}"
-        if faction_exists(base_url, api_key, str(faction["id"])):
+        if faction_exists(admin_url, api_key, str(faction["id"])):
             c.record(label, 409)
         else:
-            status, _ = call("POST", f"{base_url}/v1/admin/factions/", api_key, faction)
+            status, _ = call("POST", f"{admin_url}/v1/admin/factions/", api_key, faction)
             c.record(label, status)
     c.abort_if_failed()
     _LOGGER.info("seeder_phase", extra={"phase": "locations"})
@@ -143,7 +143,7 @@ def _seed_world_structure(base_url: str, api_key: str, now: str, c: Counter) -> 
     c.abort_if_failed()
 
 
-def _seed_edges(base_url: str, api_key: str, now: str, c: Counter) -> None:
+def _seed_edges(base_url: str, admin_url: str, api_key: str, now: str, c: Counter) -> None:
     """Seed MEMBER_OF, LOCATED_AT, and RELATES_TO structural edges."""
     _LOGGER.info("seeder_phase", extra={"phase": "MEMBER_OF edges"})
     for char_id, faction_id, role in get_faction_members():
@@ -151,7 +151,7 @@ def _seed_edges(base_url: str, api_key: str, now: str, c: Counter) -> None:
         if edge_exists(base_url, api_key, "MEMBER_OF", char_id, faction_id):
             c.record(label, 409)
         else:
-            status, _ = call("POST", f"{base_url}/v1/admin/factions/{faction_id}/members", api_key, {"character_id": char_id, "role": role, "status": "active"})
+            status, _ = call("POST", f"{admin_url}/v1/admin/factions/{faction_id}/members", api_key, {"character_id": char_id, "role": role, "status": "active"})
             c.record(label, status)
     c.abort_if_failed()
     _LOGGER.info("seeder_phase", extra={"phase": "LOCATED_AT edges"})
@@ -213,88 +213,90 @@ def _seed_events(base_url: str, api_key: str, now: str, c: Counter) -> None:
     _seed_knows_about_edges(base_url, api_key, events, c)
 
 
-def _seed_beliefs(base_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
+def _seed_beliefs(admin_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
     """Seed Belief nodes for all characters."""
     _LOGGER.info("seeder_phase", extra={"phase": "beliefs"})
     for char_id, content, confidence in get_phase3_beliefs():
-        status, _ = call("POST", f"{base_url}/v1/admin/beliefs/{char_id}", api_key, {"content": content, "confidence": confidence, "game_time": game_time, "id": _belief_id(char_id, content)})
+        status, _ = call("POST", f"{admin_url}/v1/admin/beliefs/{char_id}", api_key, {"content": content, "confidence": confidence, "game_time": game_time, "id": _belief_id(char_id, content)})
         c.record(f"Belief:{char_id}:{content[:30]}", status)
     c.abort_if_failed()
 
 
-def _seed_goals(base_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
+def _seed_goals(admin_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
     """Seed Goal nodes for all characters."""
     _LOGGER.info("seeder_phase", extra={"phase": "goals"})
     _goal_index: dict[str, int] = {}
     for char_id, description, urgency in get_phase3_goals():
         n = _goal_index.get(char_id, 0)
         _goal_index[char_id] = n + 1
-        status, _ = call("POST", f"{base_url}/v1/admin/goals/{char_id}", api_key, {"description": description, "urgency": urgency, "game_time": game_time, "id": _goal_id(char_id, n)})
+        status, _ = call("POST", f"{admin_url}/v1/admin/goals/{char_id}", api_key, {"description": description, "urgency": urgency, "game_time": game_time, "id": _goal_id(char_id, n)})
         c.record(f"Goal:{char_id}:{description[:30]}", status)
     c.abort_if_failed()
 
 
-def _seed_items(base_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
+def _seed_items(admin_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
     """Seed Item nodes for all characters."""
     _LOGGER.info("seeder_phase", extra={"phase": "items"})
     for owner_id, name, description, value, rarity, item_type, is_unique in get_phase3_items():
-        status, _ = call("POST", f"{base_url}/v1/admin/items/{owner_id}", api_key, {"name": name, "description": description, "value": value, "rarity": rarity, "type": item_type, "is_unique": is_unique, "game_time": game_time})
+        status, _ = call("POST", f"{admin_url}/v1/admin/items/{owner_id}", api_key, {"name": name, "description": description, "value": value, "rarity": rarity, "type": item_type, "is_unique": is_unique, "game_time": game_time})
         c.record(f"Item:{owner_id}:{name}", status)
     c.abort_if_failed()
 
 
-def _seed_secrets(base_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
+def _seed_secrets(admin_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
     """Seed Secret nodes for all characters."""
     _LOGGER.info("seeder_phase", extra={"phase": "secrets"})
     for char_id, content, severity in get_phase3_secrets():
-        status, _ = call("POST", f"{base_url}/v1/admin/secrets/{char_id}", api_key, {"content": content, "severity": severity, "game_time": game_time, "id": _secret_id(char_id)})
+        status, _ = call("POST", f"{admin_url}/v1/admin/secrets/{char_id}", api_key, {"content": content, "severity": severity, "game_time": game_time, "id": _secret_id(char_id)})
         c.record(f"Secret:{char_id}:{content[:30]}", status)
     c.abort_if_failed()
 
 
-def _seed_memories(base_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
+def _seed_memories(admin_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
     """Seed Memory nodes for all characters."""
     _LOGGER.info("seeder_phase", extra={"phase": "memories"})
     _memory_index: dict[str, int] = {}
     for char_id, content, vividness, emotional_charge in get_phase3_memories():
         n = _memory_index.get(char_id, 0)
         _memory_index[char_id] = n + 1
-        status, _ = call("POST", f"{base_url}/v1/admin/memories/{char_id}", api_key, {"content": content, "vividness": vividness, "emotional_charge": emotional_charge, "game_time": game_time, "id": _memory_id(char_id, n)})
+        status, _ = call("POST", f"{admin_url}/v1/admin/memories/{char_id}", api_key, {"content": content, "vividness": vividness, "emotional_charge": emotional_charge, "game_time": game_time, "id": _memory_id(char_id, n)})
         c.record(f"Memory:{char_id}:{content[:30]}", status)
     c.abort_if_failed()
 
 
-def _seed_debts(base_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
+def _seed_debts(admin_url: str, api_key: str, game_time: dict[str, Any], c: Counter) -> None:
     """Seed Debt nodes for all characters."""
     _LOGGER.info("seeder_phase", extra={"phase": "debts"})
     for debtor_id, creditor_id, kind, magnitude, due_by in get_phase3_debts():
-        status, _ = call("POST", f"{base_url}/v1/admin/debts/{debtor_id}", api_key, {"creditor_id": creditor_id, "kind": kind, "magnitude": magnitude, "due_by": due_by})
+        status, _ = call("POST", f"{admin_url}/v1/admin/debts/{debtor_id}", api_key, {"creditor_id": creditor_id, "kind": kind, "magnitude": magnitude, "due_by": due_by})
         c.record(f"Debt:{debtor_id}->{creditor_id}:{kind}", status)
     c.abort_if_failed()
 
 
-def seed(base_url: str, api_key: str) -> int:
+def seed(base_url: str, api_key: str, admin_url: str | None = None) -> int:
     """Seed the world via the external HTTP API.
 
     Args:
-        base_url: API base URL, e.g. http://localhost:8000.
+        base_url: Public API base URL, e.g. http://localhost:8000.
         api_key:  Bearer token for authentication.
+        admin_url: Admin API base URL (default: same as base_url for backward compat).
 
     Returns:
         Exit code (0 = success, 1 = any hard failure).
     """
+    effective_admin_url = admin_url if admin_url is not None else base_url
     c = Counter()
     now = now_iso()
-    _seed_world_structure(base_url, api_key, now, c)
-    _seed_edges(base_url, api_key, now, c)
+    _seed_world_structure(base_url, effective_admin_url, api_key, now, c)
+    _seed_edges(base_url, effective_admin_url, api_key, now, c)
     _seed_events(base_url, api_key, now, c)
     game_time = get_game_time()
-    _seed_beliefs(base_url, api_key, game_time, c)
-    _seed_goals(base_url, api_key, game_time, c)
-    _seed_items(base_url, api_key, game_time, c)
-    _seed_secrets(base_url, api_key, game_time, c)
-    _seed_memories(base_url, api_key, game_time, c)
-    _seed_debts(base_url, api_key, game_time, c)
+    _seed_beliefs(effective_admin_url, api_key, game_time, c)
+    _seed_goals(effective_admin_url, api_key, game_time, c)
+    _seed_items(effective_admin_url, api_key, game_time, c)
+    _seed_secrets(effective_admin_url, api_key, game_time, c)
+    _seed_memories(effective_admin_url, api_key, game_time, c)
+    _seed_debts(effective_admin_url, api_key, game_time, c)
     return c.summary()
 
 
@@ -312,6 +314,11 @@ def _parse_args() -> argparse.Namespace:
         help="API base URL (env: NPC_BASE_URL)",
     )
     parser.add_argument(
+        "--admin-url",
+        default=os.environ.get("NPC_ADMIN_URL", None),
+        help="Admin API base URL (env: NPC_ADMIN_URL); defaults to --base-url when absent",
+    )
+    parser.add_argument(
         "--api-key",
         default=None,
         help="Bearer API key (env: NPC_API_KEY). Required; no default.",
@@ -322,5 +329,5 @@ def _parse_args() -> argparse.Namespace:
 if __name__ == "__main__":
     args = _parse_args()
     api_key = resolve_api_key(args.api_key)
-    _LOGGER.info("seeder_start", extra={"base_url": args.base_url})
-    sys.exit(seed(base_url=args.base_url, api_key=api_key))
+    _LOGGER.info("seeder_start", extra={"base_url": args.base_url, "admin_url": args.admin_url})
+    sys.exit(seed(base_url=args.base_url, api_key=api_key, admin_url=args.admin_url))

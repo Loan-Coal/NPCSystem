@@ -90,10 +90,10 @@ def _delete(base: str, path: str, key: str) -> tuple[int, dict]:
 # ---------------------------------------------------------------------------
 
 
-def run(base_url: str, api_key: str) -> int:
+def run(base_url: str, api_key: str, admin_url: str | None = None) -> int:
     """Run the faction setup scenario and return exit code."""
     r = _Result()
-    admin = f"{base_url}/v1/admin"
+    admin = f"{admin_url or base_url}/v1/admin"
 
     # --- Create factions ---
     status, body = _post(admin, "/factions/", api_key, {
@@ -171,10 +171,11 @@ def run(base_url: str, api_key: str) -> int:
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Faction E2E setup script")
     parser.add_argument("--base-url", default="http://localhost:8000", help="API base URL")
+    parser.add_argument("--admin-url", default=None, help="Admin API base URL (default: same as --base-url)")
     parser.add_argument("--api-key", default="local_dev_secret_change_this_2026", help="Bearer API key")
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = _parse_args()
-    sys.exit(run(base_url=args.base_url, api_key=args.api_key))
+    sys.exit(run(base_url=args.base_url, api_key=args.api_key, admin_url=args.admin_url))

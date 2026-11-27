@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
 
 from demo_game.client import EngineClient, EngineClientError
@@ -632,5 +633,42 @@ def test_get_recent_events_uses_admin_system_path(mock_http: MagicMock, make_res
     mock_http.get.return_value = make_response(200, {"data": []})
     _client(mock_http).get_recent_events(limit=5)
     assert mock_http.get.call_args.args[0] == "/v1/admin/system/events"
+
+
+# ---------------------------------------------------------------------------
+# admin_url routing (T32.1c — admin calls go to admin_url, not base_url)
+# ---------------------------------------------------------------------------
+
+
+def test_get_recent_events_uses_admin_url() -> None:
+    """EngineClient routes admin calls to admin_url, not base_url (T32.1c, DEC-330)."""
+    admin_calls: list[httpx.Request] = []
+    public_calls: list[httpx.Request] = []
+
+    def _admin_handler(req: httpx.Request) -> httpx.Response:
+        admin_calls.append(req)
+        return httpx.Response(200, json={"data": []})
+
+    def _public_handler(req: httpx.Request) -> httpx.Response:
+        public_calls.append(req)
+        return httpx.Response(200, json={"data": []})
+
+    client = EngineClient(
+        base_url="http://public.test",
+        api_key="secret",
+        admin_url="http://admin.test",
+        _http_client=httpx.Client(
+            base_url="http://public.test",
+            transport=httpx.MockTransport(_public_handler),
+        ),
+        _admin_http_client=httpx.Client(
+            base_url="http://admin.test",
+            transport=httpx.MockTransport(_admin_handler),
+        ),
+    )
+    client.get_recent_events(limit=5)
+    assert len(admin_calls) == 1, "admin call should go to admin_url"
+    assert admin_calls[0].url.host == "admin.test"
+    assert len(public_calls) == 0, "admin call must not go to public base_url"
 
 

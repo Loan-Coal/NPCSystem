@@ -143,6 +143,7 @@ def snapshot(
     node_types: list[str],
     edge_types: list[str],
     npc_ids: list[str],
+    admin_url: str | None = None,
 ) -> dict[str, str]:
     """Digest every component of engine state the API exposes.
 
@@ -152,9 +153,11 @@ def snapshot(
         node_types: Node type names to enumerate.
         edge_types: Edge type names to enumerate.
         npc_ids: Character ids whose emotion state to read.
+        admin_url: Admin API base URL (default: same as base_url).
     Returns:
         Component name → sha256 digest.
     """
+    effective_admin_url = admin_url if admin_url is not None else base_url
     state: dict[str, str] = {}
     for node_type in node_types:
         rows = _get(client, base_url, f"/v1/graph/nodes/{node_type}") or []
@@ -169,11 +172,11 @@ def snapshot(
     state["emotion_store"] = digest(emotions)
     clock = _get(client, base_url, "/v1/clock/state") or {}
     state["game_clock.tick_id"] = digest(clock.get("tick_id"))
-    state["engine_status_store"] = digest(_get(client, base_url, "/v1/admin/system/engines"))
+    state["engine_status_store"] = digest(_get(client, effective_admin_url, "/v1/admin/system/engines"))
     return state
 
 
-def mutate(client: httpx.Client, base_url: str, npc_ids: list[str]) -> list[str]:
+def mutate(client: httpx.Client, base_url: str, npc_ids: list[str], admin_url: str | None = None) -> list[str]:
     """Run a mutating scenario: one dialogue turn, a gossip tick, a clock advance.
 
     Chosen because between them they write graph edges (KNOWS_ABOUT), emotion
@@ -184,31 +187,33 @@ def mutate(client: httpx.Client, base_url: str, npc_ids: list[str]) -> list[str]
         client: Authenticated HTTP client.
         base_url: Engine base URL.
         npc_ids: Characters eligible for the gossip tick.
+        admin_url: Admin API base URL (default: same as base_url).
     Returns:
         Human-readable descriptions of the mutations that succeeded.
     Raises:
         RuntimeError: If every mutation failed — measuring a reset against an
             unchanged world would report FULL for the wrong reason.
     """
+    effective_admin_url = admin_url if admin_url is not None else base_url
     tick = int((_get(client, base_url, "/v1/clock/state") or {}).get("tick_id", 0))
     steps: list[tuple[str, str, dict[str, Any], str]] = [
-        ("PATCH", _WORLD_STATE_PATH,
+        ("PATCH", f"{base_url}{_WORLD_STATE_PATH}",
          {"properties": {"epoch": _MUTATION_EPOCH, "active_conditions": _MUTATION_CONDITIONS}},
          f"PATCH world_state (epoch={_MUTATION_EPOCH}, conditions={_MUTATION_CONDITIONS})"),
-        ("POST", "/v1/dialogue",
+        ("POST", f"{base_url}/v1/dialogue",
          {"player_id": _MUTATION_PLAYER, "npc_id": _MUTATION_NPC,
           "player_message": _MUTATION_MESSAGE},
          f"POST /v1/dialogue ({_MUTATION_PLAYER} -> {_MUTATION_NPC})"),
-        ("POST", "/v1/admin/batch/gossip_tick",
+        ("POST", f"{effective_admin_url}/v1/admin/batch/gossip_tick",
          {"tick_override": tick + 1, "npc_ids": npc_ids[:8], "max_pairs": 4},
          "POST /v1/admin/batch/gossip_tick (max_pairs=4)"),
-        ("POST", "/v1/clock/advance", {"delta_ticks": _MUTATION_TICKS},
+        ("POST", f"{base_url}/v1/clock/advance", {"delta_ticks": _MUTATION_TICKS},
          f"POST /v1/clock/advance (delta_ticks={_MUTATION_TICKS})"),
     ]
 
     applied: list[str] = []
     for method, path, payload, label in steps:
-        response = client.request(method, f"{base_url}{path}", json=payload, timeout=_TIMEOUT_S)
+        response = client.request(method, path, json=payload, timeout=_TIMEOUT_S)
         if response.status_code == 200:
             applied.append(label)
 
@@ -270,6 +275,7 @@ def main(argv: list[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(prog="python e2e/scripts/measure_reset_fidelity.py")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    parser.add_argument("--admin-url", default=None, help="Admin API base URL (default: same as --base-url)")
     parser.add_argument("--api-key", default=None)
     parser.add_argument("--repeats", type=int, default=DEFAULT_RESET_REPEATS)
     args = parser.parse_args(argv)
@@ -286,13 +292,13 @@ def main(argv: list[str] | None = None) -> int:
         # scenario then changes nothing there, and the reset's own targets fall
         # out of the measurement entirely.
         reset_world(client, args.base_url, WorldBaseline())
-        baseline = snapshot(client, args.base_url, node_types, edge_types, npc_ids)
-        applied = mutate(client, args.base_url, npc_ids)
+        baseline = snapshot(client, args.base_url, node_types, edge_types, npc_ids, args.admin_url)
+        applied = mutate(client, args.base_url, npc_ids, args.admin_url)
         print("Mutations applied:\n  " + "\n  ".join(applied))
-        mutated = snapshot(client, args.base_url, node_types, edge_types, npc_ids)
+        mutated = snapshot(client, args.base_url, node_types, edge_types, npc_ids, args.admin_url)
 
         costs = timed_resets(client, args.base_url, args.repeats)
-        after = snapshot(client, args.base_url, node_types, edge_types, npc_ids)
+        after = snapshot(client, args.base_url, node_types, edge_types, npc_ids, args.admin_url)
 
     cleared, surviving = classify(baseline, mutated, after)
     report = build_report(cleared, surviving, costs, _git_sha())

@@ -2398,7 +2398,7 @@ Done when: both compose files carry the loopback mapping, the curl prints 200 ag
 commit's sha, and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T32.1b, 2026-11-27)
 
-- [ ] **T32.1c** Every admin-route caller uses an admin base URL
+- [x] **T32.1c** Every admin-route caller uses an admin base URL
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330
 Files: the list below, from `git grep -lE "^[^#]*(_ADMIN\b|[\"'f{}]/v1/admin|ADMIN_PREFIX)" -- e2e evals scripts
 demo_game src ':!*/tests/*' ':!evals/cases'` on 2026-11-26, plus the settings and Makefile lines that feed them:
@@ -2435,7 +2435,7 @@ Validation:
 
 Done when: every file above reads the admin URL, `make demo-run-live` passes against the eval stack at this
 commit's sha, and `make check` is green.
-LOC: about +15 non-test.
+LOC: about +15 non-test. ✅ AUTO (T32.1c, 2026-11-27)
 
 - [ ] **T32.1d** Admin routes and the dashboard leave the public app
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348

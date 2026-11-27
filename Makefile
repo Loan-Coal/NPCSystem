@@ -6,8 +6,9 @@ else ifneq (,$(wildcard .venv/bin/python))
 PYTHON := .venv/bin/python
 endif
 
-BASE_URL ?= http://localhost:8000
-API_KEY  ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)', open('.env').read(), re.M); print(m.group(1).strip() if m else '')")
+BASE_URL  ?= http://localhost:8000
+ADMIN_URL ?= http://localhost:8081
+API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)', open('.env').read(), re.M); print(m.group(1).strip() if m else '')")
 
 .PHONY: install run test test-cov-run test-cov test-cov-v13 test-cov-full-report \
         app-frozen check-corpus-frozen check-corpus-quiescent \
@@ -728,7 +729,7 @@ demo-run:
 # Exit 0 on clean run (even when pillars are red); 2 = no stack. ARGS: --verdicts-path P
 DEMO_LIVE_BASE_URL ?= $(EVAL_BASE_URL)
 demo-run-live:
-	NPC_BASE_URL=$(DEMO_LIVE_BASE_URL) NPC_API_KEY=$(API_KEY) $(PYTHON) -m demo_game.runners.pillars --base-url $(DEMO_LIVE_BASE_URL) $(ARGS)
+	NPC_BASE_URL=$(DEMO_LIVE_BASE_URL) NPC_ADMIN_URL=$(EVAL_ADMIN_URL) NPC_API_KEY=$(API_KEY) $(PYTHON) -m demo_game.runners.pillars --base-url $(DEMO_LIVE_BASE_URL) $(ARGS)
 
 # test-demo: run demo_game unit tests in isolation (separate from make test)
 # Requires: pip install -r demo_game/requirements.txt
@@ -821,4 +822,4 @@ demo-tavern:
 # seed-api: seed world data via the external HTTP API (works from outside Docker)
 seed-api:
 	$(PYTHON) src/npc_engine/data/api_seeder.py \
-		--base-url $(BASE_URL) --api-key $(API_KEY)
+		--base-url $(BASE_URL) --admin-url $(ADMIN_URL) --api-key $(API_KEY)

@@ -26,6 +26,7 @@ Marks:
 
 from __future__ import annotations
 
+import os
 import textwrap
 from datetime import datetime, timezone
 
@@ -33,6 +34,8 @@ import httpx
 import pytest
 
 from conftest import Narrator, api_get, api_post, api_put, char_props, loc_props
+
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 SCENARIO_ID = "scenario_demo_video"
 _WIDTH = 64
@@ -82,7 +85,6 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
     """
     n = Narrator(SCENARIO_ID)
     now = datetime.now(timezone.utc).isoformat()
-    admin = "/v1/admin"
     graph = "/v1/graph"
 
     try:
@@ -114,13 +116,13 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
         assert resp["status"] == 200, f"Failed to create tavern: {resp}"
 
         # Factions
-        n.step("Create Innkeepers Guild", api_post(http_client, f"{admin}/factions/", {
+        n.step("Create Innkeepers Guild", api_post(http_client, f"{_ADMIN}/factions/", {
             "id": FAC_INNKEEPERS,
             "name": "Innkeepers Guild",
             "archetype": "merchant",
             "is_active": True,
         }))
-        n.step("Create Guild of Wanderers", api_post(http_client, f"{admin}/factions/", {
+        n.step("Create Guild of Wanderers", api_post(http_client, f"{_ADMIN}/factions/", {
             "id": FAC_WANDERERS,
             "name": "Guild of Wanderers",
             "archetype": "adventurer",
@@ -129,10 +131,10 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
 
         # Neutral standing between factions (50 = neither allies nor enemies)
         n.step("Set faction standing: Innkeepers → Wanderers (neutral)",
-               api_put(http_client, f"{admin}/factions/{FAC_INNKEEPERS}/standings/{FAC_WANDERERS}",
+               api_put(http_client, f"{_ADMIN}/factions/{FAC_INNKEEPERS}/standings/{FAC_WANDERERS}",
                        {"standing": 50}))
         n.step("Set faction standing: Wanderers → Innkeepers (neutral)",
-               api_put(http_client, f"{admin}/factions/{FAC_WANDERERS}/standings/{FAC_INNKEEPERS}",
+               api_put(http_client, f"{_ADMIN}/factions/{FAC_WANDERERS}/standings/{FAC_INNKEEPERS}",
                        {"standing": 50}))
 
         # NPCs
@@ -195,12 +197,12 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
             }))
 
         # Faction membership
-        n.step("Mira joins Innkeepers Guild", api_post(http_client, f"{admin}/factions/{FAC_INNKEEPERS}/members", {
+        n.step("Mira joins Innkeepers Guild", api_post(http_client, f"{_ADMIN}/factions/{FAC_INNKEEPERS}/members", {
             "character_id": NPC_MIRA,
             "role": "member",
             "status": "active",
         }))
-        n.step("Gareth joins Guild of Wanderers", api_post(http_client, f"{admin}/factions/{FAC_WANDERERS}/members", {
+        n.step("Gareth joins Guild of Wanderers", api_post(http_client, f"{_ADMIN}/factions/{FAC_WANDERERS}/members", {
             "character_id": NPC_GARETH,
             "role": "member",
             "status": "active",
@@ -250,7 +252,7 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
         ])
 
         # Gossip tick — Mira may tell Gareth, with possible distortion
-        n.step("Gossip tick fires (Mira → Gareth?)", api_post(http_client, f"{admin}/batch/gossip_tick", {
+        n.step("Gossip tick fires (Mira → Gareth?)", api_post(http_client, f"{_ADMIN}/batch/gossip_tick", {
             "tick_override": 2,
             "max_pairs": 20,
         }))

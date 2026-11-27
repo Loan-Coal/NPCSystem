@@ -101,7 +101,7 @@ class DeterminismBeat(Scene):
         Returns:
             Parsed JSON response dict from the engine.
         """
-        resp = runner.client._client.post(
+        resp = runner.client._admin_client.post(
             _GOSSIP_TICK_PATH,
             json={
                 "tick_override": self.tick_override,

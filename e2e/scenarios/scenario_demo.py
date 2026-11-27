@@ -25,10 +25,12 @@ Marks:
 
 from __future__ import annotations
 
+import os
+
 import httpx
 import pytest
 
-_ADMIN = "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 _GRAPH = "/v1/graph"
 
 _SEED_CHARS = {

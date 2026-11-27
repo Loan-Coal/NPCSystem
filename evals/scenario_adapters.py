@@ -30,7 +30,7 @@ from typing import Callable
 import httpx
 
 from preconditions import ensure_player_node
-from scenario_adapter_utils import ADMIN_PREFIX, GRAPH_PREFIX, is_ok, now_iso
+from scenario_adapter_utils import ADMIN_BASE_URL, ADMIN_PREFIX, GRAPH_PREFIX, is_ok, now_iso
 from scenario_adapters_extra import EXTRA_SCENARIO_ADAPTER_FACTORIES
 from world_map import WORLD_MAP
 
@@ -58,7 +58,7 @@ def make_gossip_chain(client: httpx.Client) -> Callable[[], bool]:
             "properties": {"knowledge_state": "knows", "learned_at_tick": 500},
         })
         for tick in (501, 502):
-            client.post(f"{ADMIN_PREFIX}/batch/gossip_tick", json={"tick_override": tick, "max_pairs": 20})
+            client.post(f"{ADMIN_BASE_URL}{ADMIN_PREFIX}/batch/gossip_tick", json={"tick_override": tick, "max_pairs": 20})
         state = client.get(f"/v1/npc/{distant_npc}/state")
         if not is_ok(state):
             return False

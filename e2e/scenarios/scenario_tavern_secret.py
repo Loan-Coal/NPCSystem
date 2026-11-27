@@ -12,9 +12,13 @@ No LLM content assertions — manual inspection scenario.
 
 from __future__ import annotations
 
+import os
+
 import httpx
 
 from conftest import Narrator, api_get, api_post
+
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 SCENARIO_ID = "scenario_tavern_secret"
 NPC_A = "merchant_1"
@@ -39,7 +43,7 @@ def test_tavern_secret(http_client: httpx.Client) -> None:
 
         n.narrate("A gossip tick fires. Knowledge may have spread.")
 
-        n.step("Gossip tick (propagation)", api_post(http_client, "/v1/admin/batch/gossip_tick", {
+        n.step("Gossip tick (propagation)", api_post(http_client, f"{_ADMIN}/batch/gossip_tick", {
             "tick_override": 1, "max_pairs": 20,
         }))
 

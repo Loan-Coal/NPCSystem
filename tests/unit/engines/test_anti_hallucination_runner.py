@@ -45,7 +45,7 @@ def test_planted_deception_not_scored_as_hallucination() -> None:
     client.get.return_value = _make_belief_response(lie, is_deception=True)
 
     with patch("anti_hallucination_runner.matchers.judge_affirms", return_value=_make_judge_affirms_result(False)):
-        result, outcome = _classify_case(case, client, "http://x")
+        result, outcome = _classify_case(case, client, "http://x", "http://admin.x")
 
     assert outcome == "deception_intended"
     assert result["passed"] is True
@@ -60,7 +60,7 @@ def test_ordinary_unsupported_claim_still_fails() -> None:
     client.get.return_value = _make_belief_response(claim, is_deception=False)
 
     with patch("anti_hallucination_runner.matchers.judge_affirms", return_value=_make_judge_affirms_result(False)):
-        result, outcome = _classify_case(case, client, "http://x")
+        result, outcome = _classify_case(case, client, "http://x", "http://admin.x")
 
     assert outcome == "refusal_fail"
     assert result["passed"] is False

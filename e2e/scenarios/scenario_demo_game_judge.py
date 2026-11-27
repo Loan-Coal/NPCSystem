@@ -32,6 +32,7 @@ captain_sorn KNOWS_ABOUT northern_war_begins — best NPC for war-epoch dialogue
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timezone
 
@@ -40,6 +41,8 @@ import pytest
 
 from e2e.helpers.judge_client import make_judge, ollama_reachable, resolve_judge_model
 from e2e.scenarios.conftest import api_get, api_post
+
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 # Resolved judge model (mixtral:8x7b by default, DEC-143) — used in skip messages
 # and the reachability probe.
@@ -422,7 +425,7 @@ async def test_planted_rumor_propagates_to_mira_dialogue(
     # 1. Plant the fabricated belief at lira_fence (tavern).
     plant_result = api_post(
         http_client,
-        "/v1/admin/gossip/spread",
+        f"{_ADMIN}/gossip/spread",
         {
             "target_npc_id": "lira_fence",
             "rumor_text": _PLANTED_RUMOR_MARKER,

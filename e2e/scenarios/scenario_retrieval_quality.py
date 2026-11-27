@@ -23,12 +23,15 @@ Cleanup: all created nodes are deleted at the end.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 
 import httpx
 import pytest
 
 from conftest import Narrator, api_get, api_post, api_put, char_props, loc_props
+
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 SCENARIO_ID = "scenario_retrieval_quality"
 
@@ -46,7 +49,6 @@ def test_retrieval_quality_phase6(http_client: httpx.Client) -> None:
     n = Narrator(SCENARIO_ID)
     now = datetime.now(timezone.utc).isoformat()
     graph = "/v1/graph"
-    admin = "/v1/admin"
 
     try:
         # ------------------------------------------------------------------

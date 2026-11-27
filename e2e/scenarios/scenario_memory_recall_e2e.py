@@ -25,7 +25,7 @@ import httpx
 
 _BASE = os.getenv("NPC_BASE_URL", "http://localhost:8000")
 _KEY = os.getenv("NPC_API_KEY", "local_dev_secret_change_this_2026")
-_ADMIN = "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 _GRAPH = "/v1/graph"
 _DIALOGUE = "/v1/dialogue"
 

@@ -26,10 +26,13 @@ Run with:
 
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 import httpx
 import pytest
@@ -105,7 +108,7 @@ def _setup_reputation(case: dict, client: httpx.Client) -> None:
         )
 
     client.post(
-        f"/v1/admin/characters/{player_id}/reputation/{faction_id}/adjust",
+        f"{_ADMIN}/characters/{player_id}/reputation/{faction_id}/adjust",
         json={"delta": int(standing)},
         timeout=10.0,
     )

@@ -26,7 +26,10 @@ class EngineClientBase:
         api_key: Bearer token for authentication.
         dialogue_timeout: Timeout for LLM-backed calls (seconds).
         graph_timeout: Timeout for graph/clock read calls (seconds).
+        admin_url: Admin app base URL (default http://localhost:8081). Admin-prefixed
+            routes are sent here; public routes go to base_url (DEC-330, T32.1c).
         _http_client: Injected httpx.Client for testing — do not use in production.
+        _admin_http_client: Injected admin httpx.Client for testing — do not use in production.
     """
 
     def __init__(
@@ -36,7 +39,9 @@ class EngineClientBase:
         dialogue_timeout: float = 120.0,
         graph_timeout: float = 15.0,
         *,
+        admin_url: str | None = None,
         _http_client: httpx.Client | None = None,
+        _admin_http_client: httpx.Client | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
@@ -46,6 +51,15 @@ class EngineClientBase:
             base_url=self._base_url,
             headers={"Authorization": f"Bearer {self._api_key}"},
         )
+        if _admin_http_client is not None:
+            self._admin_client = _admin_http_client
+        elif admin_url is not None:
+            self._admin_client = httpx.Client(
+                base_url=admin_url.rstrip("/"),
+                headers={"Authorization": f"Bearer {self._api_key}"},
+            )
+        else:
+            self._admin_client = self._client
 
     @property
     def ws_url(self) -> str:

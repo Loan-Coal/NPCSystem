@@ -70,7 +70,7 @@ class _ClockMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.get(
+        resp = self._admin_client.get(
             "/v1/admin/system/events",
             params={"limit": limit},
             timeout=self._graph_timeout,

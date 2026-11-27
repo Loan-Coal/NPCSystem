@@ -13,11 +13,14 @@ item pre-seeding has been removed pending T30.4c route deletion.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 
 import httpx
 
 from conftest import Narrator, api_get, api_patch, api_post, char_props
+
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 SCENARIO_ID = "scenario_quest_generation"
 
@@ -28,7 +31,6 @@ ITEM_ID = "qg_item_sword_001"
 def test_quest_generation(http_client: httpx.Client) -> None:
     n = Narrator(SCENARIO_ID)
     now = datetime.now(timezone.utc).isoformat()
-    admin = "/v1/admin"
     graph = "/v1/graph"
 
     generated_quest_id: str | None = None
@@ -43,7 +45,7 @@ def test_quest_generation(http_client: httpx.Client) -> None:
         }))
 
         n.narrate("Generate a quest for the merchant.")
-        gen_resp = api_post(http_client, f"{admin}/quests/generate", {
+        gen_resp = api_post(http_client, f"{_ADMIN}/quests/generate", {
             "quest_giver_id": GIVER_ID,
         })
         n.step("Generate quest", gen_resp)
@@ -56,7 +58,7 @@ def test_quest_generation(http_client: httpx.Client) -> None:
         assert description, f"Expected non-empty description; got: {data}"
 
         n.narrate(f"Verify the quest node exists: {generated_quest_id}.")
-        quest_resp = api_get(http_client, f"{admin}/quests/{generated_quest_id}")
+        quest_resp = api_get(http_client, f"{_ADMIN}/quests/{generated_quest_id}")
         n.step("Get quest node", quest_resp)
 
         assert quest_resp["status"] == 200, f"Get quest failed: {quest_resp['body']}"

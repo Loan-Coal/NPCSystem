@@ -18,7 +18,7 @@ from typing import Any, Callable
 import httpx
 
 from preconditions import ensure_player_node
-from scenario_adapter_utils import ADMIN_PREFIX, GRAPH_PREFIX, is_ok, now_iso
+from scenario_adapter_utils import ADMIN_BASE_URL, ADMIN_PREFIX, GRAPH_PREFIX, is_ok, now_iso
 
 # ---------------------------------------------------------------------------
 # memory_consolidation — dialogue turns consolidate into a Memory node
@@ -55,7 +55,7 @@ def make_memory_consolidation(client: httpx.Client) -> Callable[[], bool]:
                 })
                 if not is_ok(resp):
                     return False
-            consolidate = client.post(f"{ADMIN_PREFIX}/memories/consolidate/{char_id}", json={
+            consolidate = client.post(f"{ADMIN_BASE_URL}{ADMIN_PREFIX}/memories/consolidate/{char_id}", json={
                 "player_id": player_id, "turn_threshold": 5,
             })
             if not is_ok(consolidate):
@@ -63,7 +63,7 @@ def make_memory_consolidation(client: httpx.Client) -> Callable[[], bool]:
             memory_id = consolidate.json().get("data", {}).get("memory_id")
             if memory_id is None:
                 return False
-            memories = client.get(f"{ADMIN_PREFIX}/memories/{char_id}", params={"k": 5})
+            memories = client.get(f"{ADMIN_BASE_URL}{ADMIN_PREFIX}/memories/{char_id}", params={"k": 5})
             if not is_ok(memories):
                 return False
             found = next(
@@ -73,8 +73,8 @@ def make_memory_consolidation(client: httpx.Client) -> Callable[[], bool]:
             return found is not None and found.get("vividness") == 75
         finally:
             if memory_id:
-                client.delete(f"{ADMIN_PREFIX}/memories/{memory_id}")
-            client.delete(f"{ADMIN_PREFIX}/graph/characters/{char_id}")
+                client.delete(f"{ADMIN_BASE_URL}{ADMIN_PREFIX}/memories/{memory_id}")
+            client.delete(f"{ADMIN_BASE_URL}{ADMIN_PREFIX}/graph/characters/{char_id}")
 
     return _run
 

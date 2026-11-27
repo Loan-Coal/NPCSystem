@@ -40,16 +40,17 @@ def _result(name: str, target: str, measured: object, met: bool | None, note: st
     return {"nfr": name, "target": target, "measured": measured, "met": met, "note": note}
 
 
-def measure_gossip_throughput(base_url: str, api_key: str, pairs: int) -> dict[str, Any]:
+def measure_gossip_throughput(base_url: str, api_key: str, pairs: int, admin_url: str | None = None) -> dict[str, Any]:
     """Run one gossip tick at the target pair count and report pairs per second."""
     import httpx
 
+    effective_admin_url = admin_url if admin_url is not None else base_url
     payload = {"max_pairs": pairs}
     headers = {"Authorization": f"Bearer {api_key}"}
     started = time.perf_counter()
     try:
         response = httpx.post(
-            f"{base_url}{GOSSIP_ENDPOINT}", json=payload, headers=headers, timeout=300.0
+            f"{effective_admin_url}{GOSSIP_ENDPOINT}", json=payload, headers=headers, timeout=300.0
         )
     except Exception as exc:  # noqa: BLE001 - a benchmark reports failure, never raises
         return _result("gossip tick throughput", f">= {pairs} pairs/tick", None, None, f"request failed: {exc}")
@@ -142,6 +143,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Measure what is reachable, report what is not, and write a JSON artifact."""
     parser = argparse.ArgumentParser(description="Measure the stated NFRs (R5.5).")
     parser.add_argument("--base-url", default=os.environ.get("BASE_URL", DEFAULT_BASE_URL))
+    parser.add_argument("--admin-url", default=os.environ.get("NPC_ADMIN_URL", None),
+                        help="Admin API base URL (default: NPC_ADMIN_URL env var or same as --base-url)")
     parser.add_argument("--pairs", type=int, default=GOSSIP_PAIRS_TARGET)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
@@ -152,7 +155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     api_key = os.environ.get("NPC_ENGINE_API_KEY", "")
     rows: list[dict[str, Any]] = []
     if api_key:
-        rows.append(measure_gossip_throughput(args.base_url, api_key, args.pairs))
+        rows.append(measure_gossip_throughput(args.base_url, api_key, args.pairs, args.admin_url))
     else:
         rows.append(_result("gossip tick throughput", f">= {args.pairs} pairs/tick", None, None,
                             "NPC_ENGINE_API_KEY not set; every /v1 route requires a Bearer token"))

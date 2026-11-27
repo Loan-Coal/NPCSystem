@@ -40,7 +40,7 @@ class _SocialMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/pledges/characters/{pledger_id}",
             json={"pledgee_id": pledgee_id, "pledge_type": pledge_type, "tick": tick, "severity": severity},
             timeout=self._graph_timeout,
@@ -60,7 +60,7 @@ class _SocialMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.get(
+        resp = self._admin_client.get(
             f"/v1/admin/pledges/characters/{npc_id}",
             params={"active_only": True},
             timeout=self._graph_timeout,
@@ -125,7 +125,7 @@ class _SocialMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/characters/{character_id}/reputation/{faction_id}/adjust",
             json={"delta": delta, "location_id": location_id, "tick_id": tick_id},
             timeout=self._graph_timeout,
@@ -160,7 +160,7 @@ class _SocialMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.post(
+        resp = self._admin_client.post(
             "/v1/admin/gossip/spread",
             json={
                 "target_npc_id": target_npc_id,
@@ -188,7 +188,7 @@ class _SocialMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.get(
+        resp = self._admin_client.get(
             f"/v1/admin/gossip/trace/{event_id}",
             timeout=self._graph_timeout,
         )
@@ -213,7 +213,7 @@ class _SocialMixin(EngineClientBase):
             EngineClientError: On any 4xx or 5xx response (including 404 if the
                 edge does not exist).
         """
-        resp = self._client.post(
+        resp = self._admin_client.post(
             "/v1/admin/gossip/correct",
             json={"npc_id": npc_id, "event_id": event_id},
             timeout=self._graph_timeout,

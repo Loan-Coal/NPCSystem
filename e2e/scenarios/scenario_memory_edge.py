@@ -11,6 +11,7 @@ T30.4c route deletion; only POST /admin/memories (KEEP) is exercised here.
 
 from __future__ import annotations
 
+import os
 import uuid
 
 import httpx
@@ -18,7 +19,7 @@ import pytest
 
 from e2e.scenarios.conftest import char_props
 
-_ADMIN = "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 _GRAPH = "/v1/graph"
 
 

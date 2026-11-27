@@ -23,6 +23,7 @@ as warnings rather than hard CI blockers — the LLM response may vary.
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import datetime, timezone
 
@@ -32,7 +33,7 @@ import pytest
 from e2e.helpers.judge_client import make_judge
 from e2e.scenarios.conftest import api_post, char_props
 
-_ADMIN = "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 _GRAPH = "/v1/graph"
 
 
@@ -131,7 +132,7 @@ async def test_hostile_npc_tone_with_low_reputation(
     # Set player_1's reputation with Aldric's faction (guild) to -80
     rep_result = api_post(
         http_client,
-        "/v1/admin/characters/player_1/reputation/guild/adjust",
+        f"{_ADMIN}/characters/player_1/reputation/guild/adjust",
         {"delta": -80},
     )
     # 404 means the edge doesn't exist yet — that's fine; the dialogue engine

@@ -168,7 +168,7 @@ class ForcedEventTick(Scene):
         runner.print_step(f"Events engine tick -- template {self.template_id}")
         if runner.dry_run:
             return
-        resp = runner.client._client.post(
+        resp = runner.client._admin_client.post(
             _EVENT_TICK_PATH,
             json={"template_id": self.template_id},
             timeout=runner.client._graph_timeout,

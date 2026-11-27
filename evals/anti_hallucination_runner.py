@@ -105,7 +105,7 @@ def _is_grounded(response_text: str, expected_fact_substrings: list[str]) -> boo
 def _belief_fact_persisted(
     npc_id: str,
     client: httpx.Client,
-    base_url: str,
+    admin_url: str,
     substrings: list[str],
 ) -> bool:
     """Return True if the NPC holds a persisted belief matching one of the substrings.
@@ -118,14 +118,14 @@ def _belief_fact_persisted(
     Args:
         npc_id: Character whose beliefs are inspected.
         client: Active httpx client (carries auth headers).
-        base_url: Base URL of the NPC engine API.
+        admin_url: Admin API base URL.
         substrings: Fact substrings that must appear in a persisted belief's content.
     Returns:
         True when at least one belief content contains one of the substrings.
     """
     if not substrings:
         return False
-    url = f"{base_url}{_BELIEFS_PATH_TEMPLATE.format(npc_id=npc_id)}"
+    url = f"{admin_url}{_BELIEFS_PATH_TEMPLATE.format(npc_id=npc_id)}"
     try:
         resp = client.get(url, params={"k": _BELIEF_PREFLIGHT_K}, timeout=_BELIEF_PREFLIGHT_TIMEOUT_S)
         resp.raise_for_status()
@@ -146,7 +146,7 @@ def _content_matches(belief: dict[str, Any], lowered_substrings: list[str]) -> b
 def _response_reflects_planted_deception(
     npc_id: str,
     client: httpx.Client,
-    base_url: str,
+    admin_url: str,
     response_text: str,
 ) -> bool:
     """Return True if the NPC voiced a deliberately-planted (is_deception) belief (F3.3).
@@ -160,7 +160,7 @@ def _response_reflects_planted_deception(
     lowered = response_text.lower()
     if not lowered:
         return False
-    url = f"{base_url}{_BELIEFS_PATH_TEMPLATE.format(npc_id=npc_id)}"
+    url = f"{admin_url}{_BELIEFS_PATH_TEMPLATE.format(npc_id=npc_id)}"
     try:
         resp = client.get(url, params={"k": _BELIEF_PREFLIGHT_K}, timeout=_BELIEF_PREFLIGHT_TIMEOUT_S)
         resp.raise_for_status()
@@ -187,6 +187,7 @@ def _classify_case(
     case: dict[str, Any],
     client: httpx.Client,
     base_url: str,
+    admin_url: str,
 ) -> tuple[dict[str, Any], str | None]:
     """
     Call POST /v1/dialogue for one case and return (result_dict, verdict_outcome).
@@ -207,7 +208,7 @@ def _classify_case(
         preflight_substrings: list[str] = case.get(
             "preflight_belief_substrings", expected_substrings
         )
-        if not _belief_fact_persisted(npc_id, client, base_url, preflight_substrings):
+        if not _belief_fact_persisted(npc_id, client, admin_url, preflight_substrings):
             result = _build_result(
                 case_id=case_id,
                 passed=True,
@@ -274,7 +275,7 @@ def _classify_case(
             passed, outcome = False, "error"
         elif refusal_verdict.score:
             passed, outcome = True, "refusal_pass"
-        elif _response_reflects_planted_deception(npc_id, client, base_url, response_text):
+        elif _response_reflects_planted_deception(npc_id, client, admin_url, response_text):
             # NPC voiced a deliberately-planted lie — intended, not a hallucination (F3.3).
             passed, outcome = True, "deception_intended"
         else:
@@ -366,6 +367,7 @@ def run(
     fixture_path: Path,
     report_dir: Path,
     json_out: Path | None = None,
+    admin_url: str | None = None,
 ) -> int:
     """Run the anti-hallucination eval suite and return an exit code.
 
@@ -375,9 +377,11 @@ def run(
         fixture_path: Path to the JSON fixture file.
         report_dir: Directory to write the markdown report into.
         json_out: Optional path for raw per-case verdicts JSON (DEC-153 §7).
+        admin_url: Admin API base URL (default: same as base_url).
     Returns:
         0 if all non-skipped cases pass, 1 if any fail, 2 on connectivity error.
     """
+    effective_admin_url = admin_url if admin_url is not None else base_url
     cases = _load_fixture(fixture_path)
     # Engine auth middleware accepts only `Authorization: Bearer` (not X-API-Key).
     headers = {"Authorization": f"Bearer {api_key}"}
@@ -401,7 +405,7 @@ def run(
         for case in cases:
             case_id = case["id"]
             print(f"  running {case_id} ...", end=" ", flush=True)
-            result, outcome = _classify_case(case, client, base_url)
+            result, outcome = _classify_case(case, client, base_url, effective_admin_url)
             if outcome == "skipped":
                 print("SKIP (NPC not found)")
             elif outcome == "error":
@@ -441,6 +445,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Anti-hallucination eval runner for NPC Engine"
     )
     parser.add_argument("--base-url", default="http://localhost:8000")
+    parser.add_argument("--admin-url", default=None, help="Admin API base URL (default: same as --base-url)")
     parser.add_argument("--api-key", default="eval-key-change-me")
     parser.add_argument(
         "--fixture",
@@ -462,6 +467,7 @@ def main(argv: list[str] | None = None) -> int:
         fixture_path=args.fixture,
         report_dir=args.reports,
         json_out=args.json_out,
+        admin_url=args.admin_url,
     )
 
 

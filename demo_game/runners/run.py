@@ -559,6 +559,7 @@ class DemoRunner:
         self.client: EngineClient = EngineClient(
             base_url=cfg.NPC_BASE_URL,
             api_key=cfg.NPC_API_KEY,
+            admin_url=cfg.NPC_ADMIN_URL,
         )
         if recorder is not None:
             self.client._client = RecordingClientWrapper(self.client._client, recorder)

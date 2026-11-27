@@ -61,7 +61,7 @@ class _QuestMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.post(
+        resp = self._admin_client.post(
             "/v1/admin/quests/generate",
             json={"quest_giver_id": quest_giver_id},
             timeout=self._dialogue_timeout,
@@ -81,7 +81,7 @@ class _QuestMixin(EngineClientBase):
         Raises:
             EngineClientError: On any non-404 4xx or 5xx response.
         """
-        resp = self._client.get(f"/v1/admin/quests/{quest_id}", timeout=self._graph_timeout)
+        resp = self._admin_client.get(f"/v1/admin/quests/{quest_id}", timeout=self._graph_timeout)
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"GET /v1/admin/quests/{quest_id}")

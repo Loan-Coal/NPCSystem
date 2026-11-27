@@ -111,13 +111,13 @@ def node_exists(base: str, api_key: str, node_type: str, node_id: str) -> bool:
     return status == 200
 
 
-def faction_exists(base: str, api_key: str, faction_id: str) -> bool:
+def faction_exists(admin: str, api_key: str, faction_id: str) -> bool:
     """Return True when the faction with the given stable id already exists.
 
     Uses GET /v1/admin/factions/{faction_id}.  Any non-200 response is treated
     as "does not exist".
     """
-    status, _ = call("GET", f"{base}/v1/admin/factions/{faction_id}", api_key)
+    status, _ = call("GET", f"{admin}/v1/admin/factions/{faction_id}", api_key)
     return status == 200
 
 

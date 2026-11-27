@@ -14,11 +14,14 @@ No LLM content assertions — data-plane propagation scenario.
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 
 import httpx
 
 from conftest import Narrator, api_get, api_post
+
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
 SCENARIO_ID = "scenario_gossip_chain"
 
@@ -32,7 +35,6 @@ def test_gossip_chain(http_client: httpx.Client) -> None:
     n = Narrator(SCENARIO_ID)
     now = datetime.now(timezone.utc).isoformat()
     graph = "/v1/graph"
-    admin = "/v1/admin"
 
     try:
         n.narrate(f"A dramatic event occurs at {LOCATION}. Only {KNOWS_NPC} witnesses it.")
@@ -62,7 +64,7 @@ def test_gossip_chain(http_client: httpx.Client) -> None:
 
         n.narrate("Gossip tick fires. Aldric may share what he saw with Ivor.")
 
-        n.step("Gossip tick 1", api_post(http_client, f"{admin}/batch/gossip_tick", {
+        n.step("Gossip tick 1", api_post(http_client, f"{_ADMIN}/batch/gossip_tick", {
             "tick_override": 501, "max_pairs": 20,
         }))
 
@@ -70,7 +72,7 @@ def test_gossip_chain(http_client: httpx.Client) -> None:
 
         n.narrate("Second tick — knowledge may spread further or become distorted.")
 
-        n.step("Gossip tick 2", api_post(http_client, f"{admin}/batch/gossip_tick", {
+        n.step("Gossip tick 2", api_post(http_client, f"{_ADMIN}/batch/gossip_tick", {
             "tick_override": 502, "max_pairs": 20,
         }))
 

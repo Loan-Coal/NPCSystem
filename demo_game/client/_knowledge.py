@@ -32,7 +32,7 @@ class _KnowledgeMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.get(
+        resp = self._admin_client.get(
             f"/v1/admin/beliefs/{character_id}",
             timeout=self._graph_timeout,
         )
@@ -96,7 +96,7 @@ class _KnowledgeMixin(EngineClientBase):
         body: dict = {"content": content, "confidence": confidence, "game_time": game_time}
         if node_id is not None:
             body["id"] = node_id
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/beliefs/{character_id}",
             json=body,
             timeout=self._graph_timeout,
@@ -139,7 +139,7 @@ class _KnowledgeMixin(EngineClientBase):
             body["target_id"] = target_id
         if node_id is not None:
             body["id"] = node_id
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/goals/{character_id}",
             json=body,
             timeout=self._graph_timeout,
@@ -191,7 +191,7 @@ class _KnowledgeMixin(EngineClientBase):
             body["occurred_at_game_time"] = occurred_at_game_time
         if node_id is not None:
             body["id"] = node_id
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/memories/{character_id}",
             json=body,
             timeout=self._graph_timeout,
@@ -230,7 +230,7 @@ class _KnowledgeMixin(EngineClientBase):
         body: dict = {"player_id": player_id, "game_time": game_time}
         if turn_threshold is not None:
             body["turn_threshold"] = turn_threshold
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/memories/consolidate/{npc_id}",
             json=body,
             timeout=self._graph_timeout,
@@ -267,7 +267,7 @@ class _KnowledgeMixin(EngineClientBase):
         body: dict = {"content": content, "severity": severity, "game_time": game_time}
         if node_id is not None:
             body["id"] = node_id
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/secrets/{character_id}",
             json=body,
             timeout=self._graph_timeout,
@@ -296,7 +296,7 @@ class _KnowledgeMixin(EngineClientBase):
         Raises:
             EngineClientError: On any 4xx or 5xx response.
         """
-        resp = self._client.post(
+        resp = self._admin_client.post(
             f"/v1/admin/locations/{child_id}/part_of",
             json={"parent_id": parent_id, "hierarchy_level": hierarchy_level},
             timeout=self._graph_timeout,
