@@ -2321,7 +2321,7 @@ Validation:
 Done when: the grep prints no call site, ISSUE-398 is archived, and `make check` is green.
 LOC: about −600 non-test (evals, scripts); state the measured delta in the commit body. ✅ AUTO (T31.6c, 2026-11-27)
 
-- [ ] **T31.7** Update LOC baseline — phase last
+- [x] **T31.7** Update LOC baseline — phase last
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 
@@ -2335,7 +2335,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T31 total ≈ −160.
+LOC: 0 non-test. Phase T31 total ≈ −160. ✅ AUTO (T31.7, 2026-11-27)
 
 ---
 
