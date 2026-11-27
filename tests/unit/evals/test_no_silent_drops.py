@@ -5,7 +5,7 @@ Purpose: EVAL-P15.5 — verify that the 16 silent-drop sites in evals/ either ra
          domain error or log with the dropped item's identity rather than discarding data
          without signal.  A fixture with one corrupt line must produce a loud failure,
          not a quietly smaller n.
-Dependencies: pytest, compare, context_capture, calibration, calibration_records (evals/)
+Dependencies: pytest, compare, calibration, calibration_records (evals/)
 Used by: pytest (make test / make check)
 """
 
@@ -76,27 +76,6 @@ def test_malformed_judged_row_raises_rather_than_shrinking_the_denominator(
 
     with pytest.raises(ValueError):
         load_unified_rows(gen_dir)
-
-
-# ---------------------------------------------------------------------------
-# context_capture.py:59
-# ---------------------------------------------------------------------------
-
-
-def test_context_capture_failure_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    """An HTTP failure in context_capture must produce a log entry, not a silent empty tuple."""
-    from context_capture import capture_retrieval_context
-
-    mock_client: MagicMock = MagicMock(spec=httpx.Client)
-    mock_client.get.side_effect = ConnectionError("connection refused")
-
-    with caplog.at_level(logging.WARNING, logger="context_capture"):
-        result = capture_retrieval_context(mock_client, "http://nowhere", "npc_test", "hello")
-
-    assert result == ()
-    assert caplog.records, "expected at least one log record on HTTP failure"
-    combined = " ".join(r.getMessage() for r in caplog.records)
-    assert "npc_test" in combined, "log must identify the NPC whose retrieval failed"
 
 
 # ---------------------------------------------------------------------------

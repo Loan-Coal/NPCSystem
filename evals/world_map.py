@@ -24,7 +24,6 @@ from pydantic import BaseModel, ConfigDict
 PROMOTED_SCENARIO_IDS: Final[frozenset[str]] = frozenset({
     "scenario_gossip_chain",
     "scenario_grief_persistence",
-    "scenario_reputation_drift",
     "scenario_memory_consolidation",
     "scenario_time_passage",
 })
@@ -130,10 +129,6 @@ WORLD_MAP: Final[WorldMap] = WorldMap(
                 "player_1": "player_demo",
                 "loc_market": "loc_market_square",
             },
-        ),
-        ScenarioEntityMap(
-            scenario_id="scenario_reputation_drift",
-            entities={},
         ),
         ScenarioEntityMap(
             scenario_id="scenario_memory_consolidation",

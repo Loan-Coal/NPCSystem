@@ -64,10 +64,9 @@ def test_no_injection_does_not_attempt_network_and_records_sentinel(
     config_path.write_text(yaml.dump(_MINIMAL_CONFIG), encoding="utf-8")
 
     # No fetch_generation_digest, no fetch_judge_digest, no fetch_ollama_version_fn.
-    # Only inject the two non-digest non-version parameters to avoid their side-effects.
+    # Only inject the non-digest non-version parameter to avoid its side-effect.
     config = resolve_run_config(
         config_path=config_path,
-        fetch_corpus_fingerprint=lambda: None,
         fetch_build_sha_fn=lambda: None,
     )
 

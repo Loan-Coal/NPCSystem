@@ -76,7 +76,6 @@ def test_mapping_is_total_over_promoted_scenarios() -> None:
     expected: dict[str, set[str]] = {
         "scenario_gossip_chain": {"npc_1", "npc_6", "loc_market", "player_1"},
         "scenario_grief_persistence": {"elder_1", "player_1", "loc_market"},
-        "scenario_reputation_drift": set(),
         "scenario_memory_consolidation": set(),
         "scenario_time_passage": set(),
     }

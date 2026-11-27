@@ -31,7 +31,6 @@ def _offline_probes(**overrides: object) -> dict:
         "fetch_generation_digest": lambda _m, _u: "sha256:stub-generation",
         "fetch_judge_digest": lambda _m, _u: "sha256:stub-judge",
         "fetch_ollama_version_fn": lambda _u: "0.0.0-stub",
-        "fetch_corpus_fingerprint": lambda: None,
         "fetch_build_sha_fn": lambda: _STUB_BUILD_SHA,
     }
     probes.update(overrides)

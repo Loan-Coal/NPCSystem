@@ -2287,7 +2287,7 @@ Done when: every top-level folder has a README of at most 30 lines, the gate is 
 `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T31.6b, 2026-11-27)
 
-- [ ] **T31.6c** Delete the eval, e2e and probe code that calls routes T30.4 deleted (ISSUE-398)
+- [x] **T31.6c** Delete the eval, e2e and probe code that calls routes T30.4 deleted (ISSUE-398)
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-370
 Files (callers found 2026-11-26; re-run the grep below first and delete what it prints):
 - reputation set/get-one: `evals/runner.py` (the `player_reputation_standing` seed step, ~240-248) and
@@ -2319,7 +2319,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints no call site, ISSUE-398 is archived, and `make check` is green.
-LOC: about −600 non-test (evals, scripts); state the measured delta in the commit body.
+LOC: about −600 non-test (evals, scripts); state the measured delta in the commit body. ✅ AUTO (T31.6c, 2026-11-27)
 
 - [ ] **T31.7** Update LOC baseline — phase last
 *Phase last.*

@@ -39,7 +39,7 @@ from report import write_report
 from summary import format_summary_lines, summarize
 from verdicts import write_verdicts
 
-# Default player id when a case seed omits one (mirrors _run_case / _setup_reputation).
+# Default player id when a case seed omits one (mirrors _run_case).
 _DEFAULT_PLAYER_ID = "player_eval"
 
 # Guard-case expectations live in guard_expectations.py so the engine runner and the
@@ -228,30 +228,6 @@ def _run_case(case: dict, client: httpx.Client, base_url: str) -> dict:
     }
 
 
-def _setup_reputation(case: dict, client: httpx.Client, base_url: str) -> None:
-    """Pre-seed player reputation with a faction before the dialogue call.
-
-    The player node itself is created up-front by ``preconditions.ensure_player_node``
-    in ``main()`` (strict-player policy), so this only issues the reputation PUT.
-    """
-    seed = case.get("seed", {})
-    player_id = seed.get("player_id", _DEFAULT_PLAYER_ID)
-    faction_id = seed.get("faction_id")
-    standing = seed.get("player_reputation_standing")
-    if faction_id is None or standing is None:
-        return
-
-    resp = client.put(
-        f"{base_url}/v1/admin/characters/{player_id}/reputation/{faction_id}",
-        json={"standing": standing},
-        timeout=10.0,
-    )
-    if resp.status_code >= 400:
-        print(
-            f"  [WARN] reputation setup failed for {player_id}/{faction_id}: {resp.status_code}",
-            file=sys.stderr,
-        )
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="NPC Engine eval runner")
@@ -295,7 +271,6 @@ def main(argv: list[str] | None = None) -> int:
             case_id = case["case_id"]
             player_id = case.get("seed", {}).get("player_id", _DEFAULT_PLAYER_ID)
             preconditions.ensure_player_node(client, args.base_url, player_id)
-            _setup_reputation(case=case, client=client, base_url=args.base_url)
 
             print(f"  running {case_id} ...")
             result = _run_case(case=case, client=client, base_url=args.base_url)

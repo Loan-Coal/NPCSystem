@@ -191,18 +191,6 @@ def test_generate_runner_stores_the_receipt_on_every_record(mock_ensure: MagicMo
     assert all(r.context_receipt.retrieval_profile == "aggressive" for r in records)  # type: ignore[union-attr]
 
 
-@patch("generation_collection.preconditions.ensure_player_node")
-def test_the_deprecated_approximation_is_still_captured_for_one_release(
-    mock_ensure: MagicMock,
-) -> None:
-    """retrieved_context stays until consumers move over; removing both at once would
-    silently zero retrieval_join's recall@k."""
-    from generation_collection import collect_records
-
-    records = collect_records([_yaml_case()], [], _mock_client(), "http://x", k=1)
-
-    assert all(len(r.retrieved_context) > 0 for r in records)
-
 
 def test_the_approximation_is_marked_deprecated_where_a_reader_will_see_it() -> None:
     """A caveat only in a commit message is a caveat nobody reads."""

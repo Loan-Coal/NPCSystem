@@ -22,7 +22,7 @@ API_KEY  ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)'
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
         test-cov-evals test-integration check-integration-baseline check-integration-baseline-update \
         openapi harness-status check-readme-paths check-label-adequacy \
-        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-retrieval eval-arm-probe eval-supply-report probe-inner-life probe-ceiling eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
+        eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-retrieval eval-supply-report eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
         demo-snapshot demo-restore eval-world-reset restore-with-app-stopped \
         seed-tavern-world seed-village-world package eval-dashboard verify-rag bench-nfr \
@@ -531,39 +531,6 @@ eval-retrieval:
 		$(if $(GEN_ID),--gen-dir /work/evals/generations/$(GEN_ID),) \
 		$(if $(RETRIEVAL_PROFILE),--retrieval-profile $(RETRIEVAL_PROFILE),)
 
-# probe-inner-life: the 8-NPC inner-life probe (ISSUE-216). Reports which context slots
-# are actually POPULATED per NPC — the instrument behind every "beliefs 8/8, goals 8/8,
-# memories 8/8, current_location 8/8, was 0/975" figure from P0 to P8.
-#
-# It lived in a session scratchpad until P9, so it was rewritten from prose before each
-# use; in P8 the reconstruction parsed the wrong response shape and reported a false 0/8
-# before being corrected. Its parse is now pinned by
-# tests/unit/scripts/test_probe_inner_life.py.
-#
-# player_relation tracks LIVE world state (an ordinary dialogue turn creates a RELATES_TO
-# edge), so it is comparable across phases ONLY immediately after `make eval-world-reset`.
-# Usage: make probe-inner-life LABEL="post-P9"
-probe-inner-life:
-	API_KEY_SECRET="$(API_KEY)" $(PYTHON) scripts/probe_inner_life.py "$(or $(LABEL),unlabelled)" $(ARGS)
-
-# probe-ceiling: the 8-NPC assembled-context CEILING probe (P10/DEC-215). Reports what
-# context assembly COSTS per NPC, which is the number probe-inner-life cannot give — it
-# reports slot PRESENCE and never a token total. This is P10's primary trim input.
-#
-# Two totals are printed because the route returns two that differ: `summed` is the
-# receipt's per-item sum, `serial` is the serialized blob the budget is actually enforced
-# against. CEILING is the larger, because a window sized to the smaller has headroom that
-# does not exist. Parse pinned by tests/unit/scripts/test_probe_context_ceiling.py.
-#
-# It also answers P10 gate 11: per NPC, whether the CONFIGURED window re-opens ISSUE-209's
-# non-monotone tier-A skip. Run it at the POST-TRIM window — at a window where nothing is
-# dropped the answer is vacuous.
-#
-# No LLM is called; the debug route assembles context and returns the receipt.
-# Usage: make probe-ceiling LABEL="P10 16384" [ARGS="--retrieval-profile no_rag"]
-probe-ceiling:
-	API_KEY_SECRET="$(API_KEY)" $(PYTHON) scripts/probe_context_ceiling.py "$(or $(LABEL),unlabelled)" $(ARGS)
-
 # eval-supply-report: measured supply per ceiling knob, over the 8-NPC probe roster.
 # Run this BEFORE declaring an A/B arm (DEC-214). It answers the question the receipts
 # cannot: a receipt shows min(supply, ceiling) items, so a saturated default and a
@@ -576,22 +543,6 @@ probe-ceiling:
 eval-supply-report:
 	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app \
 		python -m evals.arm_supply $(ARGS)
-
-# eval-arm-probe: the P9 gate. Four ordered gates over 2 cases x N arms at k=1 — config,
-# corpus, cache isolation, effect — diffing each arm's item_keys and tier_spend through
-# the debug retrieval endpoint, printing the corpus fingerprint and the per-arm-pairing
-# MDE, and exiting non-zero if any arm is indistinguishable from default.
-#
-# It is the thing standing between an operator and a ten-hour null result: it costs
-# seconds and it can say the paired generation is pointless while cancelling is still
-# free. Run it AFTER `make eval-world-reset`, and before any P10 generation.
-#
-# Runs on the HOST, not in the app container: gates 1 and 3 are pytest modules that need
-# the test tree, and the engine is reached over the published port. No LLM is called —
-# the debug route assembles context and returns the receipt without generating.
-# Usage: make eval-arm-probe [ARGS="--gate 4"]
-eval-arm-probe:
-	API_KEY_SECRET="$(API_KEY)" $(PYTHON) -m evals.arm_probe $(ARGS)
 
 # eval-generate: two-phase pipeline — generation pass (writes to evals/generations/<gen-id>/ or legacy transcript)
 # Pass ARGS="--k 2 --gen-id smoke" to enable k-repeat output.

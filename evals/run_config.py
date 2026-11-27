@@ -33,7 +33,6 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 import judge_config as _judge_config
-from _run_config_corpus import corpus_fields
 from _run_config_hashing import (
     ENGINE_PROMPT_DIRS,
     GoldenSetVersionError,
@@ -352,7 +351,6 @@ def resolve_run_config(
     fetch_judge_digest: Callable[[str, str], str | None] | None = None,
     fetch_ollama_version_fn: Callable[[str], str | None] | None = None,
     judge_temperature: float | None = None,
-    fetch_corpus_fingerprint: Callable[[], dict[str, Any] | None] | None = None,
     fetch_build_sha_fn: Callable[[], str | None] | None = None,
 ) -> RunConfig:
     """Build a RunConfig from live engine config, git state, and judge resolution.
@@ -390,9 +388,6 @@ def resolve_run_config(
             judge_config.resolve_judge_temperature() — the same value matchers.py
             uses for its Ollama request options, so the two can never drift apart.
             Injectable for tests.
-        fetch_corpus_fingerprint: Callable() -> the vector store's identity dict, or None
-            when the engine is unreachable. Defaults to a probe of
-            GET /v1/admin/debug/vector-store. Injectable for tests.
         fetch_build_sha_fn: Callable() -> the engine's build SHA string from
             GET /health data.version, or None when unreachable. Defaults to a probe
             of the engine at EVAL_BASE_URL. Non-fatal: None records unknown, not missing.
@@ -474,5 +469,4 @@ def resolve_run_config(
         case_set_version=resolve_case_set_version(resolved_cases_dir),
         engine_build_sha=build_sha_fn(),
         **engine_hash_fields,
-        **corpus_fields(fetch_corpus_fingerprint),
     )

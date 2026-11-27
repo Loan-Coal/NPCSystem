@@ -7006,3 +7006,15 @@ dropping out of the report.
 **Why deferred:** Behavioural change plus prompt-hash cost; needs sign-off.
 **To fix:** Merge the bands server-side, pass one resolved tone into the prompt, delete the second rule.
 **Fixed:** 2026-11-19, in T19.5 (DEC-358). Rule 2 deleted; `nudge_standing` added to `standing.py`; `build_standing_line` applies faction nudge; Rule 16 is the unified tone rule.
+
+## [FIXED] ISSUE-398: Live evals call three admin routes T30.4 deleted
+**Found:** 2026-11-26, during the pre-launch queue audit (O13)
+**Severity:** P2 (annoying)
+**Where:** `evals/runner.py:244-245` (`PUT /v1/admin/characters/{id}/reputation/{fid}`); `evals/arm_probe_client.py:36,38` and `evals/context_capture.py:22` (`GET /v1/admin/debug/retrieval`); `evals/engine_adapter.py:311` (`GET /v1/admin/debug/vector-store`)
+**Description:** The T30.4 route census (`planning/evidence/T30.4_route_census.txt`) did not count `evals/` callers, so it deleted three routes that live eval runs still call. Those runs now get 404: the reputation seed step, the retrieval-context capture, and the vector-store identity check. `make check` does not boot the app, so nothing caught it. The dashboard (`server_ui/`) is unaffected (O13 checked every call).
+**Why deferred:** decided, not yet done: the owner chose to delete the callers, not restore the routes (DEC-370).
+It is loop task T31.6c, which runs before T32.1c and T41.8. The callers are wider than first logged: two e2e
+reputation scenarios, `evals/scenario_adapters.py`, `scripts/probe_context_ceiling.py` and `scripts/probe_inner_life.py`
+too, and a fourth deleted route (`GET /v1/graph/characters/{id}/reputation/{fid}`).
+**Fixed:** 2026-11-27, in T31.6c
+**To fix:** T31.6c (DEC-370): delete every caller and what exists only to feed it; then archive this issue.

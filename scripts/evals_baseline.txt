@@ -4,8 +4,6 @@
 R001|evals/calibration.py:875
 R002|evals/__main__.py
 R002|evals/anti_hallucination_runner.py
-R002|evals/arm_probe.py
-R002|evals/arm_probe_report.py
 R002|evals/arm_supply.py
 R002|evals/calibration.py
 R002|evals/compare.py

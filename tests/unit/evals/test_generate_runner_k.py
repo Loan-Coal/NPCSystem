@@ -37,7 +37,6 @@ def _offline_resolve(**kwargs: object) -> RunConfig:
         "fetch_generation_digest": lambda *_: "sha256:stub-generation",
         "fetch_judge_digest": lambda *_: "sha256:stub-judge",
         "fetch_ollama_version_fn": lambda _: None,
-        "fetch_corpus_fingerprint": lambda: None,
     }
     return resolve_run_config(**{**kwargs, **_stubs})  # type: ignore[arg-type]
 
@@ -79,8 +78,7 @@ def _make_mock_client(*, with_context: bool = True) -> MagicMock:
 def test_k_repeats_produce_k_records_per_case(mock_ensure: MagicMock) -> None:
     """collect_records with k=2 produces twice the records of k=1.
 
-    Each record carries the correct repetition index, a non-negative duration_ms,
-    and a non-empty retrieved_context.
+    Each record carries the correct repetition index and a non-negative duration_ms.
     """
     case = _make_yaml_case()
     client = _make_mock_client()
@@ -92,9 +90,6 @@ def test_k_repeats_produce_k_records_per_case(mock_ensure: MagicMock) -> None:
     repetitions = sorted(r.repetition for r in records)
     assert repetitions == [0, 1], f"Expected repetitions [0, 1], got {repetitions}"
     assert all(r.duration_ms >= 0 for r in records)
-    assert all(len(r.retrieved_context) > 0 for r in records), (
-        "Every record must carry a non-empty retrieved_context"
-    )
 
 
 @patch("generation_collection.preconditions.ensure_player_node")

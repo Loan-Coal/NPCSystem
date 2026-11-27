@@ -5,8 +5,7 @@ Purpose: The HTTP collection loop of the generation pass — one /v1/dialogue ca
          expectation, with the per-repetition metadata (duration, context receipt, and
          the deprecated retrieval approximation) stamped onto each frozen record.
 Dependencies: httpx, logging, time; generation_records, deterministic_records,
-         preconditions, anti_hallucination_runner, eval_records, context_capture,
-         context_receipt_record
+         preconditions, anti_hallucination_runner, eval_records, context_receipt_record
 Used by: generate_runner (CLI and gen-dir writing), paired_arms (per-arm collection)
 Does NOT: parse CLI arguments, write files, call the LLM judge, or import from
          src/npc_engine/.
@@ -27,7 +26,6 @@ import httpx
 import deterministic_records
 import generation_records
 import preconditions
-from context_capture import capture_retrieval_context
 from context_receipt_record import parse_context_receipt
 from eval_records import GenerationRecord
 
@@ -125,10 +123,9 @@ def collect_yaml_case_records(
     t0 = time.perf_counter()
     response = post_dialogue(npc_id, player_id, player_message, client, base_url, retrieval_profile)
     duration_ms = int((time.perf_counter() - t0) * 1000)
-    retrieved = capture_retrieval_context(client, base_url, npc_id, player_message)
 
     records = generation_records.build_yaml_case_records(case, response, default_player_id=DEFAULT_PLAYER_ID)
-    return stamp_records(records, rep=rep, duration_ms=duration_ms, retrieved=retrieved,
+    return stamp_records(records, rep=rep, duration_ms=duration_ms, retrieved=(),
                   receipt=parse_context_receipt(response.get("context_receipt")))
 
 
@@ -139,7 +136,6 @@ def collect_ah_case_records(
     t0 = time.perf_counter()
     response = post_dialogue(case["npc_id"], _AH_PLAYER_ID, case["question"], client, base_url, retrieval_profile)
     duration_ms = int((time.perf_counter() - t0) * 1000)
-    retrieved = capture_retrieval_context(client, base_url, case["npc_id"], case["question"])
     npc_response = response.get("npc_response", "") or ""
 
     records = [
@@ -150,7 +146,7 @@ def collect_ah_case_records(
         )
         if r is not None
     ]
-    return stamp_records(records, rep=rep, duration_ms=duration_ms, retrieved=retrieved,
+    return stamp_records(records, rep=rep, duration_ms=duration_ms, retrieved=(),
                   receipt=parse_context_receipt(response.get("context_receipt")))
 
 

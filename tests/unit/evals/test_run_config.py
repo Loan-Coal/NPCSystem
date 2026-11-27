@@ -60,7 +60,6 @@ def _offline_probes(**overrides: object) -> dict:
         "fetch_generation_digest": lambda _m, _u: _STUB_GEN_DIGEST,
         "fetch_judge_digest": lambda _m, _u: _STUB_JUDGE_DIGEST,
         "fetch_ollama_version_fn": lambda _u: _STUB_OLLAMA_VERSION,
-        "fetch_corpus_fingerprint": lambda: None,
     }
     probes.update(overrides)
     return probes

@@ -1,13 +1,14 @@
 """
 Module: scenario_adapters
 Layer: evals (eval harness — not part of src/)
-Purpose: ScenarioFn adapters for the six EVAL-P12.4 promoted scenarios, wrapping
+Purpose: ScenarioFn adapters for the EVAL-P12.4 promoted scenarios, wrapping
          each e2e/scenarios/scenario_*.py's intent as a bare `() -> bool` callable
-         sequence_runner.run_sequence can call k times. This module holds the three
-         pure-HTTP scenarios (gossip_chain, grief_persistence, reputation_drift) and
-         the registry; memory_consolidation and time_passage live in
-         scenario_adapters_extra.py to keep both files under the 300-line limit.
+         sequence_runner.run_sequence can call k times. This module holds the two
+         pure-HTTP scenarios (gossip_chain, grief_persistence) and the registry;
+         memory_consolidation and time_passage live in scenario_adapters_extra.py
+         to keep both files under the 300-line limit.
          mood_contagion was removed in T4.1 (engine deleted).
+         reputation_drift was removed in T31.6c (DEC-370, routes deleted).
 
          Fixes forward two real gaps found while wiring this (see DECISIONS.md,
          EVAL-P12.4): gossip_chain and grief_persistence hardcoded scenario-vocabulary
@@ -24,7 +25,7 @@ Does NOT: import from src/npc_engine/, hold any state across calls.
 from __future__ import annotations
 
 import uuid
-from typing import Any, Callable
+from typing import Callable
 
 import httpx
 
@@ -104,49 +105,11 @@ def make_grief_persistence(client: httpx.Client) -> Callable[[], bool]:
 
 
 # ---------------------------------------------------------------------------
-# reputation_drift — reputation arithmetic and clamping
-# ---------------------------------------------------------------------------
-
-
-def make_reputation_drift(client: httpx.Client) -> Callable[[], bool]:
-    """+60 then -90 reputation clamps to -30."""
-
-    def _char_props(char_id: str, name: str, is_player: bool) -> dict[str, Any]:
-        return {
-            "id": char_id, "name": name, "archetype": "commoner", "biography": "eval fixture",
-            "is_player": is_player, "is_active": True, "created_at": now_iso(), "updated_at": now_iso(),
-            "last_graph_updated_at": now_iso(), "gossipy": 50, "credulity": 50, "honesty": 50,
-        }
-
-    def _run() -> bool:
-        suffix = uuid.uuid4().hex[:8]
-        faction_id, npc_id, player_id = f"rep_faction_{suffix}", f"rep_npc_{suffix}", f"rep_player_{suffix}"
-
-        client.post(f"{ADMIN_PREFIX}/factions/", json={
-            "id": faction_id, "name": "Eval Faction", "archetype": "political", "is_active": True,
-        })
-        client.post(f"{GRAPH_PREFIX}/nodes/Character", json={"properties": _char_props(npc_id, "NPC", False)})
-        client.post(f"{ADMIN_PREFIX}/factions/{faction_id}/members", json={
-            "character_id": npc_id, "role": "member", "status": "active",
-        })
-        client.post(f"{GRAPH_PREFIX}/nodes/Character", json={"properties": _char_props(player_id, "Player", True)})
-        client.put(f"{ADMIN_PREFIX}/characters/{player_id}/reputation/{faction_id}", json={"standing": 60})
-        client.post(f"{ADMIN_PREFIX}/characters/{player_id}/reputation/{faction_id}/adjust", json={"delta": -90})
-        final = client.get(f"{GRAPH_PREFIX}/characters/{player_id}/reputation/{faction_id}")
-        if not is_ok(final):
-            return False
-        return bool(final.json().get("data", {}).get("standing") == -30)
-
-    return _run
-
-
-# ---------------------------------------------------------------------------
 # Registry
 # ---------------------------------------------------------------------------
 
 SCENARIO_ADAPTER_FACTORIES: dict[str, Callable[[httpx.Client], Callable[[], bool]]] = {
     "scenario_gossip_chain": make_gossip_chain,
     "scenario_grief_persistence": make_grief_persistence,
-    "scenario_reputation_drift": make_reputation_drift,
     **EXTRA_SCENARIO_ADAPTER_FACTORIES,
 }

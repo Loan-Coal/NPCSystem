@@ -219,7 +219,6 @@ def test_main_guarantee_not_demonstrated_exits_1(tmp_path: Path) -> None:
     with (
         patch("runner.httpx.Client", return_value=mock_client),
         patch("runner._load_cases", return_value=[{"case_id": "c1"}]),
-        patch("runner._setup_reputation"),
         patch("runner._run_case", return_value={
             "case_id": "c1", "passed": True, "expectations": [], "response": None, "error": None,
         }),
@@ -257,7 +256,6 @@ def test_main_all_pass_exits_0(tmp_path: Path) -> None:
     with (
         patch("runner.httpx.Client", return_value=mock_client),
         patch("runner._load_cases", return_value=[{"case_id": "c1"}]),
-        patch("runner._setup_reputation"),
         patch("runner._run_case", return_value={
             "case_id": "c1", "passed": True, "expectations": [], "response": None, "error": None,
         }),
