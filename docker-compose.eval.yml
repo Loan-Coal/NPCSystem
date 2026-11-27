@@ -64,8 +64,9 @@ services:
     # publish BOTH the base file's 8000 and this file's 8001 to one container, which
     # fails to start whenever the default dev stack already holds 8000.
     ports: !override
-      # Distinct from the default stack's 127.0.0.1:8000, so both can run at once.
+      # Distinct from the default stack's ports, so both stacks can run at once.
       - "127.0.0.1:8001:8000"
+      - "127.0.0.1:8091:8081"
 
 volumes:
   neo4j_eval_data:

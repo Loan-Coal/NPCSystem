@@ -18,18 +18,18 @@
 #
 # Route security posture
 # ──────────────────────
-# The app exposes both game-engine (/v1/) and admin (/v1/admin/) routes on
-# port 8000. In production, add a reverse proxy (nginx, Caddy, Traefik) in
-# front of the app that:
-#   - Forwards /v1/  requests to the app  (external traffic allowed)
-#   - Blocks /v1/admin/ requests          (internal-network only)
+# The public app runs on port 8000; admin routes run on a second ASGI app on
+# port 8081 (see src/npc_engine/serve.py). In production, place a reverse
+# proxy (nginx, Caddy, Traefik) in front of port 8000 only:
+#   - Forwards /v1/ requests to the app   (external traffic allowed)
+#   - Admin traffic (port 8081) stays loopback-only; the proxy never sees it
 #
 # Example nginx snippet:
-#   location /v1/admin/ { deny all; }
-#   location /v1/       { proxy_pass http://app:8000; }
-#   location /health    { proxy_pass http://app:8000; }
+#   location /v1/ { proxy_pass http://app:8000; }
+#   location /health { proxy_pass http://app:8000; }
 #
-# For local development the admin routes are accessible directly on port 8000.
+# 8081 is intentionally absent from the nginx config — published loopback-only
+# via the ports: stanza below; the reverse proxy is never configured for it.
 
 services:
   neo4j:
@@ -68,6 +68,7 @@ services:
     # To expose this deliberately, put a reverse proxy in front — see the header.
     ports:
       - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8081:8081"
     env_file:
       - .env
     environment:
@@ -77,7 +78,6 @@ services:
       neo4j:
         condition: service_healthy
     restart: on-failure:5
-    command: uvicorn npc_engine.main:app --host 0.0.0.0 --port 8000
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)\""]
       interval: 15s

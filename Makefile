@@ -116,6 +116,7 @@ check-corpus-quiescent:
 # volume, separate ports, freeze.yml layered in for autopilot-off).
 EVAL_STACK_COMPOSE := docker compose -p npcsystem-eval -f docker-compose.yml -f docker-compose.freeze.yml -f docker-compose.eval.yml
 EVAL_BASE_URL ?= http://localhost:8001
+EVAL_ADMIN_URL ?= http://localhost:8091
 EVAL_NEO4J_URI ?= bolt://localhost:7688
 
 # eval-stack-up: build with BUILD_SHA stamped (boot-check's pattern, not app-frozen's —

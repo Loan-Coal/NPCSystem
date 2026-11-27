@@ -42,7 +42,7 @@ async def _serve() -> None:
     )
     admin_config = uvicorn.Config(
         admin_app,
-        host="127.0.0.1",
+        host="0.0.0.0",
         port=settings.ADMIN_PORT,
         loop="none",
         log_config=None,

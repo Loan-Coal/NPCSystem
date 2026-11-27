@@ -2374,7 +2374,7 @@ Done when:
 
 LOC: about +40 non-test (src). ✅ AUTO (T32.1a, 2026-11-27)
 
-- [ ] **T32.1b** Publish the admin port, loopback only, in the dev and eval stacks
+- [x] **T32.1b** Publish the admin port, loopback only, in the dev and eval stacks
 Files: `docker-compose.yml` (the `app` `ports:` list, and the reverse-proxy header comment at :21-28);
 `docker-compose.eval.yml` (the `app` `ports: !override` list); the `Makefile` (`EVAL_ADMIN_URL`); `docs/API.md`.
 Spec: DEC-330. Runs after T32.1a.
@@ -2396,7 +2396,7 @@ Validation:
 
 Done when: both compose files carry the loopback mapping, the curl prints 200 against the eval stack at this
 commit's sha, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T32.1b, 2026-11-27)
 
 - [ ] **T32.1c** Every admin-route caller uses an admin base URL
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330
