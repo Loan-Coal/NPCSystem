@@ -72,6 +72,12 @@ check-readme-paths:
 check-label-adequacy:
 	$(PYTHON) scripts/check_label_adequacy.py
 
+# check-folder-readmes: fail when a top-level git-tracked folder lacks a README.md,
+# or when any README.md exceeds 30 lines (DEC-353, T31.6a). NOT yet in `make check`
+# — T31.6b adds it once all remaining top-level folders have READMEs.
+check-folder-readmes:
+	$(PYTHON) scripts/check_folder_readmes.py
+
 smoke:
 	$(PYTHON) -m pytest tests/unit/conformance/test_boot_smoke.py -q
 

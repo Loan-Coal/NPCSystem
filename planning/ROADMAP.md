@@ -2252,7 +2252,7 @@ Validation:
 Done when: the test passes and `make check` is green.
 LOC: about +10 non-test (src). ✅ AUTO (T31.5b, 2026-11-27)
 
-- [ ] **T31.6a** The `check-folder-readmes` gate, and READMEs for the code folders
+- [x] **T31.6a** The `check-folder-readmes` gate, and READMEs for the code folders
 Files: a new `scripts/check_folder_readmes.py`; the `check-folder-readmes` target in the `Makefile` (**not** yet in
 `check`); tests; `README.md` in `src/`, `tests/`, `scripts/`, `evals/`, `demo_game/` and `docs/`.
 Spec: DEC-353. No per-folder navigation docs exist. Each README is at most 30 lines: purpose, what belongs, what does
@@ -2270,7 +2270,7 @@ Validation:
 - `make check`.
 
 Done when: the six READMEs exist, the gate's tests pass, and `make check` is green.
-LOC: about +80 non-test (scripts).
+LOC: about +80 non-test (scripts). ✅ AUTO (T31.6a, 2026-11-27)
 
 - [ ] **T31.6b** READMEs for the remaining top-level folders; the gate joins `make check`
 Files: one `README.md` for each folder `make check-folder-readmes` still reports; the `Makefile` (add the gate to
