@@ -2,9 +2,10 @@
 Module: router_registry
 Layer: api
 Purpose: Register all HTTP route routers (public /v1 + admin /v1/admin) and the dashboard on the app.
+         Provides build_admin_app() to construct the second ASGI app (DEC-330, T32.1a).
 Does NOT: define route handlers, middleware, exception handlers, or app lifespan.
 Dependencies injected: fastapi, config.Settings, all api.routes.* routers, api.dashboard_static.
-Used by: api.main (create_app calls register_routers).
+Used by: api.main (create_app calls register_routers); api.serve (builds both apps).
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from npc_engine.config import Settings
+from npc_engine.api.dependency_singletons import get_idempotency_service
 from npc_engine.api.dashboard import register_dashboard
 from npc_engine.api.routes.admin import (
     batch_router,
@@ -104,3 +106,30 @@ def register_routers(app: FastAPI, settings: Settings) -> None:
     _register_public_routers(app, settings)
     _register_admin_routers(app, settings)
     register_dashboard(app)  # Designer web dashboard (Phase 12) — auth-exempt static assets.
+
+
+def build_admin_app(settings: Settings) -> FastAPI:
+    """Build the second ASGI app that serves admin routes on ADMIN_PORT (DEC-330).
+
+    The admin app shares no lifespan — it reads the public app's app.state at
+    request time via shared singleton factories.  Running two lifespans would
+    start a second tick scheduler and hold a separate cache.
+
+    Args:
+        settings: Runtime settings; provides API prefix, auth key, and admin port.
+
+    Returns:
+        Configured FastAPI app with admin routers and ApiKeyMiddleware only.
+    """
+    from npc_engine.api.errors import register_exception_handlers
+    from npc_engine.auth.middleware import ApiKeyMiddleware
+
+    admin_app = FastAPI(title="NPC Engine Admin", version="0.1.0")
+    register_exception_handlers(admin_app)
+    admin_app.add_middleware(
+        ApiKeyMiddleware,
+        settings=settings,
+        idempotency_service=get_idempotency_service(),
+    )
+    _register_admin_routers(admin_app, settings)
+    return admin_app

@@ -26,6 +26,7 @@ COPY src/ ./src/
 COPY . .
 
 EXPOSE 8000
+EXPOSE 8081
 
 # Run as a non-root user (CR-L16-07). Created after the installs so pip can still write
 # to site-packages during the build; /app is chowned so the app can read its own source.
@@ -41,4 +42,4 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5     CMD p
 ARG BUILD_SHA=dev
 ENV BUILD_SHA=$BUILD_SHA
 
-CMD ["uvicorn", "npc_engine.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "npc_engine.serve"]

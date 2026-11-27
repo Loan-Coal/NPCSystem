@@ -104,6 +104,8 @@ class Settings(BaseSettings):
     API_KEY_GRAPH_WRITE: str | None = None
     API_KEY_GRAPH_ADMIN: str | None = None
     API_V1_PREFIX: str = "/v1"
+    # DEC-330: second ASGI app serving admin routes, same process, loopback-only.
+    ADMIN_PORT: int = 8081
     # Build id surfaced on GET /health to detect stale images (L9-05); baked via
     # the Dockerfile BUILD_SHA arg, "dev" for local runs.
     BUILD_SHA: str = "dev"

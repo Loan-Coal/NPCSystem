@@ -2,15 +2,18 @@
 
 This document covers the **complete mounted API surface** across all three audiences:
 
-| Surface | Prefix | Audience | Auth |
-|---------|--------|----------|------|
-| Public game-engine | `/v1/` | Unity, Unreal, any game client | Bearer token |
-| Graph read/write | `/v1/graph/*` | Game client — graph CRUD | Bearer + `graph_write` scope |
-| Admin / designer tooling | `/v1/admin/*` | Designer tools, ops | Bearer + `graph_admin` scope |
-| Liveness | `/health`, `/readiness` | Probes | None |
+| Surface | Prefix | Port | Audience | Auth |
+|---------|--------|------|----------|------|
+| Public game-engine | `/v1/` | 8000 | Unity, Unreal, any game client | Bearer token |
+| Graph read/write | `/v1/graph/*` | 8000 | Game client — graph CRUD | Bearer + `graph_write` scope |
+| Admin / designer tooling | `/v1/admin/*` | 8081 | Designer tools, ops | Bearer + `graph_admin` scope |
+| Liveness | `/health`, `/readiness` | 8000 | Probes | None |
 
-> **Production note:** restrict `/v1/admin/*` at the reverse proxy or Docker network
-> layer. `graph_admin` is a strict superset of `graph_write`. See
+> **Admin port (DEC-330):** admin routes are served by a second ASGI app on port 8081
+> (default; set `ADMIN_PORT` to override), running in the same process as the public app
+> so they share engine state without a second lifespan. The admin port binds to
+> `127.0.0.1` only — it is never exposed through the reverse proxy.
+> `graph_admin` is a strict superset of `graph_write`. See
 > [ARCHITECTURE.md](ARCHITECTURE.md#auth-scope-model).
 
 The full interactive contract (every request/response model) is always served live at

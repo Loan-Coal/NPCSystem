@@ -2347,7 +2347,7 @@ YAML paths.
 
 ### Phase T32
 
-- [ ] **T32.1a** A second ASGI app serves the admin routes on `ADMIN_PORT`, in the same process
+- [x] **T32.1a** A second ASGI app serves the admin routes on `ADMIN_PORT`, in the same process
 Files: `src/npc_engine/api/router_registry.py` (an admin-app builder that registers `_register_admin_routers`);
 `src/npc_engine/main.py`; a new `src/npc_engine/serve.py` (the process entry point running both servers);
 `src/npc_engine/config.py` (new `ADMIN_PORT` setting, default 8081); `Dockerfile` (`EXPOSE 8081`, and `CMD` runs
@@ -2372,7 +2372,7 @@ Done when:
 - the test passes, and `grep -n "npc_engine.serve" Dockerfile` prints the `CMD` line;
 - `make check` is green.
 
-LOC: about +40 non-test (src).
+LOC: about +40 non-test (src). ✅ AUTO (T32.1a, 2026-11-27)
 
 - [ ] **T32.1b** Publish the admin port, loopback only, in the dev and eval stacks
 Files: `docker-compose.yml` (the `app` `ports:` list, and the reverse-proxy header comment at :21-28);
