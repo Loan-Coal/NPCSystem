@@ -24,7 +24,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from _roadmap_cursor_core import (  # noqa: E402
     FENCE_END,
     RoadmapCursorError,
-    compute_next,
     fence_bounds,
     find_task,
     parse_roadmap,
@@ -65,27 +64,10 @@ def test_checkmark_in_prose_does_not_mark_a_task_done() -> None:
     assert task.done is False
 
 
-def test_compute_next_skips_flagged_tasks() -> None:
-    phase, task = compute_next(parse_roadmap(_lines()))
-    assert (phase.id, task.id) == ("EVAL-P0", "EVAL-P0.2")
-
-
 def test_ask_gate_task_is_flagged_not_actionable() -> None:
     task = find_task(parse_roadmap(_lines()), "EVAL-P0.3")
     assert task.flags == frozenset({"ask-gate"})
     assert task.skippable is True
-
-
-def test_next_after_resumes_forward_from_a_skipped_phase() -> None:
-    phase, task = compute_next(parse_roadmap(_lines()), after="EVAL-P1")
-    assert (phase.id, task.id) == ("EVAL-P1", "EVAL-P1.1")
-
-
-def test_all_done_returns_none() -> None:
-    text = FENCED.replace("- [ ] **EVAL-P0.2**", "- [x] **EVAL-P0.2**").replace(
-        "- [ ] **EVAL-P1.1**", "- [x] **EVAL-P1.1**"
-    )
-    assert compute_next(parse_roadmap(_lines(text))) is None
 
 
 def test_mark_preserves_crlf_and_touches_only_the_task_block() -> None:

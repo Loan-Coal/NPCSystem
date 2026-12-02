@@ -41,7 +41,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _roadmap_cursor_core import (  # noqa: E402
     RoadmapCursorError,
-    compute_next,
     fence_bounds,
     find_task,
     flag_evidence,
@@ -52,6 +51,7 @@ from _roadmap_cursor_core import (  # noqa: E402
     slice_range,
     verify,
 )
+from _roadmap_dag import is_exclusive, lint_deps, ready_tasks  # noqa: E402
 
 DEFAULT_ROADMAP = "planning/ROADMAP.md"
 ALL_DONE = "ALL_DONE"
@@ -84,15 +84,39 @@ def _write(path: Path, lines: list[str]) -> None:
     os.replace(temp_path, path)
 
 
-def _cmd_next(lines: list[str], after: str | None, exclude: frozenset[str]) -> str:
-    """Render the ``--next`` / ``--next-after`` answer."""
+def _id_set(raw: str) -> frozenset[str]:
+    """Comma-separated ids as a set; empty string gives the empty set."""
+    return frozenset(part.strip() for part in raw.split(",") if part.strip())
+
+
+def _cmd_ready(lines: list[str], args: argparse.Namespace) -> str:
+    """Render the ``--ready`` answer: one ``PHASE= TASK= EXCLUSIVE=`` row per startable task.
+
+    ``ALL_DONE`` when no actionable task is left at all; ``WAIT open=<n>`` when some are left
+    but none can start now (deps pending, a conflict, an exclusive task waiting, or blocked).
+    """
     phases = parse_roadmap(lines)
-    found = compute_next(phases, after=after, exclude=exclude)
-    if found is None:
-        return ALL_DONE
-    phase, task = found
-    remaining = len(phase.pending)
-    return f"PHASE={phase.id} TASK={task.id} PHASE_REMAINING={remaining}"
+    assumed = _id_set(args.assume_done)
+    found = ready_tasks(
+        phases, running=_id_set(args.running), slots=args.slots, blocked=_id_set(args.blocked), assume_done=assumed
+    )
+    if found:
+        return "\n".join(f"PHASE={t.phase} TASK={t.id} EXCLUSIVE={int(is_exclusive(t))}" for t in found)
+    remaining = sum(1 for p in phases for task_id in p.pending if task_id not in assumed)
+    return ALL_DONE if remaining == 0 else f"WAIT open={remaining}"
+
+
+def _cmd_lint_deps(lines: list[str]) -> int:
+    """Exit 1 when an open task's ``Deps:`` line is missing, unknown or cyclic (DEC-372)."""
+    errors, warnings = lint_deps(parse_roadmap(lines), lines)
+    for warning in warnings:
+        print(f"DEPS WARNING: {warning}", file=sys.stderr)
+    for error in errors:
+        print(f"DEPS: {error}", file=sys.stderr)
+    if errors:
+        return 1
+    print(f"ROADMAP DEPS OK ({len(warnings)} warnings)")
+    return 0
 
 
 def _cmd_status(lines: list[str]) -> str:
@@ -222,8 +246,8 @@ def _build_parser() -> argparse.ArgumentParser:
     """Construct the CLI parser (one mutually exclusive action per invocation)."""
     parser = argparse.ArgumentParser(description="Overnight-loop roadmap cursor.")
     action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--next", action="store_true", help="next actionable phase+task")
-    action.add_argument("--next-after", metavar="PHASE", help="resume forward from PHASE")
+    action.add_argument("--ready", action="store_true", help="tasks that may start now (DEC-372)")
+    action.add_argument("--lint-deps", action="store_true", help="every open task has valid Deps:")
     action.add_argument("--slice", metavar="PHASE", help="print only PHASE's body")
     action.add_argument("--mark", metavar="TASK", help="tick TASK and append a marker")
     action.add_argument("--verify", action="store_true", help="audit the queue's grammar")
@@ -241,16 +265,20 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--date", default="", help="ISO date for --mark")
     parser.add_argument("--unverified", default=None, help="mark as UNVERIFIED with this reason")
-    parser.add_argument("--exclude", default="", help="comma-separated phase ids to skip")
+    parser.add_argument("--running", default="", help="--ready: comma-separated task ids in flight")
+    parser.add_argument("--blocked", default="", help="--ready: comma-separated task ids given up on")
+    parser.add_argument("--slots", type=int, default=1, help="--ready: free worker slots")
+    parser.add_argument("--assume-done", default="", help="--ready: ids to treat as ticked (dry run)")
     return parser
 
 
 def _dispatch(args: argparse.Namespace, path: Path, lines: list[str]) -> int:
     """Execute the selected action; returns the process exit code."""
-    exclude = frozenset(x for x in args.exclude.split(",") if x)
-    if args.next or args.next_after:
-        print(_cmd_next(lines, args.next_after, exclude))
+    if args.ready:
+        print(_cmd_ready(lines, args))
         return 0
+    if args.lint_deps:
+        return _cmd_lint_deps(lines)
     if args.slice:
         start, end = slice_range(parse_roadmap(lines), args.slice)
         sys.stdout.write("".join(lines[start:end]))

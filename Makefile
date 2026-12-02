@@ -16,7 +16,7 @@ API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)
         test-v14-p4 test-v14-p5 \
         check-contracts check-contract-sync lint type check \
         check-rules check-rules-update check-evals-rules check-evals-rules-update \
-        check-layers check-docstrings roadmap-verify roadmap-audit check-roadmap-long-runs check-conservation check-label-survival check-test-quality check-mutations \
+        check-layers check-docstrings roadmap-verify roadmap-audit check-roadmap-long-runs check-roadmap-dag check-fast check-conservation check-label-survival check-test-quality check-mutations \
         check-migrations check-api-contract check-engine-logs \
         check-base-rate check-base-rate-update check-dead-keywords-update \
         check-ledger-ids \
@@ -323,6 +323,11 @@ roadmap-audit:
 check-roadmap-long-runs:
 	$(PYTHON) scripts/roadmap_cursor.py --lint-long-runs
 
+# check-roadmap-dag: fail when an open queue task has no `Deps:` line, or one naming an unknown
+# task or closing a cycle (DEC-372). The parallel loop starts a task only when its deps are ticked.
+check-roadmap-dag:
+	$(PYTHON) scripts/roadmap_cursor.py --lint-deps
+
 # check-conservation: gate on conservation identity violations over the committed artifact.
 # Exits non-zero when any identity fails (wired as a gate by EVAL-P17.6).
 # Identity 4 is DEFERRED (spans two different artifact producers).
@@ -464,7 +469,12 @@ check-engine-logs:
 #          audit the planning ledgers, not the code, and must fire before lint can short-circuit.
 # T31.6b: check-folder-readmes added, 25 -> 26. Every top-level folder has a README.md
 #          within 30 lines (DEC-353); placed at the end, after loc-ratchet.
-check: check-harness check-ledger-ids check-roadmap-long-runs lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
+# DEC-372: check-roadmap-dag added, 26 -> 27. Placed beside check-roadmap-long-runs (both lint
+#          the queue). check-fast = every prerequisite except the coverage run: the parallel
+#          loop's per-task and per-landing gate, with `make test` (DEC-372 tier T0/T1).
+check: check-harness check-ledger-ids check-roadmap-long-runs check-roadmap-dag lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
+
+check-fast: check-harness check-ledger-ids check-roadmap-long-runs check-roadmap-dag lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
 
 # ---------------------------------------------------------------------------
 # Eval targets. Every one below is a thin alias over `python -m evals <verb>`

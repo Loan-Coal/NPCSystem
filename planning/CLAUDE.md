@@ -149,6 +149,12 @@ Each line is binding. The skill named after it holds the detail and the rational
 `planning/ISSUES.md`, `DECISIONS.md` and `ROADMAP.md` are the **only** copies of
 these files. Never create root-level copies. If you find one, delete it and consolidate.
 
+### Roadmap tasks
+
+Every open task in the ROADMAP's LOOP:QUEUE fence carries a `Deps:` line (task, group or phase ids, or
+`Deps: none`), and its `Files:` names paths in backticks: the overnight loop runs independent tasks in
+parallel from them (DEC-372). **Gate: `make check-roadmap-dag`.**
+
 ### Issues
 
 Log an issue for a problem you find and are **not** fixing now:

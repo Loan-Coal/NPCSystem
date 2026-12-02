@@ -54,6 +54,15 @@ OWNER_RUN_RE = re.compile(
 )
 BACKTICKED_RE = re.compile(r"`([^`]+)`")
 
+# Parallel-loop fields (DEC-372). ``Deps:`` is mandatory on every open task; ``Files:`` may
+# wrap onto continuation lines, which end at the next ``Field:`` line.
+DEPS_RE = re.compile(r"^Deps:\s*(?P<ids>.*)$")
+DEPS_NONE = "none"
+FILES_PREFIX = "Files:"
+FIELD_LINE_RE = re.compile(r"^[A-Z][A-Za-z -]*:")
+# A task that builds or drives the eval stack (fixed ports, one Neo4j) must run alone.
+STACK_RE = re.compile(r"eval_stack_at\.sh|eval-stack-|running stack|demo-run-live", re.IGNORECASE)
+
 # Long-run lint: an open task whose body matches one of these, with no Owner-run line, asks
 # an unattended session for a multi-hour run (the 26.4 GB mixtral judge runs on the CPU at
 # ~1.5 min/record). Explicit and small on purpose; widen it when a new long run appears.
@@ -100,6 +109,10 @@ class TaskEntry(BaseModel):
     start: int
     end: int
     owner_run: OwnerRun | None = None
+    deps: tuple[str, ...] | None = None
+    files: tuple[str, ...] = ()
+    files_text: str = ""
+    needs_stack: bool = False
 
     @property
     def skippable(self) -> bool:
@@ -241,6 +254,31 @@ def flag_evidence(lines: list[str], task: TaskEntry) -> dict[str, tuple[str, ...
     return evidence
 
 
+def _deps_for(lines: list[str], start: int, end: int) -> tuple[str, ...] | None:
+    """The task's ``Deps:`` ids; ``()`` for ``Deps: none``; ``None`` when the line is absent."""
+    for line in lines[start:end]:
+        match = DEPS_RE.match(line.strip())
+        if match:
+            raw = match.group("ids").strip().rstrip(".")
+            if raw.lower() == DEPS_NONE:
+                return ()
+            return tuple(part.strip().strip("`*") for part in raw.split(",") if part.strip())
+    return None
+
+
+def _files_text_for(lines: list[str], start: int, end: int) -> str:
+    """The ``Files:`` field's text, joined across its continuation lines."""
+    for index in range(start, end):
+        if lines[index].strip().startswith(FILES_PREFIX):
+            parts = [lines[index].strip()]
+            for follow in lines[index + 1 : end]:
+                if not follow.strip() or FIELD_LINE_RE.match(follow.strip()):
+                    break
+                parts.append(follow.strip())
+            return " ".join(parts)
+    return ""
+
+
 def _parse_tasks(lines: list[str], phase_id: str, start: int, end: int) -> tuple[TaskEntry, ...]:
     """Parse every task bullet inside a phase's ``[start, end)`` span."""
     tasks: list[TaskEntry] = []
@@ -249,6 +287,7 @@ def _parse_tasks(lines: list[str], phase_id: str, start: int, end: int) -> tuple
         if not match:
             continue
         block_end = _block_end(lines, index, end)
+        files_text = _files_text_for(lines, index, block_end)
         tasks.append(
             TaskEntry(
                 id=match.group(2),
@@ -258,6 +297,10 @@ def _parse_tasks(lines: list[str], phase_id: str, start: int, end: int) -> tuple
                 start=index,
                 end=block_end,
                 owner_run=_owner_run_for(lines, index, block_end),
+                deps=_deps_for(lines, index, block_end),
+                files=tuple(BACKTICKED_RE.findall(files_text)),
+                files_text=files_text,
+                needs_stack=bool(STACK_RE.search("".join(lines[index:block_end]))),
             )
         )
     return tuple(tasks)
@@ -283,37 +326,6 @@ def parse_roadmap(lines: list[str]) -> tuple[PhaseEntry, ...]:
             )
         )
     return tuple(phases)
-
-
-def compute_next(
-    phases: tuple[PhaseEntry, ...],
-    *,
-    after: str | None = None,
-    exclude: frozenset[str] = frozenset(),
-) -> tuple[PhaseEntry, TaskEntry] | None:
-    """First actionable ``(phase, task)`` pair in file order, else ``None``.
-
-    Flagged tasks (ask-gate, live, deferred) are never returned: an unattended session
-    must not guess at a human decision, and skipping costs nothing where attempting
-    costs a whole session. ``after`` resumes forward from a phase the loop is skipping;
-    ``exclude`` drops already-skipped phase ids so they cannot be re-selected.
-
-    Args:
-        phases: Parsed phases, file order.
-        after: Only consider this phase id and later ones.
-        exclude: Phase ids to ignore entirely.
-    Returns:
-        The next actionable pair, or ``None`` when the queue is drained.
-    """
-    order = [p.id for p in phases]
-    floor = order.index(after) if after in order else 0
-    for position, phase in enumerate(phases):
-        if position < floor or phase.id in exclude:
-            continue
-        for task in phase.tasks:
-            if not task.done and not task.skippable:
-                return phase, task
-    return None
 
 
 def slice_range(phases: tuple[PhaseEntry, ...], phase_id: str) -> tuple[int, int]:
