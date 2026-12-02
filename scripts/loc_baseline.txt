@@ -5,7 +5,7 @@
 # T15.1 and T16.2 list this file in their Files: and will bump it when they land.
 #
 src/npc_engine: 58553
-scripts: 10296
+scripts: 10611
 evals: 19197
 demo_game: 9897
-total: 97943
+total: 98258
