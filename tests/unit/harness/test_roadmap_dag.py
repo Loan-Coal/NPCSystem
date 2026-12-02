@@ -174,3 +174,13 @@ def test_lint_warns_on_a_hidden_dependency_on_a_new_file() -> None:
     text = ROADMAP.replace("Deps: A.3a", "Deps: none")
     _, warnings = lint_deps(_phases(text), text.splitlines(keepends=True))
     assert any("A.3b" in w and "src/base.py" in w for w in warnings)
+
+
+def test_a_task_without_files_conflicts_with_everything() -> None:
+    text = ROADMAP.replace("Files: `src/z.py`.\n", "")
+    assert "B.2" not in _ids(ready_tasks(_phases(text), running=frozenset({"A.2"}), slots=8))
+
+
+def test_a_directory_named_without_a_slash_holds_its_files() -> None:
+    text = ROADMAP.replace("Files: `src/z.py`.", "Files: `src/pkg`.").replace("Files: `src/b.py`; tests", "Files: `src/pkg/b.py`; tests")
+    assert "B.2" not in _ids(ready_tasks(_phases(text), running=frozenset({"A.2"}), slots=8))

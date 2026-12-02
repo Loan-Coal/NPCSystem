@@ -137,3 +137,11 @@ def test_next_issue_id_counts_resolved_ids_too() -> None:
 def test_inbox_without_issues_adds_nothing() -> None:
     block, count = loop_integrate.render_inbox_issues("# Inbox: P.1\n", 10, "P.1", "2026-12-02")
     assert (block, count) == ("", 0)
+
+
+def test_gate_leftovers_in_the_integrator_never_ride_along(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    sha = _worker_commit(repo, "P.1", {"src/a.py": "x = 2\n"})
+    _write(repo, "reports/leftover.txt", "written by a gate run\n")
+    assert _land(repo, "P.1", sha) == 0
+    landed = capsys.readouterr().out.strip().split("LANDED=")[1]
+    assert "reports/leftover.txt" not in _git(repo, "ls-tree", "-r", "--name-only", landed)

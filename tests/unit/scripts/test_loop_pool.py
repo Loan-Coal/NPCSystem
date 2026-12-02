@@ -114,3 +114,65 @@ def test_a_blocked_task_holds_back_only_its_dependents(tmp_path: Path) -> None:
     assert "A.3" not in started
     assert {"A.2", "B.1"} <= {task for kind, task in events if kind == "done"}
     assert any("FLAG: task A.1 blocked" in line for line in lines)
+
+
+_LAND_HARNESS = r"""
+source scripts/expand_loop.sh
+cd "$TMP_REPO" || exit 9
+INT_WT="$TMP_INT"
+gate_t1() { return 0; }
+flag_for_human() { echo "FLAG: $1"; }
+log() { echo "LOG: $*"; }
+run_soft_review() { :; }
+LOOP_TIP="$(git rev-parse HEAD)"
+LAND_QUEUE=("P.1 $WORKER_SHA")
+land_next
+echo "rc=$? tasks=$TASKS_DONE"
+echo "subject=$(git log -1 --format=%s)"
+echo "dirty=$(git status --porcelain | wc -l)"
+echo "branch=$(git branch --list 'loop/P.1' | wc -l)"
+"""
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_a_finished_worker_lands_as_one_ticked_commit_on_the_loop_branch(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "planning" / "archive").mkdir(parents=True)
+    (repo / "src").mkdir()
+    (repo / "planning" / "ROADMAP.md").write_text(
+        "<!-- LOOP:QUEUE start -->\n### Phase P\n- [ ] **P.1** work\nFiles: `src/a.py`.\nDeps: none\n"
+        "<!-- LOOP:QUEUE end -->\n", encoding="utf-8", newline="\n")
+    (repo / "planning" / "ISSUES.md").write_text("# Issues\n", encoding="utf-8", newline="\n")
+    (repo / "planning" / "archive" / "ISSUES_RESOLVED.md").write_text("# R\n", encoding="utf-8", newline="\n")
+    (repo / "src" / "a.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
+    _git(repo.parent, "init", "-q", "-b", "night", str(repo))
+    _git(repo, "config", "user.email", "t@example.com")
+    _git(repo, "config", "user.name", "t")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base")
+    _git(repo, "checkout", "-q", "-b", "loop/P.1")
+    (repo / "src" / "a.py").write_text("x = 2\n", encoding="utf-8", newline="\n")
+    _git(repo, "commit", "-q", "-am", "feat: P.1\n\nLoop-Task: P.1\nLoop-Status: TASK_COMPLETE")
+    sha = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "checkout", "-q", "night")
+    _git(repo, "worktree", "add", "-q", "--detach", str(tmp_path / "int"), "HEAD")
+    for sub in ("logs", "state"):
+        (tmp_path / sub).mkdir()
+    env = {
+        **os.environ,
+        "TMP_REPO": repo.as_posix(), "TMP_INT": (tmp_path / "int").as_posix(), "WORKER_SHA": sha,
+        "ROADMAP_FILE": (repo / "planning" / "ROADMAP.md").as_posix(),
+        "LOOP_LOG_DIR": (tmp_path / "logs").as_posix(), "LOOP_STATE_DIR": (tmp_path / "state").as_posix(),
+        "PY_RUN": Path(sys.executable).as_posix(),
+    }
+    done = subprocess.run([str(_GIT_BASH), "-c", _LAND_HARNESS], cwd=_REPO_ROOT, env=env,
+                          capture_output=True, text=True, timeout=120, check=False)
+    out = done.stdout
+    assert "rc=0 tasks=1" in out, f"{out!r} {done.stderr!r}"
+    assert "subject=feat: P.1" in out and "dirty=0" in out and "branch=0" in out
+    assert _git(repo, "rev-list", "--count", "HEAD") == "2"
+    assert "- [x] **P.1**" in _git(repo, "show", "HEAD:planning/ROADMAP.md")
+    assert _git(repo, "show", "HEAD:src/a.py") == "x = 2"

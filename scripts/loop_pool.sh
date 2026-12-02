@@ -61,10 +61,18 @@ _csv_add() { if [ -n "$1" ]; then echo "$1,$2"; else echo "$2"; fi; }
 running_count() { echo "${#SLOT_PID[@]}"; }
 
 in_flight_ids() {
-  # Running, waiting to land, or deferred: none of these may be dispatched again.
+  # Running or waiting to land: their files are in use, and they must not start again.
   local ids="" k entry
   for k in "${!SLOT_TASK[@]}"; do ids="$(_csv_add "$ids" "${SLOT_TASK[$k]}")"; done
-  for entry in "${LAND_QUEUE[@]}" "${LAND_DEFERRED[@]}"; do ids="$(_csv_add "$ids" "${entry%% *}")"; done
+  for entry in "${LAND_QUEUE[@]}"; do ids="$(_csv_add "$ids" "${entry%% *}")"; done
+  echo "$ids"
+}
+
+not_offered_ids() {
+  # Blocked, or deferred on the LOC ratchet. A deferred task is not running, so it must not
+  # hold back an exclusive task (the deletion that funds it may be one).
+  local ids="$BLOCKED_IDS" entry
+  for entry in "${LAND_DEFERRED[@]}"; do ids="$(_csv_add "$ids" "${entry%% *}")"; done
   echo "$ids"
 }
 
@@ -102,8 +110,19 @@ pool_provision() {
   echo "$want" > "$wt/.venv/.loop-pyproject"
 }
 
+release_task_branch() {
+  # Usage: release_task_branch <task>. Detaches whichever worktree has loop/<task> checked
+  # out (a killed run leaves it there), so the branch can be re-created or deleted.
+  local wt
+  wt="$(git worktree list --porcelain \
+        | awk -v b="branch refs/heads/loop/$1" '/^worktree /{w=substr($0,10)} $0==b{print w}')"
+  [ -n "$wt" ] && git -C "$wt" checkout -q --detach 2>/dev/null
+  return 0
+}
+
 pool_prepare() {
   # Usage: pool_prepare <worktree> <task> <base-sha>. A fresh task branch, a clean tree.
+  release_task_branch "$2"
   git -C "$1" checkout -q -f -B "loop/$2" "$3" \
     && git -C "$1" clean -q -fdx -e .venv -e .env -e .mypy_cache -e .ruff_cache -e .pytest_cache
 }
@@ -161,8 +180,9 @@ on_worker_done() {
       fi
       sha="$(git -C "$wt" rev-parse HEAD)"
       git -C "$wt" checkout -q --detach 2>/dev/null
-      if [ "$sha" = "$base" ] || ! git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE'; then
-        block_task "$task" "reported TASK_COMPLETE without a task commit carrying Loop-Status (worker $k)"
+      if [ "$(git rev-list --count "$base..$sha")" != "1" ] \
+         || ! git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE'; then
+        block_task "$task" "reported TASK_COMPLETE but loop/$task is not exactly one commit ending in Loop-Status (worker $k)"
       else
         LAND_QUEUE+=("$task $sha")
       fi ;;
@@ -204,28 +224,36 @@ failed_make_targets() {
   grep -aoE '\[Makefile:[0-9]+: [A-Za-z0-9_-]+\]' "$1" | sed -E 's/.*: ([A-Za-z0-9_-]+)\]/\1/' | sort -u
 }
 
+int_make() {
+  # Usage: int_make <timeout> <logfile> <make args...>. make in the integrator worktree,
+  # Neo4j unset (integration tests skip), killed after <timeout> (rc 124).
+  local secs="$1" logf="$2"; shift 2
+  compat_run_timeout "$secs" "$logf" bash -c \
+    'cd "$1" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE && export PATH="$2" && shift 2 && make --no-print-directory "$@"' \
+    int_make "$INT_WT" "$(worker_env_path "$INT_WT")" "$@"
+}
+
 gate_t1() {
-  # Usage: gate_t1 <task> <logfile>. 0 green; 3 only the LOC ratchet red; 1 red.
-  local task="$1" logf="$2" failed
+  # Usage: gate_t1 <task> <logfile>. 0 green; 3 only the LOC ratchet red; 1 red or timed out.
+  local task="$1" logf="$2" failed="" rc=0
   [ "$DRY_RUN" = "1" ] && return 0
-  if ( cd "$INT_WT" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE \
-       && export PATH="$(worker_env_path "$INT_WT")" \
-       && make -k --no-print-directory check-fast ) > "$logf" 2>&1; then
-    failed=""
-  else
+  int_make "$T1_TIMEOUT_SECS" "$logf" -k check-fast || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    [ "$rc" -eq 124 ] && return 1
     failed="$(failed_make_targets "$logf" | tr '\n' ' ' | sed 's/ $//')"
     [ "$failed" = "check-loc-ratchet" ] || return 1
   fi
-  ( cd "$INT_WT" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE \
-    && export PATH="$(worker_env_path "$INT_WT")" && make --no-print-directory test ) >> "$logf" 2>&1 || return 1
+  int_make "$T1_TIMEOUT_SECS" "$logf.test" test || return 1
   [ -z "$failed" ] && return 0
   return "$T1_RC_LOC_ONLY"
 }
 
 requeue_or_block() {
-  # Usage: requeue_or_block <task> <reason>. Not blocked = the scheduler offers it again.
+  # Usage: requeue_or_block <task> <reason> <sha>. Not blocked = the scheduler offers it
+  # again; the attempt's commit is kept as loop-failed/<task>-<n> for the morning.
   local n=$(( ${LAND_ATTEMPTS[$1]:-0} + 1 ))
   LAND_ATTEMPTS[$1]="$n"
+  git branch -q -f "loop-failed/$1-$n" "$3" 2>/dev/null || true
   if [ "$n" -gt "$MAX_LAND_ATTEMPTS" ]; then block_task "$1" "$2 (attempt $n)"; return; fi
   log "requeue $1 on the new tip ($2; attempt $n of $MAX_LAND_ATTEMPTS)"
 }
@@ -241,7 +269,7 @@ land_next() {
          --commit "$sha" --onto "$LOOP_TIP" --date "$(TODAY)" 2>&1)"; rc=$?
   case "$rc" in
     0) landed="$(printf '%s\n' "$out" | sed -n 's/^LANDED=//p')" ;;
-    "$LAND_RC_CONFLICT") requeue_or_block "$task" "does not apply on the new tip"; return 0 ;;
+    "$LAND_RC_CONFLICT") requeue_or_block "$task" "does not apply on the new tip" "$sha"; return 0 ;;
     "$LAND_RC_SCOPE")    block_task "$task" "$out"; return 0 ;;
     *)                   block_task "$task" "integrator error: $out"; return 0 ;;
   esac
@@ -254,10 +282,11 @@ land_next() {
       LAND_DEFERRED+=("$entry")
       log "deferred $task: only the LOC ratchet is red — it waits for a deletion task to land"
       return 0 ;;
-    *) requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ') (log $logf)"; return 0 ;;
+    *) requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ') (log $logf)" "$sha"; return 0 ;;
   esac
   git merge -q --ff-only "$landed" || { flag_for_human "fast-forward to $landed failed" "$task"; HALT_NIGHT=1; return 1; }
   LOOP_TIP="$landed"
+  release_task_branch "$task"
   git branch -q -D "loop/$task" 2>/dev/null || true
   TASKS_DONE=$((TASKS_DONE + 1))
   LANDINGS_SINCE_T2=$((LANDINGS_SINCE_T2 + 1))
@@ -270,13 +299,12 @@ land_next() {
 }
 
 after_landing() {
-  # A phase whose tasks are all ticked gets its boundary: soft review and push. Its gate is
-  # the slow tier, which runs before the phase's exclusive last task anyway.
+  # A phase whose tasks are all ticked gets its soft review. Pushing waits for a green slow
+  # tier (reap_t2), so nothing reaches origin that only the fast gate has seen.
   local phase="${1%%.*}"
   phase_now_complete "$phase" || return 0
   log "=== phase complete: $phase ==="
   run_soft_review "$phase"
-  push_branch
   PHASES_DONE=$((PHASES_DONE + 1))
 }
 
@@ -288,7 +316,7 @@ recover_pool_branches() {
     [ -n "$ref" ] || continue
     task="${ref#loop/}"
     if grep -qF -- "- [x] **$task**" "$ROADMAP_FILE"; then
-      git branch -q -D "$ref" 2>/dev/null || true; continue
+      release_task_branch "$task"; git branch -q -D "$ref" 2>/dev/null || true; continue
     fi
     if git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE' \
        && ! git merge-base --is-ancestor "$sha" HEAD; then
@@ -305,13 +333,18 @@ start_t2() {
   T2_SHA="$LOOP_TIP"
   T2_LOG="$LOOP_LOG_DIR/t2-$(git rev-parse --short "$T2_SHA")-$(date +%s).log"
   git -C "$INT_WT" checkout -q --detach "$T2_SHA" || { log "T2: cannot check out $T2_SHA"; return 1; }
-  (
-    cd "$INT_WT" && export PATH="$(worker_env_path "$INT_WT")" \
-      && make --no-print-directory check && make --no-print-directory test-integration
-  ) > "$T2_LOG" 2>&1 &
+  compat_run_timeout "$T2_TIMEOUT_SECS" "$T2_LOG" bash -c \
+    'cd "$1" && export PATH="$2" && make --no-print-directory check && make --no-print-directory test-integration' \
+    t2 "$INT_WT" "$(worker_env_path "$INT_WT")" < /dev/null &
   T2_PID=$!
   LANDINGS_SINCE_T2=0
   log "T2 (make check + test-integration) started on $(git rev-parse --short "$T2_SHA") -> $T2_LOG; landings pause"
+}
+
+push_verified() {
+  # Usage: push_verified <sha>. Pushes exactly the commit the slow tier passed.
+  [ "$PUSH_ENABLED" = "1" ] || return 0
+  git push origin "$1:refs/heads/$START_BRANCH" 2>&1 | while read -r l; do log "  push: $l"; done
 }
 
 reap_t2() {
@@ -321,7 +354,9 @@ reap_t2() {
   wait "$T2_PID" || rc=$?
   T2_PID=""
   if [ "$rc" -eq 0 ]; then
-    LAST_GREEN_T2="$T2_SHA"; log "T2 GREEN at $(git rev-parse --short "$T2_SHA")"; return 0
+    LAST_GREEN_T2="$T2_SHA"; log "T2 GREEN at $(git rev-parse --short "$T2_SHA")"
+    push_verified "$T2_SHA"
+    return 0
   fi
   FROZEN=1
   flag_for_human "slow gate (T2) red at $(git rev-parse --short "$T2_SHA") — landings frozen" \
@@ -341,10 +376,10 @@ dispatch_ready() {
   local free out line phase task excl k rc
   free=$(( WORKERS - $(running_count) ))
   [ "$free" -gt 0 ] || return 0
-  out="$(cursor --ready --slots "$free" --running "$(in_flight_ids)" --blocked "$BLOCKED_IDS" \
+  out="$(cursor --ready --slots "$free" --running "$(in_flight_ids)" --blocked "$(not_offered_ids)" \
          --assume-done "$DRY_DONE")" || { log "cursor --ready failed: $out"; HALT_NIGHT=1; return 0; }
   case "$out" in ALL_DONE|WAIT*) return 0 ;; esac
-  while read -r line; do
+  while read -r line <&3; do
     phase="$(echo "$line" | sed -n 's/.*PHASE=\([^ ]*\).*/\1/p')"
     task="$(echo "$line"  | sed -n 's/.*TASK=\([^ ]*\).*/\1/p')"
     excl="$(echo "$line"  | sed -n 's/.*EXCLUSIVE=\([01]\).*/\1/p')"
@@ -360,7 +395,7 @@ dispatch_ready() {
     if [ "$rc" -eq 2 ]; then HALT_NIGHT=1; return 0; fi
     k="$(free_slot)" || return 0
     start_worker "$k" "$phase" "$task" || block_task "$task" "could not prepare worker $k"
-  done <<< "$out"
+  done 3<<< "$out"
 }
 
 draining_reason() {
@@ -415,7 +450,7 @@ run_pool() {
     reason="$(draining_reason)"
     [ -z "$reason" ] && dispatch_ready
     if pool_idle; then
-      [ "$USAGE_HIT" = "1" ] && [ "$HALT_NIGHT" != "1" ] && return 7
+      if [ "$USAGE_HIT" = "1" ] && [ "$HALT_NIGHT" != "1" ]; then finish_pool; return 7; fi
       if [ "$reason" = "pause requested" ]; then wait_while_paused; continue; fi
       [ -n "$reason" ] && log "stopping: $reason"
       [ -z "$reason" ] && log "nothing left to start: $(cursor --ready --slots 1 --blocked "$BLOCKED_IDS" --assume-done "$DRY_DONE")"

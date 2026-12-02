@@ -63,10 +63,17 @@ def expand_dep(dep: str, ordered: list[TaskEntry]) -> tuple[str, ...]:
     return tuple(members)
 
 
+def _as_path(token: str) -> str:
+    """A path token; one with a ``/`` and no file suffix is a directory, so it ends in ``/``."""
+    if "/" in token and not FILE_SUFFIX_RE.search(token):
+        return token.rstrip("/") + "/"
+    return token
+
+
 def _paths(task: TaskEntry) -> frozenset[str]:
     """Path-like tokens of a task's ``Files:``, minus test directories."""
     return frozenset(
-        token
+        _as_path(token)
         for token in task.files
         if PATH_TOKEN_RE.match(token)
         and ("/" in token or FILE_SUFFIX_RE.search(token))
@@ -89,8 +96,14 @@ def _same_path(left: str, right: str) -> bool:
 
 
 def conflicts(first: TaskEntry, second: TaskEntry) -> bool:
-    """True when the two tasks name a common path, so they must not run at once."""
-    return any(_same_path(a, b) for a in _paths(first) for b in _paths(second))
+    """True when the two tasks name a common path, so they must not run at once.
+
+    A task that names no path could touch anything, so it conflicts with every task.
+    """
+    first_paths, second_paths = _paths(first), _paths(second)
+    if not first_paths or not second_paths:
+        return True
+    return any(_same_path(a, b) for a in first_paths for b in second_paths)
 
 
 def _deps_met(task: TaskEntry, ordered: list[TaskEntry], done: frozenset[str]) -> bool:

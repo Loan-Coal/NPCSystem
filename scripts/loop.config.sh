@@ -70,6 +70,9 @@ WORKER_PYTEST_WORKERS="${WORKER_PYTEST_WORKERS:-2}"
 # The slow tier (make check + test-integration) runs after this many landings, before every
 # exclusive task, and at the end of the run.
 T2_EVERY="${T2_EVERY:-8}"
+# Caps on the two integrator gates; a hung test must not stall the night (rc 124 = red).
+T1_TIMEOUT_SECS="${T1_TIMEOUT_SECS:-2700}"
+T2_TIMEOUT_SECS="${T2_TIMEOUT_SECS:-5400}"
 # How often the driver checks on workers, landings and the slow tier.
 POOL_POLL_SECS="${POOL_POLL_SECS:-30}"
 # A task whose landing conflicts or whose T1 gate is red is offered again this many times.

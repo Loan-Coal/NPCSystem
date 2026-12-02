@@ -804,6 +804,6 @@ main() {
 
 # Run only when executed, so tests can `source` this file and call its functions.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  if [ "$STATUS_ONLY" = "1" ]; then show_status; fi
+  if [ "$STATUS_ONLY" = "1" ]; then show_status; exit 0; fi
   main
 fi

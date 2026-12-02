@@ -41,7 +41,9 @@ INBOX_DIR = "planning/inbox"
 LEDGER_PATHS = frozenset(
     {ROADMAP_PATH, ISSUES_PATH, "planning/DECISIONS.md", "planning/PATTERNS.md", "scripts/loc_baseline.txt"}
 )
-ISSUE_HEADING_RE = re.compile(r"^## Issue:\s*(?P<title>.+?)\s*$", re.MULTILINE)
+# Kept by `git clean` in the integrator worktree: its environment and tool caches.
+CLEAN_KEEP = (".venv", ".env", ".mypy_cache", ".ruff_cache", ".pytest_cache")
+ISSUE_HEADING_RE =re.compile(r"^## Issue:\s*(?P<title>.+?)\s*$", re.MULTILINE)
 
 
 class GitError(Exception):
@@ -138,6 +140,8 @@ def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
         An exit code (see the module docstring).
     """
     _git(worktree, "checkout", "-q", "--detach", onto)
+    # Gate runs leave untracked files here; none may ride along with a task's commit.
+    _git(worktree, "clean", "-q", "-fdx", *(arg for keep in CLEAN_KEEP for arg in ("-e", keep)))
     touched = set(_git(worktree, "diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines())
     breach = sorted(touched & LEDGER_PATHS)
     if breach and not _owns_ledgers(worktree, task):
@@ -151,7 +155,7 @@ def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
         return EXIT_CONFLICT
     _apply_inbox(worktree, task, date)
     _tick(worktree, task, date)
-    _git(worktree, "add", "-A")
+    _git(worktree, "add", "--", ROADMAP_PATH, ISSUES_PATH)
     _git(worktree, "commit", "-q", "--no-verify", "-C", commit)
     print(f"LANDED={_git(worktree, 'rev-parse', 'HEAD')}")
     return EXIT_OK
