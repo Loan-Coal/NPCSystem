@@ -2437,7 +2437,7 @@ Done when: every file above reads the admin URL, `make demo-run-live` passes aga
 commit's sha, and `make check` is green.
 LOC: about +15 non-test. ✅ AUTO (T32.1c, 2026-11-27)
 
-- [ ] **T32.1d1** The admin app also serves the dashboard, and tests reach admin routes through it
+- [x] **T32.1d1** The admin app also serves the dashboard, and tests reach admin routes through it
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
 Files: `src/npc_engine/api/router_registry.py` (`build_admin_app`); the tests that send a request to an admin route
 or `/server_ui` through the public app (`git grep -l "v1/admin\|server_ui" -- tests demo_game/tests` lists 25 files
@@ -2464,7 +2464,7 @@ Validation:
 
 Done when: the admin app serves `/server_ui` and the dashboard's three graph routes in test, no test outside the two
 conformance files sends an admin or `/server_ui` request to the public app, and `make check` is green.
-LOC: about +5 non-test (src).
+LOC: about +5 non-test (src). ✅ AUTO (T32.1d1, 2026-12-02)
 
 - [ ] **T32.1d2** Admin routes and the dashboard leave the public app
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348

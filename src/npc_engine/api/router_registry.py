@@ -132,4 +132,6 @@ def build_admin_app(settings: Settings) -> FastAPI:
         idempotency_service=get_idempotency_service(),
     )
     _register_admin_routers(admin_app, settings)
+    register_dashboard(admin_app)
+    admin_app.include_router(graph_router, prefix=settings.API_V1_PREFIX)
     return admin_app

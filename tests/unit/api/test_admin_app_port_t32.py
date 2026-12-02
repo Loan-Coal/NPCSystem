@@ -1,8 +1,8 @@
 """
 Module: tests.unit.api.test_admin_app_port_t32
 Layer: tests
-Purpose: T32.1a RED anchor — verify that a second ASGI admin app can be built and serves
-         admin routes, and that Settings.ADMIN_PORT defaults to 8081.
+Purpose: T32.1a/T32.1d1 RED anchors — verify that a second ASGI admin app can be built,
+         serves admin routes, serves /server_ui, and that Settings.ADMIN_PORT defaults to 8081.
 Does NOT: start Neo4j, Ollama, or any lifespan dependency.
 Dependencies: fastapi.testclient, npc_engine.api.router_registry.build_admin_app,
               npc_engine.config.Settings
@@ -48,3 +48,31 @@ def test_admin_app_serves_admin_route_with_valid_key() -> None:
     client = TestClient(admin_app, raise_server_exceptions=False)
     response = client.get("/v1/admin/system/engines", headers=_AUTH_HEADER)
     assert response.status_code == 200
+
+
+def test_admin_app_serves_server_ui() -> None:
+    """TestClient on the admin app gets 200 for GET /server_ui/ (DEC-348, T32.1d1)."""
+    from npc_engine.api.router_registry import build_admin_app
+    from npc_engine.config import Settings
+
+    settings = Settings(API_KEY_SECRET=_TEST_KEY)
+    with patch("npc_engine.api.router_registry.get_idempotency_service", return_value=None):
+        admin_app = build_admin_app(settings)
+
+    client = TestClient(admin_app)
+    response = client.get("/server_ui/")
+    assert response.status_code == 200
+
+
+def test_admin_app_serves_graph_node_route() -> None:
+    """TestClient on the admin app gets a non-404 for GET /v1/graph/nodes/{node_type} (DEC-348)."""
+    from npc_engine.api.router_registry import build_admin_app
+    from npc_engine.config import Settings
+
+    settings = Settings(API_KEY_SECRET=_TEST_KEY)
+    with patch("npc_engine.api.router_registry.get_idempotency_service", return_value=None):
+        admin_app = build_admin_app(settings)
+
+    client = TestClient(admin_app, raise_server_exceptions=False)
+    response = client.get("/v1/graph/nodes/Character", headers=_AUTH_HEADER)
+    assert response.status_code != 404
