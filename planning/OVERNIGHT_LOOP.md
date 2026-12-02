@@ -1,7 +1,8 @@
 # Overnight Roadmap Loop — operator runbook
 
-Implements one ROADMAP task per fresh headless Claude session, gates it, ticks it, commits
-it, and keeps going until the queue drains. Built 2026-07-31. Design rationale and the
+Implements ROADMAP tasks, one per fresh headless Claude session, up to `--workers N` at once
+(DEC-372); lands each worker's commit behind a gate, ticking it in the same commit, and keeps
+going until the queue drains. Built 2026-07-31. Design rationale and the
 Windows port analysis: `OVERNIGHT_LOOP_PLAN.md`.
 
 ---
@@ -44,11 +45,37 @@ The preflight refuses, with the command to fix it, when run in the primary check
 a later night, bring the worktree's branch up to date (`git merge` or `git rebase` onto the
 work branch) and re-run `make check` there.
 
-Then widen: `--max-phases 1`, then a real night:
+Then widen: `--max-phases 1`, then a real night, then more workers:
 
 ```bash
 bash scripts/expand_loop.sh --start-at 20:00 --stop-at 08:00
+bash scripts/expand_loop.sh --workers 3 --dry-run     # print the dispatch schedule only
+bash scripts/expand_loop.sh --workers 3 --stop-at 08:00
+bash scripts/expand_loop.sh --status                  # queue, what could start, pool branches
 ```
+
+## Parallel workers (DEC-372)
+
+- **Worktrees.** The loop worktree (`NPCSystem-loop`) holds the loop branch and the driver.
+  Beside it the driver creates, once, `NPCSystem-loop-int` (the integrator) and
+  `NPCSystem-loop-w1..wN` (workers), each with its own `.venv` (several minutes the first time;
+  reinstalled only when `pyproject.toml` changes). Never edit in them by hand.
+- **Order.** `roadmap_cursor.py --ready` starts a task when every id on its mandatory `Deps:`
+  line is ticked; tasks naming one existing path never run together; a task naming a ledger
+  (ROADMAP, ISSUES, DECISIONS, PATTERNS, `loc_baseline.txt`) or driving the eval stack runs alone.
+- **A worker** implements on `loop/<task>`, runs the targeted tests and `make check-fast`
+  (Neo4j unset, so integration tests skip), writes issues to `planning/inbox/<task>.md`, and
+  makes one commit ending `Loop-Status: TASK_COMPLETE`. It never ticks.
+- **The integrator** (`scripts/loop_integrate.py`) replays that commit onto the loop branch's
+  tip in `-int`, ticks the task and numbers its issues, as one commit; the driver gates it
+  (`make check-fast` + `make test`) and fast-forwards the loop branch. A conflict reruns the
+  task on the new tip; only-the-LOC-ratchet red waits for a deletion task to land.
+- **The slow tier** (`make check` + `make test-integration`) runs every `T2_EVERY` landings,
+  before each exclusive task, and at the end, in the background. Red freezes landings and
+  lists the suspect commits in the morning report.
+- **Failures block dependents, not the night**, up to `MAX_BLOCKED_TASKS`.
+- **Crash recovery** needs nothing: a relaunch lands any `loop/<task>` branch whose tip says
+  `Loop-Status: TASK_COMPLETE` and whose task is unticked, and reruns the rest.
 
 ## Stale lock recovery
 
@@ -69,8 +96,8 @@ The FATAL message and `bash scripts/expand_loop.sh --help` print the same recove
 
 ## Pausing (going offline)
 
-To lose network without killing the run, pause it. The pause takes effect **between**
-tasks and never interrupts one that is running. Use these from PowerShell, from any
+To lose network without killing the run, pause it. Nothing new starts; running tasks
+finish and land, then the loop idles. It never interrupts a running task. Use these from PowerShell, from any
 directory. Git Bash must be called by its full path, because bare `bash` is the WSL shim:
 
 ```powershell
@@ -93,20 +120,21 @@ $loop = 'C:\Users\lohan\Documents\hackathons\NPCSystem-loop\scripts\expand_loop.
 
 | File | Role |
 |---|---|
-| `scripts/expand_loop.sh` | The loop. Bash, no state of its own. |
+| `scripts/expand_loop.sh` | The driver: preflight, the worker session, clocks, pause. Bash, no state of its own. |
+| `scripts/loop_pool.sh` | The pool: dispatch, landing, the slow tier, crash recovery (DEC-372). |
+| `scripts/loop_integrate.py` | The integrator: one worker commit + tick + issue ids, as one commit. |
 | `scripts/loop.config.sh` | Every knob. Edit this, not the loop. |
-| `scripts/loop_gates.py` | HALT/AUTOFIX split + frozen paths. **The one file to edit when the gate changes.** |
+| `scripts/loop_gates.py` | Gate decomposition + frozen paths for the repair scanner. |
 | `scripts/loop_compat.sh` | Windows substitutes: lock, tree-kill, UTF-8, services. |
-| `scripts/roadmap_cursor.py` | The ONLY reader/writer of the roadmap grammar. |
+| `scripts/roadmap_cursor.py` | The ONLY reader/writer of the roadmap grammar (`--ready`, `--lint-deps`, `--mark`). |
 | `scripts/_roadmap_cursor_core.py` | Pure parse/mark logic behind the cursor. |
-| `scripts/gate_baseline.py` | Snapshots already-failing tests (phase boundaries only). |
-| `scripts/gate_attribution.py` | Is this red gate the task's fault, or pre-existing? |
-| `scripts/gate_confirm.py` | Re-runs a failure to rule out a flake. |
-| `scripts/classify_gate_failure.py` | Routes a red gate to AUTOFIX, HALT, or HARNESS (skip-and-log, T0.3). |
-| `scripts/scan_fix_diff.py` | Scans a repair diff for gate-gaming. |
-| `.claude/commands/expand-linear-next.md` | The per-task skill. |
+| `scripts/_roadmap_dag.py` | Pure dependency logic: what may start now, and the `Deps:` lint. |
+| `scripts/worktree_guard.py` | Halts on a task that wrote into a worktree not the loop's own. |
+| `.claude/commands/expand-linear-next.md` | The worker skill. |
 | `.claude/commands/expand-linear-resume.md` | The one resume prompt for a tokenless session. |
-| `.claude/commands/fix-make-failure.md` | The bounded repair skill. |
+
+`gate_baseline.py`, `classify_gate_failure.py`, `scan_fix_diff.py` and `/fix-make-failure`
+served the serial loop's red-gate path and are no longer called by the driver (ISSUE-405).
 
 ## The work queue
 
@@ -141,9 +169,9 @@ Before spawning any session the driver runs `roadmap_cursor.py --owner-run-check
 - **Any evidence file absent, untracked by git, or whose first line after any `#`
   header is not `status: complete`** (exit 3): the loop logs
   `owner run needed: <command>` and the missing paths, writes the same into
-  `overnight_logs/human_verification.md`, and **stops the run cleanly**. Not a skip (the
-  task stays next in the queue, so later tasks wait), and not a halt counted toward any
-  tolerance. Run the command by hand, let its evidence be committed, relaunch the loop.
+  `overnight_logs/human_verification.md`, and **blocks that task and its dependents** for
+  the run (DEC-372; independent tasks carry on). Run the command by hand, let its evidence
+  be committed, relaunch the loop.
 - **Every file present, tracked and complete** (exit 0): dispatched as normal. The task's spec is then
   "verify the evidence, commit if modified, tick"; it never runs the command.
 - **The check itself fails** (any other exit): the loop halts rather than dispatching.
@@ -172,9 +200,10 @@ Widen the list when a new long run appears; do not loosen it to silence a findin
 ## Morning review
 
 1. `overnight_logs/human_verification.md` — everything the night wants a human for (gitignored; not committed).
-2. `git log --oneline` — one commit per task. Look for `[UNVERIFIED: regression]` and
-   `fix(loop): auto-repair ... [needs review]`.
-3. `grep "UNVERIFIED" planning/ROADMAP.md` — tasks committed over a red gate.
+2. `git log --oneline` — one commit per landed task. A red gate never lands: blocked
+   tasks are in the report, their work on `loop/<task>` branches (`--status` lists them).
+3. A `slow gate (T2) red` entry lists the commits since the last green slow gate: one of
+   them broke `make check` or the integration tests, and landings stopped there.
 4. The session log's two end-of-run reports. Neither is a gate: neither fails a task nor
    turns anything red, and both always let the run finish.
    - `deferred work (end):` — flagged tasks the loop never dispatches (`make roadmap-audit`).
@@ -194,20 +223,20 @@ Widen the list when a new long run appears; do not loosen it to silence a findin
 
 ## Flags
 
-`--max-tasks N` · `--max-phases N` · `--start-at HH:MM` · `--stop-at HH:MM` ·
-`--timeout-secs N` · `--model M` · `--sleep-secs N` · `--no-sleep` · `--no-autofix` ·
-`--no-review` · `--with-services` · `--push` · `--allow-main` · `--commit-dirty` ·
-`--phase ID` · `--dry-run` · control-only (act and exit): `--pause` · `--resume` ·
-`--pause-status`
+`--workers N` · `--t2-every N` · `--max-blocked N` · `--max-tasks N` · `--max-phases N` ·
+`--start-at HH:MM` · `--stop-at HH:MM` · `--timeout-secs N` · `--model M` · `--no-review` ·
+`--with-services` · `--push` · `--allow-main` · `--commit-dirty` · `--dry-run` ·
+control-only (act and exit): `--pause` · `--resume` · `--pause-status` · `--status`
 
 ## Tolerances (why one bad test does not cost the night)
 
 | Knob | Default | Meaning |
 |---|---|---|
-| `MAX_CONSECUTIVE_RED_GATES` | 2 | red phase gates in a row before a real halt |
-| `MAX_RED_COMMITS` | 3 | task-introduced regressions in a row before a halt |
-| `MAX_CONSECUTIVE_BLOCKED_PHASES` | 2 | skips in a row with no progress before a halt |
-| `AUTOFIX_ENABLED` | 1 | one bounded repair per auto-fixable red gate |
+| `WORKERS` | 1 | tasks implemented at once |
+| `T2_EVERY` | 8 | landings between slow-tier runs |
+| `MAX_LAND_ATTEMPTS` | 2 | reruns of a task whose landing conflicts or whose T1 gate is red |
+| `MAX_BLOCKED_TASKS` | 4 | blocked tasks in one run before the night halts |
+| `WORKER_PYTEST_WORKERS` | 2 | xdist workers per worker, so N workers do not oversubscribe the box |
 
 ## Services (`--with-services`, default OFF)
 
@@ -227,10 +256,10 @@ generated in bash). If it ends with no bare `AUTO_STATUS:` line, the driver resu
 same session once**: `claude -p "/expand-linear-resume" --resume <uuid>`, with the prompt in
 `.claude/commands/expand-linear-resume.md` (finish in the foreground or clean the tree and
 halt, then print the token). The resume gets its own log, `task-<id>-resume-<ts>.log`, and
-the same post-session guards (baseline drift, frozen paths, worktree leak, timeout) run
-again after it. Halt only if the resume is also tokenless.
+the same post-session guards (frozen paths, worktree leak, timeout) run
+again after it. The task is blocked only if the resume is also tokenless.
 
-Not resumed: a usage-limit log (its own restart path), a timeout (rc 124, already halted),
+Not resumed: a usage-limit log (the pool drains, then restarts), a timeout (rc 124, blocked),
 and a log holding only `Execution error` (re-run fresh once instead, ISSUE-370).
 
 ## Owner-run: judge agreement (T31.4c/d, DEC-360) — not loop work

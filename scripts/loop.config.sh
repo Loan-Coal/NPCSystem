@@ -16,10 +16,6 @@ SOFT_REVIEW_FILE="${SOFT_REVIEW_FILE:-$REPO_ROOT/overnight_logs/soft_review.md}"
 
 # ── commands ──────────────────────────────────────────────────────────────────────────
 PY_RUN="${PY_RUN:-python}"
-# The full gate. Approximate, measured 2026-09-16: 425-595 s, 4571 passed / 41 skipped /
-# 88.13 % cov (11m58s on 2026-09-07). At ~12 min one run is ~13% of CLAUDE_TIMEOUT, so a
-# task session runs it at most twice.
-GATE_CHECK_CMD="${GATE_CHECK_CMD:-make check}"
 # Required whenever a task touches demo_game/ (project rule).
 GATE_DEMO_CMD="${GATE_DEMO_CMD:-make test-demo}"
 # Roadmap grammar doctor.
@@ -49,14 +45,8 @@ DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
 MORNING_STOP_HOUR_LOCAL="${MORNING_STOP_HOUR_LOCAL:-08:00:00}"
 # Per-task cap on one implementing claude session (90 min).
 CLAUDE_TIMEOUT="${CLAUDE_TIMEOUT:-5400}"
-# Cap on one bounded repair session (25 min).
-FIX_TIMEOUT="${FIX_TIMEOUT:-1500}"
 # Cap on the cheap per-phase soft review (10 min).
 REVIEW_SESSION_TIMEOUT="${REVIEW_SESSION_TIMEOUT:-600}"
-# Pause after each completed phase, letting subscription headroom regenerate.
-PHASE_SLEEP_SECS="${PHASE_SLEEP_SECS:-400}"
-# Short breather between tasks.
-TASK_SLEEP_SECS="${TASK_SLEEP_SECS:-20}"
 # While paused (expand_loop.sh --pause): how often to re-check the request, and how often
 # to log a "still paused" heartbeat.
 PAUSE_POLL_SECS="${PAUSE_POLL_SECS:-30}"
@@ -69,17 +59,27 @@ TRANSIENT_RETRY_SLEEP_SECS="${TRANSIENT_RETRY_SLEEP_SECS:-60}"
 # explicit RED anchors and Validation lines, so they are well-specified enough that
 # Sonnet lands them, and more tasks fit in a night's quota.
 MODEL="${MODEL:-sonnet}"
-FIX_MODEL="${FIX_MODEL:-sonnet}"
 REVIEW_MODEL="${REVIEW_MODEL:-claude-haiku-4-5-20251001}"
 
+# ── parallel pool (DEC-372) ───────────────────────────────────────────────────────────
+# Workers implementing tasks at once, each in its own worktree <repo>-w<k> with its own
+# .venv; the integrator lands them one at a time from <repo>-int. 1 = the serial loop.
+WORKERS="${WORKERS:-1}"
+# pytest-xdist workers per worker's `make` runs: N workers x `auto` oversubscribes the box.
+WORKER_PYTEST_WORKERS="${WORKER_PYTEST_WORKERS:-2}"
+# The slow tier (make check + test-integration) runs after this many landings, before every
+# exclusive task, and at the end of the run.
+T2_EVERY="${T2_EVERY:-8}"
+# How often the driver checks on workers, landings and the slow tier.
+POOL_POLL_SECS="${POOL_POLL_SECS:-30}"
+# A task whose landing conflicts or whose T1 gate is red is offered again this many times.
+MAX_LAND_ATTEMPTS="${MAX_LAND_ATTEMPTS:-2}"
+# Blocked tasks (halted, no token, scope breach, red after retries) before the night halts.
+MAX_BLOCKED_TASKS="${MAX_BLOCKED_TASKS:-4}"
+# Interpreter that creates a pool worktree's .venv.
+POOL_BOOTSTRAP_PYTHON="${POOL_BOOTSTRAP_PYTHON:-python}"
+
 # ── tolerances ────────────────────────────────────────────────────────────────────────
-# These decide whether one bad test costs the whole night. Raise only once you have
-# seen why they are set here.
-MAX_CONSECUTIVE_RED_GATES="${MAX_CONSECUTIVE_RED_GATES:-2}"
-MAX_RED_COMMITS="${MAX_RED_COMMITS:-3}"
-MAX_CONSECUTIVE_BLOCKED_PHASES="${MAX_CONSECUTIVE_BLOCKED_PHASES:-2}"
-RED_COMMIT_TOLERANCE="${RED_COMMIT_TOLERANCE:-1}"
-AUTOFIX_ENABLED="${AUTOFIX_ENABLED:-1}"
 SOFT_REVIEW_ENABLED="${SOFT_REVIEW_ENABLED:-1}"
 # Set to 1 (or pass --ack) to skip the between-nights UNVERIFIED-tick refusal.
 ACK_UNVERIFIED="${ACK_UNVERIFIED:-0}"

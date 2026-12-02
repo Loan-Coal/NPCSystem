@@ -3,39 +3,38 @@
 # scripts/expand_loop.sh — the overnight roadmap loop (Git Bash / Windows).
 # ==============================================================================
 #
-# Runs unattended: reads the LOOP:QUEUE fence in planning/ROADMAP.md, implements
-# ONE task per fresh `claude -p` session, gates it, ticks it, commits it, and keeps going
-# until the queue drains or something genuinely warrants a human.
+# Runs unattended: reads the LOOP:QUEUE fence in planning/ROADMAP.md and implements its
+# tasks, ONE per fresh `claude -p` worker session, up to --workers at once (DEC-372). Each
+# worker commits its task on its own branch in its own worktree; the integrator lands those
+# commits one at a time — tick included — behind a gate, and keeps going until the queue
+# drains or something genuinely warrants a human. The pool lives in scripts/loop_pool.sh.
 #
 # ------------------------------------------------------------------------------
 # THE DESIGN INVARIANT
 # ------------------------------------------------------------------------------
 # Progress lives ONLY as ticked checkboxes in ROADMAP.md, and each task's commit
-# contains its own tick. The commit IS the transaction. Kill this script at any instant
+# contains its own tick (the integrator adds it, in the same commit). The commit IS the transaction. Kill this script at any instant
 # — Ctrl-C, power cut, laptop lid — and there is nothing to reconcile: the next launch
-# reads the roadmap, finds the first unticked task, and continues. There is no cursor
-# file, no run-state JSON, no persisted session id. Do not add one. (The one session id
+# reads the roadmap, lands any finished worker branch (its tip says `Loop-Status:
+# TASK_COMPLETE`), and continues. There is no cursor file, no run-state JSON, no persisted
+# session id. Do not add one. (The one session id
 # the driver holds lives in memory for a single task, for the resume-once below.)
 #
 # RESUME ONCE (DEC-361): each task session gets a fresh `--session-id <uuid>`. If it ends
 # with no status token (and it is not a usage limit, a timeout or a bare "Execution
 # error"), the driver resumes THAT session once with `--resume <uuid>` and the prompt in
-# .claude/commands/expand-linear-resume.md. A second missing token halts as before.
+# .claude/commands/expand-linear-resume.md. A second missing token blocks the task.
 #
 # OWNER-RUN STOP (DEC-361): a task whose roadmap body carries an `Owner-run:` line is
 # dispatched only once every evidence file it names exists and is tracked. Until then the
-# loop prints "owner run needed: <command>", flags it, and stops cleanly BEFORE spawning a
-# session: a stop, not a skip, and not a halt counted toward any tolerance.
+# loop prints "owner run needed: <command>", flags it, and blocks that task (and so its
+# dependents) BEFORE spawning a session (DEC-372: independent tasks carry on).
 #
 # ------------------------------------------------------------------------------
 # STATUS TOKENS (the skill's last line, bare, never in backticks — scar 6.9)
 # ------------------------------------------------------------------------------
-#   TASK_COMPLETE                 task done, gate green            -> next task
-#   PHASE_COMPLETE                last task of the phase done      -> phase boundary
-#   ALL_DONE                      queue drained                    -> finish
-#   TASK_COMPLETE_BASELINE_RED    gate red, all failures pre-date  -> continue
-#   TASK_COMMITTED_REGRESSION     new confirmed failure, committed -> continue, cap 3
-#   HALT <reason>                 cannot proceed                   -> skip or halt
+#   TASK_COMPLETE                 committed on loop/<task>         -> the integrator lands it
+#   HALT <reason>                 cannot proceed                   -> block it and its dependents
 #
 # ------------------------------------------------------------------------------
 # THE SCARS — each is a lost night upstream. Do not remove these.
@@ -46,15 +45,14 @@
 #  6.2  Commit before you stop. Leftovers in the tree make the next run's clean-tree
 #       preflight refuse, and the work is lost.
 #  6.3  Usage-limit restart needs runaway guards. Four independent ones below.
-#  6.4  A blocked prerequisite SKIPS the phase, it does not halt the night.
-#  6.5  A red per-task gate must not lose the work: commit it, tick it UNVERIFIED,
-#       flag it. Visible debt beats lost work.
-#  6.6  A regression must not forfeit the rest of the phase. Cap, then halt.
+#  6.4  A blocked prerequisite BLOCKS its dependents; it does not halt the night (DEC-372).
+#  6.5  A red gate must not lose the work: it never lands, but its branch loop/<task> keeps
+#       it, and the morning report names it.
+#  6.6  One bad task must not forfeit the rest of the queue. Cap (MAX_BLOCKED_TASKS), then halt.
 #  6.7  The loop's own logs must never be tracked by git (.gitignore:1-2 covers this).
 #  6.8  Report artifacts must be checkpointed, or the next task's clean-tree gate trips.
 #  6.9  Status tokens must be bare on their own line.
-#  6.10 Phase caps must count ROADMAP state, not tokens — a red-committed final task
-#       suppresses PHASE_COMPLETE, so token-counting caps silently never trip.
+#  6.10 Phase completion is read from ROADMAP state, never from tokens.
 #
 # ------------------------------------------------------------------------------
 # WINDOWS NOTES
@@ -69,9 +67,12 @@
 #   bash scripts/expand_loop.sh --start-at 20:00 --stop-at 08:00
 #   bash scripts/expand_loop.sh --stop-at none           # run the queue out, any hour
 #   bash scripts/expand_loop.sh --dry-run                # no model calls at all
+#   bash scripts/expand_loop.sh --workers 3              # three tasks at once (DEC-372)
+#   bash scripts/expand_loop.sh --workers 3 --dry-run    # print the dispatch schedule only
+#   bash scripts/expand_loop.sh --status                 # queue, what may start now, pool branches
 #
 # Pause / resume a RUNNING loop (e.g. before losing wifi). Run from any cwd:
-#   bash scripts/expand_loop.sh --pause         # idle after the current task finishes
+#   bash scripts/expand_loop.sh --pause         # start nothing new; idle once running tasks land
 #   bash scripts/expand_loop.sh --pause-status  # wait for "paused (idle ...)" to unplug
 #   bash scripts/expand_loop.sh --resume        # carry on with the next task
 # A pause keeps the lock, docker services, counters and stop deadline. The request file
@@ -99,15 +100,16 @@ cd "$REPO_ROOT" || exit 1
 source "$REPO_ROOT/scripts/loop_compat.sh"
 # shellcheck source=scripts/loop.config.sh
 source "$REPO_ROOT/scripts/loop.config.sh"
+# shellcheck source=scripts/loop_pool.sh
+source "$REPO_ROOT/scripts/loop_pool.sh"
 
 # --- CLI defaults ---------------------------------------------------------------------
 MAX_TASKS=0                 # 0 = unlimited
 MAX_PHASES=0
 START_AT=""
 DRY_RUN=0
-NO_SLEEP=0
 COMMIT_DIRTY=0
-FORCE_PHASE=""
+STATUS_ONLY=0
 # Unattended sessions cannot answer permission prompts. Overridable; see --permission-args.
 CLAUDE_PERMISSION_ARGS="${CLAUDE_PERMISSION_ARGS:---dangerously-skip-permissions}"
 
@@ -117,20 +119,8 @@ STOP_AT="$MORNING_STOP_HOUR_LOCAL"
 # --- run state (in memory only; the roadmap is the durable state) ----------------------
 TASKS_DONE=0
 PHASES_DONE=0
-CONSECUTIVE_RED_GATES=0
-# Deliberately NEVER reset on success: a counter that resets measures a streak, not a
-# run, and alternating good/bad tasks were unbounded under MAX_RED_COMMITS. Per-run total.
-CONSECUTIVE_RED_COMMITS=0
-CONSECUTIVE_BLOCKED_PHASES=0
-# ISSUE-126 guard: the cursor is the only progress signal, and the session (not this
-# driver) advances it. Track the last dispatched task id so a cursor that never moves
-# halts the run instead of re-running the same task all night.
-LAST_TASK_ID=""
-SAME_TASK_REPEATS=0
-MAX_SAME_TASK_REPEATS="${MAX_SAME_TASK_REPEATS:-2}"
 # ISSUE-370: the one task already retried after a bare "Execution error" (one retry each).
 TRANSIENT_RETRIED_TASK=""
-SKIPPED_PHASES=""
 ACK_UNVERIFIED=0
 START_BRANCH=""
 SESSION_LOG=""
@@ -139,7 +129,7 @@ STOP_EPOCH=""
 
 # Paths that task sessions must never write (DEC-316). Defined here — not in Python — so
 # the running session cannot edit the list it is checked against.
-TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|gate_attribution\.py|gate_confirm\.py|classify_gate_failure\.py|worktree_guard\.py|_roadmap_cursor_core\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-(next|resume)\.md$|\.claude/settings)'
+TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_pool\.sh|loop_integrate\.py|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|classify_gate_failure\.py|worktree_guard\.py|_roadmap_cursor_core\.py|_roadmap_dag\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-(next|resume)\.md$|\.claude/settings)'
 
 KEEP_SERVICES="${KEEP_SERVICES:-0}"
 
@@ -166,7 +156,7 @@ pause_ctl() {
   mkdir -p "$LOOP_STATE_DIR"
   case "$1" in
     pause)  touch "$PAUSE_FILE"
-            echo "pause requested — the loop idles after its current task (check --pause-status)" ;;
+            echo "pause requested — nothing new starts; the loop idles once running tasks land (check --pause-status)" ;;
     resume) rm -f "$PAUSE_FILE"; echo "resume requested — the loop starts its next task within ${PAUSE_POLL_SECS}s" ;;
     status)
       if [ ! -d "$LOCK_DIR" ]; then echo "no loop running (no lock at $LOCK_DIR)"; fi
@@ -198,17 +188,14 @@ while [ $# -gt 0 ]; do
     --timeout-secs)     CLAUDE_TIMEOUT="$2"; shift 2 ;;
     --model)            MODEL="$2"; shift 2 ;;
     --review-model)     REVIEW_MODEL="$2"; shift 2 ;;
-    --sleep-secs)       PHASE_SLEEP_SECS="$2"; shift 2 ;;
-    --phase)            FORCE_PHASE="$2"; shift 2 ;;
+    --workers)          WORKERS="$2"; shift 2 ;;
     --permission-args)  CLAUDE_PERMISSION_ARGS="$2"; shift 2 ;;
-    --max-red-gates)    MAX_CONSECUTIVE_RED_GATES="$2"; shift 2 ;;
-    --max-red-commits)  MAX_RED_COMMITS="$2"; shift 2 ;;
+    --max-blocked)      MAX_BLOCKED_TASKS="$2"; shift 2 ;;
+    --t2-every)         T2_EVERY="$2"; shift 2 ;;
     --with-services)    WITH_SERVICES=1; shift ;;
     --no-services)      WITH_SERVICES=0; shift ;;
     --keep-services)    KEEP_SERVICES=1; shift ;;
-    --no-autofix)       AUTOFIX_ENABLED=0; shift ;;
     --no-review)        SOFT_REVIEW_ENABLED=0; shift ;;
-    --no-sleep)         NO_SLEEP=1; shift ;;
     --no-push)          PUSH_ENABLED=0; shift ;;
     --push)             PUSH_ENABLED=1; shift ;;
     --allow-main)       ALLOW_MAIN=1; shift ;;
@@ -218,6 +205,7 @@ while [ $# -gt 0 ]; do
     --pause)            pause_ctl pause ;;
     --resume)           pause_ctl resume ;;
     --pause-status)     pause_ctl status ;;
+    --status)           STATUS_ONLY=1; shift ;;
     -h|--help)          usage ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
@@ -591,93 +579,6 @@ restart_after_usage_reset() {
 }
 
 # ======================================================================================
-# gate + repair
-# ======================================================================================
-run_full_gate() {
-  local logfile="$1"
-  log "running gate: $GATE_CHECK_CMD"
-  ( eval "$GATE_CHECK_CMD" ) > "$logfile" 2>&1
-  return $?
-}
-
-try_autofix() {
-  # One bounded repair session for an AUTOFIX-class red gate. Its diff is scanned for
-  # gaming, the full gate is re-run, and the repair is committed SEPARATELY and flagged.
-  local failed_check="$1" fixlog="$LOOP_LOG_DIR/autofix-$(date +%s).log"
-  local before; before="$(git rev-parse HEAD)"
-
-  log "autofix: attempting bounded repair of '$failed_check'"
-  run_claude_session "$fixlog" "$FIX_TIMEOUT" "$FIX_MODEL" \
-    "/fix-make-failure --auto --check $failed_check"
-
-  if [ -z "$(git status --porcelain)" ] && [ "$before" = "$(git rev-parse HEAD)" ]; then
-    log "autofix: session changed nothing"; return 1
-  fi
-
-  if ! $PY_RUN "$REPO_ROOT/scripts/scan_fix_diff.py" > "$fixlog.scan" 2>&1; then
-    log "autofix: REJECTED — gate-gaming detected"
-    cat "$fixlog.scan" | while read -r l; do log "  $l"; done
-    git checkout -- . 2>/dev/null; git clean -fd 2>/dev/null
-    flag_for_human "autofix rejected (gate-gaming)" "$(cat "$fixlog.scan")"
-    return 1
-  fi
-
-  if ! run_full_gate "$fixlog.gate"; then
-    log "autofix: repair did not turn the gate green — reverting the repair only"
-    git checkout -- . 2>/dev/null; git clean -fd 2>/dev/null
-    return 1
-  fi
-
-  git add -A && git commit -q -m "fix(loop): auto-repair $failed_check [needs review]"
-  flag_for_human "auto-repair committed" \
-    "Check '$failed_check' was repaired unattended at $(git rev-parse --short HEAD). Review the diff."
-  log "autofix: repair committed and flagged"
-  return 0
-}
-
-run_phase_gate() {
-  local phase="$1" gatelog="$LOOP_LOG_DIR/gate-$phase-$(date +%s).log" rc=0 cls=0
-
-  if run_full_gate "$gatelog"; then
-    log "phase gate GREEN for $phase"
-    CONSECUTIVE_RED_GATES=0
-    return 0
-  fi
-
-  log "phase gate RED for $phase — classifying"
-  $PY_RUN "$REPO_ROOT/scripts/classify_gate_failure.py" > "$gatelog.class" 2>&1
-  cls=$?
-  local verdict; verdict="$(grep -aoE 'CLASSIFICATION=[A-Z]+' "$gatelog.class" | head -1)"
-  local failed;  failed="$(grep -aoE 'FAILED_CHECK=[^ ]+' "$gatelog.class" | head -1 | cut -d= -f2)"
-  log "gate classification: ${verdict:-unknown} (${failed:-unknown})"
-
-  # T0.3: every failing test is a harness self-test (tests/unit/scripts/, tests/unit/harness/).
-  # Skip-and-log: flag it for the morning, but do NOT count it toward the night-ending
-  # MAX_CONSECUTIVE_RED_GATES. Phase-gate routing only — gate_attribution.py is untouched.
-  if [ "$cls" -eq 4 ]; then
-    flag_for_human "harness self-test red after $phase (skipped, night continues)" \
-      "$(tail -40 "$gatelog.class" 2>/dev/null; echo; tail -40 "$gatelog")"
-    log "harness self-test red at $phase — logged, not counted (red-gate streak: $CONSECUTIVE_RED_GATES)"
-    return 1
-  fi
-
-  if [ "$cls" -eq 0 ] && [ "$AUTOFIX_ENABLED" = "1" ]; then
-    if try_autofix "$failed"; then CONSECUTIVE_RED_GATES=0; return 0; fi
-  fi
-
-  # Tolerance: a still-red gate does NOT halt. It is logged and the phase's commits
-  # stand. Only MAX_CONSECUTIVE_RED_GATES in a row halts.
-  CONSECUTIVE_RED_GATES=$((CONSECUTIVE_RED_GATES + 1))
-  flag_for_human "phase gate red after $phase" \
-    "$(tail -40 "$gatelog.class" 2>/dev/null; echo; tail -40 "$gatelog")"
-  if [ "$CONSECUTIVE_RED_GATES" -ge "$MAX_CONSECUTIVE_RED_GATES" ]; then
-    log "HALT: $CONSECUTIVE_RED_GATES consecutive red phase gates"
-    return 2
-  fi
-  return 1
-}
-
-# ======================================================================================
 # phase boundary — deterministic bash, no LLM. Never spend a model call on something
 # `make` can answer.
 # ======================================================================================
@@ -695,47 +596,6 @@ violations from planning/CLAUDE.md). Be terse. Do NOT edit any file."
     echo ""; echo "## $(TIMESTAMP) — phase $phase"; echo ""
     tail -60 "$reviewlog"
   } >> "$SOFT_REVIEW_FILE"
-}
-
-seed_gate_baseline() {
-  # Written at phase boundaries ONLY. Re-seeding mid-phase would let a task launder its
-  # own regression into "pre-existing".
-  #
-  # The boundary itself still launders one task late: run_phase_gate tolerates a red gate
-  # (rc=1 falls through to here), and this re-seed then records those failures as the next
-  # phase's "pre-existing debt", where gate_attribution.py returns BASELINE_RED for them
-  # forever. Suppressing the re-seed is WORSE: a stale baseline makes phase N's failures
-  # reproduce as NEW for phase N+1's innocent tasks, and three CONFIRMED verdicts end the
-  # night. So the behaviour is deliberately unchanged and the growth is REPORTED instead.
-  local before after bfile="$LOOP_STATE_DIR/gate_baseline.json"
-  before="$(grep -c '::' "$bfile" 2>/dev/null)"; [ -n "$before" ] || before=0
-  log "re-seeding the failing-test baseline for the next phase"
-  $PY_RUN "$REPO_ROOT/scripts/gate_baseline.py" --write --note "after-phase-${1:-init}" \
-    2>&1 | while read -r l; do log "  $l"; done
-  after="$(grep -c '::' "$bfile" 2>/dev/null)"; [ -n "$after" ] || after=0
-  log "baseline: $before -> $after already-failing tests"
-  if [ "$after" -gt "$before" ]; then
-    flag_for_human "gate baseline GREW at phase ${1:-init}" \
-      "$before -> $after already-failing tests. Everything newly in the baseline is treated
-as pre-existing debt from the next phase onward and is never charged to a task again.
-Review before the next run: python scripts/gate_baseline.py --show"
-  fi
-}
-
-check_gate_baseline_drift() {
-  # Usage: check_gate_baseline_drift <phase> <task> <hash_before>
-  # Returns 2 (halting) if gate_baseline.json changed since <hash_before>.
-  # The file is gitignored, so a task modifying it is invisible in git diff —
-  # this check prevents a session from laundering its own failures into the baseline.
-  local phase="$1" task="$2" before="$3"
-  local bfile="$LOOP_STATE_DIR/gate_baseline.json"
-  local after
-  after="$(sha256sum "$bfile" 2>/dev/null | awk '{print $1}')"
-  [ "$before" = "$after" ] && return 0
-  flag_for_human "gate baseline changed mid-task ($task)" \
-    "gate_baseline.json was modified by the $task session. The file is gitignored so
-no git diff shows it. Halting to prevent laundering failures into the baseline."
-  return 2
 }
 
 check_frozen_paths() {
@@ -780,116 +640,47 @@ push_branch() {
   git push origin "$START_BRANCH" 2>&1 | while read -r l; do log "  push: $l"; done
 }
 
-run_phase_boundary() {
-  local phase="$1" rc=0
-  log "=== phase boundary: $phase ==="
-  checkpoint_reports
-  run_phase_gate "$phase"; rc=$?
-  [ "$rc" -eq 2 ] && return 2
-  run_soft_review "$phase"
-  checkpoint_reports
-  push_branch
-  seed_gate_baseline "$phase"
-  PHASES_DONE=$((PHASES_DONE + 1))
-  if [ "$NO_SLEEP" != "1" ] && [ "$PHASE_SLEEP_SECS" -gt 0 ]; then
-    log "sleeping ${PHASE_SLEEP_SECS}s to let usage headroom regenerate"
-    sleep "$PHASE_SLEEP_SECS"
-  fi
-  return 0
-}
-
 # ======================================================================================
 # per-task handling
 # ======================================================================================
-skip_phase() {
-  local phase="$1" reason="$2"
-  SKIPPED_PHASES="${SKIPPED_PHASES:+$SKIPPED_PHASES,}$phase"
-  CONSECUTIVE_BLOCKED_PHASES=$((CONSECUTIVE_BLOCKED_PHASES + 1))
-  flag_for_human "phase $phase skipped" "$reason"
-  log "skipping phase $phase ($reason); blocked-run=$CONSECUTIVE_BLOCKED_PHASES"
-  if [ "$CONSECUTIVE_BLOCKED_PHASES" -ge "$MAX_CONSECUTIVE_BLOCKED_PHASES" ]; then
-    log "HALT: $CONSECUTIVE_BLOCKED_PHASES consecutive blocked phases with no progress"
-    return 2
-  fi
-  return 0
-}
-
 phase_now_complete() {
   # Scar 6.10: ask the ROADMAP, never count tokens.
   cursor --phase-done "$1" >/dev/null 2>&1
 }
 
 handle_task_result() {
+  # Usage: handle_task_result <phase> <task> <token> <tasklog>. Runs INSIDE a worker, so it
+  # only answers; the pool acts (DEC-372): 0 committed, 5 block this task, 7 usage limit.
   local phase="$1" task="$2" token="$3" tasklog="$4"
-
   case "$token" in
-    TASK_COMPLETE|TASK_COMPLETE_BASELINE_RED|DRY_RUN)
-      TASKS_DONE=$((TASKS_DONE + 1))
-      CONSECUTIVE_BLOCKED_PHASES=0
-      [ "$token" = "TASK_COMPLETE_BASELINE_RED" ] && \
-        flag_for_human "task $task committed with a pre-existing red gate" \
-          "Every failure pre-dated this task (baseline attribution). Nothing new broke."
-      return 0 ;;
-
-    PHASE_COMPLETE)
-      TASKS_DONE=$((TASKS_DONE + 1))
-      CONSECUTIVE_BLOCKED_PHASES=0
-      return 10 ;;   # caller runs the phase boundary
-
-    TASK_COMMITTED_REGRESSION)
-      # Scar 6.6: do NOT forfeit the phase over one regression.
-      TASKS_DONE=$((TASKS_DONE + 1))
-      CONSECUTIVE_RED_COMMITS=$((CONSECUTIVE_RED_COMMITS + 1))
-      flag_for_human "task $task introduced a confirmed regression" \
-        "Committed anyway as visible debt (scar 6.5). Run $CONSECUTIVE_RED_COMMITS of $MAX_RED_COMMITS."
-      if [ "$CONSECUTIVE_RED_COMMITS" -ge "$MAX_RED_COMMITS" ]; then
-        log "HALT: $CONSECUTIVE_RED_COMMITS regressions committed this run"
-        return 2
-      fi
-      return 0 ;;
-
-    ALL_DONE) return 1 ;;
-
+    TASK_COMPLETE|DRY_RUN) return 0 ;;
     HALT*)
-      local reason="${token#HALT }"
-      case "$reason" in
-        blocked-prerequisite*|ask-gate*|needs-decision*|live-task*)
-          skip_phase "$phase" "$reason"; return $? ;;
-        *)
-          flag_for_human "HALT on task $task" "$reason"
-          log "HALT: $reason"
-          return 2 ;;
-      esac ;;
-
+      flag_for_human "task $task halted" "${token#HALT }"
+      log "task $task halted: ${token#HALT }"
+      return "$TASK_RC_BLOCKED" ;;
     "")
-      if looks_like_usage_limit "$tasklog"; then
-        restart_after_usage_reset || return 2
-        return 0
-      fi
+      looks_like_usage_limit "$tasklog" && return "$TASK_RC_USAGE"
       flag_for_human "no status token from task $task" \
         "The session ended without a bare AUTO_STATUS line, and so did its one resume
 (DEC-361; a usage limit or a bare 'Execution error' is never resumed). Log: $tasklog"
-      log "HALT: no status token (see $tasklog)"
-      return 2 ;;
-
+      return "$TASK_RC_BLOCKED" ;;
     *)
       flag_for_human "unknown status token from task $task" "token=$token"
-      log "HALT: unrecognised token '$token'"
-      return 2 ;;
+      return "$TASK_RC_BLOCKED" ;;
   esac
 }
 
 post_session_checks() {
-  # Usage: post_session_checks <phase> <task> <rc> <baseline_before> <before_sha> <wt_before>
-  # The guards after ANY session of a task (first run or resume): 0 carry on, 2 halt. Re-run
-  # after a resume, because a resumed session can write as much as a fresh one.
-  local phase="$1" task="$2" rc="$3" baseline_before="$4" before_sha="$5" wt_before="$6" leaks
-  check_gate_baseline_drift "$phase" "$task" "$baseline_before" || return 2
+  # Usage: post_session_checks <phase> <task> <rc> <before_sha> <wt_before>
+  # The guards after ANY session of a task (first run or resume): 0 carry on, 2 halt the
+  # night, 5 block the task. Re-run after a resume: it can write as much as a fresh session.
+  local phase="$1" task="$2" rc="$3" before_sha="$4" wt_before="$5" leaks
   check_frozen_paths "$phase" "$task" "$before_sha" || return 2
 
   # A task that writes into ANOTHER worktree (the 2026-09-17 T3.2 leak) halts the run. This
   # also trips on your own interactive commits/edits in another worktree during the task.
-  if [ -s "$wt_before" ] && ! leaks="$($PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" check "$wt_before")"; then
+  # shellcheck disable=SC2046
+  if [ -s "$wt_before" ] && ! leaks="$($PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" check "$wt_before" $(guard_ignore_args))"; then
     flag_for_human "task $task changed another worktree" \
       "$leaks
 If that was your own interactive work, restart the loop. Otherwise the task leaked: its
@@ -899,13 +690,10 @@ changes are NOT on $(git rev-parse --abbrev-ref HEAD) — reconcile before resum
   fi
 
   if [ "$rc" -eq 124 ]; then
-    flag_for_human "task $task timed out" "Killed after ${CLAUDE_TIMEOUT}s; tree reaped."
-    # Scar 6.2: anything left in the tree would trip the next task's preflight.
-    if [ -n "$(git status --porcelain)" ]; then
-      git stash push -u -m "loop-timeout $task $(TIMESTAMP)" >/dev/null 2>&1 || true
-      log "stashed the timed-out task's partial work"
-    fi
-    return 2
+    # The task is too big for one session (DEC-371): block it. Its worktree is reset when
+    # the slot takes its next task, so nothing is stashed.
+    flag_for_human "task $task timed out" "Killed after ${CLAUDE_TIMEOUT}s; split it (DEC-371)."
+    return "$TASK_RC_BLOCKED"
   fi
   return 0
 }
@@ -917,18 +705,18 @@ run_one_task() {
   local rc token session_id
 
   local wt_before="$LOOP_STATE_DIR/worktrees-before-$task.json"
-  local baseline_before before_sha
-  baseline_before="$(sha256sum "$LOOP_STATE_DIR/gate_baseline.json" 2>/dev/null | awk '{print $1}')"
+  local before_sha
   before_sha="$(git rev-parse HEAD)"
   session_id="$(new_session_id)"
   log "--- task $task (phase $phase, session $session_id) -> $tasklog"
-  $PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" snapshot > "$wt_before" 2>>"$SESSION_LOG" \
+  # shellcheck disable=SC2046
+  $PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" snapshot $(guard_ignore_args) > "$wt_before" 2>>"$SESSION_LOG" \
     || log "WARNING: worktree snapshot failed — this task runs without the leak guard"
   run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" \
     "/expand-linear-next --auto --single-task --phase $phase --task $task" \
     "--session-id $session_id"
   rc=$?
-  post_session_checks "$phase" "$task" "$rc" "$baseline_before" "$before_sha" "$wt_before" || return 2
+  post_session_checks "$phase" "$task" "$rc" "$before_sha" "$wt_before" || return $?
 
   token="$(read_status_token "$tasklog")"
   log "status token: '${token:-<none>}'"
@@ -949,7 +737,7 @@ run_one_task() {
     log "task $task: no status token; resuming session $session_id once -> $tasklog"
     run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" "$RESUME_PROMPT" "--resume $session_id"
     rc=$?
-    post_session_checks "$phase" "$task" "$rc" "$baseline_before" "$before_sha" "$wt_before" || return 2
+    post_session_checks "$phase" "$task" "$rc" "$before_sha" "$wt_before" || return $?
     token="$(read_status_token "$tasklog")"
     log "status token after resume: '${token:-<none>}'"
   fi
@@ -982,108 +770,40 @@ is not loop work), let its evidence be committed, then relaunch the loop."
 # ======================================================================================
 ORIGINAL_ARGV=("$@")
 
+show_status() {
+  # --status: read-only. The roadmap, what could start now, and the pool's branches.
+  cursor --status
+  echo "--- could start now with $WORKERS worker(s):"
+  cursor --ready --slots "$WORKERS"
+  echo "--- pool branches (finished work ends in a Loop-Status: TASK_COMPLETE commit):"
+  git for-each-ref --format='%(refname:short) %(objectname:short) %(subject)' refs/heads/loop/
+  pause_ctl status
+}
+
 main() {
   preflight
   wait_until_start
   resolve_stop_deadline
-
   [ "$(cursor --status | tail -1)" ] && log "starting: $(cursor --status | tail -1)"
-  seed_gate_baseline "init"
 
-  local next phase task rc
-  while :; do
-    # First, so a pause that outlives the stop deadline ends the run cleanly on resume.
-    wait_while_paused
-    if past_stop_deadline; then
-      log "reached the $STOP_AT stop deadline — not starting new work"; break
-    fi
-    if [ "$MAX_TASKS" -gt 0 ] && [ "$TASKS_DONE" -ge "$MAX_TASKS" ]; then
-      log "reached --max-tasks $MAX_TASKS"; break
-    fi
-    if [ "$MAX_PHASES" -gt 0 ] && [ "$PHASES_DONE" -ge "$MAX_PHASES" ]; then
-      log "reached --max-phases $MAX_PHASES"; break
-    fi
-
-    if [ -n "$FORCE_PHASE" ]; then
-      next="$(cursor --next-after "$FORCE_PHASE" --exclude "$SKIPPED_PHASES")"
-    else
-      next="$(cursor --next --exclude "$SKIPPED_PHASES")"
-    fi
-
-    if [ "$next" = "ALL_DONE" ] || [ -z "$next" ]; then
-      log "ALL_DONE — no actionable tasks remain inside the queue fence"; break
-    fi
-
-    phase="$(echo "$next" | sed -n 's/.*PHASE=\([^ ]*\).*/\1/p')"
-    task="$(echo "$next"  | sed -n 's/.*TASK=\([^ ]*\).*/\1/p')"
-    [ -n "$phase" ] && [ -n "$task" ] || fatal "could not parse cursor output: $next"
-
-    # DEC-361: an owner-run task with missing evidence stops the run before any session.
-    owner_run_gate "$task"; rc=$?
-    [ "$rc" -eq 3 ] && { log "stopping: owner run needed for $task (clean stop, not a halt)"; break; }
-    [ "$rc" -eq 2 ] && { log "stopping: halt condition"; break; }
-
-    # ISSUE-126, root cause. Tasks are ticked by the SESSION (`cursor --mark` inside
-    # /expand-linear-next), never by this driver — `grep "cursor --mark" scripts/expand_loop.sh`
-    # returns nothing. So a session that returns TASK_COMPLETE without ticking leaves the
-    # cursor pointing at the same task, and the loop re-runs it forever. None of the existing
-    # caps catch this: they count consecutive RED GATES, REGRESSIONS and BLOCKED PHASES, and
-    # this path is none of those — it looks like success. Night one burned 11.45 h this way.
-    if [ "$task" = "$LAST_TASK_ID" ]; then
-      SAME_TASK_REPEATS=$((SAME_TASK_REPEATS + 1))
-      if [ "$SAME_TASK_REPEATS" -ge "$MAX_SAME_TASK_REPEATS" ]; then
-        flag_for_human "task $task did not tick itself" \
-          "The cursor still points at $task after $SAME_TASK_REPEATS attempts. The session
-reported completion but never ran 'roadmap_cursor.py --mark $task', so the work may or may not
-be committed. Inspect the last task log before re-running."
-        log "HALT: $task repeated $SAME_TASK_REPEATS times without advancing the cursor"
-        break
-      fi
-      log "WARN: cursor still points at $task (attempt $((SAME_TASK_REPEATS + 1)) of $MAX_SAME_TASK_REPEATS)"
-    else
-      LAST_TASK_ID="$task"
-      SAME_TASK_REPEATS=0
-    fi
-
-    run_one_task "$phase" "$task"; rc=$?
-
-    # `boundary_ran` is tracked separately because run_phase_boundary reassigns rc —
-    # reusing rc as the guard fired the boundary a SECOND time for every phase.
-    local boundary_ran=0 brc=0
-    case "$rc" in
-      0) ;;                                   # continue
-      1) log "queue drained"; break ;;
-      2) log "stopping: halt condition"; break ;;
-      10)
-        run_phase_boundary "$phase"; brc=$?
-        boundary_ran=1
-        [ "$brc" -eq 2 ] && { log "stopping: repeated red gates"; break; }
-        ;;
-    esac
-
-    # Scar 6.10: even without a PHASE_COMPLETE token, ask the ROADMAP. A red-committed
-    # final task suppresses the token, so a token-only check silently never fires.
-    if [ "$boundary_ran" -eq 0 ] && phase_now_complete "$phase"; then
-      run_phase_boundary "$phase" || true
-    fi
-
-    if [ "$NO_SLEEP" != "1" ] && [ "$TASK_SLEEP_SECS" -gt 0 ]; then
-      sleep "$TASK_SLEEP_SECS"
-    fi
-  done
+  local rc=0
+  run_pool || rc=$?
+  if [ "$rc" -eq "$TASK_RC_USAGE" ]; then
+    restart_after_usage_reset || log "stopping: usage-limit restart suppressed"
+  fi
 
   report_deferred end
   report_demo_live
   checkpoint_reports
   write_night_tag
-  log "=== run finished | tasks=$TASKS_DONE phases=$PHASES_DONE skipped=[${SKIPPED_PHASES:-none}] ==="
+  log "=== run finished | tasks=$TASKS_DONE phases=$PHASES_DONE blocked=[${BLOCKED_IDS:-none}] ==="
   log "queue now: $(cursor --status | tail -1)"
-  log "UNVERIFIED ticks: $(grep -cE "^\- \[x\].*AUTO ⚠️ UNVERIFIED" "$ROADMAP_FILE" 2>/dev/null) (list them: grep -E '^- \[x\].*AUTO ⚠️ UNVERIFIED' $ROADMAP_FILE)"
   [ -s "$HUMAN_VERIFICATION_FILE" ] && log "REVIEW: $HUMAN_VERIFICATION_FILE"
   return 0
 }
 
 # Run only when executed, so tests can `source` this file and call its functions.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  if [ "$STATUS_ONLY" = "1" ]; then show_status; fi
   main
 fi

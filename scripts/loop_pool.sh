@@ -1,0 +1,428 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# scripts/loop_pool.sh — the parallel loop: worker pool, landing, slow gate (DEC-372).
+# ==============================================================================
+#
+# Sourced by scripts/expand_loop.sh, after its own functions, and driven by run_pool.
+# It reuses the driver's log / cursor / flag_for_human / run_one_task / owner_run_gate.
+#
+#   cursor --ready ──► start_worker (pool worktree w<k>, branch loop/<task>, background)
+#                          │ the worker commits ONE task commit and prints a token
+#                          ▼
+#   reap_workers ──► LAND_QUEUE ──► land_next: loop_integrate.py (detached HEAD in the
+#                                   -int worktree: cherry-pick + tick + issue ids)
+#                                   ──► gate_t1 ──► git merge --ff-only (the loop branch)
+#   every T2_EVERY landings, and before an exclusive task: start_t2 (make check +
+#   test-integration on a fixed sha, in the background; landings pause meanwhile).
+#
+# THE INVARIANT IS UNCHANGED: progress lives only as ticks on the loop branch, and each
+# tick is inside its task's commit. Nothing here is persisted. A killed run relaunches,
+# lands any pool branch whose tip says `Loop-Status: TASK_COMPLETE`, and re-runs the rest.
+#
+# Exit codes of run_one_task inside a worker (see handle_task_result):
+#   0 committed   2 halt the night   5 this task is blocked   7 usage limit (drain, restart)
+
+POOL_PARENT="${POOL_PARENT:-$(dirname "$REPO_ROOT")}"
+POOL_NAME="$(basename "$REPO_ROOT")"
+INT_WT="$POOL_PARENT/$POOL_NAME-int"
+
+TASK_RC_BLOCKED=5
+TASK_RC_USAGE=7
+LAND_RC_CONFLICT=3
+LAND_RC_SCOPE=4
+T1_RC_LOC_ONLY=3
+
+# --- pool state (memory only) ----------------------------------------------------------
+declare -A SLOT_PID=() SLOT_TASK=() SLOT_BASE=() LAND_ATTEMPTS=()
+LAND_QUEUE=()       # "task sha" entries, finished workers waiting to land
+LAND_DEFERRED=()    # entries whose only red was the LOC ratchet; retried after each landing
+BLOCKED_IDS=""
+BLOCKED_COUNT=0
+DRY_DONE=""
+HALT_NIGHT=0
+FROZEN=0
+USAGE_HIT=0
+T2_PID=""
+T2_SHA=""
+T2_LOG=""
+LANDINGS_SINCE_T2=0
+LOOP_TIP=""
+LAST_GREEN_T2=""
+
+pool_path() { echo "$POOL_PARENT/$POOL_NAME-w$1"; }
+
+guard_ignore_args() {
+  # The loop's own worktrees move by design while a task runs; the owner's do not.
+  printf -- '--ignore %s --ignore %s --ignore %s-w' "$REPO_ROOT" "$INT_WT" "$POOL_PARENT/$POOL_NAME"
+}
+
+_csv_add() { if [ -n "$1" ]; then echo "$1,$2"; else echo "$2"; fi; }
+
+running_count() { echo "${#SLOT_PID[@]}"; }
+
+in_flight_ids() {
+  # Running, waiting to land, or deferred: none of these may be dispatched again.
+  local ids="" k entry
+  for k in "${!SLOT_TASK[@]}"; do ids="$(_csv_add "$ids" "${SLOT_TASK[$k]}")"; done
+  for entry in "${LAND_QUEUE[@]}" "${LAND_DEFERRED[@]}"; do ids="$(_csv_add "$ids" "${entry%% *}")"; done
+  echo "$ids"
+}
+
+free_slot() {
+  local k
+  for ((k = 1; k <= WORKERS; k++)); do
+    [ -z "${SLOT_PID[$k]:-}" ] && { echo "$k"; return 0; }
+  done
+  return 1
+}
+
+worker_env_path() { echo "$1/.venv/Scripts:$1/.venv/bin:$PATH"; }
+
+# ======================================================================================
+# provisioning
+# ======================================================================================
+pool_provision() {
+  # Usage: pool_provision <worktree>. Creates the worktree and its own .venv once (several
+  # minutes), and reinstalls only when pyproject.toml changed. Never links the primary .venv:
+  # its editable install imports the PRIMARY checkout's src/.
+  local wt="$1" py want
+  if [ ! -e "$wt/.git" ]; then
+    git worktree add -q --detach "$wt" HEAD || { log "pool: git worktree add $wt failed"; return 1; }
+  fi
+  [ -f "$wt/.env" ] || cp "$REPO_ROOT/.env" "$wt/.env"
+  want="$(git hash-object "$REPO_ROOT/pyproject.toml")"
+  [ "$(cat "$wt/.venv/.loop-pyproject" 2>/dev/null)" = "$want" ] && return 0
+  log "pool: provisioning .venv in $wt (one-off, several minutes)"
+  (
+    cd "$wt" || exit 1
+    [ -d .venv ] || "$POOL_BOOTSTRAP_PYTHON" -m venv .venv || exit 1
+    py=".venv/Scripts/python.exe"; [ -x "$py" ] || py=".venv/bin/python"
+    "$py" -m pip install -q -e ".[dev]" && "$py" -m pip install -q -r demo_game/requirements.txt
+  ) >> "$SESSION_LOG" 2>&1 || { log "pool: venv provisioning failed in $wt"; return 1; }
+  echo "$want" > "$wt/.venv/.loop-pyproject"
+}
+
+pool_prepare() {
+  # Usage: pool_prepare <worktree> <task> <base-sha>. A fresh task branch, a clean tree.
+  git -C "$1" checkout -q -f -B "loop/$2" "$3" \
+    && git -C "$1" clean -q -fdx -e .venv -e .env -e .mypy_cache -e .ruff_cache -e .pytest_cache
+}
+
+# ======================================================================================
+# workers
+# ======================================================================================
+start_worker() {
+  # Usage: start_worker <slot> <phase> <task>. Runs run_one_task in the background, inside
+  # the slot's worktree, with no Neo4j in reach (integration tests skip) and its own venv.
+  local k="$1" phase="$2" task="$3" wt base
+  base="$(git rev-parse HEAD)"
+  wt="$(pool_path "$k")"
+  if [ "$DRY_RUN" = "1" ]; then
+    wt="$REPO_ROOT"
+  else
+    { pool_provision "$wt" && pool_prepare "$wt" "$task" "$base"; } || return 1
+  fi
+  rm -f "$LOOP_STATE_DIR/w$k.rc"
+  (
+    cd "$wt" || exit 2
+    unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE
+    export PATH="$(worker_env_path "$wt")" PYTEST_WORKERS="$WORKER_PYTEST_WORKERS"
+    run_one_task "$phase" "$task" "-w$k"
+    echo "$?" > "$LOOP_STATE_DIR/w$k.rc"
+  ) < /dev/null &
+  SLOT_PID[$k]=$!
+  SLOT_TASK[$k]="$task"
+  SLOT_BASE[$k]="$base"
+  log "dispatched $task (phase $phase) to worker $k"
+}
+
+block_task() {
+  # Usage: block_task <task> <reason>. The task, and so everything depending on it, is
+  # not attempted again this run. Independent work carries on, up to MAX_BLOCKED_TASKS.
+  BLOCKED_IDS="$(_csv_add "$BLOCKED_IDS" "$1")"
+  BLOCKED_COUNT=$((BLOCKED_COUNT + 1))
+  flag_for_human "task $1 blocked (its dependents wait)" "$2"
+  log "BLOCKED $1 ($BLOCKED_COUNT of $MAX_BLOCKED_TASKS this run): $(printf '%s' "$2" | head -1)"
+  if [ "$BLOCKED_COUNT" -ge "$MAX_BLOCKED_TASKS" ]; then
+    log "HALT: $BLOCKED_COUNT tasks blocked this run"
+    HALT_NIGHT=1
+  fi
+}
+
+on_worker_done() {
+  # Usage: on_worker_done <slot> <task> <base> <rc>
+  local k="$1" task="$2" base="$3" rc="$4" wt sha
+  wt="$(pool_path "$k")"
+  case "$rc" in
+    0)
+      if [ "$DRY_RUN" = "1" ]; then
+        DRY_DONE="$(_csv_add "$DRY_DONE" "$task")"; TASKS_DONE=$((TASKS_DONE + 1))
+        log "dry run: $task would land now"; return 0
+      fi
+      sha="$(git -C "$wt" rev-parse HEAD)"
+      git -C "$wt" checkout -q --detach 2>/dev/null
+      if [ "$sha" = "$base" ] || ! git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE'; then
+        block_task "$task" "reported TASK_COMPLETE without a task commit carrying Loop-Status (worker $k)"
+      else
+        LAND_QUEUE+=("$task $sha")
+      fi ;;
+    "$TASK_RC_BLOCKED") block_task "$task" "halted or gave no token; see planning/.loop-logs/task-$task-w$k-*.log" ;;
+    "$TASK_RC_USAGE")   USAGE_HIT=1; log "usage limit hit by $task — draining the pool" ;;
+    *)                  HALT_NIGHT=1; log "HALT: worker $k ($task) returned $rc" ;;
+  esac
+}
+
+reap_workers() {
+  local k pid task base rc
+  for k in "${!SLOT_PID[@]}"; do
+    pid="${SLOT_PID[$k]}"
+    kill -0 "$pid" 2>/dev/null && continue
+    wait "$pid" 2>/dev/null
+    rc="$(cat "$LOOP_STATE_DIR/w$k.rc" 2>/dev/null || echo 2)"
+    task="${SLOT_TASK[$k]}"; base="${SLOT_BASE[$k]}"
+    unset "SLOT_PID[$k]" "SLOT_TASK[$k]" "SLOT_BASE[$k]"
+    on_worker_done "$k" "$task" "$base" "$rc"
+  done
+}
+
+# ======================================================================================
+# landing (tier T1)
+# ======================================================================================
+check_loop_tree() {
+  # Workers never write the loop worktree (the guard ignores it, because landings move it).
+  # So the driver checks it itself: exactly the tip it last set, and clean.
+  [ "$(git rev-parse HEAD)" = "$LOOP_TIP" ] && [ -z "$(git status --porcelain)" ] && return 0
+  flag_for_human "the loop worktree changed under the driver" \
+    "HEAD is $(git rev-parse --short HEAD), the driver last set $(git rev-parse --short "$LOOP_TIP"), status:
+$(git status --porcelain | head -20)
+Something wrote outside its own worktree. Landings stopped; reconcile before relaunching."
+  return 1
+}
+
+failed_make_targets() {
+  # Make's own error lines name each failed target: "make: *** [Makefile:12: lint] Error 1".
+  grep -aoE '\[Makefile:[0-9]+: [A-Za-z0-9_-]+\]' "$1" | sed -E 's/.*: ([A-Za-z0-9_-]+)\]/\1/' | sort -u
+}
+
+gate_t1() {
+  # Usage: gate_t1 <task> <logfile>. 0 green; 3 only the LOC ratchet red; 1 red.
+  local task="$1" logf="$2" failed
+  [ "$DRY_RUN" = "1" ] && return 0
+  if ( cd "$INT_WT" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE \
+       && export PATH="$(worker_env_path "$INT_WT")" \
+       && make -k --no-print-directory check-fast ) > "$logf" 2>&1; then
+    failed=""
+  else
+    failed="$(failed_make_targets "$logf" | tr '\n' ' ' | sed 's/ $//')"
+    [ "$failed" = "check-loc-ratchet" ] || return 1
+  fi
+  ( cd "$INT_WT" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE \
+    && export PATH="$(worker_env_path "$INT_WT")" && make --no-print-directory test ) >> "$logf" 2>&1 || return 1
+  [ -z "$failed" ] && return 0
+  return "$T1_RC_LOC_ONLY"
+}
+
+requeue_or_block() {
+  # Usage: requeue_or_block <task> <reason>. Not blocked = the scheduler offers it again.
+  local n=$(( ${LAND_ATTEMPTS[$1]:-0} + 1 ))
+  LAND_ATTEMPTS[$1]="$n"
+  if [ "$n" -gt "$MAX_LAND_ATTEMPTS" ]; then block_task "$1" "$2 (attempt $n)"; return; fi
+  log "requeue $1 on the new tip ($2; attempt $n of $MAX_LAND_ATTEMPTS)"
+}
+
+land_next() {
+  # Lands the first queued entry. Returns 0 when it consumed one (landed or not), 1 when idle.
+  [ "${#LAND_QUEUE[@]}" -gt 0 ] || return 1
+  local entry="${LAND_QUEUE[0]}" task sha out rc landed logf
+  LAND_QUEUE=("${LAND_QUEUE[@]:1}")
+  task="${entry%% *}"; sha="${entry#* }"
+  check_loop_tree || { HALT_NIGHT=1; return 1; }
+  out="$($PY_RUN "$REPO_ROOT/scripts/loop_integrate.py" land --worktree "$INT_WT" --task "$task" \
+         --commit "$sha" --onto "$LOOP_TIP" --date "$(TODAY)" 2>&1)"; rc=$?
+  case "$rc" in
+    0) landed="$(printf '%s\n' "$out" | sed -n 's/^LANDED=//p')" ;;
+    "$LAND_RC_CONFLICT") requeue_or_block "$task" "does not apply on the new tip"; return 0 ;;
+    "$LAND_RC_SCOPE")    block_task "$task" "$out"; return 0 ;;
+    *)                   block_task "$task" "integrator error: $out"; return 0 ;;
+  esac
+  logf="$LOOP_LOG_DIR/t1-$task-$(date +%s).log"
+  log "T1 gate for $task on $(git rev-parse --short "$landed") -> $logf"
+  gate_t1 "$task" "$logf"; rc=$?
+  case "$rc" in
+    0) ;;
+    "$T1_RC_LOC_ONLY")
+      LAND_DEFERRED+=("$entry")
+      log "deferred $task: only the LOC ratchet is red — it waits for a deletion task to land"
+      return 0 ;;
+    *) requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ') (log $logf)"; return 0 ;;
+  esac
+  git merge -q --ff-only "$landed" || { flag_for_human "fast-forward to $landed failed" "$task"; HALT_NIGHT=1; return 1; }
+  LOOP_TIP="$landed"
+  git branch -q -D "loop/$task" 2>/dev/null || true
+  TASKS_DONE=$((TASKS_DONE + 1))
+  LANDINGS_SINCE_T2=$((LANDINGS_SINCE_T2 + 1))
+  log "LANDED $task as $(git rev-parse --short "$landed") (tasks this run: $TASKS_DONE)"
+  if [ "${#LAND_DEFERRED[@]}" -gt 0 ]; then
+    LAND_QUEUE=("${LAND_DEFERRED[@]}" "${LAND_QUEUE[@]}"); LAND_DEFERRED=()
+  fi
+  after_landing "$task"
+  return 0
+}
+
+after_landing() {
+  # A phase whose tasks are all ticked gets its boundary: soft review and push. Its gate is
+  # the slow tier, which runs before the phase's exclusive last task anyway.
+  local phase="${1%%.*}"
+  phase_now_complete "$phase" || return 0
+  log "=== phase complete: $phase ==="
+  run_soft_review "$phase"
+  push_branch
+  PHASES_DONE=$((PHASES_DONE + 1))
+}
+
+recover_pool_branches() {
+  # Stateless crash recovery: a loop/<task> branch whose tip carries the completion trailer
+  # and whose task is unticked is finished work from a killed run. Land it; drop the rest.
+  local ref sha task
+  while read -r ref sha; do
+    [ -n "$ref" ] || continue
+    task="${ref#loop/}"
+    if grep -qF -- "- [x] **$task**" "$ROADMAP_FILE"; then
+      git branch -q -D "$ref" 2>/dev/null || true; continue
+    fi
+    if git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE' \
+       && ! git merge-base --is-ancestor "$sha" HEAD; then
+      LAND_QUEUE+=("$task $sha"); log "recovered finished work from a previous run: $task"
+    fi
+  done < <(git for-each-ref --format='%(refname:short) %(objectname)' refs/heads/loop/)
+}
+
+# ======================================================================================
+# slow tier (T2)
+# ======================================================================================
+start_t2() {
+  if [ "$DRY_RUN" = "1" ]; then LANDINGS_SINCE_T2=0; log "dry run: T2 skipped"; return 0; fi
+  T2_SHA="$LOOP_TIP"
+  T2_LOG="$LOOP_LOG_DIR/t2-$(git rev-parse --short "$T2_SHA")-$(date +%s).log"
+  git -C "$INT_WT" checkout -q --detach "$T2_SHA" || { log "T2: cannot check out $T2_SHA"; return 1; }
+  (
+    cd "$INT_WT" && export PATH="$(worker_env_path "$INT_WT")" \
+      && make --no-print-directory check && make --no-print-directory test-integration
+  ) > "$T2_LOG" 2>&1 &
+  T2_PID=$!
+  LANDINGS_SINCE_T2=0
+  log "T2 (make check + test-integration) started on $(git rev-parse --short "$T2_SHA") -> $T2_LOG; landings pause"
+}
+
+reap_t2() {
+  [ -n "$T2_PID" ] || return 0
+  kill -0 "$T2_PID" 2>/dev/null && return 0
+  local rc=0
+  wait "$T2_PID" || rc=$?
+  T2_PID=""
+  if [ "$rc" -eq 0 ]; then
+    LAST_GREEN_T2="$T2_SHA"; log "T2 GREEN at $(git rev-parse --short "$T2_SHA")"; return 0
+  fi
+  FROZEN=1
+  flag_for_human "slow gate (T2) red at $(git rev-parse --short "$T2_SHA") — landings frozen" \
+    "Task commits since the last green T2 ($(git rev-parse --short "$LAST_GREEN_T2")); one of them broke it:
+$(git log --oneline "$LAST_GREEN_T2..$T2_SHA")
+
+Failed targets: $(failed_make_targets "$T2_LOG" | tr '\n' ' ')
+Log: $T2_LOG
+$(tail -30 "$T2_LOG")"
+  log "T2 RED — landings frozen; workers finish and park their branches"
+}
+
+# ======================================================================================
+# dispatch + the main loop
+# ======================================================================================
+dispatch_ready() {
+  local free out line phase task excl k rc
+  free=$(( WORKERS - $(running_count) ))
+  [ "$free" -gt 0 ] || return 0
+  out="$(cursor --ready --slots "$free" --running "$(in_flight_ids)" --blocked "$BLOCKED_IDS" \
+         --assume-done "$DRY_DONE")" || { log "cursor --ready failed: $out"; HALT_NIGHT=1; return 0; }
+  case "$out" in ALL_DONE|WAIT*) return 0 ;; esac
+  while read -r line; do
+    phase="$(echo "$line" | sed -n 's/.*PHASE=\([^ ]*\).*/\1/p')"
+    task="$(echo "$line"  | sed -n 's/.*TASK=\([^ ]*\).*/\1/p')"
+    excl="$(echo "$line"  | sed -n 's/.*EXCLUSIVE=\([01]\).*/\1/p')"
+    [ -n "$task" ] || continue
+    if [ "$excl" = "1" ]; then
+      # An exclusive task (a ledger, a phase's last task, the eval stack) runs on a quiet,
+      # slow-gated tree: nothing running, no T2 running, no landing since the last T2.
+      [ -n "$T2_PID" ] && return 0
+      if [ "$LANDINGS_SINCE_T2" -gt 0 ]; then start_t2; return 0; fi
+    fi
+    owner_run_gate "$task"; rc=$?
+    if [ "$rc" -eq 3 ]; then block_task "$task" "owner run needed first (see the flag above)"; continue; fi
+    if [ "$rc" -eq 2 ]; then HALT_NIGHT=1; return 0; fi
+    k="$(free_slot)" || return 0
+    start_worker "$k" "$phase" "$task" || block_task "$task" "could not prepare worker $k"
+  done <<< "$out"
+}
+
+draining_reason() {
+  # Prints why no new task may start, or nothing when dispatch may continue.
+  if [ "$HALT_NIGHT" = "1" ]; then echo "halt"; return; fi
+  if [ "$FROZEN" = "1" ]; then echo "T2 red"; return; fi
+  if [ "$USAGE_HIT" = "1" ]; then echo "usage limit"; return; fi
+  if [ -f "$PAUSE_FILE" ]; then echo "pause requested"; return; fi
+  if past_stop_deadline; then echo "stop deadline $STOP_AT"; return; fi
+  if [ "$MAX_TASKS" -gt 0 ] && [ $((TASKS_DONE + $(running_count) + ${#LAND_QUEUE[@]})) -ge "$MAX_TASKS" ]; then
+    echo "--max-tasks $MAX_TASKS"; return
+  fi
+  if [ "$MAX_PHASES" -gt 0 ] && [ "$PHASES_DONE" -ge "$MAX_PHASES" ]; then echo "--max-phases $MAX_PHASES"; return; fi
+}
+
+pool_idle() {
+  # Queued landings count as parked once landings are frozen or the night is halting.
+  [ "$(running_count)" -eq 0 ] && [ -z "$T2_PID" ] || return 1
+  [ "${#LAND_QUEUE[@]}" -eq 0 ] || [ "$FROZEN" = "1" ] || [ "$HALT_NIGHT" = "1" ]
+}
+
+finish_pool() {
+  # Final slow gate over whatever landed since the last one, then the leftovers' report.
+  local entry
+  if [ "$HALT_NIGHT" != "1" ] && [ "$FROZEN" != "1" ] && [ "$LANDINGS_SINCE_T2" -gt 0 ]; then
+    start_t2
+    while [ -n "$T2_PID" ]; do sleep "$POOL_POLL_SECS"; reap_t2; done
+  fi
+  for entry in "${LAND_DEFERRED[@]}"; do
+    block_task "${entry%% *}" "never landed: the LOC ratchet stayed red and no deletion task funded it"
+  done
+  LAND_DEFERRED=()
+}
+
+run_pool() {
+  # The main loop. Returns 0 at the end of the run, 7 when a usage limit needs a restart.
+  local reason
+  LOOP_TIP="$(git rev-parse HEAD)"
+  LAST_GREEN_T2="$LOOP_TIP"
+  if [ "$DRY_RUN" != "1" ]; then
+    pool_provision "$INT_WT" || fatal "cannot provision the integrator worktree $INT_WT"
+  fi
+  recover_pool_branches
+  log "pool: $WORKERS worker(s), slow gate every $T2_EVERY landings, integrator at $INT_WT"
+  while :; do
+    reap_workers
+    reap_t2
+    if [ -z "$T2_PID" ] && [ "$FROZEN" != "1" ] && [ "$HALT_NIGHT" != "1" ]; then
+      while land_next; do [ "$HALT_NIGHT" = "1" ] && break; done
+      [ "$LANDINGS_SINCE_T2" -ge "$T2_EVERY" ] && [ "$HALT_NIGHT" != "1" ] && start_t2
+    fi
+    reason="$(draining_reason)"
+    [ -z "$reason" ] && dispatch_ready
+    if pool_idle; then
+      [ "$USAGE_HIT" = "1" ] && [ "$HALT_NIGHT" != "1" ] && return 7
+      if [ "$reason" = "pause requested" ]; then wait_while_paused; continue; fi
+      [ -n "$reason" ] && log "stopping: $reason"
+      [ -z "$reason" ] && log "nothing left to start: $(cursor --ready --slots 1 --blocked "$BLOCKED_IDS" --assume-done "$DRY_DONE")"
+      break
+    fi
+    sleep "$POOL_POLL_SECS"
+  done
+  finish_pool
+  return 0
+}

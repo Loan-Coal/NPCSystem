@@ -2,7 +2,7 @@
 Module: test_expand_loop_execution_error
 Layer: test (unit)
 Purpose: Pin that expand_loop.sh retries a task once when its session log holds only
-    the CLI's bare "Execution error", and halts as before if the retry fails too (ISSUE-370).
+    the CLI's bare "Execution error", and blocks the task if the retry fails too (ISSUE-370, DEC-372).
 Does NOT: launch claude, touch the roadmap, or run the loop's preflight.
 Dependencies: scripts/expand_loop.sh (sourced, its `main` guarded), Git Bash.
 Used by: pytest (make test / make check)
@@ -80,11 +80,12 @@ def test_bare_execution_error_is_retried_once_and_the_retry_can_succeed(tmp_path
     assert "FLAG" not in out
 
 
-def test_two_bare_execution_errors_halt_as_before(tmp_path: Path) -> None:
-    """The retry is single: a second bare "Execution error" flags a human and halts (rc 2)."""
+def test_two_bare_execution_errors_block_the_task(tmp_path: Path) -> None:
+    """The retry is single: a second bare "Execution error" flags a human and blocks the
+    task (rc 5, DEC-372): its dependents wait, independent tasks carry on."""
     out = _run_task(tmp_path, ["Execution error\n", "Execution error\n"])
 
-    assert "rc=2 calls=2" in out
+    assert "rc=5 calls=2" in out
     assert "FLAG: no status token from task TASK" in out
 
 
@@ -94,7 +95,7 @@ def test_a_log_with_other_content_is_resumed_not_retried(tmp_path: Path) -> None
     resume's log is empty."""
     out = _run_task(tmp_path, ["Execution error\nTraceback: something real broke\n"])
 
-    assert "rc=2 calls=2" in out
+    assert "rc=5 calls=2" in out
     assert "FLAG: no status token from task TASK" in out
 
 

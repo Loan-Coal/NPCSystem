@@ -1,4 +1,4 @@
-"""Tests for the overnight loop's gate decomposition, attribution and gaming scanner.
+"""Tests for the overnight loop's gate decomposition and gaming scanner.
 
 The scanner is the piece that must not have false negatives: it is the only thing
 standing between a bounded repair session and a gate that goes green having fixed
@@ -16,7 +16,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
-from gate_attribution import new_failures  # noqa: E402
 from gate_baseline import failing_node_ids  # noqa: E402
 from loop_gates import (  # noqa: E402
     AUTOFIX_CHECK_SPECS,
@@ -55,20 +54,6 @@ def test_failing_node_ids_normalises_windows_separators() -> None:
 
 def test_failing_node_ids_empty_on_a_green_run() -> None:
     assert failing_node_ids("2618 passed, 29 skipped in 92.10s\n") == frozenset()
-
-
-# --- attribution --------------------------------------------------------------------
-
-
-def test_pre_existing_failure_is_not_charged_to_the_task() -> None:
-    baseline = frozenset({"tests/unit/test_x.py::test_a"})
-    assert new_failures(baseline, baseline) == frozenset()
-
-
-def test_a_genuinely_new_failure_is_surfaced() -> None:
-    baseline = frozenset({"tests/unit/test_x.py::test_a"})
-    current = baseline | {"tests/unit/test_y.py::test_b"}
-    assert new_failures(current, baseline) == {"tests/unit/test_y.py::test_b"}
 
 
 # --- gate-gaming scanner ------------------------------------------------------------

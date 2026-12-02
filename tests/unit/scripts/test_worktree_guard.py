@@ -73,3 +73,13 @@ def test_a_worktree_that_disappears_is_reported() -> None:
     """A worktree present before the task and gone after it is a change too."""
     before = {_MAIN: {"head": "57fe6bf4", "status": "e3b0"}}
     assert changed_worktrees(before, {}) == [f"{_MAIN}: worktree disappeared"]
+
+
+def test_loop_owned_worktrees_are_ignored_and_others_are_not() -> None:
+    """DEC-372: the parallel loop's own worktrees move by design; the owner's checkout does not."""
+    from worktree_guard import is_ignored
+
+    ignore = ("C:/repo/NPCSystem-w", "C:/repo/NPCSystem-loop")
+    assert is_ignored("C:/repo/NPCSystem-w2", ignore)
+    assert is_ignored(r"c:\repo\NPCSystem-loop", ignore)
+    assert not is_ignored(_MAIN, ignore)

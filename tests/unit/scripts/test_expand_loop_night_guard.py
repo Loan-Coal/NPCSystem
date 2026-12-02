@@ -1,11 +1,10 @@
 """
 Module: test_expand_loop_night_guard
 Layer: test (unit)
-Purpose: Pin the three between-nights guards added by T21.3:
+Purpose: Pin the between-nights guards added by T21.3:
     1. Preflight helper (check_unverified_ticks) blocks when a task line carries an
        UNVERIFIED tick marker; passes when the marker appears only in prose.
-    2. Baseline-drift helper (check_gate_baseline_drift) returns 2 when
-       gate_baseline.json changes during a task session.
+    2. (The gate-baseline drift guard went with the serial gate, DEC-372.)
     3. write_night_tag writes a loop-night-<date> git tag at run end.
 Does NOT: launch claude, touch the live roadmap, or run the full loop.
 Dependencies: scripts/expand_loop.sh (sourced, main guarded by BASH_SOURCE), Git Bash.
@@ -105,78 +104,6 @@ def test_unverified_in_prose_does_not_block(tmp_path: Path) -> None:
     assert rc != 0, (
         f"expected non-0 (UNVERIFIED not on a task line), got {rc}"
     )
-
-
-# ---------------------------------------------------------------------------
-# 2. Gate-baseline drift detection
-# ---------------------------------------------------------------------------
-
-_HARNESS_BASELINE_DRIFT = """\
-source scripts/expand_loop.sh
-LOOP_STATE_DIR="$TEST_STATE_DIR"
-flag_for_human() { echo "FLAG: $1"; }
-log() { :; }
-check_gate_baseline_drift PHASE TASK "$HASH_BEFORE"
-echo "rc=$?"
-"""
-
-
-def _run_baseline_check(state_dir: Path, hash_before: str) -> tuple[int, str]:
-    """Run check_gate_baseline_drift and return (rc, stdout)."""
-    result = _run_bash(
-        _HARNESS_BASELINE_DRIFT,
-        extra_env={
-            "TEST_STATE_DIR": state_dir.as_posix(),
-            "HASH_BEFORE": hash_before,
-        },
-    )
-    for line in result.stdout.splitlines():
-        if line.startswith("rc="):
-            return int(line[3:]), result.stdout
-    pytest.fail(
-        f"harness did not print rc=: stdout={result.stdout!r} stderr={result.stderr!r}"
-    )
-
-
-def test_gate_baseline_drift_halts(tmp_path: Path) -> None:
-    """check_gate_baseline_drift returns 2 and calls flag_for_human when the file changes."""
-    bfile = tmp_path / "gate_baseline.json"
-    bfile.write_text('{"tests": ["old::test"]}', encoding="utf-8")
-
-    hash_before = (
-        subprocess.check_output(
-            [str(_GIT_BASH), "-c", f'sha256sum "{bfile.as_posix()}" | awk \'{{print $1}}\''],
-            cwd=_REPO_ROOT,
-            text=True,
-        ).strip()
-    )
-
-    # Simulate the session modifying the baseline.
-    bfile.write_text('{"tests": ["old::test", "new::test"]}', encoding="utf-8")
-
-    rc, stdout = _run_baseline_check(tmp_path, hash_before)
-
-    assert rc == 2, f"expected return 2 (drift detected), got {rc}"
-    assert "FLAG" in stdout, f"expected flag_for_human call, got: {stdout!r}"
-
-
-def test_gate_baseline_no_change_passes(tmp_path: Path) -> None:
-    """check_gate_baseline_drift returns 0 when the baseline file is unchanged."""
-    bfile = tmp_path / "gate_baseline.json"
-    bfile.write_text('{"tests": ["old::test"]}', encoding="utf-8")
-
-    hash_before = (
-        subprocess.check_output(
-            [str(_GIT_BASH), "-c", f'sha256sum "{bfile.as_posix()}" | awk \'{{print $1}}\''],
-            cwd=_REPO_ROOT,
-            text=True,
-        ).strip()
-    )
-
-    rc, stdout = _run_baseline_check(tmp_path, hash_before)
-
-    assert rc == 0, f"expected return 0 (no drift), got {rc}"
-    assert "FLAG" not in stdout, f"expected no flag_for_human call, got: {stdout!r}"
 
 
 # ---------------------------------------------------------------------------

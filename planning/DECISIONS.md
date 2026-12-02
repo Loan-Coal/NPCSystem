@@ -9556,3 +9556,50 @@ Kept whole: tasks under about 20 hand-edited files, and T41.2 (≈450 files, but
 mechanical rewrite done by a script is cheap; semantic edits per file are what cost session time.
 
 **Rejected.** *Raise `CLAUDE_TIMEOUT`:* a longer cap only moves the timeout, and a killed session leaves a stash.
+
+## DEC-372: The overnight loop runs tasks in parallel: mandatory `Deps:`, workers implement, an integrator lands
+**Date:** 2026-12-02 · **Status:** ✅ ACCEPTED (owner, 2026-12-02 planning session) · **Task:** loop hygiene · **Related:** DEC-313, DEC-316, DEC-320, DEC-361, DEC-371
+
+**Context.** The loop ran one task per session, in file order. Implementation is the slow part; the notekeeping around
+it (tick, ISSUE ids, baselines) is fast and mechanical, but every task did both, and ran `make check` (7-12 min) up to
+twice. Running tasks side by side needed four things the serial loop never had: an explicit order between tasks,
+workers that stay out of the shared ledgers, a merge step, and gates that do not cost 12 minutes per task.
+
+**Decision.**
+- **`Deps:` is mandatory.** Every open task in the LOOP:QUEUE fence carries `Deps: <ids>` or `Deps: none` (a phase
+  id means its every task; a group id like `T30.4` its every lettered subtask). `make check-roadmap-dag`
+  (`roadmap_cursor.py --lint-deps`, in `make check`) fails on a missing line, an unknown id or a cycle, and warns on
+  a task citing a file another open task creates without depending on it. Every future roadmap task needs it.
+  The 93 open tasks were backfilled on 2026-12-02 from their prose ("Runs after …"), shared `Files:`, file creation,
+  the phase-last rule and DEC-313 funding order; the owner reviews that diff.
+- **Scheduling** (`scripts/_roadmap_dag.py`, `roadmap_cursor.py --ready`, replacing `--next`/`--next-after`, rule 7):
+  a task starts when its deps are ticked; two tasks naming one existing path never run at once; a task naming a ledger
+  (ROADMAP, ISSUES, DECISIONS, PATTERNS, `loc_baseline.txt`) or driving the eval stack is **exclusive** and runs alone.
+  Work crosses phase boundaries whenever deps allow.
+- **Workers** (`/expand-linear-next`, rewritten): one `claude -p` per task, in a pool worktree `<repo>-w<k>` with its
+  own `.venv`, on branch `loop/<task>`, with no Neo4j in reach. They implement, run tier T0 (targeted tests +
+  `make check-fast`), write issues to `planning/inbox/<task>.md` without ids, and make ONE commit with
+  `Loop-Task:`/`Loop-Status: TASK_COMPLETE` trailers. They never tick, never edit a ledger, never run `make check`.
+- **Integrator** (`scripts/loop_integrate.py`, deterministic, no agent): in `<repo>-int`, on a detached HEAD, it
+  cherry-picks the worker commit onto the loop branch's tip, ticks the task, numbers the inbox's issues into
+  ISSUES.md and deletes the inbox, as ONE commit. The driver runs tier T1 (`make check-fast` + `make test`, Neo4j
+  unset) on it and only then fast-forwards the loop branch. One task is still one commit, tick inside: the commit is
+  still the transaction. A conflict requeues the task on the new tip; a scope breach (a ledger it does not own) blocks it.
+- **Slow tier T2** (`make check` + `make test-integration`) runs every `T2_EVERY=8` landings, before every exclusive
+  task, and at the end of the run, on a fixed sha in the background; landings pause, workers keep implementing.
+  **Red T2 freezes landings** and flags the owner with the commits since the last green T2. No auto-bisect yet.
+- **Failures block dependents, not the night.** A halted, tokenless, timed-out or repeatedly red task is blocked with
+  everything depending on it; independent tasks continue, up to `MAX_BLOCKED_TASKS`. An owner-run task with missing
+  evidence blocks only its dependents (amends DEC-361). A worker that commits outside its own worktree still halts.
+- **LOC.** A task red only on `check-loc-ratchet` is deferred until another landing, since a deletion task may fund
+  it (DEC-313 order now comes from `Deps:`). The new Python is funded by deleting `gate_attribution.py` and
+  `gate_confirm.py` (red commits can no longer land) and `compute_next`; the rest is a one-off baseline bump
+  stated in its commit, amending DEC-313/320 once.
+- **Frozen paths** (DEC-316) gain `loop_pool.sh`, `loop_integrate.py`, `_roadmap_dag.py`.
+- **`/expand-parallel` is retired** (`.claude/commands/expand-parallel.md` deleted): one parallel path per concept (rule 7).
+- `--workers 1` (the default) is the serial loop with the new landing path.
+
+**Rejected.** *Default `Deps:` to the previous task:* safe but leaves parallelism unannotated forever; the owner chose
+explicit deps. *An agent as integrator:* every step is mechanical. *Full `make check` per landing:* 12 minutes per
+task serialises the pool. *Draining workers for the slow tier:* workers never touch Docker or Neo4j, so only landing
+needs to pause. *AI merge-conflict resolution:* a rerun on the new tip is cheaper and deterministic.

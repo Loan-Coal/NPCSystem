@@ -5,7 +5,7 @@ Gate scripts and utility helpers invoked by `make` targets. No application code 
 ## Belongs here
 
 - `check_*.py` — `make check` gates (lint, layer, loc, docstrings, dead surface, etc.).
-- `roadmap_cursor.py`, `gate_attribution.py` — overnight loop helpers.
+- `roadmap_cursor.py`, `loop_integrate.py` — overnight loop helpers.
 - One-off measurement and report scripts (loc, baseline, probe utilities).
 
 ## Does not belong here

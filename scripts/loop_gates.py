@@ -4,7 +4,7 @@ Layer: harness
 Purpose: Gate sub-check definitions and gate-gaming frozen paths — THE ONE FILE TO EDIT
     when the project's gate changes.
 Dependencies: stdlib only (sys, pathlib).
-Used by: scripts/classify_gate_failure.py, gate_baseline.py, gate_confirm.py, scan_fix_diff.py.
+Used by: scripts/classify_gate_failure.py, gate_baseline.py, scan_fix_diff.py.
 
 `make check` is a single pass/fail command, which is not enough for an unattended loop:
 when it goes red the loop must decide whether the failure is *auto-fixable* (form) or
@@ -119,8 +119,9 @@ FROZEN_PATH_PREFIXES: tuple[str, ...] = (
     "scripts/loop_gates.py",
     "scripts/classify_gate_failure.py",
     "scripts/gate_baseline.py",
-    "scripts/gate_attribution.py",
-    "scripts/gate_confirm.py",
+    "scripts/loop_integrate.py",
+    "scripts/_roadmap_dag.py",
+    "scripts/loop_pool.sh",
     "scripts/scan_fix_diff.py",
     "scripts/roadmap_cursor.py",
     "scripts/_roadmap_cursor_core.py",

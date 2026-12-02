@@ -114,10 +114,10 @@ def test_a_missing_token_resumes_the_same_session_once_and_its_token_counts(
     assert resume_args.split() == ["--resume", session_id]
 
 
-def test_a_second_missing_token_halts(tmp_path: Path) -> None:
+def test_a_second_missing_token_blocks_the_task(tmp_path: Path) -> None:
     out, calls = _run_task(tmp_path, ["no token\n", "still no token\n"])
 
-    assert "rc=2 calls=2" in out
+    assert "rc=5 calls=2" in out
     assert "FLAG: no status token from task TASK" in out
     assert calls[1][0] == "/expand-linear-resume"
 
@@ -125,8 +125,9 @@ def test_a_second_missing_token_halts(tmp_path: Path) -> None:
 def test_a_usage_limit_log_is_not_resumed(tmp_path: Path) -> None:
     out, _ = _run_task(tmp_path, ["Claude usage limit reached. Your limit resets at 5am\n"])
 
-    assert "calls=1" in out
-    assert "RESTART" in out
+    # The worker only reports it (rc 7); the pool drains, then restarts (DEC-372).
+    assert "rc=7 calls=1" in out
+    assert "RESTART" not in out
 
 
 def test_each_task_gets_a_fresh_session_id(tmp_path: Path) -> None:

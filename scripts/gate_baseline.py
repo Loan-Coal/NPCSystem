@@ -4,7 +4,7 @@ Layer: harness
 Purpose: Run the gate's constituent checks and snapshot the set of tests that are
     ALREADY failing, so a later red gate can be attributed to the task or to pre-existing debt.
 Dependencies: scripts/loop_gates (specs), stdlib subprocess/json/argparse.
-Used by: scripts/gate_attribution.py, gate_confirm.py, classify_gate_failure.py, expand_loop.sh.
+Used by: scripts/classify_gate_failure.py, expand_loop.sh.
 
 Also the shared subprocess runner for every other gate script — one place that forces
 UTF-8 on children (this repo's roadmap and log output is full of —, →, ✅, ⚠️, and a

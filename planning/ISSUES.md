@@ -1200,3 +1200,33 @@ traversable edge, but whether a chapter's title or description ever reaches a pr
 **Why deferred:** a product question; D-042 kept the LLM call.
 **To fix:** trace whether chapter fields reach any prompt or route. If none does, propose deleting the chapter
 engine (rule 2) in DECISIONS for owner approval.
+
+## ISSUE-404: Phase T33 adds LOC with no deletion task to fund it
+**Found:** 2026-12-02, during DEC-372 (Deps backfill)
+**Severity:** P2 (annoying)
+**Where:** planning/ROADMAP.md, Phase T33 (T33.1 about +80 src; phase about +40)
+**Description:** DEC-313 wants every phase net-negative with deletions first, and LOC headroom is 0 today. T33 has no
+deletion task, so T33.1 fails `check-loc-ratchet` once it is reached. The parallel loop defers an only-LOC-red
+landing until a deletion lands, and blocks it at the end of the run if none does.
+**Why deferred:** a roadmap content decision for the owner, not part of the loop change.
+**To fix:** add a funding deletion to T33 (and make T33.1 depend on it), or record an explicit baseline bump.
+
+## ISSUE-405: The serial loop's red-gate repair path is no longer called by the driver
+**Found:** 2026-12-02, during DEC-372
+**Severity:** P3 (nice-to-fix)
+**Where:** scripts/gate_baseline.py, scripts/classify_gate_failure.py, scripts/scan_fix_diff.py, .claude/commands/fix-make-failure.md, their tests, `make` targets that call gate_baseline
+**Description:** DEC-372 lands only green commits: a red T1 gate requeues or blocks the task, a red T2 freezes
+landings. The phase gate, its classification and the bounded `/fix-make-failure` repair are no longer driven by
+`expand_loop.sh`. They still exist and are tested (rules 2 and 7 say delete or reuse).
+**Why deferred:** deleting files needs owner approval; reusing them for T1 repair is a design choice.
+**To fix:** either delete the four files and their tests, or route a form-class T1 red (`classify_gate_failure.py`
+exit 0) to `/fix-make-failure` in the worker's worktree, then retry the landing once.
+
+## ISSUE-406: T32.1d2 timed out on the loop branch on 2026-12-02
+**Found:** 2026-12-02, during DEC-372 (comparing `auto/roadmap-night` with this branch)
+**Severity:** P2 (annoying)
+**Where:** T32.1d2; stash `loop-timeout T32.1d2 2026-12-02 10:57:19` on `auto/roadmap-night`
+**Description:** T32.1d2 (the removal half of DEC-371's T32.1d split) still hit the 5400 s session cap. Its partial
+work is in that stash. Every T32.3x, T32.4 and the T35.7/T36/T40 tasks that depend on it wait behind it.
+**Why deferred:** a task-size problem, not part of the loop change.
+**To fix:** inspect the stash; split T32.1d2 again by blast radius (DEC-371), and update the dependents' `Deps:`.
