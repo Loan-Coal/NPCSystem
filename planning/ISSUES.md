@@ -1222,11 +1222,3 @@ landings. The phase gate, its classification and the bounded `/fix-make-failure`
 **To fix:** either delete the four files and their tests, or route a form-class T1 red (`classify_gate_failure.py`
 exit 0) to `/fix-make-failure` in the worker's worktree, then retry the landing once.
 
-## ISSUE-406: T32.1d2 timed out on the loop branch on 2026-12-02
-**Found:** 2026-12-02, during DEC-372 (comparing `auto/roadmap-night` with this branch)
-**Severity:** P2 (annoying)
-**Where:** T32.1d2; stash `loop-timeout T32.1d2 2026-12-02 10:57:19` on `auto/roadmap-night`
-**Description:** T32.1d2 (the removal half of DEC-371's T32.1d split) still hit the 5400 s session cap. Its partial
-work is in that stash. Every T32.3x, T32.4 and the T35.7/T36/T40 tasks that depend on it wait behind it.
-**Why deferred:** a task-size problem, not part of the loop change.
-**To fix:** inspect the stash; split T32.1d2 again by blast radius (DEC-371), and update the dependents' `Deps:`.

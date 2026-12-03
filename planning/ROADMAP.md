@@ -2476,18 +2476,51 @@ Done when: the admin app serves `/server_ui` and the dashboard's three graph rou
 conformance files sends an admin or `/server_ui` request to the public app, and `make check` is green.
 LOC: about +5 non-test (src). ✅ AUTO (T32.1d1, 2026-12-02)
 
-- [ ] **T32.1d2** Admin routes and the dashboard leave the public app
+- [ ] **T32.1d2a** Every live caller reaches admin routes through the admin URL
+Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
+Files: `demo_game/seeds/seed.py` (the `__main__` block); `Makefile` (`eval-stack-seed`);
+`tests/integration/test_engine_census_does_work.py`; `tests/integration/test_revived_engines_do_work.py`.
+Deps: T32.1d1
+Spec: DEC-330; DEC-348. Split from T32.1d2 on 2026-12-03 (ISSUE-406): that session finished the code in about an
+hour, then spent the rest of the 5400 s cap debugging a red `make demo-run-live`. Its diff is the stash
+`loop-timeout T32.1d2 2026-12-02 10:57:19` (`git stash list`); reuse it, do not redo it. This half is **additive**:
+the public app still serves every admin route, so a red live check here is not caused by the removal.
+- `seed.py` `__main__`: today it builds `EngineClient(base_url, api_key)` with no `admin_url`, so its admin calls
+  ride the public client and break once T32.1d2b removes them. `DemoConfig` is a pydantic `BaseSettings` and
+  already reads `NPC_*` from the environment: replace the two `os.environ.get` lines with one
+  `cfg = get_demo_config()` and pass `admin_url=cfg.NPC_ADMIN_URL`; drop the now-unused `import os`.
+- `Makefile` `eval-stack-seed`: pass `NPC_ADMIN_URL=$(EVAL_ADMIN_URL)` as `demo-run-live` already does.
+- The two integration tests: read `EVAL_ADMIN_URL` (default `http://localhost:8091`) for `/v1/admin/system/engines`.
+
+RED anchor: `grep -n "admin_url" demo_game/seeds/seed.py` prints nothing today.
+Validation:
+- `pytest tests/unit -q -k "seed or client"`; `make test-demo`;
+- `bash scripts/eval_stack_at.sh HEAD --reset`, `make eval-stack-seed`, then `make demo-run-live`.
+- **Time box.** If a pillar is red, run it once more on a fresh `--reset` stack. Still red: rebuild at T32.1d1's
+  sha and run it there. Red there too means a pre-existing fault, not this task: revert nothing, commit the change,
+  and halt `blocked-prerequisite eval-stack demo-run-live red at T32.1d1 (<pillars>)`. Never debug a pillar here.
+- `make check-fast`.
+
+Done when: the seeder and both integration tests address admin routes through the admin URL, and
+`make demo-run-live` is green (or the halt above names a pre-existing red).
+LOC: about −2 non-test (demo_game).
+
+- [ ] **T32.1d2b** Admin routes and the dashboard leave the public app
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
 Files: `src/npc_engine/api/router_registry.py` (`register_routers`); `contracts/openapi_v1.json` (re-recorded with
 `python scripts/check_api_contract.py --update`); `docs/API.md`; `docs/API_STABILITY.md`;
-`tests/unit/conformance/test_typed_payload_contract.py`; `tests/unit/conformance/test_v1_route_versioning.py`; any
-test T32.1d1 missed that the removal turns red.
-Deps: T32.1d1
-Spec: DEC-330; DEC-348. Runs after T32.1d1, which mounted the dashboard on the admin app and moved the tests there.
+`tests/unit/conformance/test_typed_payload_contract.py`; `tests/unit/conformance/test_v1_route_versioning.py`;
+`tests/unit/conformance/test_demo_raw_paths_are_mounted.py`; any unit test T32.1d1 missed that the removal turns red.
+Deps: T32.1d2a
+Spec: DEC-330; DEC-348. Split from T32.1d2 on 2026-12-03 (ISSUE-406); the stash named in T32.1d2a holds a finished
+version of these files: reuse it. T32.1d2a proved every live caller already uses the admin URL, so this half is
+unit-validated only and does **not** use the eval stack.
 - Stop calling `_register_admin_routers` and `register_dashboard` from `register_routers`: they run on the admin app
-  only. The three `/v1/graph/*` routes stay on the public app.
-- Make the two conformance tests expect no `/v1/admin` and no `/server_ui` route on the public app.
-- Fix any other test the removal turns red the same way as T32.1d1, and name each one in the commit body.
+  only. The three `/v1/graph/*` routes stay on the public app. Keep the docstring change to one line (LOC headroom
+  is 0).
+- Make the two conformance tests expect no `/v1/admin` and no `/server_ui` route on the public app;
+  `test_demo_raw_paths_are_mounted.py` checks the demo's raw admin paths against `build_admin_app`.
+- Fix any other unit test the removal turns red the same way as T32.1d1, and name each one in the commit body.
 - 8081 stays loopback-only (T32.1b); the reverse proxy never exposes it.
 - Removing the admin routes from the public `openapi()` is a deliberate contract break: re-record the baseline
   with `--update` in this commit, and name the removed paths in the commit body.
@@ -2495,17 +2528,16 @@ Spec: DEC-330; DEC-348. Runs after T32.1d1, which mounted the dashboard on the a
 RED anchor: a test fails today: a `TestClient` on the public app gets 404 for `GET /v1/admin/system/engines` and
 for `GET /server_ui/`.
 Validation:
-- the targeted pytest;
+- the targeted pytest; `pytest tests/unit/api tests/unit/conformance -q`; `make test-demo`;
 - `python scripts/check_api_contract.py --update`, then `make check-api-contract`;
-- rebuild the eval stack (as in T32.1b), then `make demo-run-live` against it passes;
-- `make check`.
+- `make check-fast`.
 
 Done when:
 - admin routes and `/server_ui` answer only on the admin app in test, and the test passes;
 - `contracts/openapi_v1.json` lists no `/v1/admin` path;
-- `make check` is green.
+- `make check-fast` is green (the integrator's slow tier runs `make check` and the integration tests).
 
-LOC: about −10 non-test (src).
+LOC: about −1 non-test (src).
 
 - [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
 Files: `src/npc_engine/config.py`; `src/npc_engine/main.py` (conditional CORSMiddleware);

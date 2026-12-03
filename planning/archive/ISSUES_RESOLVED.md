@@ -7018,3 +7018,13 @@ reputation scenarios, `evals/scenario_adapters.py`, `scripts/probe_context_ceili
 too, and a fourth deleted route (`GET /v1/graph/characters/{id}/reputation/{fid}`).
 **Fixed:** 2026-11-27, in T31.6c
 **To fix:** T31.6c (DEC-370): delete every caller and what exists only to feed it; then archive this issue.
+
+## [FIXED] ISSUE-406: T32.1d2 timed out on the loop branch on 2026-12-02
+**Found:** 2026-12-02, during DEC-372 (comparing `auto/roadmap-night` with this branch)
+**Severity:** P2 (annoying)
+**Where:** T32.1d2; stash `loop-timeout T32.1d2 2026-12-02 10:57:19` on `auto/roadmap-night`
+**Description:** T32.1d2 (the removal half of DEC-371's T32.1d split) still hit the 5400 s session cap. Its partial
+work is in that stash. Every T32.3x, T32.4 and the T35.7/T36/T40 tasks that depend on it wait behind it.
+**Why deferred:** a task-size problem, not part of the loop change.
+**To fix:** inspect the stash; split T32.1d2 again by blast radius (DEC-371), and update the dependents' `Deps:`.
+**Fixed:** 2026-12-03, by splitting T32.1d2 into T32.1d2a (live callers use the admin URL, eval stack, time-boxed) and T32.1d2b (the removal, unit-validated); dependents keep `Deps: T32.1d2` via group expansion.
