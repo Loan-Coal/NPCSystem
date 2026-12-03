@@ -2856,7 +2856,7 @@ Done when: `git ls-files uv.lock` prints the path, the `Makefile` has no bare `p
 loop's `.venv` still has the dev and demo packages, and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T33.3a, 2026-12-03)
 
-- [ ] **T33.3b** The `Dockerfile` installs with `uv sync --frozen`
+- [x] **T33.3b** The `Dockerfile` installs with `uv sync --frozen`
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
 Files: `Dockerfile`.
 Deps: T33.3a
@@ -2876,7 +2876,7 @@ Validation:
 
 Done when: the grep prints nothing, the eval stack's `/health` returns 200 at this commit's sha, and `make check` is
 green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T33.3b, 2026-12-04)
 
 - [ ] **T33.3c** The setup docs say `uv`
 Files: `README.md` and the developer setup docs under `docs/`.
