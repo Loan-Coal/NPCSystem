@@ -549,6 +549,35 @@
         "title": "NodeWriteBody",
         "type": "object"
       },
+      "OkEnvelope_EmotionResponse_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EmotionResponse"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[EmotionResponse]",
+        "type": "object"
+      },
       "OkEnvelope_HealthData_": {
         "properties": {
           "data": {
@@ -752,6 +781,39 @@
           "data"
         ],
         "title": "OkEnvelope[dict[str, Any]]",
+        "type": "object"
+      },
+      "OkEnvelope_list_ConversationIntentResponse__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationIntentResponse"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[list[ConversationIntentResponse]]",
         "type": "object"
       },
       "OkEnvelope_list_ReputationRow__": {
@@ -1580,7 +1642,7 @@
     },
     "/v1/dialogue/pending": {
       "get": {
-        "description": "Fetch and consume pending NPC-initiated dialogue intents for a player.\n\nReturns intents ordered by score DESC. Each returned intent is immediately\nmarked delivered \u2014 this endpoint is destructive; call it once per poll cycle.\n\nArgs (query params):\n    player_id: Character ID of the player to fetch intents for.\n\nReturns:\n    List of ConversationIntentResponse (may be empty).",
+        "description": "Fetch and consume pending NPC-initiated dialogue intents for a player.\n\nReturns intents ordered by score DESC. Each returned intent is immediately\nmarked delivered \u2014 this endpoint is destructive; call it once per poll cycle.\n\nArgs (query params):\n    player_id: Character ID of the player to fetch intents for.\n\nReturns:\n    OkEnvelope wrapping a list of ConversationIntentResponse (may be empty).",
         "operationId": "get_pending_intents_v1_dialogue_pending_get",
         "parameters": [
           {
@@ -1598,11 +1660,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ConversationIntentResponse"
-                  },
-                  "title": "Response Get Pending Intents V1 Dialogue Pending Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/OkEnvelope_list_ConversationIntentResponse__"
                 }
               }
             },
@@ -2175,7 +2233,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EmotionResponse"
+                  "$ref": "#/components/schemas/OkEnvelope_EmotionResponse_"
                 }
               }
             },

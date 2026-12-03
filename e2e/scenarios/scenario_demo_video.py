@@ -262,7 +262,7 @@ def test_demo_video_scenario(http_client: httpx.Client) -> None:
             http_client, f"/v1/npc/{NPC_GARETH}/emotion"
         ))
 
-        gareth_valence = (gareth_emotion.get("body") or {}).get("valence", 0.0)
+        gareth_valence = (gareth_emotion.get("body") or {}).get("data", {}).get("valence", 0.0)
         if gareth_valence < -0.1:
             n.narrate("Gareth has heard something. The question is — what version?")
         else:

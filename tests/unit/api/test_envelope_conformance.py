@@ -16,12 +16,10 @@ from npc_engine.api.helpers.route_helpers import OkEnvelope
 from npc_engine.main import create_app
 
 # (method, path) pairs whose response_model is not yet OkEnvelope[...].
-# T32.3b1 empties the GET entries; T32.3b2/T32.3b3 empty the POST entry; T32.3c deletes this.
+# T32.3b2/T32.3b3 empty the POST entry; T32.3c deletes this list.
 ENVELOPE_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "/v1/dialogue"),
-        ("GET", "/v1/dialogue/pending"),
-        ("GET", "/v1/npc/{npc_id}/emotion"),
     }
 )
 

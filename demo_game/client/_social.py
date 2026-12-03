@@ -243,4 +243,4 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, "GET /v1/dialogue/pending")
-        return resp.json()
+        return resp.json().get("data", [])

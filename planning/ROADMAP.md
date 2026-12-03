@@ -2577,7 +2577,7 @@ Validation:
 Done when: the test passes with the committed allowlist, `docs/API.md` states the shape, and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T32.3a, 2026-12-03)
 
-- [ ] **T32.3b1** Envelope `GET /v1/dialogue/pending`, `GET /v1/npc/{npc_id}/emotion`, and any allowlisted `admin/` or `economy/` route
+- [x] **T32.3b1** Envelope `GET /v1/dialogue/pending`, `GET /v1/npc/{npc_id}/emotion`, and any allowlisted `admin/` or `economy/` route
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: `src/npc_engine/api/routes/dialogue/dialogue.py` (`get_pending_intents`);
 `src/npc_engine/api/routes/dialogue/npc_state.py`; any allowlisted route file under `admin/` or `economy/` (none on
@@ -2599,7 +2599,7 @@ Validation:
 - `make check`.
 
 Done when: the allowlist names none of these routes and no route in `admin/` or `economy/`, and `make check` is green.
-LOC: about −10 non-test (src).
+LOC: about −10 non-test (src). ✅ AUTO (T32.3b1, 2026-12-03)
 
 - [ ] **T32.3b2** Envelope `POST /v1/dialogue` in the engine and the demo game
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
