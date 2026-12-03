@@ -2482,7 +2482,8 @@ Files: `demo_game/seeds/seed.py` (the `__main__` block); `Makefile` (`eval-stack
 `tests/integration/test_engine_census_does_work.py`; `tests/integration/test_revived_engines_do_work.py`.
 Deps: T32.1d1
 Spec: DEC-330; DEC-348. Split from T32.1d2 on 2026-12-03 (ISSUE-406): that session finished the code in about an
-hour, then spent the rest of the 5400 s cap debugging a red `make demo-run-live`. Its diff is the stash
+hour, then spent the rest of the 5400 s cap debugging a red `make demo-run-live`. That red (REMEMBER, DETERMINISM)
+was the pillar transcript missing admin-client calls; 89fa62b2 fixed it and the live run is green on the tip. Its diff is the stash
 `loop-timeout T32.1d2 2026-12-02 10:57:19` (`git stash list`); reuse it, do not redo it. This half is **additive**:
 the public app still serves every admin route, so a red live check here is not caused by the removal.
 - `seed.py` `__main__`: today it builds `EngineClient(base_url, api_key)` with no `admin_url`, so its admin calls
