@@ -9,7 +9,7 @@ requires-python = ">=3.14"
 dependencies = [
     "fastapi==0.116.1",
     "uvicorn[standard]==0.35.0",
-    "pydantic==2.12.1",
+    "pydantic==2.12.2",
     "pydantic-settings==2.11.0",
     "PyYAML==6.0.2",
     "types-PyYAML>=6.0.12,<7",
@@ -92,3 +92,11 @@ ignore_missing_imports = true
 [tool.coverage.run]
 # Explicit source list so `--cov=evals` measures evals/ correctly in make test-cov-evals.
 source = ["src/npc_engine", "evals"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

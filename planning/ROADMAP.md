@@ -2826,7 +2826,7 @@ Done when:
 
 LOC: about +80 non-test (tests, excluded from ratchet). ✅ AUTO (T33.2, 2026-12-03)
 
-- [ ] **T33.3a** Adopt `uv` for the local venv: commit `uv.lock`, and the `Makefile` uses it
+- [x] **T33.3a** Adopt `uv` for the local venv: commit `uv.lock`, and the `Makefile` uses it
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
 Files: `uv.lock` (new, committed); `pyproject.toml` (`[[tool.uv.index]]` and `[tool.uv.sources]` only); the `Makefile`
 (replace the pip and venv calls; delete the old venv-setup targets).
@@ -2854,7 +2854,7 @@ Validation:
 
 Done when: `git ls-files uv.lock` prints the path, the `Makefile` has no bare `pip install` for the main venv, the
 loop's `.venv` still has the dev and demo packages, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T33.3a, 2026-12-03)
 
 - [ ] **T33.3b** The `Dockerfile` installs with `uv sync --frozen`
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345

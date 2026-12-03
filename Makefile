@@ -30,7 +30,7 @@ API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)
         hello chat
 
 install:
-	pip install -e .[dev]
+	uv sync --frozen --extra dev
 
 # package: build the standalone npc_engine_server binary via PyInstaller (SHIP-04).
 # Requires: pip install -e .[packaging]  (build-time only, not a runtime or dev dep).
