@@ -7,12 +7,16 @@ Dependencies injected: monkeypatch, tmp_path fixtures.
 """
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 pytest.importorskip("neo4j")
 
+from fastapi.testclient import TestClient
 from fastapi.routing import APIRoute, APIWebSocketRoute
 
+from npc_engine.api.router_registry import build_admin_app
+from npc_engine.config import Settings
 from npc_engine.main import create_app
 
 
@@ -57,22 +61,18 @@ def test_create_app_registers_game_engine_routes_under_v1(monkeypatch, tmp_path:
     assert "/v1/clock/advance" in paths
 
 
-def test_create_app_registers_admin_routes_under_v1_admin(monkeypatch, tmp_path: Path) -> None:
-    """Designer/tooling routes should be registered under /v1/admin/."""
-
-    schema_path = tmp_path / "game_schema.yaml"
-    _write_schema(path=schema_path)
+def test_admin_app_registers_admin_routes_under_v1_admin(monkeypatch, tmp_path: Path) -> None:
+    """Designer/tooling routes must be registered on the admin app, not the public app (T32.1d2)."""
 
     monkeypatch.setenv("API_KEY_SECRET", "local_dev_secret_change_this_2026")
-    monkeypatch.setenv("GAME_SCHEMA_PATH", str(schema_path))
 
-    from npc_engine.config import get_settings
-    get_settings.cache_clear()
-    app = create_app()
+    settings = Settings(API_KEY_SECRET="local_dev_secret_change_this_2026")
+    with patch("npc_engine.api.router_registry.get_idempotency_service", return_value=None):
+        admin_app = build_admin_app(settings)
 
     paths = {
         route.path
-        for route in app.routes
+        for route in admin_app.routes
         if isinstance(route, (APIRoute, APIWebSocketRoute))
     }
 
@@ -80,9 +80,29 @@ def test_create_app_registers_admin_routes_under_v1_admin(monkeypatch, tmp_path:
     assert "/v1/admin/batch/event_tick" in paths
 
 
-def test_create_app_registers_system_routes_under_admin(monkeypatch, tmp_path: Path) -> None:
-    """System observability routes move under /v1/admin/system/ (SEV-14, DEC-112)."""
+def test_admin_app_registers_system_routes_under_admin(monkeypatch, tmp_path: Path) -> None:
+    """System observability routes belong on the admin app only (SEV-14, DEC-112, T32.1d2)."""
 
+    monkeypatch.setenv("API_KEY_SECRET", "local_dev_secret_change_this_2026")
+
+    settings = Settings(API_KEY_SECRET="local_dev_secret_change_this_2026")
+    with patch("npc_engine.api.router_registry.get_idempotency_service", return_value=None):
+        admin_app = build_admin_app(settings)
+
+    paths = {
+        route.path
+        for route in admin_app.routes
+        if isinstance(route, (APIRoute, APIWebSocketRoute))
+    }
+
+    assert "/v1/admin/system/engines" in paths
+    assert "/v1/admin/system/config" in paths
+    assert "/v1/admin/system/metrics" in paths
+    assert "/v1/admin/system/events" in paths
+
+
+def test_public_app_does_not_serve_admin_or_dashboard_routes(monkeypatch, tmp_path: Path) -> None:
+    """Public app must return 404 for admin routes and /server_ui (DEC-330, DEC-348, T32.1d2)."""
     schema_path = tmp_path / "game_schema.yaml"
     _write_schema(path=schema_path)
 
@@ -93,16 +113,19 @@ def test_create_app_registers_system_routes_under_admin(monkeypatch, tmp_path: P
     get_settings.cache_clear()
     app = create_app()
 
-    paths = {
-        route.path
-        for route in app.routes
-        if isinstance(route, (APIRoute, APIWebSocketRoute))
-    }
+    client = TestClient(app, raise_server_exceptions=False)
 
-    assert "/v1/admin/system/engines" in paths
-    assert "/v1/admin/system/config" in paths
-    assert "/v1/admin/system/metrics" in paths
-    assert "/v1/admin/system/events" in paths
+    admin_resp = client.get(
+        "/v1/admin/system/engines",
+        headers={"Authorization": "Bearer local_dev_secret_change_this_2026"},
+    )
+    assert admin_resp.status_code == 404, (
+        f"expected 404 — admin routes must not be on public app, got {admin_resp.status_code}"
+    )
+    ui_resp = client.get("/server_ui/")
+    assert ui_resp.status_code == 404, (
+        f"expected 404 — /server_ui must not be on public app, got {ui_resp.status_code}"
+    )
 
 
 def test_admin_routes_are_not_on_public_prefix(monkeypatch, tmp_path: Path) -> None:

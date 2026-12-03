@@ -2506,7 +2506,7 @@ Done when: the seeder and both integration tests address admin routes through th
 `make demo-run-live` is green (or the halt above names a pre-existing red).
 LOC: about −2 non-test (demo_game). ✅ AUTO (T32.1d2a, 2026-12-03)
 
-- [ ] **T32.1d2b** Admin routes and the dashboard leave the public app
+- [x] **T32.1d2b** Admin routes and the dashboard leave the public app
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
 Files: `src/npc_engine/api/router_registry.py` (`register_routers`); `contracts/openapi_v1.json` (re-recorded with
 `python scripts/check_api_contract.py --update`); `docs/API.md`; `docs/API_STABILITY.md`;
@@ -2538,7 +2538,7 @@ Done when:
 - `contracts/openapi_v1.json` lists no `/v1/admin` path;
 - `make check-fast` is green (the integrator's slow tier runs `make check` and the integration tests).
 
-LOC: about −1 non-test (src).
+LOC: about −1 non-test (src). ✅ AUTO (T32.1d2b, 2026-12-03)
 
 - [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
 Files: `src/npc_engine/config.py`; `src/npc_engine/main.py` (conditional CORSMiddleware);

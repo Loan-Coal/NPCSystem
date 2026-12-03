@@ -97,15 +97,16 @@ def _register_admin_routers(app: FastAPI, settings: Settings) -> None:
 
 
 def register_routers(app: FastAPI, settings: Settings) -> None:
-    """Register all route routers and the designer dashboard on the app.
+    """Register the public route routers on the app.
+
+    Admin routes and the designer dashboard are registered exclusively on the admin
+    app built by build_admin_app() (DEC-330, DEC-348, T32.1d2).
 
     Args:
         app: The FastAPI application.
         settings: Runtime settings providing prefixes and feature flags.
     """
     _register_public_routers(app, settings)
-    _register_admin_routers(app, settings)
-    register_dashboard(app)  # Designer web dashboard (Phase 12) — auth-exempt static assets.
 
 
 def build_admin_app(settings: Settings) -> FastAPI:
