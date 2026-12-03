@@ -3150,7 +3150,7 @@ Every move repoints every reference in the same commit (`git grep` for the old p
 `_roadmap_cursor_core.py`, `roadmap_cursor.py`, `.claude/commands/expand-linear-next.md`, `.claude/settings*`),
 because the session may not edit those files to repoint them.
 
-- [ ] **T35.1** Engine census reads the engine directories instead of a hard-coded list
+- [x] **T35.1** Engine census reads the engine directories instead of a hard-coded list
 Files: `scripts/check_engine_census.py` :29-78,216-223; `tests/unit/scripts/test_check_engine_census.py`.
 Deps: T31.2
 Spec: D02-007. `TICK_DIRS` (:45-78) hard-codes engine directories, eight of which no longer exist (`clique`,
@@ -3168,7 +3168,7 @@ Done when:
 - `grep -c "\"clique\"" scripts/check_engine_census.py` is 0;
 - `make check` is green.
 
-LOC: about −30 non-test (scripts).
+LOC: about −30 non-test (scripts). ✅ AUTO (T35.1, 2026-12-03)
 
 - [ ] **T35.2** Move `packaging/npc_engine.spec` into `scripts/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

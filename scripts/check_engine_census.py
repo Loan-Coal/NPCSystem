@@ -39,43 +39,6 @@ NON_TICK_DIRS: frozenset[str] = frozenset(
     }
 )
 
-# All known tick engine directories.  An engine dir absent from this set and from the
-# two sets above makes the script exit 1 with UNCLASSIFIED — a conscious addition is
-# required before it can pass.
-TICK_DIRS: frozenset[str] = frozenset(
-    {
-        "agenda",
-        "chapter",
-        "director",
-        "events",
-        "gossip",
-        "investigation",
-        "memory",
-        "memory_consolidation",
-        "need",
-        "planning",
-        "player_model",
-        "proactive_dialogue",
-        "quest_generation",
-        "reputation",
-        "routine",
-        "scheming",
-        "story_pacing",
-        # Sprint-2 (T4.1) deletions — present in the pre-sprint tree, absent from main.
-        # Kept here so --root checks against that tree still classify them as tick engines
-        # and report the expected violations (deception, currency were never in the
-        # scheduler; the rest were wired but semantically dead — see T6.1 for runtime
-        # checks).
-        "clique",
-        "currency",
-        "deception",
-        "mood",
-        "skill",
-        # T3.2 deletions — kept for the same --root reason as the T4.1 block above.
-        "faction_politics",
-        "treaty",
-    }
-)
 
 # Tick engine dirs whose tick-scheduler name differs from the directory name.
 # All names in each list must appear as quoted string literals in tick_scheduler.py.
@@ -215,13 +178,8 @@ def check_census(root: Path) -> list[str]:
             continue
         if dir_name in NON_TICK_DIRS:
             violations.extend(_check_non_tick_dir(dir_name, root))
-        elif dir_name in TICK_DIRS:
-            violations.extend(_check_tick_dir(dir_name, root))
         else:
-            violations.append(
-                f"{dir_name}: UNCLASSIFIED — add explicitly to INFRA_EXEMPT_DIRS,"
-                " NON_TICK_DIRS, or TICK_DIRS in scripts/check_engine_census.py"
-            )
+            violations.extend(_check_tick_dir(dir_name, root))
     return violations
 
 

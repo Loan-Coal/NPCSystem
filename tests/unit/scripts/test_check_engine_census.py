@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from check_engine_census import (  # noqa: E402
     INFRA_EXEMPT_DIRS,
     NON_TICK_DIRS,
-    TICK_DIRS,
     check_census,
     main,
 )
@@ -80,14 +79,11 @@ def test_non_tick_dirs_contains_emotion() -> None:
     assert "emotion" in NON_TICK_DIRS
 
 
-def test_tick_dirs_contains_gossip_and_need() -> None:
-    assert "gossip" in TICK_DIRS
-    assert "need" in TICK_DIRS
-    assert "planning" in TICK_DIRS
-
-
-def test_tick_dirs_contains_historical_deleted_engines() -> None:
-    assert {"clique", "currency", "deception", "mood", "skill"}.issubset(TICK_DIRS)
+def test_tick_engine_dirs_not_in_non_tick_or_infra() -> None:
+    """Live tick engines must not appear in NON_TICK_DIRS or INFRA_EXEMPT_DIRS."""
+    for name in ("gossip", "need", "planning"):
+        assert name not in NON_TICK_DIRS
+        assert name not in INFRA_EXEMPT_DIRS
 
 
 # ---------------------------------------------------------------------------
@@ -212,11 +208,24 @@ def test_non_tick_engine_not_imported_anywhere_fails(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_unclassified_dir_fails_loudly(tmp_path: Path) -> None:
-    """A directory not in any bucket must produce an UNCLASSIFIED violation."""
+def test_new_tick_engine_auto_classified(tmp_path: Path) -> None:
+    """A new engine dir not in any explicit list is auto-classified as tick, not UNCLASSIFIED."""
+    root = _make_root(
+        tmp_path,
+        ["novel_engine"],
+        scheduler_text='"novel_engine"\n',
+        deps_text="from npc_engine.engines.novel_engine.handler import Handler\n",
+    )
+    violations = check_census(root)
+    assert not any("UNCLASSIFIED" in v for v in violations)
+
+
+def test_unknown_dir_treated_as_tick_engine(tmp_path: Path) -> None:
+    """A directory not in NON_TICK_DIRS or INFRA_EXEMPT_DIRS is checked as a tick engine."""
     root = _make_root(tmp_path, ["brand_new_engine"], scheduler_text="")
     violations = check_census(root)
-    assert any("UNCLASSIFIED" in v for v in violations)
+    # Treated as tick engine: fails scheduler wiring check, NOT reported as UNCLASSIFIED.
+    assert not any("UNCLASSIFIED" in v for v in violations)
     assert any("brand_new_engine" in v for v in violations)
 
 
