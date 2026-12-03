@@ -2770,7 +2770,7 @@ replaces pip/venv everywhere coherent; LICENSE file and SPDX identifier added.
 
 ### Phase T33
 
-- [ ] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`
+- [x] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`
 Files: `src/npc_engine/scheduler/tick_scheduler.py` or the dispatcher that runs engines;
 `src/npc_engine/engines/idempotency/service.py`; tests.
 Deps: T32.5b
@@ -2794,7 +2794,7 @@ Done when:
 - all 14 non-interval engines are covered by the dedup;
 - `make check` is green.
 
-LOC: about +80 non-test (src).
+LOC: about +80 non-test (src). ✅ AUTO (T33.1, 2026-12-03)
 
 - [x] **T33.2** Transaction-rollback fixture for integration test isolation
 Files: `tests/conftest.py` or a new `tests/integration/conftest.py`; existing integration test

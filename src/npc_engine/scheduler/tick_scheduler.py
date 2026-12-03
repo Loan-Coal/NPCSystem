@@ -29,6 +29,7 @@ from collections.abc import Awaitable, Callable
 from neo4j import AsyncSession
 
 from npc_engine.engines.base_engine import TickEngine
+from npc_engine.engines.idempotency.service import IdempotencyServiceProtocol
 from npc_engine.graph.scheduling.tick_scheduler_queries import is_tick_done, mark_tick_done
 from npc_engine.scheduler.engine_registry import EngineRegistry
 from npc_engine.scheduler.engine_status_store import EngineStatusStore
@@ -97,6 +98,7 @@ class TickScheduler:
         lease_repo: TickLeaseRepositoryProtocol | None = None,
         engine_status_store: EngineStatusStore | None = None,
         budget_guard: TickBudgetGuard | None = None,
+        idempotency_service: IdempotencyServiceProtocol | None = None,
     ) -> None:
         """Initialise the tick scheduler.
 
@@ -114,6 +116,8 @@ class TickScheduler:
             lease_repo: Optional pre-built lease repository.
             engine_status_store: Optional store for per-engine last-run tick and last error.
             budget_guard: Optional per-minute LLM call ceiling.
+            idempotency_service: When provided, records each (tick, engine) pair after
+                completion and skips already-recorded pairs on retry (DEC-362).
         """
         self._clock = clock
         self._gossip_handler = engines.gossip_handler
@@ -152,6 +156,66 @@ class TickScheduler:
         )
         self._engine_status_store = engine_status_store
         self._budget_guard = budget_guard
+        self._idempotency_service = idempotency_service
+
+    @staticmethod
+    def _make_tick_runner(engine: TickEngine, tick_id: int) -> Callable[[], Awaitable[dict[str, Any]]]:
+        """Return a zero-arg callable that invokes engine.run_tick(tick_id=tick_id).
+
+        Captures both arguments by value so the returned callable is safe to pass
+        across loop iterations without late-binding issues.
+
+        Args:
+            engine: Engine instance whose run_tick will be called.
+            tick_id: Tick ID forwarded as a keyword argument.
+        Returns:
+            Async zero-arg callable returning the engine's result dict.
+        """
+        async def _run() -> dict[str, Any]:
+            return await engine.run_tick(tick_id=tick_id)
+        return _run
+
+    async def _run_engine_with_dedup(
+        self,
+        engine_name: str,
+        tick_id: int,
+        runner: Callable[[], Awaitable[dict[str, Any]]],
+    ) -> dict[str, Any] | None:
+        """Run an engine for a tick, skipping if IdempotencyService already recorded it.
+
+        Calls runner() only when the preflight decision is "proceed".
+        Falls through to _run_engine_safe when no idempotency_service is configured.
+
+        Args:
+            engine_name: Canonical engine key used for idempotency records.
+            tick_id: Current tick ID.
+            runner: Zero-arg callable that produces the engine coroutine.
+        Returns:
+            Engine result dict, or None if skipped (replay/in_flight) or on error.
+        """
+        if self._idempotency_service is None:
+            return await self._run_engine_safe(engine_name, tick_id, runner())
+
+        preflight = await self._idempotency_service.preflight(
+            idempotency_key=f"tick:{tick_id}:{engine_name}",
+            method="TICK",
+            path=f"/tick/{engine_name}",
+            query_string="",
+            body_bytes=b"",
+        )
+        if preflight.decision in {"replay", "in_flight"}:
+            return None
+
+        row = await self._run_engine_safe(engine_name, tick_id, runner())
+        await self._idempotency_service.finalize(
+            idempotency_key=f"tick:{tick_id}:{engine_name}",
+            method="TICK",
+            path=f"/tick/{engine_name}",
+            request_hash=preflight.request_hash,
+            status_code=200,
+            response_body="",
+        )
+        return row
 
     async def _run_engine_safe(
         self,
@@ -393,12 +457,15 @@ class TickScheduler:
             if row is not None:
                 response["chapter"].append(row)
         for name, engine in self._ordered_tick_engines():
-            if engine is not None:
-                if skip_llm_engines and name in _QUEST_TRIGGER_NAMES:
-                    continue
-                row = await self._run_engine_safe(name, tick_id, engine.run_tick(tick_id=tick_id))
-                if row is not None:
-                    response[name].append(row)
+            if engine is None:
+                continue
+            if skip_llm_engines and name in _QUEST_TRIGGER_NAMES:
+                continue
+            row = await self._run_engine_with_dedup(
+                name, tick_id, self._make_tick_runner(engine, tick_id)
+            )
+            if row is not None:
+                response[name].append(row)
         return gossip_unresolved or event_unresolved
 
     async def _persist_clock(self, session: AsyncSession, *, tick_id: int, game_time_seconds: int) -> None:
