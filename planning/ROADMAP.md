@@ -2796,7 +2796,7 @@ Done when:
 
 LOC: about +80 non-test (src).
 
-- [ ] **T33.2** Transaction-rollback fixture for integration test isolation
+- [x] **T33.2** Transaction-rollback fixture for integration test isolation
 Files: `tests/conftest.py` or a new `tests/integration/conftest.py`; existing integration test
 fixtures; docs update if any.
 Deps: none
@@ -2824,7 +2824,7 @@ Done when:
 - the fixture exists and the test passes against the live Neo4j (not skipped);
 - `make check` is green.
 
-LOC: about +80 non-test (tests, excluded from ratchet).
+LOC: about +80 non-test (tests, excluded from ratchet). ✅ AUTO (T33.2, 2026-12-03)
 
 - [ ] **T33.3a** Adopt `uv` for the local venv: commit `uv.lock`, and the `Makefile` uses it
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
