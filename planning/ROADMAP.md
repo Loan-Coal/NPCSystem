@@ -2723,7 +2723,7 @@ Validation:
 Done when: both checks print nothing and `make check` is green.
 LOC: about −100 non-test (src). ✅ AUTO (T32.5b, 2026-12-03)
 
-- [ ] **T32.6** Settings-driven paths for distortion YAML and quest template dir
+- [x] **T32.6** Settings-driven paths for distortion YAML and quest template dir
 Files: `src/npc_engine/config.py`; `src/npc_engine/engines/gossip/strategies/prefix_loader.py` :32;
 `src/npc_engine/api/dependencies_engines/quest.py` :138–139; tests.
 Deps: T32.5b, T32.2
@@ -2742,7 +2742,7 @@ Done when:
 - the settings fields exist;
 - `make check` is green.
 
-LOC: about +30 non-test (src).
+LOC: about +30 non-test (src). ✅ AUTO (T32.6, 2026-12-03)
 
 - [ ] **T32.7** Update LOC baseline — phase last
 *Phase last.*

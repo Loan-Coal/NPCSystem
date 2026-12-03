@@ -26,16 +26,18 @@ from npc_engine.config_validators import (
     check_api_key_secret,
     check_api_v1_prefix,
     check_currency_transfer_limit,
+    check_distortion_yaml_path,
     check_embedding_reconcile_interval,
     check_game_schema_path,
     check_idempotency_enforced,
     check_idempotency_header_name,
     check_llm_config_path,
-    check_ollama_keep_alive,
     check_neo4j_password,
+    check_ollama_keep_alive,
     check_optional_api_key_secret,
     check_package_data_path,
     check_positive_idempotency_value,
+    check_quest_template_dir,
     normalize_extension_sources,
 )
 from npc_engine.config_logging_validators import (
@@ -241,6 +243,9 @@ class Settings(BaseSettings):
 
     GOSSIP_DISTORTION_BASE: float = 0.3
     GOSSIP_TICK_INTERVAL: int = 10
+    # DEC-352: settings-driven paths so the files can be moved in a separate layout commit.
+    DISTORTION_YAML_PATH: str = "prompts/gossip/distortion.yaml"
+    QUEST_TEMPLATE_DIR: str = "prompts/quest_generation/templates"
 
     EVENT_POOL_PATH: str = "data/event_pool.json"
     EVENT_TICK_INTERVAL: int = 20
@@ -486,6 +491,18 @@ class Settings(BaseSettings):
     def validate_event_pool_path(cls, value: str) -> str:
         """Delegate to check_package_data_path."""
         return check_package_data_path(value, _PROJECT_ROOT)
+
+    @field_validator("DISTORTION_YAML_PATH")
+    @classmethod
+    def validate_distortion_yaml_path(cls, value: str) -> str:
+        """Delegate to check_distortion_yaml_path."""
+        return check_distortion_yaml_path(value, _PROJECT_ROOT)
+
+    @field_validator("QUEST_TEMPLATE_DIR")
+    @classmethod
+    def validate_quest_template_dir(cls, value: str) -> str:
+        """Delegate to check_quest_template_dir."""
+        return check_quest_template_dir(value, _PROJECT_ROOT)
 
     @field_validator("TTS_BACKEND")
     @classmethod

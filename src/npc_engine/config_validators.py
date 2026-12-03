@@ -258,6 +258,50 @@ def check_package_data_path(value: str, project_root: Path) -> str:
     return str((project_root / candidate).resolve())
 
 
+def check_distortion_yaml_path(value: str, project_root: Path) -> str:
+    """Resolve the distortion YAML path; reject empty values.
+
+    Args:
+        value: str — raw DISTORTION_YAML_PATH value from the environment.
+        project_root: Path — absolute path to the npc_engine package directory.
+
+    Returns:
+        Resolved absolute path string.
+
+    Raises:
+        ValueError: if the path is empty after stripping whitespace.
+    """
+    path = value.strip()
+    if not path:
+        raise ValueError("DISTORTION_YAML_PATH cannot be empty")
+    candidate = Path(path)
+    if candidate.is_absolute():
+        return str(candidate)
+    return str((project_root / candidate).resolve())
+
+
+def check_quest_template_dir(value: str, project_root: Path) -> str:
+    """Resolve the quest template directory path; reject empty values.
+
+    Args:
+        value: str — raw QUEST_TEMPLATE_DIR value from the environment.
+        project_root: Path — absolute path to the npc_engine package directory.
+
+    Returns:
+        Resolved absolute path string.
+
+    Raises:
+        ValueError: if the path is empty after stripping whitespace.
+    """
+    path = value.strip()
+    if not path:
+        raise ValueError("QUEST_TEMPLATE_DIR cannot be empty")
+    candidate = Path(path)
+    if candidate.is_absolute():
+        return str(candidate)
+    return str((project_root / candidate).resolve())
+
+
 _NEO4J_WEAK_PASSWORD = "password"
 
 

@@ -133,10 +133,11 @@ def get_quest_generation_engine() -> QuestGenerationEngine:
     from npc_engine.api.dependencies_infra import get_graph_db
     from npc_engine.graph.repositories.quest_generation_repository import Neo4jQuestGenerationRepository
 
+    settings = get_settings()
     engine_config = get_engine_model_config_for("quest_generation")
-    llm_client = _register_adapter(create_llm_client_for_engine(engine_config, get_settings()))
-    prompts_dir = Path(__file__).resolve().parent.parent.parent / "prompts" / "quest_generation"
-    templates_dir = prompts_dir / "templates"
+    llm_client = _register_adapter(create_llm_client_for_engine(engine_config, settings))
+    templates_dir = Path(settings.QUEST_TEMPLATE_DIR)
+    prompts_dir = templates_dir.parent
     templates = load_templates(templates_dir)
     repo = Neo4jQuestGenerationRepository(get_graph_db())
     return QuestGenerationEngine(
