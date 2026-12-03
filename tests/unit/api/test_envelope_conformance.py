@@ -16,12 +16,8 @@ from npc_engine.api.helpers.route_helpers import OkEnvelope
 from npc_engine.main import create_app
 
 # (method, path) pairs whose response_model is not yet OkEnvelope[...].
-# T32.3b2/T32.3b3 empty the POST entry; T32.3c deletes this list.
-ENVELOPE_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("POST", "/v1/dialogue"),
-    }
-)
+# T32.3b3 reads evals/e2e consumers; T32.3c deletes this list.
+ENVELOPE_ALLOWLIST: frozenset[tuple[str, str]] = frozenset()
 
 
 def _is_ok_envelope(response_model: object) -> bool:

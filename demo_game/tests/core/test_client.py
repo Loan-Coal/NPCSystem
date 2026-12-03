@@ -34,7 +34,7 @@ def _client(mock_http: MagicMock) -> EngineClient:
 def test_post_dialogue_success(mock_http: MagicMock, make_response) -> None:
     mock_http.post.return_value = make_response(200, {"data": {"npc_response": "Hello"}})
     result = _client(mock_http).post_dialogue("player_1", "npc_1", "Hi")
-    assert result == {"data": {"npc_response": "Hello"}}
+    assert result == {"npc_response": "Hello"}
     mock_http.post.assert_called_once_with(
         "/v1/dialogue",
         json={

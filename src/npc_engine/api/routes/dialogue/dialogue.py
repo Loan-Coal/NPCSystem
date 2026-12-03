@@ -70,13 +70,13 @@ def _retrieval_profile_not_found(exc: RetrievalProfileNotFoundError) -> HTTPExce
     )
 
 
-@router.post("/dialogue", response_model=DialogueResponse)
+@router.post("/dialogue", response_model=OkEnvelope[DialogueResponse])
 async def dialogue(
     request: DialogueRequest,
     handler: DialogueHandler = Depends(get_dialogue_handler),
     session: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
-) -> DialogueResponse:
+) -> dict[str, Any]:
     """Run one dialogue turn and return final structured response.
 
     Resolves live system state (trade availability, quest status) before calling
@@ -89,7 +89,8 @@ async def dialogue(
         settings=settings,
     )
     try:
-        return await handler.handle(request=request, system_state_context=system_ctx)
+        result = await handler.handle(request=request, system_state_context=system_ctx)
+        return ok_response(result)
     except NodeNotFoundError as exc:
         raise _character_not_found(exc) from exc
     except RetrievalProfileNotFoundError as exc:

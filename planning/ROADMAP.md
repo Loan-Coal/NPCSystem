@@ -2601,7 +2601,7 @@ Validation:
 Done when: the allowlist names none of these routes and no route in `admin/` or `economy/`, and `make check` is green.
 LOC: about −10 non-test (src). ✅ AUTO (T32.3b1, 2026-12-03)
 
-- [ ] **T32.3b2** Envelope `POST /v1/dialogue` in the engine and the demo game
+- [x] **T32.3b2** Envelope `POST /v1/dialogue` in the engine and the demo game
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: `src/npc_engine/api/routes/dialogue/dialogue.py` (`dialogue`) and the custom response wrapper it replaces; the
 allowlist; the unit and integration tests that read its fields
@@ -2622,7 +2622,7 @@ Validation:
 - `make check`.
 
 Done when: the allowlist does not name `POST /v1/dialogue`, `make test-demo` passes, and `make check` is green.
-LOC: about −20 non-test (src).
+LOC: about −20 non-test (src). ✅ AUTO (T32.3b2, 2026-12-03)
 
 - [ ] **T32.3b3** The `evals/`, `e2e/` and `scripts/` readers of `POST /v1/dialogue` read under `data`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337

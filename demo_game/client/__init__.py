@@ -77,7 +77,7 @@ class EngineClient(
         }
         resp = self._client.post("/v1/dialogue", json=body, timeout=self._dialogue_timeout)
         self._raise_for_status(resp, "POST /v1/dialogue")
-        return resp.json()
+        return resp.json().get("data", {})
 
 
 __all__ = ["EngineClient", "EngineClientError"]

@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> None:
         timeout=_DIALOGUE_TIMEOUT,
     )
     resp.raise_for_status()
-    reply = resp.json().get("response_text", "")
+    reply = resp.json().get("data", {}).get("response_text", "")
     print(f"\nQuinn the Trader says: {reply}")
 
 

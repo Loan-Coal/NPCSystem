@@ -549,6 +549,35 @@
         "title": "NodeWriteBody",
         "type": "object"
       },
+      "OkEnvelope_DialogueResponse_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DialogueResponse"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[DialogueResponse]",
+        "type": "object"
+      },
       "OkEnvelope_EmotionResponse_": {
         "properties": {
           "data": {
@@ -1620,7 +1649,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DialogueResponse"
+                  "$ref": "#/components/schemas/OkEnvelope_DialogueResponse_"
                 }
               }
             },
