@@ -2687,7 +2687,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T32.5a** Route modules stop importing `dependency_singletons`
+- [x] **T32.5a** Route modules stop importing `dependency_singletons`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-350
 Files: the route modules under `src/npc_engine/api/routes/` that import `dependency_singletons` (8 on 2026-11-26,
 after T30.4 deleted routes);
@@ -2703,7 +2703,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing and `make check` is green.
-LOC: about −50 non-test (src).
+LOC: about −50 non-test (src). ✅ AUTO (T32.5a, 2026-12-03)
 
 - [ ] **T32.5b** Dissolve `dependency_singletons.py`
 Pre-approved: file-deletion, public-interface · owner 2026-11-17 · DEC-350

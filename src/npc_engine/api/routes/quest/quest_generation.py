@@ -5,7 +5,7 @@ Purpose: Admin HTTP routes for generating quests and retrieving quest nodes.
 Does NOT: implement quest lifecycle state transitions or call LLMs directly.
     Does NOT: pass a Neo4j session to the QuestGenerationEngine (DEC-122 / SEV-24).
 Dependencies: engines.quest_generation.quest_generation_engine, graph.quest_node_service,
-              api.dependencies.get_db_session, api.dependency_singletons
+              api.dependencies.get_db_session, api.dependencies_engines.get_quest_generation_engine
 Dependencies injected: QuestGenerationEngine (via Depends); AsyncSession for admin graph
     routes only (list_drafts, mark_offered, get_quest_node).
 Used by: npc_engine.main (registered at admin_prefix)
@@ -20,7 +20,7 @@ from neo4j import AsyncSession
 from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
-from npc_engine.api.dependency_singletons import get_quest_generation_engine
+from npc_engine.api.dependencies_engines import get_quest_generation_engine
 from npc_engine.api.helpers import OkEnvelope, error_response, ok_response
 from npc_engine.engines.quest_generation.quest_generation_engine import QuestGenerationEngine
 from npc_engine.graph.quest.quest_node_service import get_draft_quests, get_quest, offer_quest

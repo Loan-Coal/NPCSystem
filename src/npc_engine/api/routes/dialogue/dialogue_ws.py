@@ -27,7 +27,7 @@ from npc_engine.api.dependencies import (
     get_llm_config,
 )
 from npc_engine.api.dependencies_engines import get_proactive_queue
-from npc_engine.api.dependency_singletons import get_dialogue_engine_model_config
+from npc_engine.api.dependencies_infra import get_dialogue_engine_model_config
 from npc_engine.api.routes.dialogue.ws_frames import (
     DoneFrame,
     ErrorFrame,

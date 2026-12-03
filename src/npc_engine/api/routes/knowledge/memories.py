@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
-from npc_engine.api.dependency_singletons import get_memory_consolidation_engine
+from npc_engine.api.dependencies_advanced import get_memory_consolidation_engine
 from npc_engine.api.helpers import OkEnvelope, ok_response
 from npc_engine.engines.memory_consolidation.memory_consolidation_engine import (
     ConsolidationStatus,
