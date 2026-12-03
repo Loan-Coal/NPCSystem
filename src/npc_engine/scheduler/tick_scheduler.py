@@ -9,7 +9,7 @@ Does NOT: define gossip/event/routine engine internals.
 
 Dependencies injected: GameClock, GossipHandler, EventHandler, RoutineEngine,
                        MemoryConsolidationEngine (optional), EngineStatusStore (optional).
-Used by: api.dependency_singletons (singleton), api.routes.clock.
+Used by: api.dependencies_engines (singleton), api.routes.clock.
 
 Line-count note: This orchestrator coordinates 28 independent tick engines.
 Splitting the advance() loop would create artificial coupling. See DEC-042.

@@ -23,25 +23,31 @@ from npc_engine.api.errors import register_exception_handlers
 from npc_engine.api.rate_limit import RateLimitMiddleware
 from npc_engine.api.router_registry import register_routers
 from npc_engine.auth.middleware import ApiKeyMiddleware
-from npc_engine.api.dependency_singletons import (
+from npc_engine.api.dependencies_infra import (
     close_registered_llm_adapters,
     get_dialogue_engine_model_config,
+    get_game_schema,
+    get_graph_db,
+    get_llm_config,
+    get_type_registry,
+)
+from npc_engine.api.dependencies_stores import (
     get_embedding_index,
     get_emotion_store,
     get_game_clock,
-    get_game_schema,
-    get_graph_db,
     get_idempotency_service,
-    get_llm_config,
-    get_memory_consolidation_engine,
-    get_pricing_engine,
     get_session_store,
+)
+from npc_engine.api.dependencies_engines import (
+    get_pricing_engine,
     get_quest_generation_engine,
     get_routine_engine,
     get_story_pacing_engine,
     get_tick_budget_guard,
     get_tick_scheduler,
-    get_type_registry,
+)
+from npc_engine.api.dependencies_advanced import (
+    get_memory_consolidation_engine,
 )
 from npc_engine.engines.emotion.emotion_bootstrap import EmotionBootstrapper
 from npc_engine.graph.character.character_reader import get_npc_ids

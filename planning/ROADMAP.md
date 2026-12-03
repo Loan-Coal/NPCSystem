@@ -2705,7 +2705,7 @@ Validation:
 Done when: the grep prints nothing and `make check` is green.
 LOC: about −50 non-test (src). ✅ AUTO (T32.5a, 2026-12-03)
 
-- [ ] **T32.5b** Dissolve `dependency_singletons.py`
+- [x] **T32.5b** Dissolve `dependency_singletons.py`
 Pre-approved: file-deletion, public-interface · owner 2026-11-17 · DEC-350
 Files: `src/npc_engine/api/dependency_singletons.py` (delete); its remaining importers (`api/dependencies*.py`,
 `api/dependencies_advanced/`, `api/dependencies_engines/`, `main.py`, `scheduler/tick_scheduler.py`); the docstrings
@@ -2721,7 +2721,7 @@ Validation:
 - `make check`.
 
 Done when: both checks print nothing and `make check` is green.
-LOC: about −100 non-test (src).
+LOC: about −100 non-test (src). ✅ AUTO (T32.5b, 2026-12-03)
 
 - [ ] **T32.6** Settings-driven paths for distortion YAML and quest template dir
 Files: `src/npc_engine/config.py`; `src/npc_engine/engines/gossip/strategies/prefix_loader.py` :32;

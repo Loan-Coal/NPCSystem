@@ -109,7 +109,7 @@ class EventHandler:
             event_repo: Neo4jEventRepository for atomic emit + witness/causation.
             world_state_repo: World-state port for the severity-cap read.
             registry: Type registry providing the event node model; injected by the
-                composition root (``api/dependency_singletons.py``).
+                composition root (``api/dependencies_engines``/``api/main.py``).
             disruption_rules_path: Optional disruption_rules.yaml path; defaults to the
                 file co-located with the event pool.
             corpus_refresher: Writes the refreshed vector-store entry after invalidation

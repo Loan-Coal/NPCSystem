@@ -3,7 +3,7 @@ Package: need
 Layer: engines
 Purpose: Need decay engine for Phase 7.3 Social Simulation — decays character need levels each tick.
 Does NOT: expose HTTP routes or manage tick scheduling.
-Dependencies injected: None (engines are constructed in dependency_singletons).
+Dependencies injected: None (engines are constructed in api.dependencies_advanced).
 Public surface: NeedDecayEngine
 """
 

@@ -5,7 +5,7 @@ Purpose: In-memory lifecycle manager for admin reindex jobs (relocated from grap
 Does NOT: implement graph mutation business logic.
 Dependencies injected: EmbeddingIndex.
 Internal dependencies: retrieval.embedding_index
-Used by: api.dependency_singletons, api.routes.graph_admin
+Used by: api.dependencies_stores, api.routes.graph_admin
 """
 from __future__ import annotations
 

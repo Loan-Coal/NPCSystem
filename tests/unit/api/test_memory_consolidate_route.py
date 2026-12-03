@@ -14,7 +14,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from npc_engine.api.dependency_singletons import get_memory_consolidation_engine
+from npc_engine.api.dependencies_advanced import get_memory_consolidation_engine
 from npc_engine.api.routes.knowledge.memories import router
 from npc_engine.engines.memory_consolidation.memory_consolidation_engine import (
     ConsolidationResult,
