@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from npc_engine.api.contract_version_middleware import ContractVersionMiddleware
 from npc_engine.api.errors import register_exception_handlers
@@ -276,6 +277,14 @@ def create_app() -> FastAPI:
         settings=settings,
         idempotency_service=get_idempotency_service(),
     )
+    if settings.CORS_ENABLED:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["*"],
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
 
     register_routers(app, settings)
 

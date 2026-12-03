@@ -2540,7 +2540,7 @@ Done when:
 
 LOC: about −1 non-test (src). ✅ AUTO (T32.1d2b, 2026-12-03)
 
-- [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
+- [x] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
 Files: `src/npc_engine/config.py`; `src/npc_engine/main.py` (conditional CORSMiddleware);
 `docs/API.md`.
 Deps: T32.5b
@@ -2556,7 +2556,7 @@ Done when:
 - `docs/API.md` names the constraint;
 - `make check` is green.
 
-LOC: about +20 non-test (src).
+LOC: about +20 non-test (src). ✅ AUTO (T32.2, 2026-12-03)
 
 - [x] **T32.3a** An envelope conformance test, with the current offenders allowlisted
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337

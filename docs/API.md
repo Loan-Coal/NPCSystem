@@ -58,6 +58,15 @@ Configure dedicated keys with `API_KEY_GRAPH_WRITE` and `API_KEY_GRAPH_ADMIN`.
 
 ---
 
+## CORS
+
+**The API is server-to-server only.** It is designed to be called from a game server or
+backend process — not from a browser. CORS is disabled by default (`CORS_ENABLED=false`,
+DEC-331, D01-006). Set `CORS_ENABLED=true` only in controlled development environments
+where a browser client needs direct access; never enable it in production.
+
+---
+
 ## Rate limiting
 
 Per-API-key in-memory token bucket.

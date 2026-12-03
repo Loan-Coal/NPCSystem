@@ -283,6 +283,9 @@ class Settings(BaseSettings):
     QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK: int = QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK
     CHAPTER_TICK_INTERVAL: int = 1
 
+    # DEC-331: API is server-to-server only; CORS is disabled unless explicitly opted in.
+    CORS_ENABLED: bool = False
+
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_REQUESTS_PER_SECOND: float = Field(default=50.0, gt=0)
     RATE_LIMIT_BURST_SIZE: int = Field(default=100, gt=0)
