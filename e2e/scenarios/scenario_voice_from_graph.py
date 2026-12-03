@@ -74,7 +74,7 @@ async def test_captain_sorn_voice_from_graph(
         f"Dialogue failed: {dialogue_result}. "
         "Ensure demo world is seeded: make demo-seed"
     )
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check that the LLM stack is running."
     print(f"\n[captain_sorn voice]\n  {npc_response}\n")
 
@@ -131,7 +131,7 @@ async def test_mira_innkeeper_voice_from_graph(
         f"Dialogue failed: {dialogue_result}. "
         "Ensure demo world is seeded: make demo-seed"
     )
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check that the LLM stack is running."
     print(f"\n[mira_innkeeper voice]\n  {npc_response}\n")
 

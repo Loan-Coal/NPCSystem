@@ -156,14 +156,18 @@ def _get_router(health_resp: MagicMock, beliefs_resp: MagicMock):
 
 
 def _make_dialogue_response(npc_text: str) -> MagicMock:
-    """Return a mock httpx Response for a dialogue call."""
+    """Return a mock httpx Response for a dialogue call, in the OkEnvelope shape (T32.3b2)."""
     mock_resp = MagicMock()
     mock_resp.status_code = 200
     mock_resp.json.return_value = {
-        "npc_response": npc_text,
-        "relation_deltas": [],
-        "action": "idle",
-        "facial_expression": "neutral",
+        "success": True,
+        "data": {
+            "npc_response": npc_text,
+            "relation_deltas": [],
+            "action": "idle",
+            "facial_expression": "neutral",
+        },
+        "meta": None,
     }
     mock_resp.raise_for_status = MagicMock()
     return mock_resp

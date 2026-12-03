@@ -194,7 +194,7 @@ def test_retrieval_quality_phase6(http_client: httpx.Client) -> None:
             }),
         )
         assert turn1["status"] == 200, f"Expected 200, got {turn1['status']}: {turn1['body']}"
-        assert turn1["body"].get("npc_response"), "Expected non-empty NPC response"
+        assert turn1["body"].get("data", {}).get("npc_response"), "Expected non-empty NPC response"
 
         # Follow-up leverages session context (6.3 query expansion)
         n.narrate("Player follows up about the wagon, expecting context-aware reply.")
@@ -209,7 +209,7 @@ def test_retrieval_quality_phase6(http_client: httpx.Client) -> None:
             }),
         )
         assert turn2["status"] == 200, f"Expected 200, got {turn2['status']}: {turn2['body']}"
-        assert turn2["body"].get("npc_response"), "Expected non-empty NPC response on follow-up"
+        assert turn2["body"].get("data", {}).get("npc_response"), "Expected non-empty NPC response on follow-up"
 
     finally:
         n.narrate("Cleanup: removing test nodes.")

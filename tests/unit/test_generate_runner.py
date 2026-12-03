@@ -91,7 +91,7 @@ def _make_mock_client(npc_response: str = "Hello traveller.") -> MagicMock:
     """Return a mock httpx.Client that returns 200 dialogue responses."""
     mock_resp = MagicMock()
     mock_resp.status_code = 200
-    mock_resp.json.return_value = {"npc_response": npc_response}
+    mock_resp.json.return_value = {"success": True, "data": {"npc_response": npc_response}, "meta": None}
     mock_resp.raise_for_status.return_value = None
 
     # NPC check returns 200 (NPC exists)

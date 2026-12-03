@@ -2624,7 +2624,7 @@ Validation:
 Done when: the allowlist does not name `POST /v1/dialogue`, `make test-demo` passes, and `make check` is green.
 LOC: about −20 non-test (src). ✅ AUTO (T32.3b2, 2026-12-03)
 
-- [ ] **T32.3b3** The `evals/`, `e2e/` and `scripts/` readers of `POST /v1/dialogue` read under `data`
+- [x] **T32.3b3** The `evals/`, `e2e/` and `scripts/` readers of `POST /v1/dialogue` read under `data`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: on 2026-11-26: `evals/runner.py:133`, `evals/anti_hallucination_runner.py:230`,
 `evals/generation_collection.py:66`, `evals/scenario_adapters.py:85,90`, `evals/scenario_adapters_extra.py:53`;
@@ -2643,7 +2643,7 @@ Validation:
 - `make check`.
 
 Done when: every listed reader reads under `data`, and `make check` is green.
-LOC: about 0 non-test.
+LOC: about 0 non-test. ✅ AUTO (T32.3b3, 2026-12-04)
 
 - [ ] **T32.3c** Envelope the remaining allowlisted routes and delete the allowlist
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337

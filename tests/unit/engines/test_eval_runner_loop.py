@@ -42,7 +42,8 @@ def _make_client(*, npc_status: int = 200, post_resp: dict | None = None) -> Mag
     npc_check = MagicMock()
     npc_check.status_code = npc_status
     client.get.return_value = npc_check
-    resp = _mock_200(post_resp)
+    # POST /v1/dialogue answers in the OkEnvelope shape (T32.3b2).
+    resp = _mock_200(None if post_resp is None else {"success": True, "data": post_resp, "meta": None})
     client.post.return_value = resp
     return client
 

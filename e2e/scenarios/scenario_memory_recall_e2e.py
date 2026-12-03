@@ -98,7 +98,7 @@ def run() -> None:  # noqa: C901 — linear test flow; no abstraction needed
                 },
             )
             assert resp.status_code == 200, f"Session-1 dialogue failed: {resp.text}"
-            body_1 = resp.json()
+            body_1 = resp.json().get("data", {})
             print(f"[session-1] NPC said: {body_1.get('npc_response', '')[:80]!r}")
 
             # ── Session 2: new session — memory should persist and be recalled ─
@@ -112,7 +112,7 @@ def run() -> None:  # noqa: C901 — linear test flow; no abstraction needed
                 },
             )
             assert resp.status_code == 200, f"Session-2 dialogue failed: {resp.text}"
-            body_2 = resp.json()
+            body_2 = resp.json().get("data", {})
             recalled: list[str] = body_2.get("memories_recalled", [])
             print(f"[session-2] NPC said: {body_2.get('npc_response', '')[:80]!r}")
             print(f"[session-2] memories_recalled: {recalled}")

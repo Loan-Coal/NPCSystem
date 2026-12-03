@@ -169,7 +169,7 @@ def test_eval_case(case: dict, http_client: httpx.Client) -> None:
     assert result["status"] == 200, (
         f"{case_id}: dialogue endpoint returned {result['status']}: {result['body']}"
     )
-    response_body: dict = result["body"]
+    response_body: dict = result["body"].get("data", {})
 
     failures: list[str] = []
     for exp in case.get("expected", []):
