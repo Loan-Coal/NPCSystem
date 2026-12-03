@@ -2893,7 +2893,7 @@ Validation:
 Done when: the grep meets the anchor and `make check` is green.
 LOC: 0 non-test (docs only; the −100 estimate assumed a setup script to delete, and there is none).
 
-- [ ] **T33.4** Add `LICENSE` file; add SPDX identifier to `pyproject.toml`
+- [x] **T33.4** Add `LICENSE` file; add SPDX identifier to `pyproject.toml`
 Files: `LICENSE` (new); `pyproject.toml`.
 Deps: T33.3a
 Spec: DEC-344. No `LICENSE` file exists; studios cannot confirm IP provenance. D14-001.
@@ -2911,7 +2911,7 @@ Done when:
 - `pyproject.toml` has the SPDX `license` field;
 - `make check` is green.
 
-LOC: 0 non-test (new file, not Python).
+LOC: 0 non-test (new file, not Python). ✅ AUTO (T33.4, 2026-12-04)
 
 - [ ] **T33.5** Update LOC baseline — phase last
 *Phase last.*
