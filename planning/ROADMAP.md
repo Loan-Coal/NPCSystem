@@ -2476,7 +2476,7 @@ Done when: the admin app serves `/server_ui` and the dashboard's three graph rou
 conformance files sends an admin or `/server_ui` request to the public app, and `make check` is green.
 LOC: about +5 non-test (src). ✅ AUTO (T32.1d1, 2026-12-02)
 
-- [ ] **T32.1d2a** Every live caller reaches admin routes through the admin URL
+- [x] **T32.1d2a** Every live caller reaches admin routes through the admin URL
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
 Files: `demo_game/seeds/seed.py` (the `__main__` block); `Makefile` (`eval-stack-seed`);
 `tests/integration/test_engine_census_does_work.py`; `tests/integration/test_revived_engines_do_work.py`.
@@ -2504,7 +2504,7 @@ Validation:
 
 Done when: the seeder and both integration tests address admin routes through the admin URL, and
 `make demo-run-live` is green (or the halt above names a pre-existing red).
-LOC: about −2 non-test (demo_game).
+LOC: about −2 non-test (demo_game). ✅ AUTO (T32.1d2a, 2026-12-03)
 
 - [ ] **T32.1d2b** Admin routes and the dashboard leave the public app
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348

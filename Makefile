@@ -128,10 +128,10 @@ eval-stack-up:
 	$(PYTHON) e2e/scripts/boot_check.py --base-url $(EVAL_BASE_URL) --expect-sha $$(git rev-parse --short HEAD)
 
 # eval-stack-seed: seed the demo world into the isolated stack. The seeder reads
-# NPC_BASE_URL/NPC_API_KEY (demo_game/config.py), not BASE_URL/API_KEY — same as
-# `make demo-seed`, just repointed at the isolated stack's port.
+# NPC_BASE_URL/NPC_ADMIN_URL/NPC_API_KEY (demo_game/config.py), not BASE_URL/API_KEY — same as
+# `make demo-seed`, just repointed at the isolated stack's ports.
 eval-stack-seed:
-	NPC_BASE_URL=$(EVAL_BASE_URL) NPC_API_KEY=$(API_KEY) $(PYTHON) -m demo_game.seeds.seed
+	NPC_BASE_URL=$(EVAL_BASE_URL) NPC_ADMIN_URL=$(EVAL_ADMIN_URL) NPC_API_KEY=$(API_KEY) $(PYTHON) -m demo_game.seeds.seed
 
 # eval-stack-down: stop the isolated stack, keep its volume (fast to bring back up).
 eval-stack-down:

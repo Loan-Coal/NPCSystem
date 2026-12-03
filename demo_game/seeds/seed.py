@@ -399,8 +399,9 @@ if __name__ == "__main__":
 
     base_url = os.environ.get("NPC_BASE_URL", get_demo_config().NPC_BASE_URL)
     api_key = os.environ.get("NPC_API_KEY", get_demo_config().NPC_API_KEY)
+    admin_url = os.environ.get("NPC_ADMIN_URL", get_demo_config().NPC_ADMIN_URL)
 
-    client = EngineClient(base_url, api_key)
+    client = EngineClient(base_url, api_key, admin_url=admin_url)
     try:
         result = seed_all(client)
         print(f"Seed complete — created={result['created']} skipped={result['skipped']}")
