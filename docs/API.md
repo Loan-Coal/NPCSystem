@@ -437,6 +437,20 @@ Restrict these at the proxy alongside `/v1/admin/*`.
 
 The full interactive spec is served at `/docs` (Swagger UI) and `/openapi.json`.
 
+## Success response shape
+
+Every HTTP route returns `OkEnvelope[T]` (DEC-337):
+
+```json
+{
+  "success": true,
+  "data": { ... },
+  "meta": null
+}
+```
+
+`success` is always `true`. `data` holds the route's payload (type documented per route in `/openapi.json`). `meta` carries optional pagination or warning metadata and is `null` when unused.
+
 ## Error format
 
 All errors use a consistent envelope:

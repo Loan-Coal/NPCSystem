@@ -2558,7 +2558,7 @@ Done when:
 
 LOC: about +20 non-test (src).
 
-- [ ] **T32.3a** An envelope conformance test, with the current offenders allowlisted
+- [x] **T32.3a** An envelope conformance test, with the current offenders allowlisted
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: a new conformance test under `tests/unit/api/`; `docs/API.md` (the canonical shape).
 Deps: T32.1d2
@@ -2575,7 +2575,7 @@ Validation:
 - `make check`.
 
 Done when: the test passes with the committed allowlist, `docs/API.md` states the shape, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T32.3a, 2026-12-03)
 
 - [ ] **T32.3b1** Envelope `GET /v1/dialogue/pending`, `GET /v1/npc/{npc_id}/emotion`, and any allowlisted `admin/` or `economy/` route
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
