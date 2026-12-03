@@ -110,6 +110,29 @@ def check_api_v1_prefix(value: str) -> str:
     return prefix.rstrip("/")
 
 
+def _resolve_config_path(value: str, project_root: Path, field_name: str) -> str:
+    """Reject empty paths and resolve relative paths from the project root.
+
+    Args:
+        value: str — raw path value from the environment.
+        project_root: Path — absolute path to the npc_engine package directory.
+        field_name: str — setting name used in the error message.
+
+    Returns:
+        Resolved absolute path string.
+
+    Raises:
+        ValueError: if the path is empty after stripping whitespace.
+    """
+    path = value.strip()
+    if not path:
+        raise ValueError(f"{field_name} cannot be empty")
+    candidate = Path(path)
+    if candidate.is_absolute():
+        return str(candidate)
+    return str((project_root / candidate).resolve())
+
+
 def check_game_schema_path(value: str, project_root: Path) -> str:
     """Reject empty schema paths and resolve relative paths from the project root.
 
@@ -123,13 +146,7 @@ def check_game_schema_path(value: str, project_root: Path) -> str:
     Raises:
         ValueError: if the path is empty after stripping whitespace.
     """
-    path = value.strip()
-    if not path:
-        raise ValueError("GAME_SCHEMA_PATH cannot be empty")
-    candidate = Path(path)
-    if candidate.is_absolute():
-        return str(candidate)
-    return str((project_root / candidate).resolve())
+    return _resolve_config_path(value, project_root, "GAME_SCHEMA_PATH")
 
 
 def normalize_extension_sources(value: str) -> str:
@@ -158,13 +175,7 @@ def check_llm_config_path(value: str, project_root: Path) -> str:
     Raises:
         ValueError: if the path is empty after stripping whitespace.
     """
-    path = value.strip()
-    if not path:
-        raise ValueError("LLM_CONFIG_PATH cannot be empty")
-    candidate = Path(path)
-    if candidate.is_absolute():
-        return str(candidate)
-    return str((project_root / candidate).resolve())
+    return _resolve_config_path(value, project_root, "LLM_CONFIG_PATH")
 
 
 def check_idempotency_header_name(value: str) -> str:
@@ -249,13 +260,7 @@ def check_package_data_path(value: str, project_root: Path) -> str:
     Raises:
         ValueError: if the path is empty after stripping whitespace.
     """
-    path = value.strip()
-    if not path:
-        raise ValueError("data path cannot be empty")
-    candidate = Path(path)
-    if candidate.is_absolute():
-        return str(candidate)
-    return str((project_root / candidate).resolve())
+    return _resolve_config_path(value, project_root, "data path")
 
 
 def check_distortion_yaml_path(value: str, project_root: Path) -> str:

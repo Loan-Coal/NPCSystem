@@ -3652,7 +3652,7 @@ Done when:
 
 LOC: about −70 non-test (src). ✅ AUTO (T37.1, 2026-12-04)
 
-- [ ] **T37.2** One config-path resolver; load engine contracts once
+- [x] **T37.2** One config-path resolver; load engine contracts once
 Files: `src/npc_engine/config_validators.py` :113-133,148-168,274-294; `src/npc_engine/scripts/check_contracts.py`
 :39-41,69-73; tests.
 Deps: T32.6
@@ -3673,7 +3673,7 @@ Done when:
 - the test passes, and the existing validator tests pass unchanged;
 - `make check` is green.
 
-LOC: about −33 non-test (src).
+LOC: about −33 non-test (src). ✅ AUTO (T37.2, 2026-12-04)
 
 - [ ] **T37.3** Cap the request body and the unbounded lists at the API boundary
 Files: `src/npc_engine/main.py` :259-277 (`create_app`); a new

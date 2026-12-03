@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 from npc_engine.engines.contracts.contract_loader import load_engine_contracts
+from npc_engine.engines.contracts.contract_models import EngineContract
 from npc_engine.utils.errors import ContractValidationError
 
 
@@ -33,13 +34,8 @@ def _resolve_test_path(tests_root: Path, stem: str) -> Path:
     return tests_root / CONTRACT_TESTS_SUBDIR / f"{stem}{PYTHON_SUFFIX}"
 
 
-def _check_test_paths_exist(contracts_dir: Path, tests_root: Path, logger: logging.Logger) -> list[str]:
+def _check_test_paths_exist(contracts: list[EngineContract], tests_root: Path, logger: logging.Logger) -> list[str]:
     """Return a list of error strings for any missing declared test file paths."""
-    try:
-        contracts = load_engine_contracts(contracts_dir=contracts_dir)
-    except ContractValidationError:
-        return []  # Schema errors are reported by the caller
-
     errors: list[str] = []
     for contract in contracts:
         for stem in contract.tests:
@@ -73,7 +69,7 @@ def validate_contracts(contracts_dir: Path, tests_root: Path | None = None) -> i
         return EXIT_FAILURE
 
     path_errors = _check_test_paths_exist(
-        contracts_dir=contracts_dir,
+        contracts=contracts,
         tests_root=resolved_tests_root,
         logger=logger,
     )
