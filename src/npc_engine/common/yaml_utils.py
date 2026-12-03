@@ -3,7 +3,7 @@ yaml_utils.py - Shared YAML loading helpers for mapping-root config files.
 Layer: config
 Purpose: Shared YAML loading helpers for mapping-root config files.
 
-Does NOT: validate domain-specific schema contracts.
+Does NOT: apply domain-specific Pydantic validation.
 
 Dependencies injected: None.
 """
@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from npc_engine.utils.errors import RegistryValidationError
 
 
 def load_yaml_mapping(path: Path, root_error_message: str) -> dict[str, Any]:
@@ -36,3 +38,13 @@ def load_yaml_mapping(path: Path, root_error_message: str) -> dict[str, Any]:
     if not isinstance(loaded, dict):
         raise ValueError(root_error_message)
     return loaded
+
+
+def load_yaml_mapping_for_registry(path: Path, source: str) -> dict[str, Any]:
+    """Read a registry YAML file; translate I/O and format errors to RegistryValidationError."""
+    try:
+        return load_yaml_mapping(path=path, root_error_message="registry contract root must be a YAML object")
+    except (OSError, UnicodeError) as error:
+        raise RegistryValidationError(source=source, detail=str(error)) from error
+    except (ValueError, yaml.YAMLError) as error:
+        raise RegistryValidationError(source=source, detail=str(error)) from error

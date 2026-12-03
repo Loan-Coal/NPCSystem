@@ -3622,7 +3622,7 @@ beside them are fixed. Two duplication merges come first and fund the phase.
 
 ### Phase T37
 
-- [ ] **T37.1** One scan of `base_nodes/`, one YAML-error translation, one merge loop in `type_registry/`
+- [x] **T37.1** One scan of `base_nodes/`, one YAML-error translation, one merge loop in `type_registry/`
 Files: `src/npc_engine/type_registry/base_contract_loader.py` :41-79,151-158;
 `src/npc_engine/type_registry/extension_loader.py` :83-89; `src/npc_engine/type_registry/merge_rules.py` :59-133;
 `src/npc_engine/common/yaml_utils.py`; tests.
@@ -3650,7 +3650,7 @@ Done when:
 - `grep -c "def _load_yaml" src/npc_engine/type_registry/base_contract_loader.py` is 0;
 - `make check` is green.
 
-LOC: about −70 non-test (src).
+LOC: about −70 non-test (src). ✅ AUTO (T37.1, 2026-12-04)
 
 - [ ] **T37.2** One config-path resolver; load engine contracts once
 Files: `src/npc_engine/config_validators.py` :113-133,148-168,274-294; `src/npc_engine/scripts/check_contracts.py`
