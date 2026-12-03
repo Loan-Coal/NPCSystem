@@ -136,3 +136,31 @@ class TestRecordingClientWrapper:
         result = wrapper.get("/v1/x")
 
         assert result is resp
+
+
+class TestDemoRunnerRecordsAdminCalls:
+    """Regression: with an admin URL, admin calls ride _admin_client and must be recorded too.
+
+    Before the fix only _client was wrapped, so the pillars saw no consolidate or
+    gossip_tick entry and REMEMBER and DETERMINISM went red on every live run.
+    """
+
+    def test_admin_client_call_lands_in_transcript(self) -> None:
+        """A POST on the runner's admin client is recorded in the transcript."""
+        from unittest.mock import patch
+
+        from demo_game.runners import run as run_module
+
+        recorder = TranscriptRecorder()
+        with patch.object(run_module, "DemoConfig") as cfg:
+            cfg.return_value.NPC_BASE_URL = "http://public.test"
+            cfg.return_value.NPC_ADMIN_URL = "http://admin.test"
+            cfg.return_value.NPC_API_KEY = "k"
+            runner = run_module.DemoRunner(dry_run=True, recorder=recorder)
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.json.return_value = {"seeds_used": {"a": 1}}
+        with patch("httpx.Client.post", return_value=resp):
+            runner.client._admin_client.post("/v1/admin/batch/gossip_tick", json={})
+
+        assert [e["path"] for e in recorder.entries] == ["/v1/admin/batch/gossip_tick"]

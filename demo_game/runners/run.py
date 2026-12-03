@@ -556,13 +556,10 @@ class DemoRunner:
         self.cache = cache if cache is not None else LLMCache(readonly=cached)
         self.recorder = recorder
         cfg = DemoConfig()
-        self.client: EngineClient = EngineClient(
-            base_url=cfg.NPC_BASE_URL,
-            api_key=cfg.NPC_API_KEY,
-            admin_url=cfg.NPC_ADMIN_URL,
-        )
-        if recorder is not None:
+        self.client: EngineClient = EngineClient(cfg.NPC_BASE_URL, cfg.NPC_API_KEY, admin_url=cfg.NPC_ADMIN_URL)
+        if recorder is not None:  # wrap both: admin calls ride _admin_client (T32.1c)
             self.client._client = RecordingClientWrapper(self.client._client, recorder)
+            self.client._admin_client = RecordingClientWrapper(self.client._admin_client, recorder)
 
     def run(self, on_scene: Callable[[Scene], None] | None = None) -> None:
         """Execute all scenes in order.
