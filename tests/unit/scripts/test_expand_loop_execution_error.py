@@ -38,6 +38,9 @@ run_claude_session() {
   cp "$SEQ_DIR/call$CALLS.log" "$1"
   return 0
 }
+# The real post-session guards run git reset --hard + clean in the cwd (the dev checkout):
+# with an uncommitted loop-script edit they wiped the working tree (DEC-373). Not under test here.
+post_session_checks() { return 0; }
 flag_for_human() { echo "FLAG: $1"; }
 log() { :; }
 run_one_task PHASE TASK

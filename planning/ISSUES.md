@@ -1222,3 +1222,25 @@ landings. The phase gate, its classification and the bounded `/fix-make-failure`
 **To fix:** either delete the four files and their tests, or route a form-class T1 red (`classify_gate_failure.py`
 exit 0) to `/fix-make-failure` in the worker's worktree, then retry the landing once.
 
+
+## ISSUE-407: A relaunch after a red T2 resumes landing on the red tip with no memory of the freeze
+**Found:** 2026-12-03, during the parallel-loop race hunt (DEC-373)
+**Severity:** P2 (annoying)
+**Where:** scripts/loop_pool.sh `run_pool` (`LAST_GREEN_T2="$LOOP_TIP"` at start)
+**Description:** A red slow gate freezes landings and flags the owner, but the freeze lives in memory only. If the
+loop is relaunched without fixing the red, it treats the red tip as the last green, lands parked branches on top,
+and the next red T2 names only this run's commits as suspects — the real culprit is no longer in the list.
+**Why deferred:** Not a lost-work race; fixing it means either persisting run state (against DEC-372's invariant) or
+running T2 at startup (~12 min every launch). Needs an owner choice.
+**To fix:** Run T2 once at launch before the first landing when the tip is not the last T2-green sha (e.g. compare
+with `origin/<branch>`, which only ever receives T2-green commits).
+
+## ISSUE-408: The WebSocket dialogue frame schema is not published in `contracts/`
+**Found:** 2026-12-03, during the Unity demo-client planning (DEC-374)
+**Severity:** P3 (nice-to-fix)
+**Where:** src/npc_engine/api/routes/dialogue/ws_frames.py; contracts/
+**Description:** `contracts/openapi_v1.json` covers REST only. The WebSocket frame types live in `ws_frames.py`, so
+an external client (the Unity demo) must hand-write them and test against the tagged Python source.
+**Why deferred:** The demo can hand-write the frames for now; publishing a schema is a contract change.
+**To fix:** Export the frame models' JSON Schema to `contracts/ws_frames_v1.json` with a drift test, like the
+OpenAPI snapshot.

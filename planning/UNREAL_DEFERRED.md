@@ -1,5 +1,8 @@
 # Deferred — Game-client integration (Unity / Unreal)
 
+> **2026-12-03 (DEC-374):** the demo client is now the Unity repo `NpcDemoUnity`, run against tagged engine
+> releases. The UE `DemoGame` is frozen. The Unreal items below stay deferred.
+
 **Moved out of `ROADMAP.md` on 2026-07-31**, during the eval-program planning session.
 
 **Why:** the active program is the eval pipeline (`ROADMAP.md` → *Active — Eval pipeline

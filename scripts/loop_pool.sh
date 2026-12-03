@@ -39,7 +39,8 @@ LAND_DEFERRED=()    # entries whose only red was the LOC ratchet; retried after 
 BLOCKED_IDS=""
 BLOCKED_COUNT=0
 DRY_DONE=""
-HALT_NIGHT=0
+HALT_NIGHT=0        # no new task starts; finished work still lands behind its gates
+LAND_HALT=0         # the landing path itself broke: nothing lands, the queue is parked
 FROZEN=0
 USAGE_HIT=0
 T2_PID=""
@@ -168,28 +169,47 @@ block_task() {
   fi
 }
 
+is_finished_commit() {
+  # Usage: is_finished_commit <sha> <base>. A worker's finished task is exactly ONE commit
+  # above <base> whose message carries the completion trailer. Anything else is not landed:
+  # the integrator cherry-picks the tip alone, so a second commit would silently be dropped.
+  [ -n "$1" ] && [ -n "$2" ] && [ "$(git rev-list --count "$2..$1" 2>/dev/null)" = "1" ] \
+    && git log -1 --format=%B "$1" | grep -q '^Loop-Status: TASK_COMPLETE'
+}
+
 on_worker_done() {
-  # Usage: on_worker_done <slot> <task> <base> <rc>
-  local k="$1" task="$2" base="$3" rc="$4" wt sha
+  # Usage: on_worker_done <slot> <task> <base> <rc>. The commit is the transaction: a
+  # finished commit is queued whatever the session's exit looked like (a timeout or a missing
+  # token after the commit, a usage limit, even a halt), exactly as a relaunch would recover it.
+  local k="$1" task="$2" base="$3" rc="$4" wt sha=""
   wt="$(pool_path "$k")"
+  if [ "$DRY_RUN" = "1" ]; then
+    [ "$rc" -eq 0 ] && { DRY_DONE="$(_csv_add "$DRY_DONE" "$task")"; TASKS_DONE=$((TASKS_DONE + 1))
+                         log "dry run: $task would land now"; }
+  else
+    sha="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"
+    git -C "$wt" checkout -q --detach 2>/dev/null
+    if is_finished_commit "$sha" "$base"; then
+      LAND_QUEUE+=("$task $sha")
+      [ "$rc" -ne 0 ] && log "worker $k ($task) exited $rc after committing its task — landing the commit"
+    elif [ "$rc" -eq 0 ]; then
+      block_task "$task" "reported TASK_COMPLETE but loop/$task is not exactly one commit ending in Loop-Status (worker $k)"
+      return 0
+    fi
+  fi
   case "$rc" in
-    0)
-      if [ "$DRY_RUN" = "1" ]; then
-        DRY_DONE="$(_csv_add "$DRY_DONE" "$task")"; TASKS_DONE=$((TASKS_DONE + 1))
-        log "dry run: $task would land now"; return 0
-      fi
-      sha="$(git -C "$wt" rev-parse HEAD)"
-      git -C "$wt" checkout -q --detach 2>/dev/null
-      if [ "$(git rev-list --count "$base..$sha")" != "1" ] \
-         || ! git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE'; then
-        block_task "$task" "reported TASK_COMPLETE but loop/$task is not exactly one commit ending in Loop-Status (worker $k)"
-      else
-        LAND_QUEUE+=("$task $sha")
-      fi ;;
-    "$TASK_RC_BLOCKED") block_task "$task" "halted or gave no token; see planning/.loop-logs/task-$task-w$k-*.log" ;;
+    0) ;;
+    "$TASK_RC_BLOCKED") [ -n "$sha" ] && in_land_queue "$task" && return 0
+                        block_task "$task" "halted or gave no token; see planning/.loop-logs/task-$task-w$k-*.log" ;;
     "$TASK_RC_USAGE")   USAGE_HIT=1; log "usage limit hit by $task — draining the pool" ;;
     *)                  HALT_NIGHT=1; log "HALT: worker $k ($task) returned $rc" ;;
   esac
+}
+
+in_land_queue() {
+  local entry
+  for entry in "${LAND_QUEUE[@]}"; do [ "${entry%% *}" = "$1" ] && return 0; done
+  return 1
 }
 
 reap_workers() {
@@ -262,9 +282,9 @@ land_next() {
   # Lands the first queued entry. Returns 0 when it consumed one (landed or not), 1 when idle.
   [ "${#LAND_QUEUE[@]}" -gt 0 ] || return 1
   local entry="${LAND_QUEUE[0]}" task sha out rc landed logf
+  check_loop_tree || { stop_landing; return 1; }
   LAND_QUEUE=("${LAND_QUEUE[@]:1}")
   task="${entry%% *}"; sha="${entry#* }"
-  check_loop_tree || { HALT_NIGHT=1; return 1; }
   out="$($PY_RUN "$REPO_ROOT/scripts/loop_integrate.py" land --worktree "$INT_WT" --task "$task" \
          --commit "$sha" --onto "$LOOP_TIP" --date "$(TODAY)" 2>&1)"; rc=$?
   case "$rc" in
@@ -284,7 +304,10 @@ land_next() {
       return 0 ;;
     *) requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ') (log $logf)" "$sha"; return 0 ;;
   esac
-  git merge -q --ff-only "$landed" || { flag_for_human "fast-forward to $landed failed" "$task"; HALT_NIGHT=1; return 1; }
+  if ! git merge -q --ff-only "$landed"; then
+    flag_for_human "fast-forward to $landed failed" "$task"
+    LAND_QUEUE=("$entry" "${LAND_QUEUE[@]}"); stop_landing; return 1
+  fi
   LOOP_TIP="$landed"
   release_task_branch "$task"
   git branch -q -D "loop/$task" 2>/dev/null || true
@@ -296,6 +319,24 @@ land_next() {
   fi
   after_landing "$task"
   return 0
+}
+
+stop_landing() {
+  # The landing path itself is broken (the loop tree moved, a fast-forward failed): nothing
+  # more lands and nothing new starts. The queue stays on its loop/<task> branches.
+  LAND_HALT=1; HALT_NIGHT=1
+  log "HALT: landing stopped — ${#LAND_QUEUE[@]} finished task(s) parked"
+}
+
+report_parked() {
+  # Finished work that did not land this run. Nothing is lost: each entry is a loop/<task>
+  # branch, and the next launch lands it (recover_pool_branches). Name it for the morning.
+  [ "${#LAND_QUEUE[@]}" -gt 0 ] || return 0
+  local entry list=""
+  for entry in "${LAND_QUEUE[@]}"; do list="$list
+  ${entry%% *}  loop/${entry%% *} at ${entry#* }"; done
+  flag_for_human "${#LAND_QUEUE[@]} finished task(s) parked, not landed" \
+    "Their commits are safe on these branches; relaunching the loop lands them:$list"
 }
 
 after_landing() {
@@ -318,9 +359,15 @@ recover_pool_branches() {
     if grep -qF -- "- [x] **$task**" "$ROADMAP_FILE"; then
       release_task_branch "$task"; git branch -q -D "$ref" 2>/dev/null || true; continue
     fi
-    if git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE' \
-       && ! git merge-base --is-ancestor "$sha" HEAD; then
+    git merge-base --is-ancestor "$sha" HEAD && continue
+    git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE' || continue
+    # The loop branch only fast-forwards, so the merge-base is the tip the task started on.
+    if is_finished_commit "$sha" "$(git merge-base "$sha" HEAD)"; then
       LAND_QUEUE+=("$task $sha"); log "recovered finished work from a previous run: $task"
+    else
+      flag_for_human "loop/$task not recovered" \
+        "Its tip says TASK_COMPLETE but it is not exactly one commit above the loop branch, and the
+integrator lands one commit. Squash it (or land it by hand), or delete the branch to re-run the task."
     fi
   done < <(git for-each-ref --format='%(refname:short) %(objectname)' refs/heads/loop/)
 }
@@ -412,15 +459,16 @@ draining_reason() {
 }
 
 pool_idle() {
-  # Queued landings count as parked once landings are frozen or the night is halting.
+  # Queued landings count as parked once landings are frozen or the landing path broke. A
+  # plain halt still lands them: one worker's failure must not strand its siblings' work.
   [ "$(running_count)" -eq 0 ] && [ -z "$T2_PID" ] || return 1
-  [ "${#LAND_QUEUE[@]}" -eq 0 ] || [ "$FROZEN" = "1" ] || [ "$HALT_NIGHT" = "1" ]
+  [ "${#LAND_QUEUE[@]}" -eq 0 ] || [ "$FROZEN" = "1" ] || [ "$LAND_HALT" = "1" ]
 }
 
 finish_pool() {
   # Final slow gate over whatever landed since the last one, then the leftovers' report.
   local entry
-  if [ "$HALT_NIGHT" != "1" ] && [ "$FROZEN" != "1" ] && [ "$LANDINGS_SINCE_T2" -gt 0 ]; then
+  if [ "$LAND_HALT" != "1" ] && [ "$FROZEN" != "1" ] && [ "$LANDINGS_SINCE_T2" -gt 0 ]; then
     start_t2
     while [ -n "$T2_PID" ]; do sleep "$POOL_POLL_SECS"; reap_t2; done
   fi
@@ -428,6 +476,7 @@ finish_pool() {
     block_task "${entry%% *}" "never landed: the LOC ratchet stayed red and no deletion task funded it"
   done
   LAND_DEFERRED=()
+  report_parked
 }
 
 run_pool() {
@@ -443,9 +492,9 @@ run_pool() {
   while :; do
     reap_workers
     reap_t2
-    if [ -z "$T2_PID" ] && [ "$FROZEN" != "1" ] && [ "$HALT_NIGHT" != "1" ]; then
-      while land_next; do [ "$HALT_NIGHT" = "1" ] && break; done
-      [ "$LANDINGS_SINCE_T2" -ge "$T2_EVERY" ] && [ "$HALT_NIGHT" != "1" ] && start_t2
+    if [ -z "$T2_PID" ] && [ "$FROZEN" != "1" ] && [ "$LAND_HALT" != "1" ]; then
+      while land_next; do [ "$LAND_HALT" = "1" ] && break; done
+      [ "$LANDINGS_SINCE_T2" -ge "$T2_EVERY" ] && [ "$LAND_HALT" != "1" ] && start_t2
     fi
     reason="$(draining_reason)"
     [ -z "$reason" ] && dispatch_ready

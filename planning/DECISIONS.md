@@ -9603,3 +9603,57 @@ workers that stay out of the shared ledgers, a merge step, and gates that do not
 explicit deps. *An agent as integrator:* every step is mechanical. *Full `make check` per landing:* 12 minutes per
 task serialises the pool. *Draining workers for the slow tier:* workers never touch Docker or Neo4j, so only landing
 needs to pause. *AI merge-conflict resolution:* a rerun on the new tip is cheaper and deterministic.
+
+## DEC-373: One worker's failure never strands its siblings' finished work (parallel-loop race fixes)
+**Date:** 2026-12-03 · **Status:** ✅ ACCEPTED (owner asked for the fix, 2026-12-03 session) · **Task:** loop hygiene · **Related:** DEC-372
+
+**Context.** With `--workers 3`, a halt raised by one worker stopped *landing* as well as dispatch: the other workers
+ran to completion, but their gated commits sat on `loop/<task>` branches until a relaunch, unreported. A hunt for
+similar races found more: a check of the loop tree that popped a queue entry before failing; a committed task
+blocked because its session then timed out or lost its token; crash recovery that cherry-picked only the tip of a
+multi-commit branch (silently dropping the rest); git's background `gc --auto` repacking refs shared by every pool
+worktree mid-commit; concurrent `flag_for_human` appends interleaving their lines in the morning report; and two unit
+tests that ran the real post-session guards in the dev checkout, whose `git reset --hard` + `git clean -fd` wiped
+any uncommitted loop-script edit during `make test` (it happened while writing this fix).
+
+**Decision** (`scripts/loop_pool.sh`, `scripts/expand_loop.sh`; pinned by `tests/unit/scripts/test_loop_pool_races.py`).
+- **Two stops, not one.** `HALT_NIGHT` stops *dispatch* only; queued finished work keeps landing through T1, and the
+  final T2 still runs and pushes on green. `LAND_HALT` (via `stop_landing`) is set only when the landing path itself
+  is broken (loop tree moved, fast-forward failed); it parks the whole queue, drops no entry, and `report_parked`
+  names every parked branch in `human_verification.md`.
+- **The commit is the transaction, whatever the exit.** `on_worker_done` queues any worker branch that is exactly
+  one `Loop-Status: TASK_COMPLETE` commit above its base, for rc 0, 5, 7 and 2 alike — what a relaunch would recover.
+- **Recovery checks the same shape** (`is_finished_commit`, base = merge-base with the loop tip); anything else is
+  flagged, never half-landed.
+- **No background gc** in any git the loop starts (`GIT_CONFIG_*`: `gc.auto=0`, `maintenance.auto=false`).
+- **Flags are written whole** under a mkdir lock (waited out after ~10 s, never dropped).
+- **Tests stub `post_session_checks`** where they drive `run_one_task` from the repo root.
+
+**Not changed.** Uncommitted work of a worker killed mid-task is still discarded and the task re-run: persisting
+sessions would break the no-run-state invariant (DEC-372). A relaunch after a red T2 still starts from the red tip
+with no memory of the freeze (ISSUE-407).
+
+## DEC-374: The demo client moves to Unity and runs against tagged engine releases
+**Date:** 2026-12-03 · **Status:** ✅ ACCEPTED (owner, 2026-12-03 planning session) · **Task:** demo client · **Related:** DEC-249, `planning/UNREAL_DEFERRED.md`
+
+**Context.** The UE 5.8 `DemoGame` is slow to iterate on: agents cannot drive the Unreal editor, and every change
+needs manual editor work and hard-to-read logs. The demo has one audience (the owner) and should let the engine and
+the demo each move at their own pace.
+
+**Decision.**
+- **Unity is the demo client.** A new repo `NpcDemoUnity` (Unity 6.6, URP, local git), built and verified by agents
+  from the terminal (`unity` CLI). The UE `DemoGame` is **frozen** (tag `ue-freeze-2026-12`), not deleted.
+- **Release tags.** The owner cuts `engine-vX.Y.Z` on a commit where `make check` is green. The tag pins the code,
+  `contracts/openapi_v1.json` and the demo seed (`demo_game/seeds/`) together.
+- **Demo stack = a release worktree.** `git worktree add ../npc-engine-release engine-vX.Y.Z`, then
+  `docker compose up -d --build` inside it: compose derives the project name from the folder, so the demo gets its
+  own containers and Neo4j volume, separate from the dev, test and loop stacks. It binds `127.0.0.1:8000` like the
+  dev stack; the two never run at the same time.
+- **The game generates its DTOs from the tagged spec** (openapi-generator from its Docker image). A breaking API
+  change surfaces as a C# compile error at the next engine upgrade; `git diff engine-vA engine-vB -- contracts/` is
+  the changelog. `/health` reports `BUILD_SHA`, which the game compares against the tag.
+- **The engine does not depend on the game.** Engine gaps the demo finds become ISSUES here and reach the demo at
+  the next release.
+
+**Not changed.** The engine seed stays the only world source; the game maps npc_ids to bodies and fails its startup
+check on unmapped or missing ids. The WebSocket frame schema is not yet in `contracts/` (ISSUE-408).

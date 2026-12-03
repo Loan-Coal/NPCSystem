@@ -43,6 +43,9 @@ run_claude_session() {
   return 0
 }
 restart_after_usage_reset() { echo "RESTART"; return 1; }
+# The real post-session guards run git reset --hard + clean in the cwd (the dev checkout):
+# with an uncommitted loop-script edit they wiped the working tree (DEC-373). Not under test here.
+post_session_checks() { return 0; }
 flag_for_human() { echo "FLAG: $1"; }
 log() { :; }
 run_one_task PHASE TASK

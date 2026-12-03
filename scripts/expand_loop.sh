@@ -103,6 +103,18 @@ source "$REPO_ROOT/scripts/loop.config.sh"
 # shellcheck source=scripts/loop_pool.sh
 source "$REPO_ROOT/scripts/loop_pool.sh"
 
+# Every git the loop starts — its own, the workers', their claude sessions' — shares ONE
+# object store and ref namespace across the pool worktrees. A commit's background `gc --auto`
+# repacks refs and objects while another worktree commits or deletes a branch: a ref-lock
+# failure in a worker reads as a failed task. No background gc while the pool runs.
+if [ "${LOOP_GIT_NO_GC:-}" != "1" ]; then
+  _gc_n="${GIT_CONFIG_COUNT:-0}"
+  export "GIT_CONFIG_KEY_$_gc_n=gc.auto" "GIT_CONFIG_VALUE_$_gc_n=0"
+  export "GIT_CONFIG_KEY_$((_gc_n + 1))=maintenance.auto" "GIT_CONFIG_VALUE_$((_gc_n + 1))=false"
+  export GIT_CONFIG_COUNT=$((_gc_n + 2)) LOOP_GIT_NO_GC=1
+  unset _gc_n
+fi
+
 # --- CLI defaults ---------------------------------------------------------------------
 MAX_TASKS=0                 # 0 = unlimited
 MAX_PHASES=0
@@ -455,14 +467,18 @@ past_stop_deadline() {
 # reports (scar 6.8 — uncommitted reports trip the NEXT task's clean-tree gate)
 # ======================================================================================
 flag_for_human() {
-  local title="$1" detail="$2"
+  # Workers flag concurrently into one report. Each entry is written whole, under a mkdir
+  # lock: separate appends from several processes interleave their lines. A lock left by a
+  # killed writer is waited out for ~10 s, then ignored — a flag is never dropped.
+  local title="$1" detail="$2" lock="$HUMAN_VERIFICATION_FILE.lock" tries=0 entry
   mkdir -p "$(dirname "$HUMAN_VERIFICATION_FILE")"
-  {
-    echo ""
-    echo "## $(TIMESTAMP) — $title"
-    echo ""
-    echo "$detail"
-  } >> "$HUMAN_VERIFICATION_FILE"
+  entry="$(printf '\n## %s — %s\n\n%s' "$(TIMESTAMP)" "$title" "$detail")"
+  until mkdir "$lock" 2>/dev/null; do
+    tries=$((tries + 1)); [ "$tries" -ge 100 ] && { lock=""; break; }
+    sleep 0.1
+  done
+  printf '%s\n' "$entry" >> "$HUMAN_VERIFICATION_FILE"
+  [ -n "$lock" ] && rmdir "$lock" 2>/dev/null
   log "FLAGGED FOR HUMAN: $title"
 }
 
