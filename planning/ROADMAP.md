@@ -2645,7 +2645,7 @@ Validation:
 Done when: every listed reader reads under `data`, and `make check` is green.
 LOC: about 0 non-test. ✅ AUTO (T32.3b3, 2026-12-04)
 
-- [ ] **T32.3c** Envelope the remaining allowlisted routes and delete the allowlist
+- [x] **T32.3c** Envelope the remaining allowlisted routes and delete the allowlist
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: the remaining allowlisted route files; their tests; the matching `demo_game/` client methods; the conformance
 test; `contracts/openapi_v1.json` (re-recorded with `python scripts/check_api_contract.py --update`); every other
@@ -2662,7 +2662,7 @@ Validation:
 
 Done when: every HTTP route returns `{"ok": bool, "data": T | null, "error": str | null}`, the allowlist is gone, and
 `make check` is green.
-LOC: about −40 non-test (src).
+LOC: about −40 non-test (src). ✅ AUTO (T32.3c, 2026-12-04)
 
 - [ ] **T32.4** Generate and commit `contracts/openapi.json`; add `make generate-openapi` target
 Files: `contracts/openapi.json` (generated, committed); `Makefile` (`generate-openapi` target); tests

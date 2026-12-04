@@ -2,22 +2,16 @@
 Module: test_envelope_conformance
 Layer: api
 Purpose: Conformance test — every HTTP route's response_model must be OkEnvelope[...].
-         Routes not yet migrated are listed in ENVELOPE_ALLOWLIST (DEC-337, T32.3a).
-         T32.3b1–T32.3b3 and T32.3c empty the list.
+         Migration completed by T32.3b1–T32.3c (DEC-337).
 Does NOT: test route behaviour, middleware, or auth.
 """
 
 from __future__ import annotations
 
-import pytest
 from fastapi.routing import APIRoute
 
 from npc_engine.api.helpers.route_helpers import OkEnvelope
 from npc_engine.main import create_app
-
-# (method, path) pairs whose response_model is not yet OkEnvelope[...].
-# T32.3b3 reads evals/e2e consumers; T32.3c deletes this list.
-ENVELOPE_ALLOWLIST: frozenset[tuple[str, str]] = frozenset()
 
 
 def _is_ok_envelope(response_model: object) -> bool:
@@ -31,10 +25,9 @@ def _is_ok_envelope(response_model: object) -> bool:
 
 
 def test_all_http_routes_use_ok_envelope() -> None:
-    """Every HTTP route's response_model must be OkEnvelope[...] unless allowlisted.
+    """Every HTTP route's response_model must be OkEnvelope[...].
 
-    With an empty ENVELOPE_ALLOWLIST the test fails and prints the offending routes,
-    giving a clear migration target. T32.3b1–T32.3c empty the list.
+    All routes were migrated by T32.3b1–T32.3c. Any regression is a bug.
     """
     app = create_app()
     offenders: list[str] = []
@@ -43,12 +36,9 @@ def test_all_http_routes_use_ok_envelope() -> None:
         if not isinstance(route, APIRoute):
             continue
         for method in sorted(route.methods or ()):
-            if (method, route.path) in ENVELOPE_ALLOWLIST:
-                continue
             if not _is_ok_envelope(route.response_model):
                 offenders.append(f"  {method} {route.path} → {route.response_model}")
 
     assert not offenders, (
-        "Routes missing OkEnvelope[...] response_model "
-        "(add to ENVELOPE_ALLOWLIST or fix):\n" + "\n".join(offenders)
+        "Routes missing OkEnvelope[...] response_model:\n" + "\n".join(offenders)
     )
