@@ -302,6 +302,14 @@ Two bugs were caught this way during the build (a double phase boundary, and
 touching the loop. When copying a fixed script into the rig, copy it **after** any
 `git reset --hard` — a tracked script gets reverted otherwise.
 
+## Sharing the machine with other loops (DEC-376)
+
+- **GPU:** one lock, `%LOCALAPPDATA%\hackathons\gpu.lock`, shared with AssetLab generation and NpcDemoUnity. An
+  exclusive task waits for it (next poll); the live demo waits up to `GPU_LOCK_WAIT_SECS`, then skips. The holder
+  unloads Ollama's models before releasing. `cat "$LOCALAPPDATA/hackathons/gpu.lock/owner"` shows who holds it.
+- **Claude usage:** both loops use one account; on a limit this loop sleeps until the reset the message names.
+- **Never** touch `../npc-engine-release` during a night: the worktree guard stops the loop.
+
 ## Known Windows facts
 
 - `timeout` reports 124 but leaves the process tree alive → all timeouts go through

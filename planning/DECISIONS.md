@@ -9686,3 +9686,25 @@ ratchet had 4 lines of headroom and the funding deletions waited on all of T33 (
 
 **Not changed.** `MAX_BLOCKED_TASKS`; the owner may pass `--max-blocked` per night. A live-check task that is not
 exclusive can still overlap a T2 rebuild of the eval stack; the next night shows whether that happens.
+
+## DEC-376: The overnight loop shares the machine: a cross-repo GPU lock and reset-aware usage sleeps
+**Date:** 2026-12-04 · **Status:** ✅ ACCEPTED (owner)
+
+**Context.** The NpcDemoUnity loop (Unity batch tests, CPU) and AssetLab asset generation (Hunyuan3D/ComfyUI, GPU)
+now run on the same nights as this loop, on one 12 GB GPU and one Claude account. The loop's only GPU user is the
+host Ollama (`qwen2.5:7b`, 30 min keep-alive) during the end-of-night live demo and exclusive (eval-stack) tasks; its
+Docker services hold no VRAM. A real limit message ("You've hit your session limit · resets 5:50pm (Zone)", log of
+T10.1, 2026-09-18) was not recognised, so tasks were resumed and blocked instead of the loop sleeping.
+
+**Decision.**
+- **One GPU lock for every repo:** `%LOCALAPPDATA%\hackathons\gpu.lock` (`loop_compat.sh`, override `GPU_LOCK_DIR`), a
+  `mkdir` lock holding the holder's Windows pid, so AssetLab (Python) and NpcDemoUnity (PowerShell) use the same
+  protocol. A dead pid is reclaimed; a pid-less dir younger than 30 s is still being created.
+- An exclusive task starts only with the lock (else it is retried at the next poll); its worker's end unloads every
+  Ollama model (`keep_alive: 0`) and releases. The live demo waits up to `GPU_LOCK_WAIT_SECS` (1 h), then skips with
+  a log line (it is a report, never a gate). The exit trap releases.
+- **Usage limit:** the pattern also matches "hit your … limit" and "resets <time>"; the sleep lasts until the reset the
+  log names plus 5 min (`usage_reset_sleep_secs`), falling back to `USAGE_RESET_SLEEP_SECS`. Guards unchanged.
+
+**Not changed.** Docker services stay up as before (they hold no VRAM). The worktree guard still stops the night if
+`../npc-engine-release` changes during a task: the demo's night work never touches it.

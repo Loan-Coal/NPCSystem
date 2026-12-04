@@ -185,6 +185,7 @@ on_worker_done() {
   # count that moved while the worker ran means work may have crossed between workers.
   local k="$1" task="$2" base="$3" rc="$4" wt sha=""
   wt="$(pool_path "$k")"
+  [ "$task" = "${GPU_TASK:-}" ] && { compat_gpu_free; GPU_TASK=""; }
   if [ "$DRY_RUN" = "1" ]; then
     [ "$rc" -eq 0 ] && { DRY_DONE="$(_csv_add "$DRY_DONE" "$task")"; TASKS_DONE=$((TASKS_DONE + 1))
                          log "dry run: $task would land now"; }
@@ -440,6 +441,9 @@ dispatch_ready() {
       # slow-gated tree: nothing running, no T2 running, no landing since the last T2.
       [ -n "$T2_PID" ] && return 0
       if [ "$LANDINGS_SINCE_T2" -gt 0 ]; then start_t2; return 0; fi
+      # It may drive the eval stack (Ollama): hold the shared GPU, or retry at the next poll.
+      [ "$DRY_RUN" = "1" ] || compat_gpu_lock_try "npcsystem-$task" || continue
+      GPU_TASK="$task"
     fi
     owner_run_gate "$task"; rc=$?
     if [ "$rc" -eq 3 ]; then block_task "$task" "owner run needed first (see the flag above)"; continue; fi

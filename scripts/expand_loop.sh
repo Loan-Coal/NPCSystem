@@ -154,6 +154,7 @@ on_loop_exit() {
   fi
   # The ack means "this loop is idle"; a dead loop is not. The REQUEST is the operator's.
   rm -f "$PAUSE_ACK_FILE"
+  compat_gpu_lock_release
   compat_lock_release "$LOCK_DIR"
   return 0
 }
@@ -392,6 +393,10 @@ report_demo_live() {
   if ! docker info >/dev/null 2>&1; then
     log "demo-run-live: stack unavailable (docker not reachable) — not run"; return 0
   fi
+  if ! compat_gpu_lock_wait npcsystem-demo-live "$GPU_LOCK_WAIT_SECS"; then
+    log "demo-run-live: GPU busy for ${GPU_LOCK_WAIT_SECS}s (holder: $(cat "$GPU_LOCK_DIR/owner" 2>/dev/null)) — not run"
+    return 0
+  fi
   logfile="$LOOP_LOG_DIR/demo-run-live-$(date +%Y%m%d-%H%M%S).log"
   sha="$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
   compat_run_timeout "$DEMO_LIVE_TIMEOUT_SECS" "$logfile" bash -c "
@@ -409,6 +414,7 @@ report_demo_live() {
         "$(printf '%s\n\nLog: %s\n\n%s' "${verdict:-no DEMO_LIVE verdict line (rc=$rc)}" "$logfile" \
            "$(grep -v 'HTTP Request' "$logfile" 2>/dev/null | tail -15)")" ;;
   esac
+  compat_gpu_free
   return 0
 }
 
@@ -531,7 +537,18 @@ new_session_id() {
 RESUME_PROMPT="${RESUME_PROMPT:-/expand-linear-resume}"
 
 looks_like_usage_limit() {
-  grep -qaiE 'usage limit reached|approaching your usage limit|resets at|rate.?limit exceeded' "$1" 2>/dev/null
+  # The CLI's own wording changes: "You've hit your session limit · resets 5:50pm (Zone)" (2026-09-18).
+  grep -qaiE 'usage limit reached|approaching your usage limit|hit your [a-z ]*limit|resets (at )?[0-9]|rate.?limit exceeded' "$1" 2>/dev/null
+}
+
+usage_reset_sleep_secs() {
+  # Seconds until the reset the log names, plus 5 min; USAGE_RESET_SLEEP_SECS when it names none.
+  local when now target
+  when="$(grep -aoiE 'resets (at )?[^(]*' "$1" 2>/dev/null | tail -1 | sed -E 's/^resets (at )?//I; s/,//g; s/[[:space:]]+$//')"
+  now="$(date +%s)"
+  target="$( [ -n "$when" ] && date -d "$when" +%s 2>/dev/null )" || { echo "$USAGE_RESET_SLEEP_SECS"; return 0; }
+  [ "$target" -le "$now" ] && target=$((target + 86400))
+  echo $((target - now + 300))
 }
 
 # ISSUE-370: a session whose whole log is the CLI's "Execution error" did no work and is
@@ -587,8 +604,9 @@ restart_after_usage_reset() {
     git stash push -u -m "loop-auto-restart $(TIMESTAMP)" >/dev/null 2>&1 || true
     log "stashed uncommitted work before the usage-reset sleep"
   fi
-  log "usage limit hit — sleeping ${USAGE_RESET_SLEEP_SECS}s, then re-exec"
-  sleep "$USAGE_RESET_SLEEP_SECS"
+  local secs; secs="$(usage_reset_sleep_secs "$LOOP_STATE_DIR/last_usage.log")"
+  log "usage limit hit — sleeping ${secs}s (until the named reset), then re-exec"
+  sleep "$secs"
   compat_lock_release "$LOCK_DIR"
   export LOOP_RESTART_COUNT=$(( ${LOOP_RESTART_COUNT:-0} + 1 ))
   exec bash "$REPO_ROOT/scripts/expand_loop.sh" "${ORIGINAL_ARGV[@]}"
@@ -675,7 +693,7 @@ handle_task_result() {
       log "task $task halted: ${token#HALT }"
       return "$TASK_RC_BLOCKED" ;;
     "")
-      looks_like_usage_limit "$tasklog" && return "$TASK_RC_USAGE"
+      looks_like_usage_limit "$tasklog" && { cp "$tasklog" "$LOOP_STATE_DIR/last_usage.log" 2>/dev/null; return "$TASK_RC_USAGE"; }
       flag_for_human "no status token from task $task" \
         "The session ended without a bare AUTO_STATUS line, and so did its one resume
 (DEC-361; a usage limit or a bare 'Execution error' is never resumed). Log: $tasklog"
