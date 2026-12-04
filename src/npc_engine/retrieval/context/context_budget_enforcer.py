@@ -27,7 +27,6 @@ __all__ = [
     "ContextCompressionCache",
     "COMPRESSION_SUFFIX",
     "build_compression_cache_key",
-    "enforce_context_budget",
     "fill_to_budget",
     "fill_to_budget_with_report",
 ]
@@ -37,82 +36,6 @@ TIER0_MAX_TOKENS = 380
 
 TIER_DROP_ORDER: dict[str, int] = {"tierA": 2, "tierB": 1, "tierC": 0}
 """Post-serialization drop precedence: lower value is dropped first (tier C before A)."""
-
-
-def enforce_context_budget(
-    *,
-    context: MergedContext,
-    llm_config: LLMConfig,
-    compression_cache: ContextCompressionCache | None = None,
-) -> MergedContext:
-    """Apply tier-aware budget policy with compression for compressible tiers.
-
-    Tier 0 is always included and validated against TIER0_MAX_TOKENS (data error if exceeded).
-    Tier A uses pinned-core + ranked-pool fill: pinned items are always included; the
-    remaining budget is filled from non-pinned pool ordered by priority descending.
-    Tiers B and C are compressed and/or dropped to fit their configured budgets.
-
-    Args:
-        context: Merged context to enforce budgets on.
-        llm_config: LLM configuration carrying per-tier token budgets and compression settings.
-        compression_cache: Optional pre-warmed compression cache; a new cache is created if omitted.
-
-    Returns:
-        A new MergedContext with tier A trimmed to budget and tier B/C compressed or dropped.
-
-    Raises:
-        ContextBudgetError: Only if tier0 exceeds TIER0_MAX_TOKENS or session turns exceed
-            their sub-budget (both are data errors, not pool-overflow conditions).
-    """
-
-
-    cache = compression_cache or ContextCompressionCache()
-
-    tier0_items = [item for item in context.items if item.tier == "tier0"]
-    tier_a_items = [item for item in context.items if item.tier == "tierA"]
-    tier_b_items = [item for item in context.items if item.tier == "tierB"]
-    tier_c_items = [item for item in context.items if item.tier == "tierC"]
-
-    tier0_tokens = sum(estimate_tokens(item.text) for item in tier0_items)
-    if tier0_tokens > TIER0_MAX_TOKENS:
-        raise ContextBudgetError(
-            tier="tier0",
-            used_tokens=tier0_tokens,
-            budget_tokens=TIER0_MAX_TOKENS,
-            detail="Tier 0 (world + emotion) exceeds non-compressible cap.",
-        )
-
-    session_items = [item for item in tier_a_items if item.key == "session"]
-    session_tokens = sum(estimate_tokens(item.text) for item in session_items)
-    if session_tokens > llm_config.session_turns_budget_tokens:
-        raise ContextBudgetError(
-            tier="session_turns",
-            used_tokens=session_tokens,
-            budget_tokens=llm_config.session_turns_budget_tokens,
-            detail="Session turns exceed Tier A sub-budget and are non-compressible.",
-        )
-
-    tier_a_fitted = _fit_tier_a_pinned_pool(
-        items=tier_a_items,
-        budget_tokens=llm_config.tier_budget_tokens.tier_a,
-    )
-
-    tier_b_fitted = _fit_compressible_tier(
-        tier_name="tier_b",
-        items=tier_b_items,
-        budget_tokens=llm_config.tier_budget_tokens.tier_b,
-        llm_config=llm_config,
-        cache=cache,
-    )
-    tier_c_fitted = _fit_compressible_tier(
-        tier_name="tier_c",
-        items=tier_c_items,
-        budget_tokens=llm_config.tier_budget_tokens.tier_c,
-        llm_config=llm_config,
-        cache=cache,
-    )
-
-    return MergedContext(items=[*tier0_items, *tier_a_fitted, *tier_b_fitted, *tier_c_fitted])
 
 
 def _fit_compressible_tier(

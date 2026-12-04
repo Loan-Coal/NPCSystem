@@ -2989,7 +2989,7 @@ Done when:
 
 LOC: about −219 non-test (src).
 
-- [ ] **T34.3a** Delete `enforce_context_budget` and the private re-exports in `retrieval/context/`
+- [x] **T34.3a** Delete `enforce_context_budget` and the private re-exports in `retrieval/context/`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/retrieval/context/context_budget_enforcer.py` :30,42-115;
 `src/npc_engine/retrieval/context/__init__.py` :19,30-47,62-103; the tests that import the deleted names.
@@ -3016,7 +3016,7 @@ Done when:
 - `grep -cE "^\s+_[a-z]" src/npc_engine/retrieval/context/__init__.py` is 0;
 - `make check` is green.
 
-LOC: about −90 non-test (src).
+LOC: about −90 non-test (src). ✅ AUTO (T34.3a, 2026-12-04)
 
 - [ ] **T34.3b** Delete the duplicate `EmbeddingIndexProtocol` and the legacy `DialogueContextCache`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311

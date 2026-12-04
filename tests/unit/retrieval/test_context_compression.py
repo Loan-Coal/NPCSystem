@@ -15,10 +15,9 @@ from npc_engine.retrieval.context import (
     COMPRESSION_SUFFIX,
     MIN_COMPRESSED_CHARS,
     ContextCompressionCache,
-    _compress_text,
-    _extract_graph_timestamp,
     build_compression_cache_key,
 )
+from npc_engine.retrieval.context.context_compression import _compress_text, _extract_graph_timestamp
 from npc_engine.retrieval.context import ContextItem
 from npc_engine.retrieval.context import CHARS_PER_TOKEN_ESTIMATE
 
