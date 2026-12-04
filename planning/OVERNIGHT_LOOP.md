@@ -302,7 +302,7 @@ Two bugs were caught this way during the build (a double phase boundary, and
 touching the loop. When copying a fixed script into the rig, copy it **after** any
 `git reset --hard` — a tracked script gets reverted otherwise.
 
-## Sharing the machine with other loops (DEC-375)
+## Sharing the machine with other loops (DEC-376)
 
 - **GPU:** one lock, `%LOCALAPPDATA%\hackathons\gpu.lock`, shared with AssetLab generation and NpcDemoUnity. An
   exclusive task waits for it (next poll); the live demo waits up to `GPU_LOCK_WAIT_SECS`, then skips. The holder

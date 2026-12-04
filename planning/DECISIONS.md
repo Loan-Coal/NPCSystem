@@ -9658,7 +9658,7 @@ the demo each move at their own pace.
 **Not changed.** The engine seed stays the only world source; the game maps npc_ids to bodies and fails its startup
 check on unmapped or missing ids. The WebSocket frame schema is not yet in `contracts/` (ISSUE-408).
 
-## DEC-375: The overnight loop shares the machine: a cross-repo GPU lock and reset-aware usage sleeps
+## DEC-376: The overnight loop shares the machine: a cross-repo GPU lock and reset-aware usage sleeps
 **Date:** 2026-12-04 · **Status:** ✅ ACCEPTED (owner)
 
 **Context.** The NpcDemoUnity loop (Unity batch tests, CPU) and AssetLab asset generation (Hunyuan3D/ComfyUI, GPU)
