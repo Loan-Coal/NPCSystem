@@ -3846,7 +3846,7 @@ The two counters these tasks use, for `<file> <function>`:
 - statements: `python -c "import ast,sys;f,n=sys.argv[1:];t=ast.parse(open(f,encoding='utf-8').read());print(max(sum(isinstance(s,ast.stmt) for s in ast.walk(x))-1 for x in ast.walk(t) if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name==n))"`
 - depth: `python -c "import ast,sys;f,n=sys.argv[1:];t=ast.parse(open(f,encoding='utf-8').read());B=(ast.If,ast.For,ast.AsyncFor,ast.While,ast.With,ast.AsyncWith,ast.Try);d=lambda x,k=0:max([k]+[d(c,k+isinstance(c,B)) for c in ast.iter_child_nodes(x)]);print(max(d(x) for x in ast.walk(t) if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name==n))"`
 
-- [ ] **T38.1** One HTTP-error translation for the LLM adapters
+- [x] **T38.1** One HTTP-error translation for the LLM adapters
 Files: `src/npc_engine/engines/llm/ollama_adapter.py`, `src/npc_engine/engines/llm/openai_adapter.py`; a new
 `src/npc_engine/engines/llm/http_errors.py`; `src/npc_engine/engines/llm/factory.py` (the extension-point comment);
 tests in `tests/unit/llm/`.
@@ -3871,7 +3871,7 @@ Done when:
 - a test maps each of the three httpx errors to its engine error through the helper;
 - `make check` is green.
 
-LOC: about −20 non-test (src).
+LOC: about −20 non-test (src). ✅ AUTO (T38.1, 2026-12-04)
 
 - [ ] **T38.2** `NoReturn` instead of `assert` in the graph writers; flatten the treaty check
 Files: `src/npc_engine/graph/economy/currency_writer.py` :180; `src/npc_engine/graph/economy/item_writer.py` :94;

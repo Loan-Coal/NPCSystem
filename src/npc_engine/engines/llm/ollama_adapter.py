@@ -18,6 +18,7 @@ import httpx
 
 from npc_engine.config import DEFAULT_OLLAMA_KEEP_ALIVE, get_settings
 from npc_engine.engines.llm.factory import _resolve_timeout, register_backend as _register_backend
+from npc_engine.engines.llm.http_errors import translate_http_errors
 from npc_engine.engines.llm.llm_metrics import (
     OLLAMA_BACKEND_LABEL,
     LlmCallMode,
@@ -26,7 +27,7 @@ from npc_engine.engines.llm.llm_metrics import (
 from npc_engine.engines.llm.ollama_payload import build_ollama_options, build_ollama_payload
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.engines.llm.prompt_eval_log import log_prompt_eval
-from npc_engine.utils.errors import LLMRequestError, LLMTimeoutError
+from npc_engine.utils.errors import LLMRequestError
 
 if TYPE_CHECKING:
     from npc_engine.config import Settings
@@ -137,15 +138,9 @@ class OllamaAdapter(LLMClientProtocol):
             system=system,
         )
         started_at = perf_counter()
-        try:
+        with translate_http_errors(self.model_name(), self._timeout_seconds):
             response = await self._client.post(f"{self._base_url}/api/generate", json=payload)
             response.raise_for_status()
-        except httpx.TimeoutException as error:
-            raise LLMTimeoutError(model=self.model_name(), timeout_s=self._timeout_seconds) from error
-        except httpx.HTTPStatusError as error:
-            raise LLMRequestError(model=self.model_name(), detail=f"http_error:{error.response.status_code}") from error
-        except httpx.HTTPError as error:
-            raise LLMRequestError(model=self.model_name(), detail="http_error") from error
         try:
             data = response.json()
         except ValueError as error:
@@ -202,15 +197,9 @@ class OllamaAdapter(LLMClientProtocol):
             system=system,
         )
         started_at = perf_counter()
-        try:
+        with translate_http_errors(self.model_name(), self._timeout_seconds):
             response = await self._client.post(f"{self._base_url}/api/generate", json=payload)
             response.raise_for_status()
-        except httpx.TimeoutException as error:
-            raise LLMTimeoutError(model=self.model_name(), timeout_s=self._timeout_seconds) from error
-        except httpx.HTTPStatusError as error:
-            raise LLMRequestError(model=self.model_name(), detail=f"http_error:{error.response.status_code}") from error
-        except httpx.HTTPError as error:
-            raise LLMRequestError(model=self.model_name(), detail="http_error") from error
         try:
             data = response.json()
             if not isinstance(data, dict):
