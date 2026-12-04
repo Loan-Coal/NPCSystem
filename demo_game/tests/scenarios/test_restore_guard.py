@@ -2,7 +2,7 @@
 Module: test_restore_guard
 Layer: demo_game (tests)
 Purpose: Unit tests for the live-writer probe that guards destructive restores (ISSUE-188).
-Dependencies: demo_game.restore_guard, pytest, demo_game.tests.conftest fakes
+Dependencies: demo_game.state.restore_guard, pytest, demo_game.tests.conftest fakes
 Used by: make test-demo
 """
 
@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from demo_game import restore_guard
+from demo_game.state import restore_guard
 from demo_game.tests.conftest import FakeSession, world_clock_row
 
 

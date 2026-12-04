@@ -1,5 +1,5 @@
 """
-Module: arc_choice
+Module: demo_game.state.arc_choice
 Layer: demo_game
 Purpose: Enum of available demo arcs selectable from the start menu.
 Dependencies: enum

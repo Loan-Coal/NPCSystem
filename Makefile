@@ -770,7 +770,7 @@ test-demo:
 # Run once before the demo to capture the clean seeded state.
 demo-snapshot:
 	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app \
-		python -m demo_game.snapshot --mode snapshot --path /work/.cache/demo/snapshot.json
+		python -m demo_game.state.snapshot --mode snapshot --path /work/.cache/demo/snapshot.json
 
 # eval-world-snapshot: capture the eval-world baseline WITH the derived-field strip.
 # DEC-206 step 5 + DEC-211 Decision 3: `embedding`, `last_embedding_indexed_at`,
@@ -779,7 +779,7 @@ demo-snapshot:
 # EMBEDDING_MODEL produced it. The strip used to be a script in a session-scoped temp
 # directory; it is a flag now, so a clean checkout can regenerate the baseline.
 eval-world-snapshot:
-	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app 		python -m demo_game.snapshot --mode snapshot 			--path /work/evals/fixtures/eval_world_baseline.json --strip-derived
+	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app 		python -m demo_game.state.snapshot --mode snapshot 			--path /work/evals/fixtures/eval_world_baseline.json --strip-derived
 
 # demo-restore: wipe Neo4j graph and reimport from .cache/demo/snapshot.json
 # Use between demo takes to reset the world to the snapshot state.
@@ -798,14 +798,14 @@ eval-world-reset:
 # The engine's tick autopilot writes :WorldState every TICK_INTERVAL_SECONDS (10s), so a
 # restore racing a running app used to leave the graph HALF-WIPED (ISSUE-188). The app is
 # stopped for the duration here, matching what planning/Run-OvernightCombined.ps1
-# already does; demo_game/restore_guard.py additionally refuses the restore if anything is
+# already does; demo_game/state/restore_guard.py additionally refuses the restore if anything is
 # still writing, so neither path can corrupt the graph. `docker compose run app` starts its
 # own one-off container, so the restore works fine while the service is down. The app is
 # always brought back up, even when the restore fails, and the restore's status is preserved.
 restore-with-app-stopped:
 	docker compose stop app
 	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app \
-		python -m demo_game.snapshot --mode restore --path $(SNAPSHOT_PATH); \
+		python -m demo_game.state.snapshot --mode restore --path $(SNAPSHOT_PATH); \
 	status=$$?; \
 	docker compose up -d; \
 	echo "[make] waiting for the engine to answer /health ..."; \

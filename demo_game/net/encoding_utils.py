@@ -1,11 +1,11 @@
 """
-Module: encoding_utils
+Module: demo_game.net.encoding_utils
 Layer: demo_game (external client)
 Purpose: Ensure stdout and stderr are configured for UTF-8 output so that
          non-ASCII content (NPC dialogue, em-dashes, Unicode symbols) does not
          cause UnicodeEncodeError on cp1252 Windows consoles.
 Dependencies: sys (stdlib only — no src/ imports)
-Used by: demo_game.run (main entry point), e2e/scenarios/conftest.py
+Used by: demo_game.runners (main entry point), e2e/scenarios/conftest.py
 """
 
 from __future__ import annotations

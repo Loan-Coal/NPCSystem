@@ -3,7 +3,7 @@ Module: run_scenes
 Layer: demo_game
 Purpose: All Scene subclass definitions for the scripted demo runner. Extracted
          from run.py to keep each file under the 300-line limit.
-Dependencies: demo_game.client, demo_game.dialogue_ws, demo_game.constants
+Dependencies: demo_game.client, demo_game.net.dialogue_ws, demo_game.constants
 Used by: demo_game.runners.run
 
 Note: file intentionally exceeds 300-line limit — see DEC-051.
@@ -28,7 +28,7 @@ from demo_game.constants import (
 # Safety margin on top of the WS recv timeout so the queue drain never blocks
 # indefinitely if the daemon thread exits without queuing an event (ISSUE-347).
 _WS_QUEUE_TIMEOUT_S: float = NPC_DIALOGUE_TIMEOUT_S + 10.0
-from demo_game.dialogue_ws import dialogue_ws_worker
+from demo_game.net.dialogue_ws import dialogue_ws_worker
 from demo_game.branches.branch_node import build_garrick_branch
 from demo_game.branches.branch_state import load_branch_state, save_branch_state
 

@@ -1,10 +1,10 @@
 """
-Module: derived_fields
+Module: demo_game.state.derived_fields
 Layer: demo_game (standalone CLI support — no engine layer imports)
 Purpose: Name the node properties that are DERIVED from world state, and strip them out
          of a snapshot before it is committed as a fixture.
 Dependencies: none (pure data + one pure function).
-Used by: demo_game.snapshot (re-exports both names and wires --strip-derived).
+Used by: demo_game.state.snapshot (re-exports both names and wires --strip-derived).
 
 Split out of snapshot.py, which is at its 300-line cap; this is a coherent unit on its
 own and is the artifact DEC-211 Decision 3 asks for.
@@ -32,7 +32,7 @@ session-scoped temp directory and become something a clean checkout can run.
 
 DEC-206's procedure step 4/5 is now:
 
-    python -m demo_game.snapshot --mode snapshot --path <out.json> --strip-derived
+    python -m demo_game.state.snapshot --mode snapshot --path <out.json> --strip-derived
 
 or `make eval-world-snapshot`.
 """

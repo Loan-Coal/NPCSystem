@@ -20,7 +20,7 @@ import sys
 
 import httpx
 
-from demo_game.dialogue_ws import dialogue_ws_worker
+from demo_game.net.dialogue_ws import dialogue_ws_worker
 
 # ---------------------------------------------------------------------------
 # Constants

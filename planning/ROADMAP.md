@@ -3246,7 +3246,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T35.5** Group the `demo_game/` root into `state/` and `net/`
+- [x] **T35.5** Group the `demo_game/` root into `state/` and `net/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` `demo_game/snapshot.py`, `restore_guard.py`, `derived_fields.py`, `arc_choice.py` into a new
 `demo_game/state/`; `dialogue_ws.py` and `encoding_utils.py` into a new `demo_game/net/`; one `__init__.py` with a
@@ -3269,7 +3269,7 @@ Done when:
 - `python -c "import demo_game.state.snapshot, demo_game.net.dialogue_ws"` exits 0;
 - `make check` is green.
 
-LOC: about +16 non-test (two package docstrings).
+LOC: about +16 non-test (two package docstrings). ✅ AUTO (T35.5, 2026-12-04)
 
 - [ ] **T35.6** Move the probes and benchmarks into `scripts/probes/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

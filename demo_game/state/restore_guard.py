@@ -1,9 +1,9 @@
 """
-Module: restore_guard
+Module: demo_game.state.restore_guard
 Layer: demo_game (standalone CLI tool — no engine layer imports)
 Purpose: Detect a live Neo4j writer before a destructive graph restore and refuse to proceed.
 Dependencies: os, time, pydantic
-Used by: demo_game.snapshot (do_restore)
+Used by: demo_game.state.snapshot (do_restore)
 """
 
 from __future__ import annotations

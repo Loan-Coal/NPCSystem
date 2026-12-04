@@ -1,12 +1,12 @@
 """
-Module: dialogue_ws
+Module: demo_game.net.dialogue_ws
 Layer: demo_game
 Purpose: WebSocket dialogue streaming client for the demo game. Connects to the
          engine's /v1/ws/dialogue endpoint, forwards token chunks and completion
          metadata through a queue for the main thread to consume each frame.
 Dependencies: websockets (via uvicorn[standard] transitive dep), json, queue,
               demo_game.constants
-Used by: demo_game.game_controller
+Used by: demo_game.runners, demo_game.quickstart
 """
 
 from __future__ import annotations

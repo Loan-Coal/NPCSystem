@@ -1,8 +1,8 @@
 """
-Module: snapshot
+Module: demo_game.state.snapshot
 Layer: demo_game (standalone CLI tool — no engine layer imports)
 Purpose: Export and restore Neo4j graph state for demo resets between takes.
-Dependencies: neo4j (sync driver), json, pathlib, argparse, os, demo_game.restore_guard
+Dependencies: neo4j (sync driver), json, pathlib, argparse, os, demo_game.state.restore_guard
 Used by: Makefile targets demo-snapshot, demo-restore and eval-world-snapshot
 Public surface: do_snapshot, do_restore, and the re-exported
                DERIVED_NODE_FIELDS / strip_derived_fields (DEC-211 Decision 3).
@@ -19,8 +19,8 @@ from typing import Any
 
 from neo4j import GraphDatabase, Driver
 
-from demo_game.derived_fields import DERIVED_NODE_FIELDS, strip_derived_fields
-from demo_game.restore_guard import (
+from demo_game.state.derived_fields import DERIVED_NODE_FIELDS, strip_derived_fields
+from demo_game.state.restore_guard import (
     REMEDY_HINT,
     LiveWriterDetectedError,
     assert_no_live_writer,

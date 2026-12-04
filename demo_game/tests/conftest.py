@@ -2,7 +2,7 @@
 Package: demo_game.tests
 Layer: demo_game (test fixtures)
 Purpose: Shared pytest fixtures for demo_game unit tests.
-Dependencies: unittest.mock, demo_game.restore_guard
+Dependencies: unittest.mock, demo_game.state.restore_guard
 Used by: demo_game.tests.core.test_client, demo_game.tests.scenarios.test_snapshot,
     demo_game.tests.scenarios.test_restore_guard
 """
@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from demo_game import restore_guard
+from demo_game.state import restore_guard
 
 
 def _make_response(status_code: int, body: dict) -> MagicMock:

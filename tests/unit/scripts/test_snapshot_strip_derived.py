@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 
-from demo_game.snapshot import DERIVED_NODE_FIELDS, strip_derived_fields
+from demo_game.state.snapshot import DERIVED_NODE_FIELDS, strip_derived_fields
 
 
 def test_every_derived_embedding_field_is_named() -> None:

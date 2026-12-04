@@ -27,7 +27,7 @@ from typing import Any, Callable
 
 from demo_game.client import EngineClient
 from demo_game.config import DemoConfig
-from demo_game.encoding_utils import ensure_utf8_stdout
+from demo_game.net.encoding_utils import ensure_utf8_stdout
 from demo_game.runners.transcript import RecordingClientWrapper, TranscriptRecorder
 from demo_game.runners.run_scenes import (
     AntiHallucinationBeat,

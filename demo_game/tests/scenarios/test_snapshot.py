@@ -2,7 +2,7 @@
 Module: test_snapshot
 Layer: demo_game (tests)
 Purpose: Unit tests for snapshot export/restore logic (no Neo4j required).
-Dependencies: demo_game.snapshot, unittest.mock, json, pathlib, pytest,
+Dependencies: demo_game.state.snapshot, unittest.mock, json, pathlib, pytest,
     demo_game.tests.conftest fakes
 Used by: make test-demo
 """
@@ -17,7 +17,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from demo_game.tests.conftest import FakeDriver, FakeSession, world_clock_row
-from demo_game.snapshot import (
+from demo_game.state.snapshot import (
     CYPHER_REMOVE_SNAP_PROP,
     CYPHER_WIPE,
     EXIT_LIVE_WRITER,
@@ -228,7 +228,7 @@ def test_do_snapshot_writes_json(tmp_path: Path) -> None:
     mock_driver.session.return_value = mock_session
     mock_driver.close = MagicMock()
 
-    with patch("demo_game.snapshot._open_driver", return_value=mock_driver):
+    with patch("demo_game.state.snapshot._open_driver", return_value=mock_driver):
         do_snapshot(snapshot_path)
 
     assert snapshot_path.exists()
@@ -269,7 +269,7 @@ def _write_snapshot(tmp_path: Path) -> Path:
 def restore_session(stable_graph, monkeypatch: pytest.MonkeyPatch) -> FakeSession:
     """A fake session over an idle graph, wired into do_restore's driver."""
     session = FakeSession(stable_graph)
-    monkeypatch.setattr("demo_game.snapshot._open_driver", lambda: FakeDriver(session))
+    monkeypatch.setattr("demo_game.state.snapshot._open_driver", lambda: FakeDriver(session))
     return session
 
 
@@ -321,7 +321,7 @@ def test_do_restore_lets_a_constraint_error_out_so_the_write_rolls_back(
 
     session = FakeSession(stable_graph, fail_on="CREATE (n:")
     driver = FakeDriver(session)
-    monkeypatch.setattr("demo_game.snapshot._open_driver", lambda: driver)
+    monkeypatch.setattr("demo_game.state.snapshot._open_driver", lambda: driver)
 
     with pytest.raises(ConstraintError):
         do_restore(_write_snapshot(tmp_path))
@@ -339,7 +339,7 @@ def test_do_restore_aborts_before_the_wipe_when_a_writer_is_live(
             {"node_count": 248, "rel_count": 233, "clocks": [world_clock_row("world", 42)]},
         ]
     )
-    monkeypatch.setattr("demo_game.snapshot._open_driver", lambda: FakeDriver(session))
+    monkeypatch.setattr("demo_game.state.snapshot._open_driver", lambda: FakeDriver(session))
 
     with pytest.raises(SystemExit) as excinfo:
         do_restore(_write_snapshot(tmp_path))
@@ -360,7 +360,7 @@ def test_live_writer_abort_names_the_change_and_the_remedy(
             {"node_count": 250, "rel_count": 233, "clocks": [world_clock_row("world", 41)]},
         ]
     )
-    monkeypatch.setattr("demo_game.snapshot._open_driver", lambda: FakeDriver(session))
+    monkeypatch.setattr("demo_game.state.snapshot._open_driver", lambda: FakeDriver(session))
 
     with pytest.raises(SystemExit):
         do_restore(_write_snapshot(tmp_path))
