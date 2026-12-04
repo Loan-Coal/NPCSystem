@@ -99,3 +99,7 @@ MAX_USAGE_RESTARTS="${MAX_USAGE_RESTARTS:-4}"
 MIN_SECS_BETWEEN_RESTARTS="${MIN_SECS_BETWEEN_RESTARTS:-300}"
 USAGE_RESET_SLEEP_SECS="${USAGE_RESET_SLEEP_SECS:-18000}"
 MAX_LOOP_STASHES="${MAX_LOOP_STASHES:-3}"
+
+# ── shared GPU (loop_compat.sh GPU lock; ../AssetLab generation takes the same lock) ──
+# How long the end-of-night live demo waits for a running generation job before skipping.
+GPU_LOCK_WAIT_SECS="${GPU_LOCK_WAIT_SECS:-3600}"

@@ -192,6 +192,51 @@ compat_services_down() {
   return 0
 }
 
+# --- cross-repo GPU lock: one GPU user at a time (NPCSystem's Ollama, AssetLab generation) ---
+# A mkdir lock holding the holder's WINDOWS pid, so ../AssetLab (Python) and ../NpcDemoUnity
+# (PowerShell) read the same lock. Same path and format in all three repos.
+GPU_LOCK_DIR="${GPU_LOCK_DIR:-${LOCALAPPDATA:-$HOME}/hackathons/gpu.lock}"
+
+compat_winpid_alive() {
+  [ -n "$1" ] && tasklist //FI "PID eq $1" //NH 2>/dev/null | grep -qw "$1"
+}
+
+compat_gpu_lock_try() {
+  # Usage: compat_gpu_lock_try <owner> -> 0 held by this shell now, 1 held by a live process.
+  # A lock dir younger than 30 s with no pid yet is being created: held, not stale.
+  mkdir -p "$(dirname "$GPU_LOCK_DIR")" 2>/dev/null
+  if ! mkdir "$GPU_LOCK_DIR" 2>/dev/null; then
+    [ -s "$GPU_LOCK_DIR/pid" ] || [ $(( $(date +%s) - $(stat -c %Y "$GPU_LOCK_DIR" 2>/dev/null || echo 0) )) -ge 30 ] || return 1
+    compat_winpid_alive "$(cat "$GPU_LOCK_DIR/pid" 2>/dev/null)" && return 1
+    rm -rf "$GPU_LOCK_DIR" 2>/dev/null; mkdir "$GPU_LOCK_DIR" 2>/dev/null || return 1
+  fi
+  compat_winpid $$ > "$GPU_LOCK_DIR/pid"
+  echo "$1" > "$GPU_LOCK_DIR/owner"
+}
+
+compat_gpu_lock_wait() {
+  # Usage: compat_gpu_lock_wait <owner> <secs> -> 0 acquired within <secs>, 1 not.
+  local deadline=$(( $(date +%s) + $2 ))
+  until compat_gpu_lock_try "$1"; do
+    [ "$(date +%s)" -ge "$deadline" ] && return 1
+    sleep 30
+  done
+}
+
+compat_gpu_lock_release() {
+  [ "$(cat "$GPU_LOCK_DIR/pid" 2>/dev/null)" = "$(compat_winpid $$)" ] && rm -rf "$GPU_LOCK_DIR" 2>/dev/null
+  return 0
+}
+
+compat_gpu_free() {
+  # Unload every Ollama model (keep_alive 0) so the VRAM is really free, then release the lock.
+  local m
+  for m in $(curl -s -m 5 http://localhost:11434/api/ps 2>/dev/null | grep -o '"name":"[^"]*"' | cut -d'"' -f4); do
+    curl -s -m 60 http://localhost:11434/api/generate -d "{\"model\":\"$m\",\"keep_alive\":0}" >/dev/null 2>&1
+  done
+  compat_gpu_lock_release
+}
+
 compat_ollama_ready() {
   curl -s -m 5 http://localhost:11434/api/tags >/dev/null 2>&1
 }
