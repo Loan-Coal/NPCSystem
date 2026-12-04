@@ -3046,7 +3046,7 @@ Validation:
 Done when: both greps print nothing / 0, and `make check` is green.
 LOC: about −60 non-test (src).
 
-- [ ] **T34.4** Delete the tests that cannot fail or duplicate a gate
+- [x] **T34.4** Delete the tests that cannot fail or duplicate a gate
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: delete `tests/unit/test_ports_collapse_t9b.py`, `tests/unit/test_ports_collapse_t9c.py`,
 `tests/unit/conformance/test_sev04_gossip_graph_layer.py`,
@@ -3080,7 +3080,7 @@ Done when:
 - `grep -c "def test_no_wildcard_imports\|def test_quest_generation_god_port_removed" -r tests/unit` is 0;
 - `make check` is green.
 
-LOC: 0 non-test; about −350 test.
+LOC: 0 non-test; about −350 test. ✅ AUTO (T34.4, 2026-12-05)
 
 - [ ] **T34.5** One honest `.env.example`; drop the Qdrant arm and the inert second copy (ISSUE-297)
 Pre-approved: file-deletion, public-interface · owner 2026-10-21, 2026-11-26 · DEC-311, DEC-369

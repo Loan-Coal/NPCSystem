@@ -5,15 +5,6 @@ Cypher + store lives in graph/, not engines/.
 
 from __future__ import annotations
 
-import pytest
-
-
-def test_idempotency_store_importable_from_graph_layer() -> None:
-    """Neo4jIdempotencyStore must live in graph.idempotency_writer."""
-    from npc_engine.graph.idempotency.idempotency_writer import Neo4jIdempotencyStore  # noqa: F401
-
-    assert Neo4jIdempotencyStore is not None
-
 
 def test_idempotency_queries_importable_from_graph_layer() -> None:
     """Cypher constants must live in graph.idempotency_queries."""
@@ -27,13 +18,6 @@ def test_idempotency_queries_importable_from_graph_layer() -> None:
     )
 
     assert CYPHER_GET_RECORD != ""
-
-
-def test_idempotency_models_importable_from_graph_layer() -> None:
-    """IdempotencyRecord must live in graph.idempotency_models."""
-    from npc_engine.graph.idempotency.idempotency_models import IdempotencyRecord  # noqa: F401
-
-    assert IdempotencyRecord is not None
 
 
 def test_engines_idempotency_has_no_raw_session_run() -> None:

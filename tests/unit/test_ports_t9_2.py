@@ -26,14 +26,6 @@ _PORTS_DIR = (
 # 1.  God-port removed; role-specific protocols present
 # ---------------------------------------------------------------------------
 
-def test_quest_generation_god_port_removed() -> None:
-    """QuestGenerationGraphPort must be absent after the T9.2 split."""
-    mod = importlib.import_module("npc_engine.engines.ports.quest_generation_port")
-    assert not hasattr(mod, "QuestGenerationGraphPort"), (
-        "QuestGenerationGraphPort (god-port, 10 methods, 2 consumers) still present. "
-        "T9.2 requires splitting it into QuestContextGraphPort and SlotValidationGraphPort."
-    )
-
 
 def test_quest_context_and_slot_validation_protocols_have_methods() -> None:
     """QuestContextGraphPort and SlotValidationGraphPort must define at least one public method each."""
