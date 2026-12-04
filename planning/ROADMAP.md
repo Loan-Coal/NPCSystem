@@ -2913,7 +2913,7 @@ Done when:
 
 LOC: 0 non-test (new file, not Python). ✅ AUTO (T33.4, 2026-12-04)
 
-- [ ] **T33.5** Update LOC baseline — phase last
+- [x] **T33.5** Update LOC baseline — phase last
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T33.1, T33.2, T33.3a, T33.3b, T33.3c, T33.4
@@ -2928,7 +2928,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T33 total ≈ +40 (T33.3c no longer deletes a script).
+LOC: 0 non-test. Phase T33 total ≈ +40 (T33.3c no longer deletes a script). ✅ AUTO (T33.5, 2026-12-05)
 
 ---
 
