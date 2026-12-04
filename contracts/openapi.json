@@ -1,0 +1,2951 @@
+{
+  "components": {
+    "schemas": {
+      "ActionModel": {
+        "description": "Action payload returned by the dialogue engine.",
+        "properties": {
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "type": {
+            "default": "speak",
+            "enum": [
+              "speak",
+              "gesture",
+              "move",
+              "attack",
+              "give_item",
+              "buy_item",
+              "sell_item",
+              "none",
+              "propose_trade",
+              "propose_quest",
+              "claim_completion"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "ActionModel",
+        "type": "object"
+      },
+      "ClockAdvanceRequest": {
+        "description": "Request payload for game-driven clock advancement.",
+        "properties": {
+          "advance_time_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advance Time Field"
+          },
+          "delta_ticks": {
+            "default": 1,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Delta Ticks",
+            "type": "integer"
+          },
+          "game_time_seconds": {
+            "default": 1,
+            "minimum": 0.0,
+            "title": "Game Time Seconds",
+            "type": "integer"
+          }
+        },
+        "title": "ClockAdvanceRequest",
+        "type": "object"
+      },
+      "ContextReceipt": {
+        "description": "Evidence of what one dialogue turn's context assembly actually produced.\n\nFrozen: a receipt describes a completed assembly, so it must not be editable after\nthe fact by anything that later reads it.\n\nAttributes:\n    retrieval_profile: Resolved profile NAME this turn ran under \u2014 the A/B arm.\n    item_keys: Keys of the context items that reached the model, in assembly order.\n    dropped: Every assembled item that did not survive, each attributed to the stage\n        that removed it. The gap between this and item_keys is the whole point.\n    tier_spend: Per-tier item and token spend, one row per REPORTED_TIERS entry.\n    total_tokens: Estimated tokens across every tier that reached the model.\n    prompt_token_budget: The budget the assembly was held to, recorded so a receipt\n        read later is interpretable without the Settings that produced it.\n    budget_trimmed: Whether any assembled item failed to reach the model.",
+        "properties": {
+          "budget_trimmed": {
+            "default": false,
+            "title": "Budget Trimmed",
+            "type": "boolean"
+          },
+          "dropped": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DroppedItem"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "dropped_keys": {
+            "description": "The dropped keys alone, as this receipt reported them before P4.\n\nComputed rather than stored so it cannot drift from `dropped`. It stays in the\nserialized payload, which is what keeps `evals/context_receipt_record.py` and the\ntranscripts already on disk readable without a coordinated change.",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true,
+            "title": "Dropped Keys",
+            "type": "array"
+          },
+          "item_keys": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Item Keys",
+            "type": "array"
+          },
+          "prompt_token_budget": {
+            "default": 0,
+            "title": "Prompt Token Budget",
+            "type": "integer"
+          },
+          "retrieval_profile": {
+            "title": "Retrieval Profile",
+            "type": "string"
+          },
+          "tier_spend": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TierSpend"
+            },
+            "title": "Tier Spend",
+            "type": "array"
+          },
+          "total_tokens": {
+            "default": 0,
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "retrieval_profile",
+          "dropped_keys"
+        ],
+        "title": "ContextReceipt",
+        "type": "object"
+      },
+      "ConversationIntentResponse": {
+        "description": "Public API response schema for a pending NPC intent (Phase 14).\n\nConverted from the internal ConversationIntent model by the route handler.\nNever exposes internal node IDs or graph implementation details beyond\nthose needed by the client to open the dialogue panel.",
+        "properties": {
+          "intent_id": {
+            "description": "Unique id for marking the intent delivered.",
+            "title": "Intent Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "description": "ID of the NPC that wants to speak.",
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Human-readable trigger phrase.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "score": {
+            "description": "Intent urgency score (0\u20131).",
+            "title": "Score",
+            "type": "number"
+          },
+          "tick": {
+            "description": "Game tick at which the intent was formed.",
+            "title": "Tick",
+            "type": "integer"
+          },
+          "trigger_ref": {
+            "description": "ID of the triggering Need, Event, or Goal node.",
+            "title": "Trigger Ref",
+            "type": "string"
+          },
+          "trigger_type": {
+            "description": "Trigger category: need, event, or goal.",
+            "enum": [
+              "need",
+              "event",
+              "goal"
+            ],
+            "title": "Trigger Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent_id",
+          "npc_id",
+          "tick",
+          "score",
+          "reason",
+          "trigger_type",
+          "trigger_ref"
+        ],
+        "title": "ConversationIntentResponse",
+        "type": "object"
+      },
+      "DialogueRequest": {
+        "description": "Incoming dialogue request payload.",
+        "properties": {
+          "explicit_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explicit Node Ids",
+            "type": "array"
+          },
+          "include_context_receipt": {
+            "default": false,
+            "description": "Return the assembled-context receipt on the response. Off by default so an ordinary reply is unchanged. Purely a reporting switch: it is never read by context assembly or prompt building, so it cannot alter generated text.",
+            "title": "Include Context Receipt",
+            "type": "boolean"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_message": {
+            "maxLength": 1000,
+            "title": "Player Message",
+            "type": "string"
+          },
+          "retrieval_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Named retrieval configuration for this turn (the A/B switch). None uses the deployment default, Settings.RETRIEVAL_PROFILE. An undeclared name is a 4xx, never a silent fallback \u2014 a run must not be able to record a profile it did not use.",
+            "title": "Retrieval Profile"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "player_id",
+          "npc_id",
+          "player_message"
+        ],
+        "title": "DialogueRequest",
+        "type": "object"
+      },
+      "DialogueResponse": {
+        "description": "Final dialogue response contract for REST and WebSocket completion.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ActionModel"
+          },
+          "audio_bytes": {
+            "anyOf": [
+              {
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Bytes"
+          },
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "context_receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What actually reached the model this turn: resolved retrieval profile, the context item keys assembled, per-tier token spend, and whether the prompt budget trimmed anything. Populated only when the request set include_context_receipt; None also on a cached-context turn, which has no assembly to report."
+          },
+          "degradation_level": {
+            "default": "full",
+            "title": "Degradation Level",
+            "type": "string"
+          },
+          "emotion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emotion"
+          },
+          "facial_expression": {
+            "$ref": "#/components/schemas/FacialExpressionModel"
+          },
+          "learned_facts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Learned Facts",
+            "type": "array"
+          },
+          "memories_recalled": {
+            "default": [],
+            "description": "Memory node IDs that appeared in the final context (ISSUE-107).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Memories Recalled",
+            "type": "array"
+          },
+          "mood_update": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood Update"
+          },
+          "npc_response": {
+            "maxLength": 600,
+            "title": "Npc Response",
+            "type": "string"
+          },
+          "relation_deltas": {
+            "$ref": "#/components/schemas/RelationDeltas"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "npc_response"
+        ],
+        "title": "DialogueResponse",
+        "type": "object"
+      },
+      "DroppedItem": {
+        "description": "One assembled item that did not reach the model, and which stage removed it.\n\nAttributes:\n    key: The context item's key.\n    tier: The tier it was assembled into.\n    reason: Which stage of budget enforcement removed it.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "tier_soft_cap",
+              "prompt_budget",
+              "final_trim"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "tier0",
+              "tierA",
+              "tierB",
+              "tierC"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "tier",
+          "reason"
+        ],
+        "title": "DroppedItem",
+        "type": "object"
+      },
+      "EdgeWriteBody": {
+        "description": "Generic edge payload wrapper for POST operations.",
+        "properties": {
+          "dst_id": {
+            "title": "Dst Id",
+            "type": "string"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "title": "Properties",
+            "type": "object"
+          },
+          "src_id": {
+            "title": "Src Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "src_id",
+          "dst_id"
+        ],
+        "title": "EdgeWriteBody",
+        "type": "object"
+      },
+      "EmotionResponse": {
+        "description": "Emotion response model.",
+        "properties": {
+          "arousal": {
+            "title": "Arousal",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "valence": {
+            "title": "Valence",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "npc_id",
+          "label",
+          "valence",
+          "arousal",
+          "updated_at"
+        ],
+        "title": "EmotionResponse",
+        "type": "object"
+      },
+      "FacialExpressionModel": {
+        "description": "Facial expression payload returned by the dialogue engine.",
+        "properties": {
+          "intensity": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Intensity",
+            "type": "integer"
+          },
+          "type": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "smile",
+              "frown",
+              "angry",
+              "surprised",
+              "sad"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "FacialExpressionModel",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthData": {
+        "description": "Body returned by GET /health.",
+        "properties": {
+          "contract_version": {
+            "title": "Contract Version",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "contract_version"
+        ],
+        "title": "HealthData",
+        "type": "object"
+      },
+      "LLMPath": {
+        "description": "Which LLM backend the player chose in the first-run wizard.",
+        "enum": [
+          "local",
+          "api"
+        ],
+        "title": "LLMPath",
+        "type": "string"
+      },
+      "NodeWriteBody": {
+        "description": "Generic node payload wrapper for POST/PATCH operations.",
+        "properties": {
+          "properties": {
+            "additionalProperties": true,
+            "title": "Properties",
+            "type": "object"
+          }
+        },
+        "title": "NodeWriteBody",
+        "type": "object"
+      },
+      "OkEnvelope_DialogueResponse_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DialogueResponse"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[DialogueResponse]",
+        "type": "object"
+      },
+      "OkEnvelope_EmotionResponse_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EmotionResponse"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[EmotionResponse]",
+        "type": "object"
+      },
+      "OkEnvelope_HealthData_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/HealthData"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[HealthData]",
+        "type": "object"
+      },
+      "OkEnvelope_PlayerModelResponse_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PlayerModelResponse"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[PlayerModelResponse]",
+        "type": "object"
+      },
+      "OkEnvelope_QuestChooseResponse_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/QuestChooseResponse"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[QuestChooseResponse]",
+        "type": "object"
+      },
+      "OkEnvelope_RelationshipResponse_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RelationshipResponse"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[RelationshipResponse]",
+        "type": "object"
+      },
+      "OkEnvelope_ValidationResult_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ValidationResult"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[ValidationResult]",
+        "type": "object"
+      },
+      "OkEnvelope_WizardConfig_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WizardConfig"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[WizardConfig]",
+        "type": "object"
+      },
+      "OkEnvelope_dict_str__Any__": {
+        "properties": {
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[dict[str, Any]]",
+        "type": "object"
+      },
+      "OkEnvelope_list_ConversationIntentResponse__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationIntentResponse"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[list[ConversationIntentResponse]]",
+        "type": "object"
+      },
+      "OkEnvelope_list_ReputationRow__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ReputationRow"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[list[ReputationRow]]",
+        "type": "object"
+      },
+      "OkEnvelope_list_dict_str__Any___": {
+        "properties": {
+          "data": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[list[dict[str, Any]]]",
+        "type": "object"
+      },
+      "PlayerModelResponse": {
+        "description": "Typed response payload for the NPC player-model endpoint.",
+        "properties": {
+          "last_updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Updated At"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "perceived_intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perceived Intent"
+          },
+          "perceived_trust": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perceived Trust"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "player_id"
+        ],
+        "title": "PlayerModelResponse",
+        "type": "object"
+      },
+      "QuestChooseRequest": {
+        "description": "Request body for POST /quest/{id}/choose \u2014 player selects a choice branch.\n\nAttributes:\n    player_id: Player character ID.\n    choice_id: Identifier of the player's chosen option; capped at MAX_CHOICE_ID_CHARS.",
+        "properties": {
+          "choice_id": {
+            "maxLength": 200,
+            "title": "Choice Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "choice_id"
+        ],
+        "title": "QuestChooseRequest",
+        "type": "object"
+      },
+      "QuestChooseResponse": {
+        "description": "Response payload for a successful choose transition.\n\nAttributes:\n    quest_id: The source quest the player chose from.\n    player_id: Player character ID.\n    next_quest_id: The successor quest that was offered, or None if no match.",
+        "properties": {
+          "next_quest_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Quest Id"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "title": "Quest Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "player_id",
+          "next_quest_id"
+        ],
+        "title": "QuestChooseResponse",
+        "type": "object"
+      },
+      "QuestObjectiveBody": {
+        "description": "One quest objective definition in API payloads.\n\nAttributes:\n    objective_id: Stable identifier for this objective.\n    target_count: How many times the objective must be satisfied.\n    objective_type: Verification strategy \u2014 ``\"deliver\"`` checks HAS_ITEM.\n    target_id: Graph node ID the verifier checks against.",
+        "properties": {
+          "objective_id": {
+            "title": "Objective Id",
+            "type": "string"
+          },
+          "objective_type": {
+            "default": "deliver",
+            "enum": [
+              "deliver",
+              "kill",
+              "visit",
+              "talk"
+            ],
+            "title": "Objective Type",
+            "type": "string"
+          },
+          "target_count": {
+            "minimum": 1.0,
+            "title": "Target Count",
+            "type": "integer"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          }
+        },
+        "required": [
+          "objective_id",
+          "target_count"
+        ],
+        "title": "QuestObjectiveBody",
+        "type": "object"
+      },
+      "QuestOfferRequest": {
+        "description": "Typed request body for quest offer lifecycle transition.",
+        "properties": {
+          "currency_reward": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestRewardCurrencyBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item_rewards": {
+            "items": {
+              "$ref": "#/components/schemas/QuestRewardItemBody"
+            },
+            "title": "Item Rewards",
+            "type": "array"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/QuestObjectiveBody"
+            },
+            "minItems": 1,
+            "title": "Objectives",
+            "type": "array"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "quest_id": {
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "reward_source_id": {
+            "default": "system",
+            "title": "Reward Source Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "player_id",
+          "title",
+          "objectives"
+        ],
+        "title": "QuestOfferRequest",
+        "type": "object"
+      },
+      "QuestRewardCurrencyBody": {
+        "description": "Currency reward payload in quest API requests.",
+        "properties": {
+          "amount": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "title": "QuestRewardCurrencyBody",
+        "type": "object"
+      },
+      "QuestRewardItemBody": {
+        "description": "One item reward payload in quest API requests.",
+        "properties": {
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "title": "QuestRewardItemBody",
+        "type": "object"
+      },
+      "RelationDeltas": {
+        "description": "Per-turn relation delta outputs from the LLM.",
+        "properties": {
+          "affection": {
+            "default": 0,
+            "maximum": 15.0,
+            "minimum": -15.0,
+            "title": "Affection",
+            "type": "integer"
+          },
+          "fear": {
+            "default": 0,
+            "maximum": 15.0,
+            "minimum": -15.0,
+            "title": "Fear",
+            "type": "integer"
+          },
+          "trust": {
+            "default": 0,
+            "maximum": 15.0,
+            "minimum": -15.0,
+            "title": "Trust",
+            "type": "integer"
+          }
+        },
+        "title": "RelationDeltas",
+        "type": "object"
+      },
+      "RelationshipResponse": {
+        "description": "Typed response payload for the NPC relationship standing endpoint.",
+        "properties": {
+          "affection": {
+            "title": "Affection",
+            "type": "integer"
+          },
+          "fear": {
+            "title": "Fear",
+            "type": "integer"
+          },
+          "interaction_count": {
+            "default": 0,
+            "title": "Interaction Count",
+            "type": "integer"
+          },
+          "phase_started_at_tick": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Started At Tick"
+          },
+          "relationship_phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship Phase"
+          },
+          "standing": {
+            "$ref": "#/components/schemas/Standing"
+          },
+          "trust": {
+            "title": "Trust",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "standing",
+          "trust",
+          "fear",
+          "affection"
+        ],
+        "title": "RelationshipResponse",
+        "type": "object"
+      },
+      "ReputationRow": {
+        "additionalProperties": true,
+        "description": "A HAS_REPUTATION_WITH edge row from GET /graph/characters/{id}/reputation.\n\nExtra graph props are preserved verbatim (extra='allow') so the wire shape is\nunchanged while OpenAPI gets a named component.",
+        "properties": {
+          "faction_id": {
+            "title": "Faction Id",
+            "type": "string"
+          },
+          "standing": {
+            "title": "Standing",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "faction_id",
+          "standing"
+        ],
+        "title": "ReputationRow",
+        "type": "object"
+      },
+      "Standing": {
+        "description": "Named relationship standing band derived from the affinity composite score.\n\nBands (composite = clamp(trust + affection - fear, -100, 100)):\n    HOSTILE:  [-100, -50)\n    WARY:     [-50,  -15)\n    NEUTRAL:  [-15,   15]\n    FRIENDLY: ( 15,   50]\n    ALLIED:   ( 50,  100]",
+        "enum": [
+          "HOSTILE",
+          "WARY",
+          "NEUTRAL",
+          "FRIENDLY",
+          "ALLIED"
+        ],
+        "title": "Standing",
+        "type": "string"
+      },
+      "TierSpend": {
+        "description": "What one context tier actually spent in the assembled prompt.\n\nAttributes:\n    tier: The context tier this row describes.\n    items: Number of items from this tier that reached the model.\n    tokens: Estimated token count those items occupied.",
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "tier0",
+              "tierA",
+              "tierB",
+              "tierC"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tier",
+          "items",
+          "tokens"
+        ],
+        "title": "TierSpend",
+        "type": "object"
+      },
+      "ValidateRequest": {
+        "description": "Request body for POST /setup/validate.\n\nAttributes:\n    path: Which LLM path to validate \u2014 ``\"a\"`` (local Ollama) or ``\"b\"`` (BYO API key).\n    config: Full wizard config used to drive the validator.",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/WizardConfig"
+          },
+          "path": {
+            "enum": [
+              "a",
+              "b"
+            ],
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "config"
+        ],
+        "title": "ValidateRequest",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationResult": {
+        "description": "Result of an async path validation.\n\nAttributes:\n    status: Outcome code. ``OK`` means the path is ready.\n    message: Human-readable detail (empty on success).",
+        "properties": {
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ValidationStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ValidationResult",
+        "type": "object"
+      },
+      "ValidationStatus": {
+        "description": "Outcome of a path validation call.",
+        "enum": [
+          "ok",
+          "ollama_not_running",
+          "model_not_present",
+          "api_unreachable",
+          "api_auth_failed"
+        ],
+        "title": "ValidationStatus",
+        "type": "string"
+      },
+      "WizardConfig": {
+        "description": "Persisted first-run wizard configuration.\n\nAttributes:\n    llm_path: Which inference path the player chose (local Ollama or BYO API key).\n    api_key: Player-supplied API key for path B; None when using local inference.\n    api_url: OpenAI-compatible base URL for path B (e.g. OpenRouter, Together).\n    api_model: Model name to request on path B.\n    local_model: Ollama model tag selected for path A (e.g. ``\"qwen2.5:7b\"``);\n                 None until a model is picked in the wizard.",
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "api_model": {
+            "default": "gpt-4o-mini",
+            "title": "Api Model",
+            "type": "string"
+          },
+          "api_url": {
+            "default": "https://api.openai.com/v1",
+            "title": "Api Url",
+            "type": "string"
+          },
+          "llm_path": {
+            "$ref": "#/components/schemas/LLMPath"
+          },
+          "local_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Model"
+          }
+        },
+        "required": [
+          "llm_path"
+        ],
+        "title": "WizardConfig",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "NPC Engine",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "description": "Return process liveness and the running build identifier.\n\nLiveness only - intentionally dependency-free (no DB/LLM probe) so it stays\nfast and cannot be taken down by a backing service. Dependency readiness lives\non GET /readiness. `version` is the baked build SHA (L9-05): if it does not\nmatch the source you expect, the container is stale (rebuild with --build).",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_HealthData_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/readiness": {
+      "get": {
+        "description": "Return readiness including LLM backend reachability.",
+        "operationId": "readiness_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness"
+      }
+    },
+    "/setup/config": {
+      "get": {
+        "description": "Return the persisted wizard config, or 404 if not yet written.\n\nThe config directory is not caller-controllable: it is the process default from\n``wizard_config``. A hidden ``config_dir`` query param existed here for test\ninjection and was removed with ISSUE-227 \u2014 tests inject by patching\n``load_wizard_config``/``save_wizard_config``, which needs no request surface.\n\nReturns:\n    OkEnvelope wrapping a ``WizardConfig`` if the file exists.\n\nRaises:\n    HTTPException 404: When the wizard config file has not been written yet.",
+        "operationId": "get_config_setup_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_WizardConfig_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Config",
+        "tags": [
+          "setup"
+        ]
+      },
+      "post": {
+        "description": "Persist the wizard config and echo it back.\n\nThe destination directory is not caller-controllable. A hidden ``config_dir``\nquery param previously let any caller choose the write target, which\n``save_wizard_config`` would ``mkdir -p`` and write to as root; it was removed\nwith ISSUE-227.\n\nArgs:\n    body: The wizard configuration to store.\n\nReturns:\n    OkEnvelope wrapping the saved ``WizardConfig``.",
+        "operationId": "post_config_setup_config_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WizardConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_WizardConfig_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Config",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/setup/validate": {
+      "post": {
+        "description": "Validate LLM inference path A or B and return a typed result.\n\nPath A checks that Ollama is running and the configured model is pulled.\nPath B probes the configured API endpoint with the player's key (SSRF-guarded).\n\nReturns:\n    OkEnvelope wrapping a ``ValidationResult`` with ``status`` and ``message``.",
+        "operationId": "validate_path_setup_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_ValidationResult_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate Path",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/v1/clock/advance": {
+      "post": {
+        "description": "Advance clock and trigger due engine ticks.\n\nWhen advance_time_field is provided, also advances that structured time\nfield on WorldState and persists the result.",
+        "operationId": "advance_clock_v1_clock_advance_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockAdvanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Advance Clock"
+      }
+    },
+    "/v1/clock/state": {
+      "get": {
+        "description": "Return current clock snapshot with per-engine status.\n\nIncludes ``engine_status`` \u00e2\u20ac\u201d a dict mapping engine name to its last-run\ntick id and last error. Used by the S6.0 observability dashboard.",
+        "operationId": "clock_state_v1_clock_state_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clock State"
+      }
+    },
+    "/v1/dialogue": {
+      "post": {
+        "description": "Run one dialogue turn and return final structured response.\n\nResolves live system state (trade availability, quest status) before calling\nthe handler so the NPC's response is grounded in engine reality (ISSUE-071).",
+        "operationId": "dialogue_v1_dialogue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DialogueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_DialogueResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dialogue"
+      }
+    },
+    "/v1/dialogue/pending": {
+      "get": {
+        "description": "Fetch and consume pending NPC-initiated dialogue intents for a player.\n\nReturns intents ordered by score DESC. Each returned intent is immediately\nmarked delivered \u2014 this endpoint is destructive; call it once per poll cycle.\n\nArgs (query params):\n    player_id: Character ID of the player to fetch intents for.\n\nReturns:\n    OkEnvelope wrapping a list of ConversationIntentResponse (may be empty).",
+        "operationId": "get_pending_intents_v1_dialogue_pending_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_list_ConversationIntentResponse__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Pending Intents"
+      }
+    },
+    "/v1/graph/characters/{character_id}/reputation": {
+      "get": {
+        "description": "List all faction reputation edges for a character.",
+        "operationId": "list_reputations_v1_graph_characters__character_id__reputation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_list_ReputationRow__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Reputations",
+        "tags": [
+          "reputation"
+        ]
+      }
+    },
+    "/v1/graph/edges/{edge_type}": {
+      "get": {
+        "description": "Return a paginated list of edges for a given type with optional src/dst filters.",
+        "operationId": "list_edges_v1_graph_edges__edge_type__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edge_type",
+            "required": true,
+            "schema": {
+              "title": "Edge Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "src_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Src Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dst_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dst Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_list_dict_str__Any___"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Edges"
+      },
+      "post": {
+        "description": "Upsert an edge between two existing nodes using the registry-driven schema.",
+        "operationId": "upsert_edge_v1_graph_edges__edge_type__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edge_type",
+            "required": true,
+            "schema": {
+              "title": "Edge Type",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdgeWriteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Edge"
+      }
+    },
+    "/v1/graph/edges/{edge_type}/{src_id}/{dst_id}": {
+      "get": {
+        "description": "Return one edge by type, source, and destination ids.",
+        "operationId": "get_edge_v1_graph_edges__edge_type___src_id___dst_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edge_type",
+            "required": true,
+            "schema": {
+              "title": "Edge Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "src_id",
+            "required": true,
+            "schema": {
+              "title": "Src Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dst_id",
+            "required": true,
+            "schema": {
+              "title": "Dst Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Edge"
+      }
+    },
+    "/v1/graph/nodes/world_state/{node_id}": {
+      "patch": {
+        "description": "Patch world-state fields and shock NPCs at any newly-active severe event location.\n\nMatches before the generic PATCH handler (FastAPI first-match routing).  The\nemotion-shock side-effect is deterministic and requires no LLM call (rule 8,\nDEC-299, ISSUE-201).  Only conditions absent before the PATCH shock (T25.8):\ncallers resend the full list each time.  A shock failure after the write is\nreturned as a warning in ``meta``, not a 500, since the write has landed.  The\nread of the previous conditions and the write are not atomic: two concurrent\nPATCHes can both shock (an admin route; ISSUE-385 moves this into an engine).",
+        "operationId": "patch_world_state_v1_graph_nodes_world_state__node_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeWriteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch World State"
+      }
+    },
+    "/v1/graph/nodes/{node_type}": {
+      "get": {
+        "description": "Return a paginated list of nodes for a given type with extension warnings.",
+        "operationId": "list_nodes_v1_graph_nodes__node_type__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_type",
+            "required": true,
+            "schema": {
+              "title": "Node Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_list_dict_str__Any___"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Nodes"
+      },
+      "post": {
+        "description": "Upsert a node by type using the registry-driven schema.",
+        "operationId": "upsert_node_v1_graph_nodes__node_type__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_type",
+            "required": true,
+            "schema": {
+              "title": "Node Type",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeWriteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upsert Node"
+      }
+    },
+    "/v1/graph/nodes/{node_type}/{node_id}": {
+      "get": {
+        "description": "Return one node by type and id with extension warnings.",
+        "operationId": "get_node_v1_graph_nodes__node_type___node_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_type",
+            "required": true,
+            "schema": {
+              "title": "Node Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Node"
+      },
+      "patch": {
+        "description": "Patch specific fields on an existing node by type and id.",
+        "operationId": "patch_node_v1_graph_nodes__node_type___node_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_type",
+            "required": true,
+            "schema": {
+              "title": "Node Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeWriteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Node"
+      }
+    },
+    "/v1/npc/{npc_id}/emotion": {
+      "get": {
+        "description": "Return current in-memory emotion snapshot for NPC.",
+        "operationId": "npc_emotion_v1_npc__npc_id__emotion_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "npc_id",
+            "required": true,
+            "schema": {
+              "title": "Npc Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_EmotionResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Npc Emotion"
+      }
+    },
+    "/v1/npc/{npc_id}/player-model/{player_id}": {
+      "get": {
+        "description": "Return the NPC's model of the player (perceived trust + intent).\n\nArgs:\n    npc_id: ID of the NPC whose model is requested.\n    player_id: ID of the player being modelled.\n    session: Scoped Neo4j session injected by FastAPI.\n\nReturns:\n    JSON envelope with npc_id, player_id, perceived_trust, perceived_intent,\n    and last_updated_at.\n\nRaises:\n    HTTPException 404: If the NPC has no PlayerModel for the player.",
+        "operationId": "get_npc_player_model_v1_npc__npc_id__player_model__player_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "npc_id",
+            "required": true,
+            "schema": {
+              "title": "Npc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_PlayerModelResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Npc Player Model",
+        "tags": [
+          "player_model"
+        ]
+      }
+    },
+    "/v1/npc/{npc_id}/relationship/{other_id}": {
+      "get": {
+        "description": "Return the derived standing and raw scalars for the directed relation npc_id \u2192 other_id.\n\nArgs:\n    npc_id: ID of the source NPC character.\n    other_id: ID of the target NPC character.\n    reader: Graph-layer reader injected by FastAPI.\n\nReturns:\n    JSON envelope with standing (Standing enum value), trust, fear, affection,\n    relationship_phase, and phase_started_at_tick (the latter two null until a\n    phase transition has been persisted; see F1.1).\n\nRaises:\n    HTTPException 404: If no RELATES_TO edge exists between the two NPCs.",
+        "operationId": "get_relationship_standing_v1_npc__npc_id__relationship__other_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "npc_id",
+            "required": true,
+            "schema": {
+              "title": "Npc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "other_id",
+            "required": true,
+            "schema": {
+              "title": "Other Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_RelationshipResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Relationship Standing",
+        "tags": [
+          "relationship"
+        ]
+      }
+    },
+    "/v1/quest/offer": {
+      "post": {
+        "description": "Offer a quest and create the initial offered lifecycle state.",
+        "operationId": "offer_quest_v1_quest_offer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestOfferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Offer Quest"
+      }
+    },
+    "/v1/quest/{quest_id}/choose": {
+      "post": {
+        "description": "Select the quest branch that matches the player's choice.\n\nFinds the UNLOCKS edge whose ``on_choice_id`` equals ``body.choice_id`` and\noffers the successor quest to the player. If no matching edge exists (including\nall-null ``on_choice_id`` edges), ``next_quest_id`` is ``null`` and no quest is\noffered \u2014 preserving auto-unlock back-compat.\n\nArgs:\n    quest_id: Source quest node ID (from URL path).\n    body: Validated request body containing ``player_id`` and ``choice_id``.\n    resolver: Injected QuestChainResolver (singleton from composition root).\n\nReturns:\n    OkEnvelope with QuestChooseResponse payload.",
+        "operationId": "choose_quest_branch_v1_quest__quest_id__choose_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "quest_id",
+            "required": true,
+            "schema": {
+              "title": "Quest Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestChooseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_QuestChooseResponse_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Quest Branch"
+      }
+    }
+  },
+  "x-websocket-routes": [
+    {
+      "auth_required": true,
+      "path": "/v1/ws/dialogue"
+    }
+  ],
+  "x-ws-frames": {
+    "$defs": {
+      "ActionModel": {
+        "description": "Action payload returned by the dialogue engine.",
+        "properties": {
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Id"
+          },
+          "type": {
+            "default": "speak",
+            "enum": [
+              "speak",
+              "gesture",
+              "move",
+              "attack",
+              "give_item",
+              "buy_item",
+              "sell_item",
+              "none",
+              "propose_trade",
+              "propose_quest",
+              "claim_completion"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "ActionModel",
+        "type": "object"
+      },
+      "ContextReceipt": {
+        "description": "Evidence of what one dialogue turn's context assembly actually produced.\n\nFrozen: a receipt describes a completed assembly, so it must not be editable after\nthe fact by anything that later reads it.\n\nAttributes:\n    retrieval_profile: Resolved profile NAME this turn ran under \u2014 the A/B arm.\n    item_keys: Keys of the context items that reached the model, in assembly order.\n    dropped: Every assembled item that did not survive, each attributed to the stage\n        that removed it. The gap between this and item_keys is the whole point.\n    tier_spend: Per-tier item and token spend, one row per REPORTED_TIERS entry.\n    total_tokens: Estimated tokens across every tier that reached the model.\n    prompt_token_budget: The budget the assembly was held to, recorded so a receipt\n        read later is interpretable without the Settings that produced it.\n    budget_trimmed: Whether any assembled item failed to reach the model.",
+        "properties": {
+          "budget_trimmed": {
+            "default": false,
+            "title": "Budget Trimmed",
+            "type": "boolean"
+          },
+          "dropped": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/DroppedItem"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "item_keys": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Item Keys",
+            "type": "array"
+          },
+          "prompt_token_budget": {
+            "default": 0,
+            "title": "Prompt Token Budget",
+            "type": "integer"
+          },
+          "retrieval_profile": {
+            "title": "Retrieval Profile",
+            "type": "string"
+          },
+          "tier_spend": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/TierSpend"
+            },
+            "title": "Tier Spend",
+            "type": "array"
+          },
+          "total_tokens": {
+            "default": 0,
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "retrieval_profile"
+        ],
+        "title": "ContextReceipt",
+        "type": "object"
+      },
+      "DoneFrame": {
+        "description": "WS done frame \u2014 signals end of token stream and carries full response data.",
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/DoneFrameData"
+          },
+          "type": {
+            "const": "done",
+            "default": "done",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "DoneFrame",
+        "type": "object"
+      },
+      "DoneFrameData": {
+        "description": "Full dialogue response data for the WS done frame, plus the WS-only audio_bytes_b64.\n\nInherits every field from DialogueResponse and adds audio_bytes_b64 so the caller\nnever needs to build done.data by hand.  Serialise with model_dump(mode=\"json\") to\nproduce a JSON-safe dict: bytes fields are base64-encoded in that mode.",
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/ActionModel"
+          },
+          "audio_bytes": {
+            "anyOf": [
+              {
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Audio Bytes"
+          },
+          "audio_bytes_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Audio Bytes B64"
+          },
+          "cached": {
+            "default": false,
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "context_receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ContextReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What actually reached the model this turn: resolved retrieval profile, the context item keys assembled, per-tier token spend, and whether the prompt budget trimmed anything. Populated only when the request set include_context_receipt; None also on a cached-context turn, which has no assembly to report."
+          },
+          "degradation_level": {
+            "default": "full",
+            "title": "Degradation Level",
+            "type": "string"
+          },
+          "emotion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Emotion"
+          },
+          "facial_expression": {
+            "$ref": "#/$defs/FacialExpressionModel"
+          },
+          "learned_facts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Learned Facts",
+            "type": "array"
+          },
+          "memories_recalled": {
+            "default": [],
+            "description": "Memory node IDs that appeared in the final context (ISSUE-107).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Memories Recalled",
+            "type": "array"
+          },
+          "mood_update": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mood Update"
+          },
+          "npc_response": {
+            "maxLength": 600,
+            "title": "Npc Response",
+            "type": "string"
+          },
+          "relation_deltas": {
+            "$ref": "#/$defs/RelationDeltas"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "npc_response"
+        ],
+        "title": "DoneFrameData",
+        "type": "object"
+      },
+      "DroppedItem": {
+        "description": "One assembled item that did not reach the model, and which stage removed it.\n\nAttributes:\n    key: The context item's key.\n    tier: The tier it was assembled into.\n    reason: Which stage of budget enforcement removed it.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "tier_soft_cap",
+              "prompt_budget",
+              "final_trim"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "tier0",
+              "tierA",
+              "tierB",
+              "tierC"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "tier",
+          "reason"
+        ],
+        "title": "DroppedItem",
+        "type": "object"
+      },
+      "ErrorFrame": {
+        "description": "WS error frame \u2014 carries a short error code string.",
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "ErrorFrame",
+        "type": "object"
+      },
+      "FacialExpressionModel": {
+        "description": "Facial expression payload returned by the dialogue engine.",
+        "properties": {
+          "intensity": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Intensity",
+            "type": "integer"
+          },
+          "type": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "smile",
+              "frown",
+              "angry",
+              "surprised",
+              "sad"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "FacialExpressionModel",
+        "type": "object"
+      },
+      "ProactiveLineFrame": {
+        "description": "WS proactive_line frame \u2014 flat dict matching the DEC-073 wire format.",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "unshared_memory",
+              "unmet_need",
+              "pending_rumor",
+              "witnessed_event"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "tick": {
+            "title": "Tick",
+            "type": "integer"
+          },
+          "type": {
+            "const": "proactive_line",
+            "default": "proactive_line",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "content",
+          "reason",
+          "tick"
+        ],
+        "title": "ProactiveLineFrame",
+        "type": "object"
+      },
+      "RelationDeltas": {
+        "description": "Per-turn relation delta outputs from the LLM.",
+        "properties": {
+          "affection": {
+            "default": 0,
+            "maximum": 15,
+            "minimum": -15,
+            "title": "Affection",
+            "type": "integer"
+          },
+          "fear": {
+            "default": 0,
+            "maximum": 15,
+            "minimum": -15,
+            "title": "Fear",
+            "type": "integer"
+          },
+          "trust": {
+            "default": 0,
+            "maximum": 15,
+            "minimum": -15,
+            "title": "Trust",
+            "type": "integer"
+          }
+        },
+        "title": "RelationDeltas",
+        "type": "object"
+      },
+      "TierSpend": {
+        "description": "What one context tier actually spent in the assembled prompt.\n\nAttributes:\n    tier: The context tier this row describes.\n    items: Number of items from this tier that reached the model.\n    tokens: Estimated token count those items occupied.",
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "tier0",
+              "tierA",
+              "tierB",
+              "tierC"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tier",
+          "items",
+          "tokens"
+        ],
+        "title": "TierSpend",
+        "type": "object"
+      },
+      "TokenFrame": {
+        "description": "WS token frame \u2014 one streamed text chunk.",
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "type": {
+            "const": "token",
+            "default": "token",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "TokenFrame",
+        "type": "object"
+      }
+    },
+    "discriminator": {
+      "mapping": {
+        "done": "#/$defs/DoneFrame",
+        "error": "#/$defs/ErrorFrame",
+        "proactive_line": "#/$defs/ProactiveLineFrame",
+        "token": "#/$defs/TokenFrame"
+      },
+      "propertyName": "type"
+    },
+    "oneOf": [
+      {
+        "$ref": "#/$defs/TokenFrame"
+      },
+      {
+        "$ref": "#/$defs/DoneFrame"
+      },
+      {
+        "$ref": "#/$defs/ErrorFrame"
+      },
+      {
+        "$ref": "#/$defs/ProactiveLineFrame"
+      }
+    ]
+  }
+}

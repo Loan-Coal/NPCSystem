@@ -436,6 +436,12 @@ verify-rag:
 check-api-contract:
 	$(PYTHON) scripts/check_api_contract.py
 
+# generate-openapi: write contracts/openapi.json from the live public app surface.
+# Re-run after any route change (the file is tracked; commit the result).
+# One dump path shared with check-api-contract (rule 7, DEC-338).
+generate-openapi:
+	$(PYTHON) scripts/check_api_contract.py --update --baseline contracts/openapi.json
+
 # check-engine-logs: engine logger.info calls missing duration_ms exceed the
 # recorded baseline (42 at R1.8).
 check-engine-logs:

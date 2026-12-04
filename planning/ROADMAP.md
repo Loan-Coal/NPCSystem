@@ -2664,7 +2664,7 @@ Done when: every HTTP route returns `{"ok": bool, "data": T | null, "error": str
 `make check` is green.
 LOC: about −40 non-test (src). ✅ AUTO (T32.3c, 2026-12-04)
 
-- [ ] **T32.4** Generate and commit `contracts/openapi.json`; add `make generate-openapi` target
+- [x] **T32.4** Generate and commit `contracts/openapi.json`; add `make generate-openapi` target
 Files: `contracts/openapi.json` (generated, committed); `Makefile` (`generate-openapi` target); tests
 (verify file exists and parses as valid JSON).
 Deps: T32.1d2, T32.3c
@@ -2685,7 +2685,7 @@ Done when:
 - the file parses as valid JSON;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T32.4, 2026-12-04)
 
 - [x] **T32.5a** Route modules stop importing `dependency_singletons`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-350
