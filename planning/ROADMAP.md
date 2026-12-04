@@ -2935,7 +2935,8 @@ LOC: 0 non-test. Phase T33 total ≈ +40 (T33.3c no longer deletes a script).
 # SPRINT 25 — Audit-2026-11 backlog: the deletions no decision was needed for
 
 **Self-contained goal:** the confirmed-dead code, tests, config lines and process docs that the S6b
-backlog merge found (`planning/audit-2026-11/roadmap/STAGE6b.md`) are gone. Runs after T33.
+backlog merge found (`planning/audit-2026-11/roadmap/STAGE6b.md`) are gone. Runs after T33, except
+T34.1, T34.2 and T34.3a, which run first: they fund the LOC ratchet for everything queued (DEC-375, ISSUE-404).
 
 ### Phase T34
 
@@ -2944,7 +2945,7 @@ Deletions only, so the phase funds itself. Every task here deletes surface that 
 - [ ] **T34.1** Delete the orphaned `planning/archive/old-stuff/` tree
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `planning/archive/old-stuff/` (13 files, 2,951 lines).
-Deps: T33
+Deps: none
 Spec: D06-006, D06-010. No file outside `planning/audit-2026-11/` names `old-stuff` (checked 2026-11-17 with
 `git grep -l "old-stuff"`). Delete the whole tree. **Keep** `planning/archive/HUMAN_TASKS_eval-program_2026-08-28.md`:
 `DECISIONS.md` cites it, so `check-ledger-ids` would report a missing citation. Archive files moved there by T22.5
@@ -2968,7 +2969,7 @@ Files: delete `src/npc_engine/schema/model_factory.py` (59), `semantic_field_res
 `context_field_resolver.py` (29), `gossip_weight_resolver.py` (27), `enum_validator.py` (43), `llm_config_models.py` (14);
 `tests/unit/config/test_schema_resolvers.py`, `tests/unit/retrieval/test_semantic_field_resolver.py`;
 `scripts/rules_baseline.txt` and `scripts/dip_waivers.txt` if rows resolve.
-Deps: T33
+Deps: none
 Spec: D04-src-core-001, D04-src-core-002, D04-src-core-003, D04-src-core-004 (rule 3, dead surface). On 2026-11-17 the
 only importers of these six modules were each other and the two test files above; `schema/__init__.py` exports
 neither. `type_registry/runtime_models.py` is the live path for runtime models. Re-run the census before deleting:
@@ -2992,7 +2993,7 @@ LOC: about −219 non-test (src).
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/retrieval/context/context_budget_enforcer.py` :30,42-115;
 `src/npc_engine/retrieval/context/__init__.py` :19,30-47,62-103; the tests that import the deleted names.
-Deps: T33
+Deps: none
 Spec: split from T34.3 (2026-11-19).
 - **D03-src-api-001.** `enforce_context_budget` has no production caller; `fill_to_budget` is the live path
   (rule 7). Delete it and its `__all__` entries. Port the two test files that call it

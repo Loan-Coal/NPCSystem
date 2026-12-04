@@ -1201,16 +1201,6 @@ traversable edge, but whether a chapter's title or description ever reaches a pr
 **To fix:** trace whether chapter fields reach any prompt or route. If none does, propose deleting the chapter
 engine (rule 2) in DECISIONS for owner approval.
 
-## ISSUE-404: Phase T33 adds LOC with no deletion task to fund it
-**Found:** 2026-12-02, during DEC-372 (Deps backfill)
-**Severity:** P2 (annoying)
-**Where:** planning/ROADMAP.md, Phase T33 (T33.1 about +80 src; phase about +40)
-**Description:** DEC-313 wants every phase net-negative with deletions first, and LOC headroom is 0 today. T33 has no
-deletion task, so T33.1 fails `check-loc-ratchet` once it is reached. The parallel loop defers an only-LOC-red
-landing until a deletion lands, and blocks it at the end of the run if none does.
-**Why deferred:** a roadmap content decision for the owner, not part of the loop change.
-**To fix:** add a funding deletion to T33 (and make T33.1 depend on it), or record an explicit baseline bump.
-
 ## ISSUE-405: The serial loop's red-gate repair path is no longer called by the driver
 **Found:** 2026-12-02, during DEC-372
 **Severity:** P3 (nice-to-fix)

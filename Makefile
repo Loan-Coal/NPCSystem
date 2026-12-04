@@ -21,7 +21,7 @@ API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)
         check-base-rate check-base-rate-update check-dead-keywords-update \
         check-ledger-ids \
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
-        test-cov-evals test-integration check-integration-baseline check-integration-baseline-update \
+        test-cov-evals test-integration test-integration-fresh check-integration-baseline check-integration-baseline-update \
         openapi harness-status check-readme-paths check-label-adequacy \
         eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-retrieval eval-supply-report eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
@@ -252,6 +252,19 @@ type-demo-update:
 # Not a `check:` prerequisite — `make check` must stay runnable without Docker.
 test-integration:
 	$(PYTHON) -m pytest tests/integration -q --tb=no -rf -p no:cacheprovider $(ARGS)
+
+# test-integration-fresh: the loop's slow gate (T2). Rebuilds the isolated eval stack at HEAD
+# from scratch and seeds it, so the eval-stack tests never meet a stack a worker reset and left
+# unseeded (ISSUE-410). Docker down or the rebuild failing is not a red: the eval-stack tests
+# are pointed at a closed port and skip, and the rest of the suite still runs.
+test-integration-fresh:
+	@if docker info >/dev/null 2>&1 && bash scripts/eval_stack_at.sh HEAD --reset \
+	    && $(MAKE) --no-print-directory eval-stack-seed; then \
+	  $(MAKE) --no-print-directory test-integration; \
+	else \
+	  echo "test-integration-fresh: eval stack not rebuilt/seeded - eval-stack tests skip"; \
+	  EVAL_BASE_URL=http://127.0.0.1:9 EVAL_NEO4J_URI=bolt://127.0.0.1:9 $(MAKE) --no-print-directory test-integration; \
+	fi
 
 # check-integration-baseline: ratchet the integration suite against the committed
 # allowlist of known-failing node ids in scripts/integration_baseline.txt (R2.2).

@@ -176,3 +176,85 @@ def test_a_finished_worker_lands_as_one_ticked_commit_on_the_loop_branch(tmp_pat
     assert _git(repo, "rev-list", "--count", "HEAD") == "2"
     assert "- [x] **P.1**" in _git(repo, "show", "HEAD:planning/ROADMAP.md")
     assert _git(repo, "show", "HEAD:src/a.py") == "x = 2"
+
+
+def _bash(script: str, env_extra: dict[str, str], tmp_path: Path) -> str:
+    for sub in ("logs", "state"):
+        (tmp_path / sub).mkdir(exist_ok=True)
+    env = {
+        **os.environ, **env_extra,
+        "LOOP_LOG_DIR": (tmp_path / "logs").as_posix(), "LOOP_STATE_DIR": (tmp_path / "state").as_posix(),
+        "PY_RUN": Path(sys.executable).as_posix(),
+    }
+    done = subprocess.run([str(_GIT_BASH), "-c", script], cwd=_REPO_ROOT, env=env,
+                          capture_output=True, text=True, timeout=120, check=False)
+    return done.stdout + done.stderr
+
+
+def test_the_t1_gate_cannot_reach_the_eval_stack(tmp_path: Path) -> None:
+    # ISSUE-410: a worker left the eval stack reset and unseeded, and every later T1 failed on it.
+    (tmp_path / "int").mkdir()
+    (tmp_path / "int" / "Makefile").write_text(
+        "show:\n\t@echo base=$$EVAL_BASE_URL neo=$$EVAL_NEO4J_URI\n", encoding="utf-8", newline="\n")
+    script = (
+        "source scripts/expand_loop.sh\n"
+        'INT_WT="$TMP_INT"\n'
+        'compat_run_timeout() { shift 2; "$@"; }\n'
+        "EVAL_BASE_URL=http://localhost:8001 EVAL_NEO4J_URI=bolt://localhost:7688 int_make 60 x show\n"
+    )
+    out = _bash(script, {"TMP_INT": (tmp_path / "int").as_posix()}, tmp_path)
+    assert "base=http://127.0.0.1:9 neo=bolt://127.0.0.1:9" in out, out
+
+
+def _finished_worker_repo(tmp_path: Path) -> tuple[Path, str, str]:
+    repo = tmp_path / "w1"
+    _git(tmp_path, "init", "-q", "-b", "night", str(repo))
+    _git(repo, "config", "user.email", "t@example.com")
+    _git(repo, "config", "user.name", "t")
+    (repo / "a.txt").write_text("1\n", encoding="utf-8", newline="\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base")
+    base = _git(repo, "rev-parse", "HEAD")
+    (repo / "a.txt").write_text("2\n", encoding="utf-8", newline="\n")
+    _git(repo, "commit", "-q", "-am", "feat: P.1\n\nLoop-Task: P.1\nLoop-Status: TASK_COMPLETE")
+    return repo, base, _git(repo, "rev-parse", "HEAD")
+
+
+_DONE_HARNESS = r"""
+source scripts/expand_loop.sh
+cd "$TMP_REPO" || exit 9
+DRY_RUN=0
+pool_path() { echo "$TMP_REPO"; }
+flag_for_human() { echo "FLAG: $1"; }
+log() { echo "LOG: $*"; }
+stash0="$(git stash list | wc -l)"
+[ "$TOUCH_STASH" = "1" ] && { echo x > b.txt; git stash push -q -u -m other-worker; }
+on_worker_done 1 P.1 "$BASE" 0 "$stash0"
+echo "queued=${#LAND_QUEUE[@]}"
+"""
+
+
+@pytest.mark.parametrize(("touch", "queued", "blocked"), [("0", 1, False), ("1", 0, True)])
+def test_a_worker_is_blocked_when_the_shared_stash_moved(
+    tmp_path: Path, touch: str, queued: int, blocked: bool
+) -> None:
+    # ISSUE-409: the stash is one ref for every worktree; a pop carried T35.5's files into T37.1.
+    repo, base, _sha = _finished_worker_repo(tmp_path)
+    _git(repo, "checkout", "-q", "-b", "loop/P.1")
+    out = _bash(_DONE_HARNESS, {"TMP_REPO": repo.as_posix(), "BASE": base, "TOUCH_STASH": touch}, tmp_path)
+    assert f"queued={queued}" in out, out
+    assert ("FLAG: task P.1 blocked" in out) is blocked, out
+
+
+def test_the_slow_gate_reseeds_the_eval_stack_before_integration_tests(tmp_path: Path) -> None:
+    repo, _base, sha = _finished_worker_repo(tmp_path)
+    script = (
+        "source scripts/expand_loop.sh\n"
+        'INT_WT="$TMP_REPO"; LOOP_TIP="$SHA"; DRY_RUN=0\n'
+        'log() { :; }\n'
+        'compat_run_timeout() { echo "RAN: $*"; }\n'
+        "start_t2; wait\n"
+    )
+    out = _bash(script, {"TMP_REPO": repo.as_posix(), "SHA": sha}, tmp_path)
+    ran = next(line for line in out.splitlines() if line.startswith("RAN: "))
+    assert "make --no-print-directory test-integration-fresh" in ran, ran

@@ -57,6 +57,7 @@ _PINNED_TIME_OF_DAY: str = "morning"
 _EVAL_WORLD_ID: str = os.getenv("EVAL_WORLD_ID", "world")
 
 _CYPHER_COUNT_SCHEDULE_EDGES = "MATCH ()-[r:FOLLOWS_SCHEDULE]->() RETURN count(r) AS n"
+_CYPHER_COUNT_NEED_EDGES = "MATCH ()-[r:HAS_NEED]->() RETURN count(r) AS n"
 _CYPHER_PIN_CLOCK = (
     "MATCH (w:WorldState {id: $world_id}) "
     "SET w.time_of_day = $slot "
@@ -235,7 +236,8 @@ async def test_npc_top_need_is_populated() -> None:
     This is the user-visible half of ISSUE-210: dialogue context picks up
     `npc.top_need` only when a Character has a Need node below the unmet
     threshold. Verifies that seed + need_decay leave the graph in a state
-    where that context slot fires.
+    where that context slot fires. Skips when the stack has no HAS_NEED edges,
+    i.e. it was reset and never seeded (ISSUE-410).
     """
     _skip_if_no_eval_stack()
     if not _EVAL_NEO4J_URI or not _EVAL_NEO4J_USER or not _EVAL_NEO4J_PASSWORD:
@@ -247,6 +249,10 @@ async def test_npc_top_need_is_populated() -> None:
     )
     try:
         async with driver.session() as session:
+            need_edges = await (await session.run(_CYPHER_COUNT_NEED_EDGES)).single()
+            if need_edges is None or need_edges["n"] == 0:
+                # A stack rebuilt with --reset and never seeded (ISSUE-410).
+                pytest.skip("no HAS_NEED edges: run `make eval-stack-seed` first")
             result = await session.run(
                 _CYPHER_UNMET_NEED,
                 threshold=_NEED_UNMET_THRESHOLD,

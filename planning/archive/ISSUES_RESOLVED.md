@@ -7028,3 +7028,45 @@ work is in that stash. Every T32.3x, T32.4 and the T35.7/T36/T40 tasks that depe
 **Why deferred:** a task-size problem, not part of the loop change.
 **To fix:** inspect the stash; split T32.1d2 again by blast radius (DEC-371), and update the dependents' `Deps:`.
 **Fixed:** 2026-12-03, by splitting T32.1d2 into T32.1d2a (live callers use the admin URL, eval stack, time-boxed) and T32.1d2b (the removal, unit-validated); dependents keep `Deps: T32.1d2` via group expansion.
+
+## [FIXED] ISSUE-404: Phase T33 adds LOC with no deletion task to fund it
+**Found:** 2026-12-02, during DEC-372 (Deps backfill)
+**Severity:** P2 (annoying)
+**Where:** planning/ROADMAP.md, Phase T33 (T33.1 about +80 src; phase about +40)
+**Description:** DEC-313 wants every phase net-negative with deletions first, and LOC headroom is 0 today. T33 has no
+deletion task, so T33.1 fails `check-loc-ratchet` once it is reached. The parallel loop defers an only-LOC-red
+landing until a deletion lands, and blocks it at the end of the run if none does.
+**Why deferred:** a roadmap content decision for the owner, not part of the loop change.
+**To fix:** add a funding deletion to T33 (and make T33.1 depend on it), or record an explicit baseline bump.
+**Fixed:** 2026-12-04, in DEC-375: no baseline bump. T34.1, T34.2 and T34.3a (pure deletions, about -219 src lines
+for T34.2 alone) now carry `Deps: none`, so the loop runs them first and they fund the queue.
+
+## [FIXED] ISSUE-409: Pool workers share one git stash, and a pop carried one task's files into another
+**Found:** 2026-12-04, during the review of the 2026-12-03 night
+**Severity:** P1 (blocking)
+**Where:** scripts/expand_loop.sh (worker `claude` call), scripts/loop_pool.sh (`on_worker_done`), .claude/commands/expand-linear-next.md
+**Description:** `refs/stash` is one ref for every worktree of the repository. The T37.1 worker (w3) ran `git stash`
+then `git stash pop` to measure its LOC and popped T35.5's staged `demo_game/state/` and `demo_game/net/` files (w2)
+into its commit `b5c8bb2c`, then added a second commit. The loop blocked T37.1 ("not exactly one commit"), the 4th
+block of the night, and halted at 00:56.
+**Why deferred:** fixed in the same task.
+**To fix:** deny `git stash` to workers, ban it in the worker prompt, and block a task whose run moved the stash.
+**Fixed:** 2026-12-04, in DEC-375: the worker call passes `--disallowedTools 'Bash(git stash:*)'` (verified to refuse
+under `--dangerously-skip-permissions` on CLI 2.1.191); the prompt's rule 3 bans the stash; `on_worker_done` blocks
+a task when `git stash list` changed while it ran. T37.1 was rebuilt as one commit without the stray files.
+
+## [FIXED] ISSUE-410: The T1 gate read the eval stack, so a reset-but-unseeded stack failed every task
+**Found:** 2026-12-04, during the review of the 2026-12-03 night
+**Severity:** P1 (blocking)
+**Where:** scripts/loop_pool.sh (`int_make`, `start_t2`), tests/integration/test_revived_engines_do_work.py, Makefile
+**Description:** `int_make` unsets `NEO4J_*` so integration tests skip in T1, but `test_npc_top_need_is_populated`
+reads `EVAL_BASE_URL`/`EVAL_NEO4J_URI` with defaults (:8001, :7688). From 23:56 the eval stack was up after a
+`eval_stack_at.sh --reset` with no seed (no `Need` label at all), and the test failed in every T1: T33.3b and T33.4
+were blocked and T37.2/T38.1 requeued for an environment fault. The test also failed rather than skipped on an
+unseeded stack, unlike its sibling.
+**Why deferred:** fixed in the same task.
+**To fix:** keep T1 off the eval stack; have T2 rebuild and seed it; make the test skip when unseeded.
+**Fixed:** 2026-12-04, in DEC-375: `int_make` points `EVAL_*` at a closed port; T2 runs the new
+`make test-integration-fresh` (rebuild at HEAD with `--reset`, seed, then `test-integration`; eval-stack tests skip
+when Docker or the rebuild is unavailable); the test skips without `HAS_NEED` edges; the worker prompt says to seed
+after every live-check rebuild.

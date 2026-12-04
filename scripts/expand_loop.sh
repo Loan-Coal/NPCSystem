@@ -506,7 +506,7 @@ run_claude_session() {
   fi
   # shellcheck disable=SC2086
   compat_run_timeout "$timeout" "$logfile" \
-    claude -p "$prompt" --model "$model" $session_args $CLAUDE_PERMISSION_ARGS
+    claude -p "$prompt" --model "$model" $session_args $CLAUDE_PERMISSION_ARGS --disallowedTools 'Bash(git stash:*)'
   rc=$?
   [ "$rc" -eq 124 ] && log "session TIMED OUT after ${timeout}s (tree reaped)"
   return "$rc"
