@@ -2744,7 +2744,7 @@ Done when:
 
 LOC: about +30 non-test (src). ✅ AUTO (T32.6, 2026-12-03)
 
-- [ ] **T32.7** Update LOC baseline — phase last
+- [x] **T32.7** Update LOC baseline — phase last
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T32.1a, T32.1b, T32.1c, T32.1d1, T32.1d2, T32.2, T32.3a, T32.3b1, T32.3b2, T32.3b3, T32.3c, T32.4, T32.5a, T32.5b, T32.6
@@ -2759,7 +2759,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T32 total ≈ −130.
+LOC: 0 non-test. Phase T32 total ≈ −130. ✅ AUTO (T32.7, 2026-12-04)
 
 ---
 
