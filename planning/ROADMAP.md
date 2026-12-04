@@ -2963,7 +2963,7 @@ Done when:
 
 LOC: 0 non-test (markdown). ✅ AUTO (T34.1, 2026-12-04)
 
-- [ ] **T34.2** Delete the dead `schema/` modules
+- [x] **T34.2** Delete the dead `schema/` modules
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: delete `src/npc_engine/schema/model_factory.py` (59), `semantic_field_resolver.py` (47),
 `context_field_resolver.py` (29), `gossip_weight_resolver.py` (27), `enum_validator.py` (43), `llm_config_models.py` (14);
@@ -2987,7 +2987,7 @@ Done when:
 - the count is 0;
 - `make check` is green.
 
-LOC: about −219 non-test (src).
+LOC: about −219 non-test (src). ✅ AUTO (T34.2, 2026-12-05)
 
 - [x] **T34.3a** Delete `enforce_context_budget` and the private re-exports in `retrieval/context/`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
