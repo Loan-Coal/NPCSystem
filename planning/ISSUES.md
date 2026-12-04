@@ -1234,3 +1234,14 @@ an external client (the Unity demo) must hand-write them and test against the ta
 **Why deferred:** The demo can hand-write the frames for now; publishing a schema is a contract change.
 **To fix:** Export the frame models' JSON Schema to `contracts/ws_frames_v1.json` with a drift test, like the
 OpenAPI snapshot.
+
+## ISSUE-411: `test_run_tick_parallelises_up_to_max_concurrent_ticks` is a wall-clock test that flakes under load
+**Found:** 2026-12-04, during the DEC-375 relaunch fix (T1 gate for T35.5)
+**Severity:** P2 (annoying)
+**Where:** tests/unit/conformance/test_sev06_semaphore.py:102
+**Description:** The test asserts `run_tick` finished in under 0.270 s (serial would be 0.400 s). Under the T1 gate's
+`pytest -n auto` load it took 0.281 s and failed a task (T35.5, a pure file move) that cannot affect the scheduler.
+In the parallel loop such a red requeues an innocent task and counts toward its block cap.
+**Why deferred:** not part of the loop-relaunch fix; the test's intent (bounded parallelism) needs a non-timing check.
+**To fix:** assert the semaphore's peak concurrency (count in-flight ticks with a counter in the fake engine) instead
+of wall-clock time, or mark it serial and widen the margin.
