@@ -49,7 +49,7 @@ longer has. A hand-maintained roadmap in a README competes with the roadmap and 
 git config --global core.longpaths true
 
 cp .env.example .env   # .env is gitignored; only .env.example is tracked
-pip install -e .[dev]
+uv sync --frozen --extra dev
 
 # NEO4J_PASSWORD must be set in .env — the stack refuses to start on a default
 # credential (R5.5). The app image is baked, not bind-mounted, so `make demo` rebuilds

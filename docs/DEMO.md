@@ -9,7 +9,7 @@ Watch the graph panel update in real time.
 | Requirement | Check |
 |-------------|-------|
 | Docker + Docker Compose running | `docker compose ps` |
-| Python venv with demo deps installed | `pip install -r demo_game/requirements.txt` |
+| Demo deps installed | `uv pip install -r demo_game/requirements.txt` |
 | Ollama running with `qwen2.5:7b` pulled | `ollama list` |
 
 One-time model pull:
@@ -131,7 +131,7 @@ the judge with `JUDGE_MODEL=…`. Runs 2 judge tests:
 | `make demo-seed` → `created=0 skipped=53` | World already seeded | Normal on re-run |
 | `make eval-llm-demo` skips all tests | Ollama not running | `ollama serve` then retry |
 | captain_sorn gives a generic response | Model not pulled | `ollama pull qwen2.5:7b` |
-| Pygame window fails to open | pygame-ce not installed | `pip install -r demo_game/requirements.txt` |
+| Pygame window fails to open | pygame-ce not installed | `uv pip install -r demo_game/requirements.txt` |
 
 ---
 

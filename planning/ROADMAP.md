@@ -2878,7 +2878,7 @@ Done when: the grep prints nothing, the eval stack's `/health` returns 200 at th
 green.
 LOC: 0 non-test. ✅ AUTO (T33.3b, 2026-12-04)
 
-- [ ] **T33.3c** The setup docs say `uv`
+- [x] **T33.3c** The setup docs say `uv`
 Files: `README.md` and the developer setup docs under `docs/`.
 Deps: T33.3b
 Spec: DEC-345. Replace the pip and venv instructions with `uv`. No setup script is superseded: keep
@@ -2891,7 +2891,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor and `make check` is green.
-LOC: 0 non-test (docs only; the −100 estimate assumed a setup script to delete, and there is none).
+LOC: 0 non-test (docs only; the −100 estimate assumed a setup script to delete, and there is none). ✅ AUTO (T33.3c, 2026-12-04)
 
 - [x] **T33.4** Add `LICENSE` file; add SPDX identifier to `pyproject.toml`
 Files: `LICENSE` (new); `pyproject.toml`.
