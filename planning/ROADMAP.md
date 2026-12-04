@@ -2942,7 +2942,7 @@ T34.1, T34.2 and T34.3a, which run first: they fund the LOC ratchet for everythi
 
 Deletions only, so the phase funds itself. Every task here deletes surface that has no live reader.
 
-- [ ] **T34.1** Delete the orphaned `planning/archive/old-stuff/` tree
+- [x] **T34.1** Delete the orphaned `planning/archive/old-stuff/` tree
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `planning/archive/old-stuff/` (13 files, 2,951 lines).
 Deps: none
@@ -2961,7 +2961,7 @@ Done when:
 - `make check-ledger-ids` prints OK;
 - `make check` is green.
 
-LOC: 0 non-test (markdown).
+LOC: 0 non-test (markdown). ✅ AUTO (T34.1, 2026-12-04)
 
 - [ ] **T34.2** Delete the dead `schema/` modules
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
