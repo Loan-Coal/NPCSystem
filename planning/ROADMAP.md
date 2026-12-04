@@ -3018,7 +3018,7 @@ Done when:
 
 LOC: about −90 non-test (src). ✅ AUTO (T34.3a, 2026-12-04)
 
-- [ ] **T34.3b** Delete the duplicate `EmbeddingIndexProtocol` and the legacy `DialogueContextCache`
+- [x] **T34.3b** Delete the duplicate `EmbeddingIndexProtocol` and the legacy `DialogueContextCache`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/retrieval/graph_rag/graph_rag.py` :57-63;
 `src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` :148-194;
@@ -3044,7 +3044,7 @@ Validation:
 - `make check`.
 
 Done when: both greps print nothing / 0, and `make check` is green.
-LOC: about −60 non-test (src).
+LOC: about −60 non-test (src). ✅ AUTO (T34.3b, 2026-12-05)
 
 - [x] **T34.4** Delete the tests that cannot fail or duplicate a gate
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311

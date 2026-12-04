@@ -45,7 +45,7 @@ from npc_engine.engines.tts.protocols import TTSClientProtocol
 from npc_engine.engines.tts.voice_modulator import modulate as modulate_voice
 from npc_engine.engines.tts.voice_params import VoiceParams
 from npc_engine.retrieval.context.context_receipt import ContextReceipt
-from npc_engine.retrieval.dialogue_context import DialogueContextCache, PartialDialogueContextCache
+from npc_engine.retrieval.dialogue_context import PartialDialogueContextCache
 from npc_engine.schema.context_config_models import LLMConfig
 from npc_engine.utils.metrics import increment_metric
 from npc_engine.engines.knowledge_learning.knowledge_extraction_engine import (
@@ -131,7 +131,7 @@ class DialogueHandler:
         dialogue_context: Neo4jDialogueContextAdapter,
         clock: ClockPort,
         effective_rating: ContentRating = "mature",
-        context_cache: PartialDialogueContextCache | DialogueContextCache | None = None,
+        context_cache: PartialDialogueContextCache | None = None,
         tts_client: TTSClientProtocol | None = None,
         knowledge_engine: KnowledgeExtractionEngine | None = None,
         negotiation_store: NegotiationStore | None = None,

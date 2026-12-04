@@ -1,10 +1,10 @@
 """
 Module: context_cache_state
 Layer: retrieval
-Purpose: Resolve a dialogue turn's NPC context against the legacy and partial context caches.
+Purpose: Resolve a dialogue turn's NPC context against the partial context cache.
 Does NOT: read the graph, build items, rank, budget or serialize - cache lookup and bookkeeping only.
 Dependencies: retrieval.dialogue_context caches, context_metrics, context_profile_resolver.
-Dependencies injected: DialogueContextCache and PartialDialogueContextCache are passed per call.
+Dependencies injected: PartialDialogueContextCache is passed per call.
 Used by: retrieval.context.context_builder
 """
 
@@ -15,10 +15,7 @@ from typing import Any
 from neo4j import AsyncSession
 
 from npc_engine.config import Settings
-from npc_engine.retrieval.dialogue_context.dialogue_context_cache import (
-    DialogueContextCache,
-    PartialDialogueContextCache,
-)
+from npc_engine.retrieval.dialogue_context.dialogue_context_cache import PartialDialogueContextCache
 from npc_engine.schema.npc_profile_data_models import NpcProfileData
 from npc_engine.schema.retrieval_profile_models import RetrievalProfile
 from npc_engine.utils.metrics import increment_metric
@@ -28,27 +25,6 @@ from .context_graph_readers import _fetch_beliefs_goals_data, _fetch_npc_profile
 from .context_metrics import CONTEXT_CACHE_HITS_METRIC, CONTEXT_CACHE_MISSES_METRIC
 
 
-def _check_legacy_cache(
-    context_cache: Any, session_id: str | None, npc_id: str, player_id: str | None,
-    emotion_snapshot: dict[str, Any], npc_ts: str, world_ts: str,
-) -> tuple[str | None, Any, Any]:
-    """Check the legacy monolithic cache; return (hit_string | None, legacy_cache, legacy_key)."""
-    legacy_cache: DialogueContextCache | None = (
-        context_cache if isinstance(context_cache, DialogueContextCache) else None
-    )
-    if legacy_cache is None or session_id is None:
-        return None, legacy_cache, None
-    legacy_key = legacy_cache.build_key(
-        npc_id=npc_id, session_id=session_id, player_id=player_id or "",
-        npc_last_graph_updated_at=npc_ts, world_last_updated_at=world_ts,
-        current_mood=str(emotion_snapshot.get("current_mood", "neutral")),
-    )
-    cached = legacy_cache.get(legacy_key)
-    if cached is not None:
-        increment_metric(metric=CONTEXT_CACHE_HITS_METRIC, labels={"npc_id": npc_id})
-        return cached, legacy_cache, legacy_key
-    increment_metric(metric=CONTEXT_CACHE_MISSES_METRIC, labels={"npc_id": npc_id})
-    return None, legacy_cache, legacy_key
 def _get_partial_cache_state(
     context_cache: Any, npc_id: str, npc_ts: str, profile_name: str
 ) -> tuple[Any, Any, Any, Any, Any]:

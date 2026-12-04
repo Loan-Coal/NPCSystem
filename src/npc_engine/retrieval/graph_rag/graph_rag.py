@@ -23,11 +23,12 @@ Used by: retrieval.context_builder (when GRAPH_RAG_ENABLED=True).
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Protocol
+from typing import Any
 
 from neo4j import AsyncSession
 
 from npc_engine.graph.graph_rag_queries import expand_seeds
+from npc_engine.retrieval.context.context_protocols import EmbeddingIndexProtocol
 from npc_engine.retrieval.embedding.vector_store_protocol import VectorSearchResult
 from npc_engine.world.time_utils import TimePoint, total_days
 
@@ -53,15 +54,6 @@ _EXPANSION_EDGE_TYPES = frozenset({
     "REMEMBERS",
     "PART_OF_CHAPTER",
 })
-
-class EmbeddingIndexProtocol(Protocol):
-    async def search(
-        self,
-        query: str,
-        top_k: int,
-        filter_ids: set[str] | None = None,
-    ) -> list[VectorSearchResult]: ...
-
 
 def _update_best(best_scores: dict[str, tuple[float, dict[str, Any]]], node_id: str, score: float, props: dict[str, Any]) -> None:
     existing = best_scores.get(node_id)

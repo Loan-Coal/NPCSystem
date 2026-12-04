@@ -33,7 +33,6 @@ from .context_profile_resolver import resolve_profile_for_turn, resolved_profile
 from .context_receipt import ContextReceipt, build_context_receipt
 from .context_profile_policy import apply_slot_policy, tier_enabled
 from .context_cache_state import (
-    _check_legacy_cache,
     _get_partial_cache_state,
     _resolve_npc_context_with_cache,
 )
@@ -66,7 +65,7 @@ from .context_metrics import (
 from .context_scoring import rank_tier_items
 from npc_engine.retrieval.embedding.topic_classifier import detect_dialogue_profile
 from npc_engine.world.time_utils import TimePoint
-from npc_engine.retrieval.dialogue_context.dialogue_context_cache import DialogueContextCache, PartialDialogueContextCache
+from npc_engine.retrieval.dialogue_context.dialogue_context_cache import PartialDialogueContextCache
 from npc_engine.schema.context_config_models import LLMConfig
 
 
@@ -280,18 +279,15 @@ async def build_serialized_context_with_receipt(
     session: AsyncSession, settings: Settings, llm_config: LLMConfig, embedding_index: EmbeddingIndexProtocol,
     npc_id: str, player_message: str, session_turns: list[str], emotion_state: dict[str, Any] | None = None,
     compression_cache: ContextCompressionCache | None = None,
-    context_cache: PartialDialogueContextCache | DialogueContextCache | None = None,
+    context_cache: PartialDialogueContextCache | None = None,
     session_id: str | None = None, skip_rag: bool = False, player_id: str | None = None,
     weight_profile: str | None = None, explicit_node_ids: frozenset[str] = frozenset(),
     system_state_context: Any | None = None, retrieval_profile: str | None = None,
 ) -> tuple[str, ContextReceipt | None]:
-    """Build one turn's serialized context plus its receipt (None only on a legacy cache hit)."""
+    """Build one turn's serialized context plus its receipt."""
     active_profile = _validated_profile_for_turn(settings, llm_config, retrieval_profile)
     character_bundle, world_state, known_event_ids = await _fetch_base_graph_data(session, npc_id)
     emotion_snapshot, current_game_time, npc_ts, world_ts = _resolve_initial_state(character_bundle, emotion_state, world_state)
-    cache_hit, legacy_cache, legacy_key = _check_legacy_cache(context_cache, session_id, npc_id, player_id, emotion_snapshot, npc_ts, world_ts)
-    if cache_hit is not None:
-        return str(cache_hit), None
     active_profile_name = resolved_profile_name(settings=settings, requested=retrieval_profile)
     partial_cache, profile_key, bg_key, cached_profile, cached_bg = _get_partial_cache_state(context_cache, npc_id, npc_ts, active_profile_name)
     location_id = await get_npc_location_id(session=session, npc_id=npc_id)
@@ -311,8 +307,6 @@ async def build_serialized_context_with_receipt(
         active_quest=active_quest, game_time=current_game_time, explicit_node_ids=explicit_node_ids,
         profile_name=active_profile_name,
     )
-    if legacy_cache is not None and legacy_key is not None:
-        legacy_cache.set(legacy_key, serialized)
     return serialized, receipt
 
 
@@ -320,7 +314,7 @@ async def build_serialized_context(
     session: AsyncSession, settings: Settings, llm_config: LLMConfig, embedding_index: EmbeddingIndexProtocol,
     npc_id: str, player_message: str, session_turns: list[str], emotion_state: dict[str, Any] | None = None,
     compression_cache: ContextCompressionCache | None = None,
-    context_cache: PartialDialogueContextCache | DialogueContextCache | None = None,
+    context_cache: PartialDialogueContextCache | None = None,
     session_id: str | None = None, skip_rag: bool = False, player_id: str | None = None,
     weight_profile: str | None = None, explicit_node_ids: frozenset[str] = frozenset(),
     system_state_context: Any | None = None, retrieval_profile: str | None = None,
