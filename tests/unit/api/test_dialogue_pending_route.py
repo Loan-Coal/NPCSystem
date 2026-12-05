@@ -71,7 +71,7 @@ def test_returns_200_with_intents():
         response = client.get("/v1/dialogue/pending", params={"player_id": "player1"}, headers=_AUTH_HEADER)
 
     assert response.status_code == 200
-    body = response.json()
+    body = response.json()["data"]
     assert len(body) == 2
     assert body[0]["npc_id"] == "captain_sorn"
     assert body[0]["trigger_type"] == "need"
@@ -87,7 +87,7 @@ def test_returns_200_empty_list():
         response = client.get("/v1/dialogue/pending", params={"player_id": "player1"}, headers=_AUTH_HEADER)
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["data"] == []
 
 
 def test_marks_delivered_after_fetch():

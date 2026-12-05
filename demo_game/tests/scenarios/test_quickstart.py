@@ -56,11 +56,15 @@ def _make_mock_client(npc_reply: str = "The market stirs with strange rumours to
     # POST /v1/graph/edges/KNOWS_ABOUT → 200
     knows_about_resp = _make_response(200, {"data": {}})
 
-    # POST /v1/dialogue → 200
+    # POST /v1/dialogue → 200 (OkEnvelope shape from T32.3b2)
     dialogue_resp = _make_response(200, {
-        "npc_id": "quickstart_trader",
-        "response_text": npc_reply,
-        "emotion": "neutral",
+        "success": True,
+        "data": {
+            "npc_id": "quickstart_trader",
+            "response_text": npc_reply,
+            "emotion": "neutral",
+        },
+        "meta": None,
     })
 
     def request_side_effect(method: str, url: str, **kwargs):

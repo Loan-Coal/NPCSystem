@@ -9,7 +9,9 @@ Dependencies injected: base schema model and validated extension documents.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from types import MappingProxyType
+from typing import Any, Mapping
 
 from npc_engine.schema.schema_models import EnumExtensions, SchemaConfig
 from npc_engine.type_registry.contracts import RuntimeEdgeTypeDefinition, RuntimeFieldDefinition, TypeRegistry
@@ -56,6 +58,19 @@ def merge_registry(
     )
 
 
+def _merge_typed_node_fields(
+    merged: dict[str, dict[str, RuntimeFieldDefinition]],
+    node_type: str,
+    raw_fields: Mapping[str, Any],
+    field_builder: Callable[..., RuntimeFieldDefinition],
+    source: str,
+) -> None:
+    """Build one node type's field map into *merged*, then validate field count."""
+    built = {f_name: field_builder(field=f_def) for f_name, f_def in raw_fields.items()}
+    merged[node_type] = built
+    validate_extension_field_count(owner_type=node_type, fields=built, source=source)
+
+
 def _merge_core_types(
     *,
     base_schema: SchemaConfig,
@@ -63,15 +78,7 @@ def _merge_core_types(
 ) -> MappingProxyType[str, MappingProxyType[str, RuntimeFieldDefinition]]:
     merged: dict[str, dict[str, RuntimeFieldDefinition]] = {}
     for node_type, core_config in base_schema.core_types.items():
-        merged[node_type] = {
-            field_name: runtime_field_from_extension(field=field_definition)
-            for field_name, field_definition in core_config.extension_fields.items()
-        }
-        validate_extension_field_count(
-            owner_type=node_type,
-            fields=merged[node_type],
-            source="game_schema",
-        )
+        _merge_typed_node_fields(merged, node_type, core_config.extension_fields, runtime_field_from_extension, "game_schema")
 
     for extension in extensions:
         for node_type, core_config in extension.document.core_types.items():
@@ -102,15 +109,7 @@ def _merge_custom_node_types(
 ) -> MappingProxyType[str, MappingProxyType[str, RuntimeFieldDefinition]]:
     merged: dict[str, dict[str, RuntimeFieldDefinition]] = {}
     for node_type, node_config in base_schema.custom_node_types.items():
-        merged[node_type] = {
-            field_name: runtime_field_from_custom(field=field_definition)
-            for field_name, field_definition in node_config.fields.items()
-        }
-        validate_extension_field_count(
-            owner_type=node_type,
-            fields=merged[node_type],
-            source="game_schema",
-        )
+        _merge_typed_node_fields(merged, node_type, node_config.fields, runtime_field_from_custom, "game_schema")
 
     for extension in extensions:
         for node_type, node_config in extension.document.custom_node_types.items():
@@ -119,15 +118,7 @@ def _merge_custom_node_types(
                     source=extension.source_path,
                     detail=f"custom node type {node_type} collides with an existing declaration",
                 )
-            merged[node_type] = {
-                field_name: runtime_field_from_custom(field=field_definition)
-                for field_name, field_definition in node_config.fields.items()
-            }
-            validate_extension_field_count(
-                owner_type=node_type,
-                fields=merged[node_type],
-                source=extension.source_path,
-            )
+            _merge_typed_node_fields(merged, node_type, node_config.fields, runtime_field_from_custom, extension.source_path)
 
     frozen = {node_type: MappingProxyType(fields.copy()) for node_type, fields in merged.items()}
     return MappingProxyType(frozen)

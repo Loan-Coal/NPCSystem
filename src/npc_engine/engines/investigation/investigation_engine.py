@@ -6,7 +6,7 @@ Purpose: Query-based investigation engine for Detective/Mystery scenarios (Phase
          for a given event and surfaces structural inconsistencies for LLM narration.
 Does NOT: call LLMs directly, modify graph state, hold a Neo4j session, or run on a tick.
 Dependencies injected: Neo4jInvestigationRepository (via __init__).
-Used by: npc_engine.api.dependency_singletons (singleton), API routes (future)
+Used by: npc_engine.api.dependencies_advanced (singleton), API routes (future)
 """
 
 from __future__ import annotations

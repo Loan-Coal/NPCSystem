@@ -4,10 +4,11 @@ The Unreal DemoGame is a real external consumer (DEC-229), so the `/v1` surface 
 something other software depends on. This document says what may change under a consumer
 and what may not.
 
-Scope: everything served under `settings.API_V1_PREFIX` (default `/v1`), **including the
-WebSocket route `/v1/ws/dialogue`**. Out of scope: `/health`, `/readiness`, `/setup/*`,
-`/docs`, `/redoc`, `/server_ui/*` — these are operator and first-launch surfaces, are
-auth-exempt in `dev` only, and carry no stability promise.
+Scope: everything served under `settings.API_V1_PREFIX` (default `/v1`) on the public
+port, **including the WebSocket route `/v1/ws/dialogue`**. Out of scope: `/health`,
+`/readiness`, `/setup/*`, `/docs`, `/redoc`, `/server_ui/*`, and `/v1/admin/*` (admin
+routes are served exclusively on the admin port 8081, DEC-330, T32.1d2) — these surfaces
+carry no stability promise.
 
 Measured at R5.1: **149 operations** (148 HTTP + 1 WebSocket) across **153 schemas**.
 

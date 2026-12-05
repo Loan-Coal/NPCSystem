@@ -9658,6 +9658,37 @@ the demo each move at their own pace.
 **Not changed.** The engine seed stays the only world source; the game maps npc_ids to bodies and fails its startup
 check on unmapped or missing ids. The WebSocket frame schema is not yet in `contracts/` (ISSUE-408).
 
+---
+
+## DEC-375: Loop isolation after the 2026-12-03 night: T1 off the eval stack, T2 reseeds it, no `git stash`; deletions fund the ratchet
+**Date:** 2026-12-04 · **Status:** ✅ ACCEPTED (owner asked for this plan, 2026-12-04) · **Task:** loop relaunch fix · **Related:** DEC-372, DEC-373, DEC-313, ISSUE-404, ISSUE-409, ISSUE-410
+
+**Context.** The 2026-12-03 night (4 workers) landed 5 tasks, then halted at 00:56 on 4 blocks, of which only one
+(T32.3b3) was the task's own fault. Two were an environment fault: T1 read an eval stack that a live-check task had
+reset and not seeded (ISSUE-410). One was a worker popping another worker's stash (ISSUE-409). Behind them, the LOC
+ratchet had 4 lines of headroom and the funding deletions waited on all of T33 (ISSUE-404).
+
+**Decision.**
+- **T1 never touches the eval stack.** `int_make` exports `EVAL_BASE_URL=http://127.0.0.1:9` and
+  `EVAL_NEO4J_URI=bolt://127.0.0.1:9`; every eval-stack test skips in T1, whatever a worker left running.
+- **T2 rebuilds and seeds it.** T2 runs `make test-integration-fresh`: `eval_stack_at.sh HEAD --reset`, then
+  `eval-stack-seed`, then `test-integration`. A stack T2 cannot build is not a red: the eval-stack tests skip and the
+  rest still runs (as `report_demo_live` treats the stack: a report, never a gate). T2 already pauses landings.
+- **Workers never stash.** Three layers: the worker's `claude` call denies `Bash(git stash:*)`; the prompt bans it in
+  rule 3 and names the alternative (run `check_loc_ratchet.py` before editing); `on_worker_done` blocks a task when
+  the stash count changed while it ran. The last can block an innocent worker that overlapped a stashing one; that
+  is the intended trade, because a moved stash means work may have crossed between worktrees. The driver's own
+  `loop-auto-restart` stash only fires on a dirty loop worktree, which pool mode keeps clean, so it is left as is.
+- **Live-check tasks finish seeded.** The prompt now says "built **and seeded** from your final tree".
+- **Gate reasons name the failing tests**: a red `make test` adds its first three `FAILED` node ids to the reason.
+- **Fund the ratchet with deletions, not a bump.** T34.1, T34.2 and T34.3a drop `Deps: T33` (no file overlap with
+  T33), so the loop runs them first.
+
+**Not changed.** `MAX_BLOCKED_TASKS`; the owner may pass `--max-blocked` per night. A live-check task that is not
+exclusive can still overlap a T2 rebuild of the eval stack; the next night shows whether that happens.
+
+---
+
 ## DEC-376: The overnight loop shares the machine: a cross-repo GPU lock and reset-aware usage sleeps
 **Date:** 2026-12-04 · **Status:** ✅ ACCEPTED (owner)
 

@@ -77,7 +77,7 @@ def post_dialogue(
             timeout=60.0,
         )
         resp.raise_for_status()
-        return dict(resp.json())
+        return dict(resp.json().get("data") or {})
     except Exception as exc:
         _logger.warning("post_dialogue failed npc_id=%s player_id=%s: %s", case_npc_id, player_id, exc)
         return {}

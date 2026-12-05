@@ -4,7 +4,7 @@ Layer: engines
 Purpose: Loads and validates per-engine LLM config YAML files; enforces startup completeness.
 Does NOT: select or instantiate LLM adapters.
 Dependencies injected: engines.contracts.contract_models.EngineContract list via caller.
-Used by: main.py (startup validation), api.dependency_singletons (singleton cache).
+Used by: main.py (startup validation), api.dependencies_infra (singleton cache).
 """
 
 from __future__ import annotations

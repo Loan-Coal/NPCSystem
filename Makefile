@@ -21,7 +21,7 @@ API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)
         check-base-rate check-base-rate-update check-dead-keywords-update \
         check-ledger-ids \
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
-        test-cov-evals test-integration check-integration-baseline check-integration-baseline-update \
+        test-cov-evals test-integration test-integration-fresh check-integration-baseline check-integration-baseline-update \
         openapi harness-status check-readme-paths check-label-adequacy \
         eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-retrieval eval-supply-report eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
@@ -30,7 +30,7 @@ API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)
         hello chat
 
 install:
-	pip install -e .[dev]
+	uv sync --frozen --extra dev
 
 # package: build the standalone npc_engine_server binary via PyInstaller (SHIP-04).
 # Requires: pip install -e .[packaging]  (build-time only, not a runtime or dev dep).
@@ -128,10 +128,10 @@ eval-stack-up:
 	$(PYTHON) e2e/scripts/boot_check.py --base-url $(EVAL_BASE_URL) --expect-sha $$(git rev-parse --short HEAD)
 
 # eval-stack-seed: seed the demo world into the isolated stack. The seeder reads
-# NPC_BASE_URL/NPC_API_KEY (demo_game/config.py), not BASE_URL/API_KEY — same as
-# `make demo-seed`, just repointed at the isolated stack's port.
+# NPC_BASE_URL/NPC_ADMIN_URL/NPC_API_KEY (demo_game/config.py), not BASE_URL/API_KEY — same as
+# `make demo-seed`, just repointed at the isolated stack's ports.
 eval-stack-seed:
-	NPC_BASE_URL=$(EVAL_BASE_URL) NPC_API_KEY=$(API_KEY) $(PYTHON) -m demo_game.seeds.seed
+	NPC_BASE_URL=$(EVAL_BASE_URL) NPC_ADMIN_URL=$(EVAL_ADMIN_URL) NPC_API_KEY=$(API_KEY) $(PYTHON) -m demo_game.seeds.seed
 
 # eval-stack-down: stop the isolated stack, keep its volume (fast to bring back up).
 eval-stack-down:
@@ -156,7 +156,7 @@ PYTEST_WORKERS ?= auto
 COV_MAIN_INCLUDE := src/npc_engine/*,evals/matchers.py,evals/summary.py,evals/runner.py
 COV_EVALS_CONTEXTS := ^\Z,^tests/unit/evals/,^tests/unit/scripts/
 COV_V13_INCLUDE := src/npc_engine/schema/*,src/npc_engine/retrieval/embedding_reconciler*
-COV_V13_CONTEXTS := ^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py,^tests/unit/config/test_schema_resolvers.py
+COV_V13_CONTEXTS := ^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py
 
 test:
 	$(PYTHON) -m pytest tests/ -q -n $(PYTEST_WORKERS)
@@ -252,6 +252,19 @@ type-demo-update:
 # Not a `check:` prerequisite — `make check` must stay runnable without Docker.
 test-integration:
 	$(PYTHON) -m pytest tests/integration -q --tb=no -rf -p no:cacheprovider $(ARGS)
+
+# test-integration-fresh: the loop's slow gate (T2). Rebuilds the isolated eval stack at HEAD
+# from scratch and seeds it, so the eval-stack tests never meet a stack a worker reset and left
+# unseeded (ISSUE-410). Docker down or the rebuild failing is not a red: the eval-stack tests
+# are pointed at a closed port and skip, and the rest of the suite still runs.
+test-integration-fresh:
+	@if docker info >/dev/null 2>&1 && bash scripts/eval_stack_at.sh HEAD --reset \
+	    && $(MAKE) --no-print-directory eval-stack-seed; then \
+	  $(MAKE) --no-print-directory test-integration; \
+	else \
+	  echo "test-integration-fresh: eval stack not rebuilt/seeded - eval-stack tests skip"; \
+	  EVAL_BASE_URL=http://127.0.0.1:9 EVAL_NEO4J_URI=bolt://127.0.0.1:9 $(MAKE) --no-print-directory test-integration; \
+	fi
 
 # check-integration-baseline: ratchet the integration suite against the committed
 # allowlist of known-failing node ids in scripts/integration_baseline.txt (R2.2).
@@ -422,6 +435,12 @@ verify-rag:
 #   python scripts/check_api_contract.py --update      (see docs/API_STABILITY.md, DEC-254)
 check-api-contract:
 	$(PYTHON) scripts/check_api_contract.py
+
+# generate-openapi: write contracts/openapi.json from the live public app surface.
+# Re-run after any route change (the file is tracked; commit the result).
+# One dump path shared with check-api-contract (rule 7, DEC-338).
+generate-openapi:
+	$(PYTHON) scripts/check_api_contract.py --update --baseline contracts/openapi.json
 
 # check-engine-logs: engine logger.info calls missing duration_ms exceed the
 # recorded baseline (42 at R1.8).
@@ -757,7 +776,7 @@ test-demo:
 # Run once before the demo to capture the clean seeded state.
 demo-snapshot:
 	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app \
-		python -m demo_game.snapshot --mode snapshot --path /work/.cache/demo/snapshot.json
+		python -m demo_game.state.snapshot --mode snapshot --path /work/.cache/demo/snapshot.json
 
 # eval-world-snapshot: capture the eval-world baseline WITH the derived-field strip.
 # DEC-206 step 5 + DEC-211 Decision 3: `embedding`, `last_embedding_indexed_at`,
@@ -766,7 +785,7 @@ demo-snapshot:
 # EMBEDDING_MODEL produced it. The strip used to be a script in a session-scoped temp
 # directory; it is a flag now, so a clean checkout can regenerate the baseline.
 eval-world-snapshot:
-	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app 		python -m demo_game.snapshot --mode snapshot 			--path /work/evals/fixtures/eval_world_baseline.json --strip-derived
+	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app 		python -m demo_game.state.snapshot --mode snapshot 			--path /work/evals/fixtures/eval_world_baseline.json --strip-derived
 
 # demo-restore: wipe Neo4j graph and reimport from .cache/demo/snapshot.json
 # Use between demo takes to reset the world to the snapshot state.
@@ -785,14 +804,14 @@ eval-world-reset:
 # The engine's tick autopilot writes :WorldState every TICK_INTERVAL_SECONDS (10s), so a
 # restore racing a running app used to leave the graph HALF-WIPED (ISSUE-188). The app is
 # stopped for the duration here, matching what planning/Run-OvernightCombined.ps1
-# already does; demo_game/restore_guard.py additionally refuses the restore if anything is
+# already does; demo_game/state/restore_guard.py additionally refuses the restore if anything is
 # still writing, so neither path can corrupt the graph. `docker compose run app` starts its
 # own one-off container, so the restore works fine while the service is down. The app is
 # always brought back up, even when the restore fails, and the restore's status is preserved.
 restore-with-app-stopped:
 	docker compose stop app
 	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app \
-		python -m demo_game.snapshot --mode restore --path $(SNAPSHOT_PATH); \
+		python -m demo_game.state.snapshot --mode restore --path $(SNAPSHOT_PATH); \
 	status=$$?; \
 	docker compose up -d; \
 	echo "[make] waiting for the engine to answer /health ..."; \

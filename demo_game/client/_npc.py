@@ -53,7 +53,7 @@ class _NpcMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"GET /v1/npc/{npc_id}/emotion")
-        return resp.json()
+        return resp.json().get("data")
 
     def get_npc_relationship(self, npc_id: str, other_id: str) -> dict | None:
         """Fetch RELATES_TO edge properties between two characters via EXP-50 route.

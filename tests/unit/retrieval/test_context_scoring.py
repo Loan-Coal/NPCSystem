@@ -12,16 +12,15 @@ from unittest.mock import MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
-from npc_engine.retrieval.context import ContextItem
-from npc_engine.retrieval.context import (
-    _build_candidate,
-    _extract_recency_score,
-    _extract_relation_score,
-    _extract_severity_score,
-    _infer_proximity_hops,
-    _normalize_ratio,
-    _quest_score,
-    rank_tier_items,
+from npc_engine.retrieval.context import ContextItem, rank_tier_items
+from npc_engine.retrieval.context.context_scoring import _build_candidate
+from npc_engine.retrieval.context.context_score_extractors import (
+    extract_recency_score as _extract_recency_score,
+    extract_relation_score as _extract_relation_score,
+    extract_severity_score as _extract_severity_score,
+    infer_proximity_hops as _infer_proximity_hops,
+    normalize_ratio as _normalize_ratio,
+    quest_score as _quest_score,
 )
 from npc_engine.schema.context_config_models import RelevanceWeights
 

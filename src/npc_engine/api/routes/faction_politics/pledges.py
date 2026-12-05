@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from npc_engine.api.dependencies import get_db_session
 from npc_engine.api.helpers import OkEnvelope, ok_response
-from npc_engine.api.dependency_singletons import get_game_clock
+from npc_engine.api.dependencies_stores import get_game_clock
 from npc_engine.api.helpers import resolve_tick
 from npc_engine.engines.ports.clock_port import ClockPort
 from npc_engine.graph.political.pledge_queries import get_pledges_for_character

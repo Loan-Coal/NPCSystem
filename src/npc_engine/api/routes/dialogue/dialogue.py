@@ -10,10 +10,13 @@ Used by: api.main (router registration)
 """
 from __future__ import annotations
 
+from typing import Any
+
 from neo4j import AsyncSession
 from fastapi import APIRouter, Depends, HTTPException
 
 from npc_engine.api.dependencies import get_db_session, get_dialogue_handler, get_settings
+from npc_engine.api.helpers.route_helpers import OkEnvelope, ok_response
 from npc_engine.api.schemas import ConversationIntentResponse, DialogueRequest, DialogueResponse
 from npc_engine.config import Settings
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
@@ -67,13 +70,13 @@ def _retrieval_profile_not_found(exc: RetrievalProfileNotFoundError) -> HTTPExce
     )
 
 
-@router.post("/dialogue", response_model=DialogueResponse)
+@router.post("/dialogue", response_model=OkEnvelope[DialogueResponse])
 async def dialogue(
     request: DialogueRequest,
     handler: DialogueHandler = Depends(get_dialogue_handler),
     session: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
-) -> DialogueResponse:
+) -> dict[str, Any]:
     """Run one dialogue turn and return final structured response.
 
     Resolves live system state (trade availability, quest status) before calling
@@ -86,19 +89,20 @@ async def dialogue(
         settings=settings,
     )
     try:
-        return await handler.handle(request=request, system_state_context=system_ctx)
+        result = await handler.handle(request=request, system_state_context=system_ctx)
+        return ok_response(result)
     except NodeNotFoundError as exc:
         raise _character_not_found(exc) from exc
     except RetrievalProfileNotFoundError as exc:
         raise _retrieval_profile_not_found(exc) from exc
 
 
-@router.get("/dialogue/pending", response_model=list[ConversationIntentResponse])
+@router.get("/dialogue/pending", response_model=OkEnvelope[list[ConversationIntentResponse]])
 async def get_pending_intents(
     player_id: str,
     session: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
-) -> list[ConversationIntentResponse]:
+) -> dict[str, Any]:
     """Fetch and consume pending NPC-initiated dialogue intents for a player.
 
     Returns intents ordered by score DESC. Each returned intent is immediately
@@ -108,7 +112,7 @@ async def get_pending_intents(
         player_id: Character ID of the player to fetch intents for.
 
     Returns:
-        List of ConversationIntentResponse (may be empty).
+        OkEnvelope wrapping a list of ConversationIntentResponse (may be empty).
     """
     intents = await get_pending_intents_from_queue(session, player_id, settings=settings)
     responses: list[ConversationIntentResponse] = []
@@ -124,6 +128,6 @@ async def get_pending_intents(
             trigger_type=intent.trigger_type,
             trigger_ref=intent.trigger_ref,
         ))
-    return responses
+    return ok_response(responses)
 
 

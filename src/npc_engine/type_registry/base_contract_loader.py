@@ -9,14 +9,14 @@ Dependencies injected: None.
 """
 from __future__ import annotations
 
+import functools
 import re
 from pathlib import Path
 from types import MappingProxyType
 
-import yaml
 from pydantic import ValidationError
 
-from npc_engine.common.yaml_utils import load_yaml_mapping
+from npc_engine.common.yaml_utils import load_yaml_mapping_for_registry
 from npc_engine.type_registry.base_contract_models import BaseEdgeTypeDocument, BaseFieldConfig, BaseNodeTypeDocument
 from npc_engine.type_registry.contracts import RuntimeEdgeTypeDefinition, RuntimeFieldDefinition
 from npc_engine.utils.errors import RegistryValidationError
@@ -38,45 +38,34 @@ def _normalize_src_type(src_type: str | list[str]) -> str | tuple[str, ...]:
     return src_type.strip().lower()
 
 
-def load_base_node_types() -> MappingProxyType[str, MappingProxyType[str, RuntimeFieldDefinition]]:
-    """Load package-shipped base node contract files into immutable runtime definitions."""
-
+@functools.cache
+def _load_base_node_documents() -> tuple[BaseNodeTypeDocument, ...]:
+    """Read and validate every base_nodes/*.yaml once; cached so both public loaders share the scan."""
     directory = Path(__file__).resolve().parent / "base_nodes"
-    loaded: dict[str, MappingProxyType[str, RuntimeFieldDefinition]] = {}
+    seen: dict[str, str] = {}
+    documents: list[BaseNodeTypeDocument] = []
     for path in sorted(directory.glob(YAML_GLOB)):
         document = _load_node_document(path=path)
         node_key = document.node_type.strip().lower()
-        if node_key in loaded:
+        if node_key in seen:
             raise RegistryValidationError(source=str(path), detail=f"duplicate base node type: {node_key}")
-        loaded[node_key] = _build_runtime_fields(document.fields)
-    return MappingProxyType(loaded)
+        seen[node_key] = str(path)
+        documents.append(document)
+    return tuple(documents)
+
+
+def load_base_node_types() -> MappingProxyType[str, MappingProxyType[str, RuntimeFieldDefinition]]:
+    """Load package-shipped base node contract files into immutable runtime definitions."""
+    return MappingProxyType({doc.node_type.strip().lower(): _build_runtime_fields(doc.fields) for doc in _load_base_node_documents()})
 
 
 def load_base_node_labels() -> MappingProxyType[str, str]:
     """Load the declared Cypher label for every package-shipped base node kind.
 
-    Additive companion to load_base_node_types (M1.2): the field maps are unchanged and
-    their eight consumers are untouched. This reads the same files for the one piece of
-    information the field maps discard — the label the generic write path must emit so it
-    agrees with graph/'s hand-written Cypher.
-
-    Returns:
-        Immutable mapping of registry key (snake_case node_type) to Cypher label.
-
-    Raises:
-        RegistryValidationError: If a contract file is unreadable, fails schema validation,
-            declares a non-identifier node_type or label, or duplicates a node type.
+    Additive companion to load_base_node_types: reads the same files for the label the
+    generic write path must emit so it agrees with graph/'s hand-written Cypher.
     """
-
-    directory = Path(__file__).resolve().parent / "base_nodes"
-    loaded: dict[str, str] = {}
-    for path in sorted(directory.glob(YAML_GLOB)):
-        document = _load_node_document(path=path)
-        node_key = document.node_type.strip().lower()
-        if node_key in loaded:
-            raise RegistryValidationError(source=str(path), detail=f"duplicate base node type: {node_key}")
-        loaded[node_key] = document.label
-    return MappingProxyType(loaded)
+    return MappingProxyType({doc.node_type.strip().lower(): doc.label for doc in _load_base_node_documents()})
 
 
 def load_base_edge_types() -> MappingProxyType[str, RuntimeEdgeTypeDefinition]:
@@ -101,7 +90,7 @@ def load_base_edge_types() -> MappingProxyType[str, RuntimeEdgeTypeDefinition]:
 
 def _load_node_document(*, path: Path) -> BaseNodeTypeDocument:
     source = str(path)
-    loaded = _load_yaml(path=path, source=source)
+    loaded = load_yaml_mapping_for_registry(path=path, source=source)
     try:
         document = BaseNodeTypeDocument.model_validate(loaded)
     except ValidationError as error:
@@ -141,19 +130,10 @@ def _validate_node_identifiers(*, document: BaseNodeTypeDocument, source: str) -
 
 def _load_edge_document(*, path: Path) -> BaseEdgeTypeDocument:
     source = str(path)
-    loaded = _load_yaml(path=path, source=source)
+    loaded = load_yaml_mapping_for_registry(path=path, source=source)
     try:
         return BaseEdgeTypeDocument.model_validate(loaded)
     except ValidationError as error:
-        raise RegistryValidationError(source=source, detail=str(error)) from error
-
-
-def _load_yaml(*, path: Path, source: str) -> dict[str, object]:
-    try:
-        return load_yaml_mapping(path=path, root_error_message="base registry contract root must be a YAML object")
-    except (OSError, UnicodeError) as error:
-        raise RegistryValidationError(source=source, detail=str(error)) from error
-    except (ValueError, yaml.YAMLError) as error:
         raise RegistryValidationError(source=source, detail=str(error)) from error
 
 

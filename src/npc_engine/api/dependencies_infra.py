@@ -6,8 +6,8 @@ Purpose: Singleton factory providers for infrastructure dependencies —
          Zero cross-singleton deps; everything else builds on these.
 Does NOT: create session-scoped or per-request dependencies.
 Dependencies injected: Settings (via get_settings).
-Used by: api.dependency_singletons (re-exporter), api.dependencies_stores,
-         api.dependencies_engines, api.dependencies_advanced
+Used by: api.dependencies_stores, api.dependencies_engines, api.dependencies_advanced,
+         api.dependencies, api.main
 """
 
 from __future__ import annotations

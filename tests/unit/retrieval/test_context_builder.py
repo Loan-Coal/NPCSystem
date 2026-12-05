@@ -11,7 +11,8 @@ import json
 import pytest
 
 from npc_engine.config import Settings
-from npc_engine.retrieval.context import _enforce_final_serialized_budget, _estimate_tokens, build_serialized_context
+from npc_engine.retrieval.context import build_serialized_context
+from npc_engine.retrieval.context.context_builder import _enforce_final_serialized_budget, _estimate_tokens
 from npc_engine.retrieval.context import ContextItem, MergedContext
 from npc_engine.retrieval.context import serialize_context
 from npc_engine.retrieval.embedding import VectorSearchResult

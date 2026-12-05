@@ -10,10 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from npc_engine.retrieval.context import (
-    enforce_context_budget,
-    fill_to_budget,
-)
+from npc_engine.retrieval.context import fill_to_budget
 from npc_engine.retrieval.context import ContextItem, MergedContext
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
 
@@ -77,23 +74,22 @@ def _over_budget_context(npc_id: str = "npc_1") -> MergedContext:
 
 
 # ---------------------------------------------------------------------------
-# enforce_context_budget tests
+# fill_to_budget pinned-pool tests (ported from enforce_context_budget)
 # ---------------------------------------------------------------------------
 
-class TestEnforceContextBudgetPinnedPool:
-    """Tests for pinned-core + ranked-pool policy in enforce_context_budget."""
+class TestFillToBudgetPinnedPoolBase:
+    """Tests for pinned-core + ranked-pool policy via fill_to_budget."""
 
     def test_does_not_raise_when_non_pinned_tier_a_overflows(self) -> None:
-        """Enforcer must NOT raise even when non-pinned tier-A exceeds budget."""
+        """fill_to_budget must NOT raise even when non-pinned tier-A exceeds budget."""
         context = _over_budget_context()
-        # Should complete without raising ContextBudgetError
-        result = enforce_context_budget(context=context, llm_config=_llm_config())
+        result, _ = fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=500)
         assert result is not None
 
     def test_all_pinned_items_present_in_output(self) -> None:
         """Every pinned item (world, emotion, character, session, active_quest) survives."""
         context = _over_budget_context()
-        result = enforce_context_budget(context=context, llm_config=_llm_config())
+        result, _ = fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=500)
         output_keys = {item.key for item in result.items}
         assert "world" in output_keys
         assert "emotion" in output_keys
@@ -104,7 +100,7 @@ class TestEnforceContextBudgetPinnedPool:
     def test_low_priority_non_pinned_item_dropped(self) -> None:
         """At least one low-priority non-pinned item is dropped when budget is tight."""
         context = _over_budget_context()
-        result = enforce_context_budget(context=context, llm_config=_llm_config())
+        result, _ = fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=500)
         output_keys = {item.key for item in result.items}
         # obligations has priority=83, the lowest among non-pinned items
         assert "obligations" not in output_keys
@@ -115,7 +111,7 @@ class TestEnforceContextBudgetPinnedPool:
 
         config = _llm_config()
         context = _over_budget_context()
-        result = enforce_context_budget(context=context, llm_config=config)
+        result, _ = fill_to_budget(context=context, llm_config=config, prompt_token_budget=500)
         tier_a_tokens = sum(
             estimate_tokens(item.text)
             for item in result.items
@@ -126,7 +122,7 @@ class TestEnforceContextBudgetPinnedPool:
     def test_higher_priority_non_pinned_items_kept_before_lower(self) -> None:
         """When budget is tight, higher-priority non-pinned items survive over lower ones."""
         context = _over_budget_context()
-        result = enforce_context_budget(context=context, llm_config=_llm_config())
+        result, _ = fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=500)
         output_keys = {item.key for item in result.items}
         # memories (priority=90) should survive if obligations (83) was dropped
         if "obligations" not in output_keys:

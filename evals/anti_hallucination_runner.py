@@ -252,7 +252,7 @@ def _classify_case(
 
     try:
         resp.raise_for_status()
-        body: dict[str, Any] = resp.json()
+        body: dict[str, Any] = resp.json().get("data", {})
         response_text: str = body.get("npc_response", "")
         error = None
     except Exception as exc:

@@ -33,7 +33,7 @@ LAND_RC_SCOPE=4
 T1_RC_LOC_ONLY=3
 
 # --- pool state (memory only) ----------------------------------------------------------
-declare -A SLOT_PID=() SLOT_TASK=() SLOT_BASE=() LAND_ATTEMPTS=()
+declare -A SLOT_PID=() SLOT_TASK=() SLOT_BASE=() SLOT_STASH=() LAND_ATTEMPTS=()
 LAND_QUEUE=()       # "task sha" entries, finished workers waiting to land
 LAND_DEFERRED=()    # entries whose only red was the LOC ratchet; retried after each landing
 BLOCKED_IDS=""
@@ -152,7 +152,7 @@ start_worker() {
   ) < /dev/null &
   SLOT_PID[$k]=$!
   SLOT_TASK[$k]="$task"
-  SLOT_BASE[$k]="$base"
+  SLOT_BASE[$k]="$base"; SLOT_STASH[$k]="$(git stash list | wc -l)"
   log "dispatched $task (phase $phase) to worker $k"
 }
 
@@ -178,9 +178,11 @@ is_finished_commit() {
 }
 
 on_worker_done() {
-  # Usage: on_worker_done <slot> <task> <base> <rc>. The commit is the transaction: a
-  # finished commit is queued whatever the session's exit looked like (a timeout or a missing
-  # token after the commit, a usage limit, even a halt), exactly as a relaunch would recover it.
+  # Usage: on_worker_done <slot> <task> <base> <rc> [<stash count at dispatch>]. The commit is
+  # the transaction: a finished commit is queued whatever the session's exit looked like (a
+  # timeout or a missing token after the commit, a usage limit, even a halt), exactly as a
+  # relaunch would recover it. The stash is ONE ref shared by every worktree (ISSUE-409): a
+  # count that moved while the worker ran means work may have crossed between workers.
   local k="$1" task="$2" base="$3" rc="$4" wt sha=""
   wt="$(pool_path "$k")"
   [ "$task" = "${GPU_TASK:-}" ] && { compat_gpu_free; GPU_TASK=""; }
@@ -190,7 +192,9 @@ on_worker_done() {
   else
     sha="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"
     git -C "$wt" checkout -q --detach 2>/dev/null
-    if is_finished_commit "$sha" "$base"; then
+    if [ -n "${5:-}" ] && [ "$(git stash list | wc -l)" != "$5" ]; then
+      block_task "$task" "the shared git stash changed while worker $k ran (ISSUE-409)"; return 0
+    elif is_finished_commit "$sha" "$base"; then
       LAND_QUEUE+=("$task $sha")
       [ "$rc" -ne 0 ] && log "worker $k ($task) exited $rc after committing its task — landing the commit"
     elif [ "$rc" -eq 0 ]; then
@@ -214,15 +218,15 @@ in_land_queue() {
 }
 
 reap_workers() {
-  local k pid task base rc
+  local k pid task base rc stash0
   for k in "${!SLOT_PID[@]}"; do
     pid="${SLOT_PID[$k]}"
     kill -0 "$pid" 2>/dev/null && continue
     wait "$pid" 2>/dev/null
     rc="$(cat "$LOOP_STATE_DIR/w$k.rc" 2>/dev/null || echo 2)"
-    task="${SLOT_TASK[$k]}"; base="${SLOT_BASE[$k]}"
-    unset "SLOT_PID[$k]" "SLOT_TASK[$k]" "SLOT_BASE[$k]"
-    on_worker_done "$k" "$task" "$base" "$rc"
+    task="${SLOT_TASK[$k]}"; base="${SLOT_BASE[$k]}"; stash0="${SLOT_STASH[$k]:-}"
+    unset "SLOT_PID[$k]" "SLOT_TASK[$k]" "SLOT_BASE[$k]" "SLOT_STASH[$k]"
+    on_worker_done "$k" "$task" "$base" "$rc" "$stash0"
   done
 }
 
@@ -246,11 +250,11 @@ failed_make_targets() {
 }
 
 int_make() {
-  # Usage: int_make <timeout> <logfile> <make args...>. make in the integrator worktree,
-  # Neo4j unset (integration tests skip), killed after <timeout> (rc 124).
+  # Usage: int_make <timeout> <logfile> <make args...>. make in the integrator worktree, Neo4j
+  # and the eval stack out of reach (those tests skip; ISSUE-410), killed after <timeout> (rc 124).
   local secs="$1" logf="$2"; shift 2
   compat_run_timeout "$secs" "$logf" bash -c \
-    'cd "$1" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE && export PATH="$2" && shift 2 && make --no-print-directory "$@"' \
+    'cd "$1" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE && export PATH="$2" EVAL_BASE_URL=http://127.0.0.1:9 EVAL_NEO4J_URI=bolt://127.0.0.1:9 && shift 2 && make --no-print-directory "$@"' \
     int_make "$INT_WT" "$(worker_env_path "$INT_WT")" "$@"
 }
 
@@ -303,7 +307,7 @@ land_next() {
       LAND_DEFERRED+=("$entry")
       log "deferred $task: only the LOC ratchet is red — it waits for a deletion task to land"
       return 0 ;;
-    *) requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ') (log $logf)" "$sha"; return 0 ;;
+    *) requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ')$(grep -a '^FAILED ' "$logf.test" 2>/dev/null | head -3 | cut -d' ' -f2 | tr '\n' ' ')(log $logf)" "$sha"; return 0 ;;
   esac
   if ! git merge -q --ff-only "$landed"; then
     flag_for_human "fast-forward to $landed failed" "$task"
@@ -382,7 +386,7 @@ start_t2() {
   T2_LOG="$LOOP_LOG_DIR/t2-$(git rev-parse --short "$T2_SHA")-$(date +%s).log"
   git -C "$INT_WT" checkout -q --detach "$T2_SHA" || { log "T2: cannot check out $T2_SHA"; return 1; }
   compat_run_timeout "$T2_TIMEOUT_SECS" "$T2_LOG" bash -c \
-    'cd "$1" && export PATH="$2" && make --no-print-directory check && make --no-print-directory test-integration' \
+    'cd "$1" && export PATH="$2" && make --no-print-directory check && make --no-print-directory test-integration-fresh' \
     t2 "$INT_WT" "$(worker_env_path "$INT_WT")" < /dev/null &
   T2_PID=$!
   LANDINGS_SINCE_T2=0

@@ -10,7 +10,9 @@ Extension point (OCP): add a new local/remote LLM backend by writing an adapter
 module that calls register_backend("name", ctor) at import time, then importing
 it from engines/llm/__init__.py so registration runs on package import. Config
 validation (llm_config_models) accepts any registered backend, so no Literal needs
-editing. The factory has no knowledge of specific backends.
+editing. The factory has no knowledge of specific backends. A backend that needs
+new credentials adds a Settings field, reads it in its registration code, and adds
+an .env.example line in the same change, or check-dead-surface fails (D02-008).
 """
 
 from __future__ import annotations

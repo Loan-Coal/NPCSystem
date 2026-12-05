@@ -2,8 +2,8 @@
 Module: prefix_loader
 Layer: engines
 Purpose: Load and cache distortion prefix strings from the YAML config file.
-Does NOT: perform I/O beyond the one-time YAML read at module load time; never calls LLMs or the graph.
-Dependencies: pathlib (stdlib), yaml (pyyaml); reads src/npc_engine/prompts/gossip/distortion.yaml.
+Does NOT: perform I/O beyond the one-time YAML read at first call; never calls LLMs or the graph.
+Dependencies: pathlib (stdlib), yaml (pyyaml), npc_engine.config; reads Settings.DISTORTION_YAML_PATH.
 Dependencies injected: None.
 Used by: engines/gossip/strategies/exaggeration.py,
          engines/gossip/strategies/role_swap.py,
@@ -13,24 +13,10 @@ Used by: engines/gossip/strategies/exaggeration.py,
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Final
 
 import yaml
 
-# ---------------------------------------------------------------------------
-# YAML path: resolved relative to this file so the loader works regardless of
-# the working directory or how the package is installed.
-# Resolves to: src/npc_engine/prompts/gossip/distortion.yaml
-# ---------------------------------------------------------------------------
-_YAML_PATH: Final[Path] = (
-    Path(__file__).parent  # strategies/
-    / ".."  # gossip/
-    / ".."  # engines/
-    / ".."  # npc_engine/
-    / "prompts"
-    / "gossip"
-    / "distortion.yaml"
-).resolve()
+from npc_engine.config import get_settings
 
 # Module-level cache: loaded once on first call, reused thereafter.
 _PREFIX_CACHE: dict[str, str] | None = None
@@ -43,10 +29,11 @@ def _load_prefixes() -> dict[str, str]:
         Mapping from strategy key to prefix string.
 
     Raises:
-        FileNotFoundError: When distortion.yaml cannot be found at the expected path.
+        FileNotFoundError: When distortion.yaml cannot be found at the configured path.
         yaml.YAMLError: When the YAML is malformed.
     """
-    with _YAML_PATH.open(encoding="utf-8") as fh:
+    yaml_path = Path(get_settings().DISTORTION_YAML_PATH)
+    with yaml_path.open(encoding="utf-8") as fh:
         raw = yaml.safe_load(fh)
     return {k: str(v) for k, v in raw.items() if not k.startswith("#")}
 

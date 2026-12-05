@@ -24,10 +24,7 @@ from npc_engine.retrieval.context.context_protocols import EmbeddingIndexProtoco
 from npc_engine.schema.context_config_models import LLMConfig
 
 if TYPE_CHECKING:
-    from .dialogue_context_cache import (
-        DialogueContextCache,
-        PartialDialogueContextCache,
-    )
+    from .dialogue_context_cache import PartialDialogueContextCache
 
 
 def _extract_used_memory_ids(context_str: str) -> list[str]:
@@ -94,7 +91,7 @@ class Neo4jDialogueContextAdapter:
         player_message: str,
         session_turns: list[str],
         emotion_state: dict[str, Any] | None,
-        context_cache: PartialDialogueContextCache | DialogueContextCache | None,
+        context_cache: PartialDialogueContextCache | None,
         session_id: str | None,
         skip_rag: bool,
         player_id: str | None,

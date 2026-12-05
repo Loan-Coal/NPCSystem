@@ -13,10 +13,9 @@ from dataclasses import dataclass
 import glob
 from pathlib import Path
 
-import yaml
 from pydantic import ValidationError
 
-from npc_engine.common.yaml_utils import load_yaml_mapping
+from npc_engine.common.yaml_utils import load_yaml_mapping_for_registry
 from npc_engine.type_registry.contracts import RegistryExtensionDocument
 from npc_engine.utils.errors import RegistryValidationError
 
@@ -78,18 +77,10 @@ def _resolve_one_source(source_value: str) -> list[Path]:
 
 def _load_one_extension(path: Path) -> LoadedRegistryExtension:
     """Load one extension file as a validated registry extension document."""
-
     source_path = str(path.resolve())
-    try:
-        loaded = load_yaml_mapping(path=path, root_error_message="registry extension root must be a YAML object")
-    except (OSError, UnicodeError) as error:
-        raise RegistryValidationError(source=source_path, detail=str(error)) from error
-    except (ValueError, yaml.YAMLError) as error:
-        raise RegistryValidationError(source=source_path, detail=str(error)) from error
-
+    loaded = load_yaml_mapping_for_registry(path=path, source=source_path)
     try:
         document = RegistryExtensionDocument.model_validate(loaded)
     except ValidationError as error:
         raise RegistryValidationError(source=source_path, detail=str(error)) from error
-
     return LoadedRegistryExtension(source_path=source_path, document=document)

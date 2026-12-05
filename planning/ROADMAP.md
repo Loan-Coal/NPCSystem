@@ -2476,7 +2476,7 @@ Done when: the admin app serves `/server_ui` and the dashboard's three graph rou
 conformance files sends an admin or `/server_ui` request to the public app, and `make check` is green.
 LOC: about +5 non-test (src). ✅ AUTO (T32.1d1, 2026-12-02)
 
-- [ ] **T32.1d2a** Every live caller reaches admin routes through the admin URL
+- [x] **T32.1d2a** Every live caller reaches admin routes through the admin URL
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
 Files: `demo_game/seeds/seed.py` (the `__main__` block); `Makefile` (`eval-stack-seed`);
 `tests/integration/test_engine_census_does_work.py`; `tests/integration/test_revived_engines_do_work.py`.
@@ -2504,9 +2504,9 @@ Validation:
 
 Done when: the seeder and both integration tests address admin routes through the admin URL, and
 `make demo-run-live` is green (or the halt above names a pre-existing red).
-LOC: about −2 non-test (demo_game).
+LOC: about −2 non-test (demo_game). ✅ AUTO (T32.1d2a, 2026-12-03)
 
-- [ ] **T32.1d2b** Admin routes and the dashboard leave the public app
+- [x] **T32.1d2b** Admin routes and the dashboard leave the public app
 Pre-approved: public-interface · owner 2026-11-17 · DEC-330, DEC-348
 Files: `src/npc_engine/api/router_registry.py` (`register_routers`); `contracts/openapi_v1.json` (re-recorded with
 `python scripts/check_api_contract.py --update`); `docs/API.md`; `docs/API_STABILITY.md`;
@@ -2538,9 +2538,9 @@ Done when:
 - `contracts/openapi_v1.json` lists no `/v1/admin` path;
 - `make check-fast` is green (the integrator's slow tier runs `make check` and the integration tests).
 
-LOC: about −1 non-test (src).
+LOC: about −1 non-test (src). ✅ AUTO (T32.1d2b, 2026-12-03)
 
-- [ ] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
+- [x] **T32.2** Add `CORS_ENABLED=false` to Settings; document server-to-server constraint
 Files: `src/npc_engine/config.py`; `src/npc_engine/main.py` (conditional CORSMiddleware);
 `docs/API.md`.
 Deps: T32.5b
@@ -2556,9 +2556,9 @@ Done when:
 - `docs/API.md` names the constraint;
 - `make check` is green.
 
-LOC: about +20 non-test (src).
+LOC: about +20 non-test (src). ✅ AUTO (T32.2, 2026-12-03)
 
-- [ ] **T32.3a** An envelope conformance test, with the current offenders allowlisted
+- [x] **T32.3a** An envelope conformance test, with the current offenders allowlisted
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: a new conformance test under `tests/unit/api/`; `docs/API.md` (the canonical shape).
 Deps: T32.1d2
@@ -2575,9 +2575,9 @@ Validation:
 - `make check`.
 
 Done when: the test passes with the committed allowlist, `docs/API.md` states the shape, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T32.3a, 2026-12-03)
 
-- [ ] **T32.3b1** Envelope `GET /v1/dialogue/pending`, `GET /v1/npc/{npc_id}/emotion`, and any allowlisted `admin/` or `economy/` route
+- [x] **T32.3b1** Envelope `GET /v1/dialogue/pending`, `GET /v1/npc/{npc_id}/emotion`, and any allowlisted `admin/` or `economy/` route
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: `src/npc_engine/api/routes/dialogue/dialogue.py` (`get_pending_intents`);
 `src/npc_engine/api/routes/dialogue/npc_state.py`; any allowlisted route file under `admin/` or `economy/` (none on
@@ -2599,9 +2599,9 @@ Validation:
 - `make check`.
 
 Done when: the allowlist names none of these routes and no route in `admin/` or `economy/`, and `make check` is green.
-LOC: about −10 non-test (src).
+LOC: about −10 non-test (src). ✅ AUTO (T32.3b1, 2026-12-03)
 
-- [ ] **T32.3b2** Envelope `POST /v1/dialogue` in the engine and the demo game
+- [x] **T32.3b2** Envelope `POST /v1/dialogue` in the engine and the demo game
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: `src/npc_engine/api/routes/dialogue/dialogue.py` (`dialogue`) and the custom response wrapper it replaces; the
 allowlist; the unit and integration tests that read its fields
@@ -2622,9 +2622,9 @@ Validation:
 - `make check`.
 
 Done when: the allowlist does not name `POST /v1/dialogue`, `make test-demo` passes, and `make check` is green.
-LOC: about −20 non-test (src).
+LOC: about −20 non-test (src). ✅ AUTO (T32.3b2, 2026-12-03)
 
-- [ ] **T32.3b3** The `evals/`, `e2e/` and `scripts/` readers of `POST /v1/dialogue` read under `data`
+- [x] **T32.3b3** The `evals/`, `e2e/` and `scripts/` readers of `POST /v1/dialogue` read under `data`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: on 2026-11-26: `evals/runner.py:133`, `evals/anti_hallucination_runner.py:230`,
 `evals/generation_collection.py:66`, `evals/scenario_adapters.py:85,90`, `evals/scenario_adapters_extra.py:53`;
@@ -2643,9 +2643,9 @@ Validation:
 - `make check`.
 
 Done when: every listed reader reads under `data`, and `make check` is green.
-LOC: about 0 non-test.
+LOC: about 0 non-test. ✅ AUTO (T32.3b3, 2026-12-04)
 
-- [ ] **T32.3c** Envelope the remaining allowlisted routes and delete the allowlist
+- [x] **T32.3c** Envelope the remaining allowlisted routes and delete the allowlist
 Pre-approved: public-interface · owner 2026-11-17 · DEC-337
 Files: the remaining allowlisted route files; their tests; the matching `demo_game/` client methods; the conformance
 test; `contracts/openapi_v1.json` (re-recorded with `python scripts/check_api_contract.py --update`); every other
@@ -2662,9 +2662,9 @@ Validation:
 
 Done when: every HTTP route returns `{"ok": bool, "data": T | null, "error": str | null}`, the allowlist is gone, and
 `make check` is green.
-LOC: about −40 non-test (src).
+LOC: about −40 non-test (src). ✅ AUTO (T32.3c, 2026-12-04)
 
-- [ ] **T32.4** Generate and commit `contracts/openapi.json`; add `make generate-openapi` target
+- [x] **T32.4** Generate and commit `contracts/openapi.json`; add `make generate-openapi` target
 Files: `contracts/openapi.json` (generated, committed); `Makefile` (`generate-openapi` target); tests
 (verify file exists and parses as valid JSON).
 Deps: T32.1d2, T32.3c
@@ -2685,9 +2685,9 @@ Done when:
 - the file parses as valid JSON;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T32.4, 2026-12-04)
 
-- [ ] **T32.5a** Route modules stop importing `dependency_singletons`
+- [x] **T32.5a** Route modules stop importing `dependency_singletons`
 Pre-approved: public-interface · owner 2026-11-17 · DEC-350
 Files: the route modules under `src/npc_engine/api/routes/` that import `dependency_singletons` (8 on 2026-11-26,
 after T30.4 deleted routes);
@@ -2703,9 +2703,9 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing and `make check` is green.
-LOC: about −50 non-test (src).
+LOC: about −50 non-test (src). ✅ AUTO (T32.5a, 2026-12-03)
 
-- [ ] **T32.5b** Dissolve `dependency_singletons.py`
+- [x] **T32.5b** Dissolve `dependency_singletons.py`
 Pre-approved: file-deletion, public-interface · owner 2026-11-17 · DEC-350
 Files: `src/npc_engine/api/dependency_singletons.py` (delete); its remaining importers (`api/dependencies*.py`,
 `api/dependencies_advanced/`, `api/dependencies_engines/`, `main.py`, `scheduler/tick_scheduler.py`); the docstrings
@@ -2721,9 +2721,9 @@ Validation:
 - `make check`.
 
 Done when: both checks print nothing and `make check` is green.
-LOC: about −100 non-test (src).
+LOC: about −100 non-test (src). ✅ AUTO (T32.5b, 2026-12-03)
 
-- [ ] **T32.6** Settings-driven paths for distortion YAML and quest template dir
+- [x] **T32.6** Settings-driven paths for distortion YAML and quest template dir
 Files: `src/npc_engine/config.py`; `src/npc_engine/engines/gossip/strategies/prefix_loader.py` :32;
 `src/npc_engine/api/dependencies_engines/quest.py` :138–139; tests.
 Deps: T32.5b, T32.2
@@ -2742,9 +2742,9 @@ Done when:
 - the settings fields exist;
 - `make check` is green.
 
-LOC: about +30 non-test (src).
+LOC: about +30 non-test (src). ✅ AUTO (T32.6, 2026-12-03)
 
-- [ ] **T32.7** Update LOC baseline — phase last
+- [x] **T32.7** Update LOC baseline — phase last
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T32.1a, T32.1b, T32.1c, T32.1d1, T32.1d2, T32.2, T32.3a, T32.3b1, T32.3b2, T32.3b3, T32.3c, T32.4, T32.5a, T32.5b, T32.6
@@ -2759,7 +2759,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T32 total ≈ −130.
+LOC: 0 non-test. Phase T32 total ≈ −130. ✅ AUTO (T32.7, 2026-12-04)
 
 ---
 
@@ -2770,7 +2770,7 @@ replaces pip/venv everywhere coherent; LICENSE file and SPDX identifier added.
 
 ### Phase T33
 
-- [ ] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`
+- [x] **T33.1** Scheduler-level `(tick, engine)` dedup via `IdempotencyService`
 Files: `src/npc_engine/scheduler/tick_scheduler.py` or the dispatcher that runs engines;
 `src/npc_engine/engines/idempotency/service.py`; tests.
 Deps: T32.5b
@@ -2794,9 +2794,9 @@ Done when:
 - all 14 non-interval engines are covered by the dedup;
 - `make check` is green.
 
-LOC: about +80 non-test (src).
+LOC: about +80 non-test (src). ✅ AUTO (T33.1, 2026-12-03)
 
-- [ ] **T33.2** Transaction-rollback fixture for integration test isolation
+- [x] **T33.2** Transaction-rollback fixture for integration test isolation
 Files: `tests/conftest.py` or a new `tests/integration/conftest.py`; existing integration test
 fixtures; docs update if any.
 Deps: none
@@ -2824,9 +2824,9 @@ Done when:
 - the fixture exists and the test passes against the live Neo4j (not skipped);
 - `make check` is green.
 
-LOC: about +80 non-test (tests, excluded from ratchet).
+LOC: about +80 non-test (tests, excluded from ratchet). ✅ AUTO (T33.2, 2026-12-03)
 
-- [ ] **T33.3a** Adopt `uv` for the local venv: commit `uv.lock`, and the `Makefile` uses it
+- [x] **T33.3a** Adopt `uv` for the local venv: commit `uv.lock`, and the `Makefile` uses it
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
 Files: `uv.lock` (new, committed); `pyproject.toml` (`[[tool.uv.index]]` and `[tool.uv.sources]` only); the `Makefile`
 (replace the pip and venv calls; delete the old venv-setup targets).
@@ -2854,9 +2854,9 @@ Validation:
 
 Done when: `git ls-files uv.lock` prints the path, the `Makefile` has no bare `pip install` for the main venv, the
 loop's `.venv` still has the dev and demo packages, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T33.3a, 2026-12-03)
 
-- [ ] **T33.3b** The `Dockerfile` installs with `uv sync --frozen`
+- [x] **T33.3b** The `Dockerfile` installs with `uv sync --frozen`
 Pre-approved: new-dependency · owner 2026-11-17 · DEC-345
 Files: `Dockerfile`.
 Deps: T33.3a
@@ -2876,9 +2876,9 @@ Validation:
 
 Done when: the grep prints nothing, the eval stack's `/health` returns 200 at this commit's sha, and `make check` is
 green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T33.3b, 2026-12-04)
 
-- [ ] **T33.3c** The setup docs say `uv`
+- [x] **T33.3c** The setup docs say `uv`
 Files: `README.md` and the developer setup docs under `docs/`.
 Deps: T33.3b
 Spec: DEC-345. Replace the pip and venv instructions with `uv`. No setup script is superseded: keep
@@ -2891,9 +2891,9 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor and `make check` is green.
-LOC: 0 non-test (docs only; the −100 estimate assumed a setup script to delete, and there is none).
+LOC: 0 non-test (docs only; the −100 estimate assumed a setup script to delete, and there is none). ✅ AUTO (T33.3c, 2026-12-04)
 
-- [ ] **T33.4** Add `LICENSE` file; add SPDX identifier to `pyproject.toml`
+- [x] **T33.4** Add `LICENSE` file; add SPDX identifier to `pyproject.toml`
 Files: `LICENSE` (new); `pyproject.toml`.
 Deps: T33.3a
 Spec: DEC-344. No `LICENSE` file exists; studios cannot confirm IP provenance. D14-001.
@@ -2911,9 +2911,9 @@ Done when:
 - `pyproject.toml` has the SPDX `license` field;
 - `make check` is green.
 
-LOC: 0 non-test (new file, not Python).
+LOC: 0 non-test (new file, not Python). ✅ AUTO (T33.4, 2026-12-04)
 
-- [ ] **T33.5** Update LOC baseline — phase last
+- [x] **T33.5** Update LOC baseline — phase last
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T33.1, T33.2, T33.3a, T33.3b, T33.3c, T33.4
@@ -2928,23 +2928,24 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T33 total ≈ +40 (T33.3c no longer deletes a script).
+LOC: 0 non-test. Phase T33 total ≈ +40 (T33.3c no longer deletes a script). ✅ AUTO (T33.5, 2026-12-05)
 
 ---
 
 # SPRINT 25 — Audit-2026-11 backlog: the deletions no decision was needed for
 
 **Self-contained goal:** the confirmed-dead code, tests, config lines and process docs that the S6b
-backlog merge found (`planning/audit-2026-11/roadmap/STAGE6b.md`) are gone. Runs after T33.
+backlog merge found (`planning/audit-2026-11/roadmap/STAGE6b.md`) are gone. Runs after T33, except
+T34.1, T34.2 and T34.3a, which run first: they fund the LOC ratchet for everything queued (DEC-375, ISSUE-404).
 
 ### Phase T34
 
 Deletions only, so the phase funds itself. Every task here deletes surface that has no live reader.
 
-- [ ] **T34.1** Delete the orphaned `planning/archive/old-stuff/` tree
+- [x] **T34.1** Delete the orphaned `planning/archive/old-stuff/` tree
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `planning/archive/old-stuff/` (13 files, 2,951 lines).
-Deps: T33
+Deps: none
 Spec: D06-006, D06-010. No file outside `planning/audit-2026-11/` names `old-stuff` (checked 2026-11-17 with
 `git grep -l "old-stuff"`). Delete the whole tree. **Keep** `planning/archive/HUMAN_TASKS_eval-program_2026-08-28.md`:
 `DECISIONS.md` cites it, so `check-ledger-ids` would report a missing citation. Archive files moved there by T22.5
@@ -2960,15 +2961,15 @@ Done when:
 - `make check-ledger-ids` prints OK;
 - `make check` is green.
 
-LOC: 0 non-test (markdown).
+LOC: 0 non-test (markdown). ✅ AUTO (T34.1, 2026-12-04)
 
-- [ ] **T34.2** Delete the dead `schema/` modules
+- [x] **T34.2** Delete the dead `schema/` modules
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: delete `src/npc_engine/schema/model_factory.py` (59), `semantic_field_resolver.py` (47),
 `context_field_resolver.py` (29), `gossip_weight_resolver.py` (27), `enum_validator.py` (43), `llm_config_models.py` (14);
 `tests/unit/config/test_schema_resolvers.py`, `tests/unit/retrieval/test_semantic_field_resolver.py`;
 `scripts/rules_baseline.txt` and `scripts/dip_waivers.txt` if rows resolve.
-Deps: T33
+Deps: none
 Spec: D04-src-core-001, D04-src-core-002, D04-src-core-003, D04-src-core-004 (rule 3, dead surface). On 2026-11-17 the
 only importers of these six modules were each other and the two test files above; `schema/__init__.py` exports
 neither. `type_registry/runtime_models.py` is the live path for runtime models. Re-run the census before deleting:
@@ -2986,13 +2987,13 @@ Done when:
 - the count is 0;
 - `make check` is green.
 
-LOC: about −219 non-test (src).
+LOC: about −219 non-test (src). ✅ AUTO (T34.2, 2026-12-05)
 
-- [ ] **T34.3a** Delete `enforce_context_budget` and the private re-exports in `retrieval/context/`
+- [x] **T34.3a** Delete `enforce_context_budget` and the private re-exports in `retrieval/context/`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/retrieval/context/context_budget_enforcer.py` :30,42-115;
 `src/npc_engine/retrieval/context/__init__.py` :19,30-47,62-103; the tests that import the deleted names.
-Deps: T33
+Deps: none
 Spec: split from T34.3 (2026-11-19).
 - **D03-src-api-001.** `enforce_context_budget` has no production caller; `fill_to_budget` is the live path
   (rule 7). Delete it and its `__all__` entries. Port the two test files that call it
@@ -3015,9 +3016,9 @@ Done when:
 - `grep -cE "^\s+_[a-z]" src/npc_engine/retrieval/context/__init__.py` is 0;
 - `make check` is green.
 
-LOC: about −90 non-test (src).
+LOC: about −90 non-test (src). ✅ AUTO (T34.3a, 2026-12-04)
 
-- [ ] **T34.3b** Delete the duplicate `EmbeddingIndexProtocol` and the legacy `DialogueContextCache`
+- [x] **T34.3b** Delete the duplicate `EmbeddingIndexProtocol` and the legacy `DialogueContextCache`
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: `src/npc_engine/retrieval/graph_rag/graph_rag.py` :57-63;
 `src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` :148-194;
@@ -3043,9 +3044,9 @@ Validation:
 - `make check`.
 
 Done when: both greps print nothing / 0, and `make check` is green.
-LOC: about −60 non-test (src).
+LOC: about −60 non-test (src). ✅ AUTO (T34.3b, 2026-12-05)
 
-- [ ] **T34.4** Delete the tests that cannot fail or duplicate a gate
+- [x] **T34.4** Delete the tests that cannot fail or duplicate a gate
 Pre-approved: file-deletion · owner 2026-10-21 · DEC-311
 Files: delete `tests/unit/test_ports_collapse_t9b.py`, `tests/unit/test_ports_collapse_t9c.py`,
 `tests/unit/conformance/test_sev04_gossip_graph_layer.py`,
@@ -3079,7 +3080,7 @@ Done when:
 - `grep -c "def test_no_wildcard_imports\|def test_quest_generation_god_port_removed" -r tests/unit` is 0;
 - `make check` is green.
 
-LOC: 0 non-test; about −350 test.
+LOC: 0 non-test; about −350 test. ✅ AUTO (T34.4, 2026-12-05)
 
 - [ ] **T34.5** One honest `.env.example`; drop the Qdrant arm and the inert second copy (ISSUE-297)
 Pre-approved: file-deletion, public-interface · owner 2026-10-21, 2026-11-26 · DEC-311, DEC-369
@@ -3150,7 +3151,7 @@ Every move repoints every reference in the same commit (`git grep` for the old p
 `_roadmap_cursor_core.py`, `roadmap_cursor.py`, `.claude/commands/expand-linear-next.md`, `.claude/settings*`),
 because the session may not edit those files to repoint them.
 
-- [ ] **T35.1** Engine census reads the engine directories instead of a hard-coded list
+- [x] **T35.1** Engine census reads the engine directories instead of a hard-coded list
 Files: `scripts/check_engine_census.py` :29-78,216-223; `tests/unit/scripts/test_check_engine_census.py`.
 Deps: T31.2
 Spec: D02-007. `TICK_DIRS` (:45-78) hard-codes engine directories, eight of which no longer exist (`clique`,
@@ -3168,7 +3169,7 @@ Done when:
 - `grep -c "\"clique\"" scripts/check_engine_census.py` is 0;
 - `make check` is green.
 
-LOC: about −30 non-test (scripts).
+LOC: about −30 non-test (scripts). ✅ AUTO (T35.1, 2026-12-03)
 
 - [ ] **T35.2** Move `packaging/npc_engine.spec` into `scripts/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
@@ -3245,7 +3246,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T35.5** Group the `demo_game/` root into `state/` and `net/`
+- [x] **T35.5** Group the `demo_game/` root into `state/` and `net/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` `demo_game/snapshot.py`, `restore_guard.py`, `derived_fields.py`, `arc_choice.py` into a new
 `demo_game/state/`; `dialogue_ws.py` and `encoding_utils.py` into a new `demo_game/net/`; one `__init__.py` with a
@@ -3268,7 +3269,7 @@ Done when:
 - `python -c "import demo_game.state.snapshot, demo_game.net.dialogue_ws"` exits 0;
 - `make check` is green.
 
-LOC: about +16 non-test (two package docstrings).
+LOC: about +16 non-test (two package docstrings). ✅ AUTO (T35.5, 2026-12-04)
 
 - [ ] **T35.6** Move the probes and benchmarks into `scripts/probes/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
@@ -3621,7 +3622,7 @@ beside them are fixed. Two duplication merges come first and fund the phase.
 
 ### Phase T37
 
-- [ ] **T37.1** One scan of `base_nodes/`, one YAML-error translation, one merge loop in `type_registry/`
+- [x] **T37.1** One scan of `base_nodes/`, one YAML-error translation, one merge loop in `type_registry/`
 Files: `src/npc_engine/type_registry/base_contract_loader.py` :41-79,151-158;
 `src/npc_engine/type_registry/extension_loader.py` :83-89; `src/npc_engine/type_registry/merge_rules.py` :59-133;
 `src/npc_engine/common/yaml_utils.py`; tests.
@@ -3649,9 +3650,9 @@ Done when:
 - `grep -c "def _load_yaml" src/npc_engine/type_registry/base_contract_loader.py` is 0;
 - `make check` is green.
 
-LOC: about −70 non-test (src).
+LOC: about −70 non-test (src). ✅ AUTO (T37.1, 2026-12-04)
 
-- [ ] **T37.2** One config-path resolver; load engine contracts once
+- [x] **T37.2** One config-path resolver; load engine contracts once
 Files: `src/npc_engine/config_validators.py` :113-133,148-168,274-294; `src/npc_engine/scripts/check_contracts.py`
 :39-41,69-73; tests.
 Deps: T32.6
@@ -3672,7 +3673,7 @@ Done when:
 - the test passes, and the existing validator tests pass unchanged;
 - `make check` is green.
 
-LOC: about −33 non-test (src).
+LOC: about −33 non-test (src). ✅ AUTO (T37.2, 2026-12-04)
 
 - [ ] **T37.3** Cap the request body and the unbounded lists at the API boundary
 Files: `src/npc_engine/main.py` :259-277 (`create_app`); a new
@@ -3845,7 +3846,7 @@ The two counters these tasks use, for `<file> <function>`:
 - statements: `python -c "import ast,sys;f,n=sys.argv[1:];t=ast.parse(open(f,encoding='utf-8').read());print(max(sum(isinstance(s,ast.stmt) for s in ast.walk(x))-1 for x in ast.walk(t) if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name==n))"`
 - depth: `python -c "import ast,sys;f,n=sys.argv[1:];t=ast.parse(open(f,encoding='utf-8').read());B=(ast.If,ast.For,ast.AsyncFor,ast.While,ast.With,ast.AsyncWith,ast.Try);d=lambda x,k=0:max([k]+[d(c,k+isinstance(c,B)) for c in ast.iter_child_nodes(x)]);print(max(d(x) for x in ast.walk(t) if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and x.name==n))"`
 
-- [ ] **T38.1** One HTTP-error translation for the LLM adapters
+- [x] **T38.1** One HTTP-error translation for the LLM adapters
 Files: `src/npc_engine/engines/llm/ollama_adapter.py`, `src/npc_engine/engines/llm/openai_adapter.py`; a new
 `src/npc_engine/engines/llm/http_errors.py`; `src/npc_engine/engines/llm/factory.py` (the extension-point comment);
 tests in `tests/unit/llm/`.
@@ -3870,7 +3871,7 @@ Done when:
 - a test maps each of the three httpx errors to its engine error through the helper;
 - `make check` is green.
 
-LOC: about −20 non-test (src).
+LOC: about −20 non-test (src). ✅ AUTO (T38.1, 2026-12-04)
 
 - [ ] **T38.2** `NoReturn` instead of `assert` in the graph writers; flatten the treaty check
 Files: `src/npc_engine/graph/economy/currency_writer.py` :180; `src/npc_engine/graph/economy/item_writer.py` :94;

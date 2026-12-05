@@ -4,7 +4,7 @@ Layer: demo_game (tests)
 Purpose: ISSUE-347 regression — a WebSocket recv that times out must put an error
          event onto the result queue rather than breaking silently and hanging the
          caller forever.
-Dependencies: demo_game.dialogue_ws, unittest.mock, queue
+Dependencies: demo_game.net.dialogue_ws, unittest.mock, queue
 Used by: make test-demo
 """
 
@@ -16,7 +16,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from demo_game.dialogue_ws import dialogue_ws_worker
+from demo_game.net.dialogue_ws import dialogue_ws_worker
 
 _PAYLOAD = {"player_id": "player_demo", "npc_id": "mira_innkeeper", "player_message": "Hi"}
 _WS_URL = "ws://localhost:8000"
@@ -26,7 +26,7 @@ _API_KEY = "test-key"
 @contextmanager
 def _patch_ws(ws_mock: MagicMock):
     """Patch websockets.sync.client.connect to yield ws_mock."""
-    with patch("demo_game.dialogue_ws.websockets.sync.client.connect") as mock_connect:
+    with patch("demo_game.net.dialogue_ws.websockets.sync.client.connect") as mock_connect:
         mock_connect.return_value.__enter__ = MagicMock(return_value=ws_mock)
         mock_connect.return_value.__exit__ = MagicMock(return_value=False)
         yield mock_connect

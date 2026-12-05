@@ -47,6 +47,7 @@ from neo4j import AsyncGraphDatabase
 _LOGGER = logging.getLogger(__name__)
 
 _EVAL_BASE_URL: str = os.getenv("EVAL_BASE_URL", "http://localhost:8001")
+_EVAL_ADMIN_URL: str = os.getenv("EVAL_ADMIN_URL", "http://localhost:8091")
 _EVAL_NEO4J_URI: str = os.getenv("EVAL_NEO4J_URI", "bolt://localhost:7688")
 _EVAL_NEO4J_USER: str = os.getenv("NEO4J_USER", "neo4j")
 _EVAL_NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "password")
@@ -272,7 +273,7 @@ async def test_engine_census_working_set() -> None:
 
     async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.get(
-            f"{_EVAL_BASE_URL}/v1/admin/system/engines",
+            f"{_EVAL_ADMIN_URL}/v1/admin/system/engines",
             headers=_auth_headers(),
         )
         resp.raise_for_status()

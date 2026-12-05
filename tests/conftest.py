@@ -11,29 +11,35 @@ from __future__ import annotations
 import pytest
 
 from npc_engine.scheduler.game_clock import GameClock
-from npc_engine.api.dependency_singletons import (
-    get_context_cache,
+from npc_engine.api.dependencies_infra import (
     get_dialogue_engine_model_config,
+    get_game_schema,
+    get_graph_db,
+    get_llm_config,
+    get_type_registry,
+)
+from npc_engine.api.dependencies_stores import (
+    get_context_cache,
     get_embedding_index,
     get_emotion_store,
     get_emotion_updater,
-    get_event_handler,
     get_game_clock,
-    get_game_schema,
-    get_gossip_handler,
-    get_graph_db,
     get_idempotency_service,
-    get_llm_config,
-    get_memory_consolidation_engine,
+    get_reindex_job_service,
+    get_session_store,
+)
+from npc_engine.api.dependencies_engines import (
+    get_event_handler,
+    get_gossip_handler,
     get_pricing_engine,
     get_quest_generation_engine,
     get_quest_lifecycle_engine,
-    get_reindex_job_service,
     get_routine_engine,
-    get_session_store,
     get_story_pacing_engine,
     get_tick_scheduler,
-    get_type_registry,
+)
+from npc_engine.api.dependencies_advanced import (
+    get_memory_consolidation_engine,
 )
 
 

@@ -15,26 +15,30 @@ from typing import AsyncGenerator
 from fastapi import Depends
 from neo4j import AsyncSession
 
-from npc_engine.api.dependencies_engines import get_pricing_engine
 from npc_engine.engines.interaction.dispatch import set_trade_handler
-from npc_engine.api.dependency_singletons import (
-    get_context_cache,
+from npc_engine.api.dependencies_infra import (
     get_dialogue_engine_model_config,
+    get_game_schema as get_game_schema,  # re-exported for api.routes.system
+    get_graph_db,
+    get_llm_config as get_llm_config,  # re-exported for api.routes.dialogue_ws
+    get_type_registry as get_type_registry,  # re-exported for api.routes.system
+)
+from npc_engine.api.dependencies_stores import (
+    get_context_cache,
     get_dialogue_graph_ports,
     get_embedding_index as get_embedding_index,  # re-exported for api.routes.graph_admin + debug_retrieval
     get_emotion_store as get_emotion_store,  # re-exported for api.routes.npc_state
     get_emotion_updater,
-    get_event_handler as get_event_handler,  # re-exported for api.routes.batch
     get_game_clock as get_game_clock,  # re-exported for api.routes.dialogue (ISSUE-165)
-    get_game_schema as get_game_schema,  # re-exported for api.routes.system
-    get_gossip_handler as get_gossip_handler,  # re-exported for api.routes.batch
-    get_graph_db,
-    get_llm_config as get_llm_config,  # re-exported for api.routes.dialogue_ws
-    get_quest_lifecycle_engine as get_quest_lifecycle_engine,  # re-exported for api.routes.quest
     get_reindex_job_service as get_reindex_job_service,  # re-exported for api.routes.graph_admin
     get_session_store,
+)
+from npc_engine.api.dependencies_engines import (
+    get_event_handler as get_event_handler,  # re-exported for api.routes.batch
+    get_gossip_handler as get_gossip_handler,  # re-exported for api.routes.batch
+    get_pricing_engine,
+    get_quest_lifecycle_engine as get_quest_lifecycle_engine,  # re-exported for api.routes.quest
     get_tick_scheduler as get_tick_scheduler,  # re-exported for api.routes.clock + system
-    get_type_registry as get_type_registry,  # re-exported for api.routes.system
 )
 from npc_engine.engines.interaction.negotiation_store import NegotiationStore
 from npc_engine.engines.interaction.trade_handler_sync import NegotiationBackedSyncTradeHandler

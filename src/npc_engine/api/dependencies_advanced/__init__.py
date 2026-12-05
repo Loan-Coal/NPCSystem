@@ -8,7 +8,7 @@ Dependencies injected: none (re-exporter only; submodules inject infra/store sin
 Public surface: get_agenda_engine,
                 get_need_decay_engine, get_negotiation_store,
                 get_chapter_engine, get_investigation_engine, get_memory_consolidation_engine.
-Used by: api.dependency_singletons, api.dependencies_engines, api.routes.investigations.
+Used by: api.dependencies_engines, api.routes.investigations, api.main.
 """
 
 from __future__ import annotations

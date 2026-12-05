@@ -156,7 +156,9 @@ def _mock_client() -> MagicMock:
     post_resp = MagicMock()
     post_resp.raise_for_status = MagicMock()
     post_resp.json.return_value = {
-        "npc_response": "Hello there!", "context_receipt": _RECEIPT_PAYLOAD,
+        "success": True,
+        "data": {"npc_response": "Hello there!", "context_receipt": _RECEIPT_PAYLOAD},
+        "meta": None,
     }
     client.post.return_value = post_resp
     get_resp = MagicMock()

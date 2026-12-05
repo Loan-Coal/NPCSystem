@@ -48,6 +48,12 @@ clean tree. No exceptions.
 - **Never run** `make check`, `make test-integration`, anything under `tests/integration`, or
   Docker — unless your task needs the eval stack (see **Live checks**). The driver runs the
   slow gates after landing. Never set `NEO4J_URI`.
+- **Never run `git stash`, in any form.** The stash is **one** ref shared by every worktree of
+  the repository. On 2026-12-03 a worker stashed to measure its LOC, popped another worker's
+  staged files into its own commit, and its task was blocked (ISSUE-409). The driver denies the
+  command and blocks any task during which the stash changed. To measure LOC before your
+  change, run `python scripts/check_loc_ratchet.py` **before you edit**; to see what you
+  changed, use `git diff --stat HEAD`.
 
 ---
 
@@ -138,7 +144,7 @@ make eval-stack-seed                           # seed the demo world into it
 ```
 
 - **An older tree** (a RED anchor "on the tree before Tx"): `bash scripts/eval_stack_at.sh <sha> --reset`,
-  then seed. Find the sha with `git log --oneline --grep "(Tx)"`. Never use `git worktree` or `git stash`.
+  then seed. Find the sha with `git log --oneline --grep "(Tx)"`. Never use `git worktree` (or `git stash`, rule 3).
 - The script exits non-zero unless `/health` reports the sha you asked for. **Never trust a live
   result from a stack whose sha you did not just confirm.**
 - **Only the eval stack**: app `:8001`, Neo4j `bolt://localhost:7688`, compose project
@@ -146,7 +152,9 @@ make eval-stack-seed                           # seed the demo world into it
   without `-p npcsystem-eval`.
 - **Integration tests** for such a task run only with `NEO4J_URI=bolt://localhost:7688` and
   `NEO4J_USER` / `NEO4J_PASSWORD` from `.env` exported explicitly, in that one command.
-- Put the observed numbers in the commit body. **Finish with the stack built from your final tree.**
+- Put the observed numbers in the commit body. **Finish with the stack built from your final tree
+  and seeded** (`make eval-stack-seed` after your last `eval_stack_at.sh ... --reset`). A stack
+  that is reset and left unseeded fails every later gate that reads it (ISSUE-410).
 - Docker unreachable, build failed, or boot-check never reports the sha: clean the tree and emit
   `AUTO_STATUS: HALT blocked-prerequisite eval-stack <one-line cause>`.
 

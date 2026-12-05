@@ -1,9 +1,9 @@
 """
 Module: test_dialogue_ws
 Layer: demo_game (tests)
-Purpose: Unit tests for demo_game.dialogue_ws — WebSocket dialogue streaming client.
+Purpose: Unit tests for demo_game.net.dialogue_ws — WebSocket dialogue streaming client.
          All network I/O is mocked via unittest.mock.
-Dependencies: demo_game.dialogue_ws, unittest.mock, queue
+Dependencies: demo_game.net.dialogue_ws, unittest.mock, queue
 Used by: make test-demo
 """
 
@@ -16,7 +16,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from demo_game.dialogue_ws import dialogue_ws_worker
+from demo_game.net.dialogue_ws import dialogue_ws_worker
 
 
 # ---------------------------------------------------------------------------
@@ -35,7 +35,7 @@ def _make_ws_mock(messages: list[dict]):
 @contextmanager
 def _patch_ws(ws_mock):
     """Patch websockets.sync.client.connect to yield ws_mock."""
-    with patch("demo_game.dialogue_ws.websockets.sync.client.connect") as mock_connect:
+    with patch("demo_game.net.dialogue_ws.websockets.sync.client.connect") as mock_connect:
         mock_connect.return_value.__enter__ = MagicMock(return_value=ws_mock)
         mock_connect.return_value.__exit__ = MagicMock(return_value=False)
         yield mock_connect
@@ -154,7 +154,7 @@ class TestDialogueWsErrors:
     def test_connection_failure_yields_error_tuple(self) -> None:
         """A connection-level exception yields an ("error", exc) tuple."""
         result_q: queue.Queue = queue.Queue()
-        with patch("demo_game.dialogue_ws.websockets.sync.client.connect",
+        with patch("demo_game.net.dialogue_ws.websockets.sync.client.connect",
                    side_effect=ConnectionRefusedError("refused")):
             dialogue_ws_worker(_WS_URL, _API_KEY, _PAYLOAD, result_q)
 

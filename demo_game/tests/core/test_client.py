@@ -34,7 +34,7 @@ def _client(mock_http: MagicMock) -> EngineClient:
 def test_post_dialogue_success(mock_http: MagicMock, make_response) -> None:
     mock_http.post.return_value = make_response(200, {"data": {"npc_response": "Hello"}})
     result = _client(mock_http).post_dialogue("player_1", "npc_1", "Hi")
-    assert result == {"data": {"npc_response": "Hello"}}
+    assert result == {"npc_response": "Hello"}
     mock_http.post.assert_called_once_with(
         "/v1/dialogue",
         json={
@@ -481,7 +481,7 @@ def test_put_npc_reputation_raises_on_500(mock_http: MagicMock, make_response) -
 
 def test_get_npc_emotion_success(mock_http: MagicMock, make_response) -> None:
     payload = {"npc_id": "mira_innkeeper", "label": "happy", "valence": 0.6, "arousal": 0.4, "updated_at": "t0"}
-    mock_http.get.return_value = make_response(200, payload)
+    mock_http.get.return_value = make_response(200, {"success": True, "data": payload})
     result = _client(mock_http).get_npc_emotion("mira_innkeeper")
     assert result == payload
     mock_http.get.assert_called_once_with("/v1/npc/mira_innkeeper/emotion", timeout=15.0)

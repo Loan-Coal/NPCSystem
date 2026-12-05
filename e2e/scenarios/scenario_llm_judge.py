@@ -154,7 +154,7 @@ async def test_hostile_npc_tone_with_low_reputation(
     assert dialogue_result["status"] == 200, (
         f"Dialogue endpoint failed: {dialogue_result}"
     )
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check that the LLM stack is running."
     print(f"\n[npc response]\n  {npc_response}\n")
 
@@ -209,7 +209,7 @@ async def test_goal_hinting_in_dialogue(
     assert dialogue_result["status"] == 200, (
         f"Dialogue endpoint failed: {dialogue_result}"
     )
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check that the LLM stack is running."
     print(f"\n[npc response]\n  {npc_response}\n")
 
@@ -277,7 +277,7 @@ async def test_war_epoch_reflects_danger(http_client: httpx.Client) -> None:
         },
     )
     assert dialogue_result["status"] == 200, f"Dialogue failed: {dialogue_result}"
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check LLM stack is running."
     print(f"\n[npc response]\n  {npc_response}\n")
 

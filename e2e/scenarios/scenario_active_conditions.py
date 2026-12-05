@@ -81,7 +81,7 @@ def test_npc_acknowledges_active_condition_blight(
         )
 
     assert result["status"] == 200, f"Dialogue failed: {result}"
-    npc_response = (result["body"].get("npc_response") or "").lower()
+    npc_response = (result["body"].get("data", {}).get("npc_response") or "").lower()
     assert npc_response, "Empty NPC response — check that the LLM stack is running."
     print(f"\n[vw_elder]\n  {npc_response}\n")
 
@@ -129,7 +129,7 @@ def test_multiple_npcs_share_active_condition_awareness(
         )
 
     assert result["status"] == 200, f"Dialogue failed: {result}"
-    npc_response = (result["body"].get("npc_response") or "").lower()
+    npc_response = (result["body"].get("data", {}).get("npc_response") or "").lower()
     assert npc_response, "Empty NPC response — check that the LLM stack is running."
     print(f"\n[vw_healer]\n  {npc_response}\n")
 

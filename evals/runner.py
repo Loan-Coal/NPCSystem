@@ -132,7 +132,7 @@ def _run_case(case: dict, client: httpx.Client, base_url: str) -> dict:
     try:
         resp = client.post(f"{base_url}/v1/dialogue", json=payload, timeout=60.0)
         resp.raise_for_status()
-        response_body: dict = resp.json()
+        response_body: dict = resp.json().get("data", {})
         error = None
     except Exception as exc:
         response_body = {}

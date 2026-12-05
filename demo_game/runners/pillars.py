@@ -27,7 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from demo_game.encoding_utils import ensure_utf8_stdout  # noqa: E402
+from demo_game.net.encoding_utils import ensure_utf8_stdout  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Pillar identifiers

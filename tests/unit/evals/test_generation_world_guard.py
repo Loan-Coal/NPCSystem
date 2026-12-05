@@ -81,7 +81,7 @@ def test_seeded_world_case_still_generates(caplog: pytest.LogCaptureFixture) -> 
     client.get.return_value = present_resp
     post_resp = MagicMock()
     post_resp.raise_for_status = MagicMock()
-    post_resp.json.return_value = {"npc_response": "It was quite a night."}
+    post_resp.json.return_value = {"success": True, "data": {"npc_response": "It was quite a night."}, "meta": None}
     client.post.return_value = post_resp
 
     records = collect_yaml_case_records(case, client, "http://test", rep=0)

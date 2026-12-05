@@ -17,7 +17,7 @@ from npc_engine.api.dependencies import get_event_handler, get_gossip_handler
 from npc_engine.api.helpers import OkEnvelope, ok_response
 from npc_engine.engines.events.event_handler import EventHandler
 from npc_engine.engines.gossip.gossip_handler import GossipHandler
-from npc_engine.api.dependency_singletons import get_game_clock
+from npc_engine.api.dependencies_stores import get_game_clock
 from npc_engine.api.helpers import resolve_tick
 from npc_engine.engines.ports.clock_port import ClockPort
 from npc_engine.utils.errors import EventTemplateNotFoundError

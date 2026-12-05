@@ -9,13 +9,14 @@ This document covers the **complete mounted API surface** across all three audie
 | Admin / designer tooling | `/v1/admin/*` | 8081 | Designer tools, ops | Bearer + `graph_admin` scope |
 | Liveness | `/health`, `/readiness` | 8000 | Probes | None |
 
-> **Admin port (DEC-330):** admin routes are served by a second ASGI app on port 8081
-> (default; set `ADMIN_PORT` to override), running in the same process as the public app
-> so they share engine state without a second lifespan. In both the dev and eval stacks
-> the admin port is published loopback-only (`127.0.0.1:8081:8081` in dev,
-> `127.0.0.1:8091:8081` in the eval stack) — it is never exposed through the reverse
-> proxy. `graph_admin` is a strict superset of `graph_write`. See
-> [ARCHITECTURE.md](ARCHITECTURE.md#auth-scope-model).
+> **Admin port (DEC-330, T32.1d2):** admin routes and the designer dashboard (`/server_ui`)
+> are served **exclusively** by a second ASGI app on port 8081 (default; set `ADMIN_PORT`
+> to override), running in the same process as the public app so they share engine state
+> without a second lifespan. A request to `/v1/admin/*` or `/server_ui` on the public
+> port 8000 returns `404`. In both the dev and eval stacks the admin port is published
+> loopback-only (`127.0.0.1:8081:8081` in dev, `127.0.0.1:8091:8081` in the eval stack)
+> — it is never exposed through the reverse proxy. `graph_admin` is a strict superset of
+> `graph_write`. See [ARCHITECTURE.md](ARCHITECTURE.md#auth-scope-model).
 
 The full interactive contract (every request/response model) is always served live at
 `/docs` (Swagger UI) and `/openapi.json` — treat that as the source of truth for field
@@ -54,6 +55,15 @@ A single API key carries one scope value. `graph_admin ⊃ graph_write`.
 | `graph_admin` | The above **+** all `/v1/admin/*` routes |
 
 Configure dedicated keys with `API_KEY_GRAPH_WRITE` and `API_KEY_GRAPH_ADMIN`.
+
+---
+
+## CORS
+
+**The API is server-to-server only.** It is designed to be called from a game server or
+backend process — not from a browser. CORS is disabled by default (`CORS_ENABLED=false`,
+DEC-331, D01-006). Set `CORS_ENABLED=true` only in controlled development environments
+where a browser client needs direct access; never enable it in production.
 
 ---
 
@@ -435,6 +445,20 @@ Restrict these at the proxy alongside `/v1/admin/*`.
 ## OpenAPI
 
 The full interactive spec is served at `/docs` (Swagger UI) and `/openapi.json`.
+
+## Success response shape
+
+Every HTTP route returns `OkEnvelope[T]` (DEC-337):
+
+```json
+{
+  "success": true,
+  "data": { ... },
+  "meta": null
+}
+```
+
+`success` is always `true`. `data` holds the route's payload (type documented per route in `/openapi.json`). `meta` carries optional pagination or warning metadata and is `null` when unused.
 
 ## Error format
 

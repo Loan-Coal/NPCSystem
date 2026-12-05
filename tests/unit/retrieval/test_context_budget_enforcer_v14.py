@@ -12,7 +12,6 @@ from npc_engine.retrieval.context import (
     ContextBudgetError,
     ContextCompressionCache,
     build_compression_cache_key,
-    enforce_context_budget,
     fill_to_budget,
 )
 from npc_engine.retrieval.context import ContextItem, MergedContext
@@ -35,27 +34,7 @@ def _llm_config() -> LLMConfig:
     )
 
 
-def test_enforce_context_budget_raises_typed_error_when_session_turns_overflow() -> None:
-    """Session turns exceeding their sub-budget still raises ContextBudgetError.
-
-    Tier-A non-pinned overflow no longer raises (pinned-pool policy); only the
-    session sub-budget and tier-0 cap are hard limits in enforce_context_budget.
-    """
-    context = MergedContext(
-        items=[
-            ContextItem(key="world", text="w" * 40, tier="tier0", priority=100),
-            ContextItem(key="session", text="s" * 500, tier="tierA", priority=95),
-        ]
-    )
-
-    with pytest.raises(ContextBudgetError) as error:
-        enforce_context_budget(context=context, llm_config=_llm_config())
-
-    assert error.value.tier == "session_turns"
-    assert error.value.used_tokens > error.value.budget_tokens
-
-
-def test_enforce_context_budget_never_compresses_tier_a_or_session() -> None:
+def test_fill_to_budget_never_compresses_tier_a_or_session() -> None:
     context = MergedContext(
         items=[
             ContextItem(key="world", text="w" * 20, tier="tier0", priority=100),
@@ -66,12 +45,12 @@ def test_enforce_context_budget_never_compresses_tier_a_or_session() -> None:
     )
     compression_cache = ContextCompressionCache()
 
-    enforce_context_budget(context=context, llm_config=_llm_config(), compression_cache=compression_cache)
+    fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=400, compression_cache=compression_cache)
 
     assert len(compression_cache.entries) == 1
 
 
-def test_enforce_context_budget_compresses_tier_b_when_trigger_exceeded() -> None:
+def test_fill_to_budget_compresses_tier_b_when_trigger_exceeded() -> None:
     # Use prose text (~5 chars/token with tiktoken, matching CHARS_PER_TOKEN_ESTIMATE=4 well
     # enough that the compressed item fits within the 40-token tier_b budget after truncation).
     long_text = "Lorem ipsum dolor sit amet consectetur adipiscing elit " * 15  # ~430 chars, ~85 tokens
@@ -84,7 +63,7 @@ def test_enforce_context_budget_compresses_tier_b_when_trigger_exceeded() -> Non
     )
     compression_cache = ContextCompressionCache()
 
-    trimmed = enforce_context_budget(context=context, llm_config=_llm_config(), compression_cache=compression_cache)
+    trimmed, _ = fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=400, compression_cache=compression_cache)
     rag_item = next(item for item in trimmed.items if item.key == "rag:2")
 
     assert len(rag_item.text) < len(long_text)
@@ -167,7 +146,7 @@ def test_compression_cache_invalidates_when_source_changes_with_same_timestamp()
 # ---------------------------------------------------------------------------
 
 
-def test_enforce_context_budget_raises_when_tier0_exceeds_cap() -> None:
+def test_fill_to_budget_raises_when_tier0_exceeds_cap() -> None:
     """Tier 0 items that exceed 380 tokens must raise ContextBudgetError."""
     context = MergedContext(
         items=[
@@ -177,13 +156,13 @@ def test_enforce_context_budget_raises_when_tier0_exceeds_cap() -> None:
         ]
     )
     with pytest.raises(ContextBudgetError) as exc_info:
-        enforce_context_budget(context=context, llm_config=_llm_config())
+        fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=8000)
 
     assert exc_info.value.tier == "tier0"
     assert exc_info.value.used_tokens > exc_info.value.budget_tokens
 
 
-def test_enforce_context_budget_passes_when_tier0_within_cap() -> None:
+def test_fill_to_budget_passes_when_tier0_within_cap() -> None:
     """Tier 0 items within 380 tokens must not raise."""
     context = MergedContext(
         items=[
@@ -193,7 +172,7 @@ def test_enforce_context_budget_passes_when_tier0_within_cap() -> None:
         ]
     )
     # Should not raise
-    result = enforce_context_budget(context=context, llm_config=_llm_config())
+    result, _ = fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=400)
     tier0_keys = [item.key for item in result.items if item.tier == "tier0"]
     assert "world" in tier0_keys
     assert "emotion" in tier0_keys

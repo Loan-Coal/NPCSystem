@@ -104,7 +104,7 @@ async def test_war_epoch_captain_sorn_acknowledges_war(
         },
     )
     assert dialogue_result["status"] == 200, f"Dialogue failed: {dialogue_result}"
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check that the LLM stack is running."
     print(f"\n[npc response]\n  {npc_response}\n")
 
@@ -220,7 +220,7 @@ async def test_captain_sorn_direct_war_confirmation(
         },
     )
     assert dialogue_result["status"] == 200, f"Dialogue failed: {dialogue_result}"
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check LLM stack."
     print(f"\n[captain_sorn]\n  {npc_response}\n")
 
@@ -295,7 +295,7 @@ async def test_mira_innkeeper_oblique_gossip(
         },
     )
     assert dialogue_result["status"] == 200, f"Dialogue failed: {dialogue_result}"
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check LLM stack."
     print(f"\n[mira_innkeeper]\n  {npc_response}\n")
 
@@ -368,7 +368,7 @@ async def test_old_henryk_distorted_account(
         },
     )
     assert dialogue_result["status"] == 200, f"Dialogue failed: {dialogue_result}"
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check LLM stack."
     print(f"\n[old_henryk]\n  {npc_response}\n")
 
@@ -456,7 +456,7 @@ async def test_planted_rumor_propagates_to_mira_dialogue(
         },
     )
     assert dialogue_result["status"] == 200, f"Dialogue failed: {dialogue_result}"
-    npc_response = dialogue_result["body"].get("npc_response", "")
+    npc_response = dialogue_result["body"].get("data", {}).get("npc_response", "")
     assert npc_response, "Empty NPC response — check LLM stack."
     print(f"\n[mira_innkeeper — rumor consequence]\n  {npc_response}\n")
 
