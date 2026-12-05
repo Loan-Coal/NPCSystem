@@ -156,7 +156,7 @@ PYTEST_WORKERS ?= auto
 COV_MAIN_INCLUDE := src/npc_engine/*,evals/matchers.py,evals/summary.py,evals/runner.py
 COV_EVALS_CONTEXTS := ^\Z,^tests/unit/evals/,^tests/unit/scripts/
 COV_V13_INCLUDE := src/npc_engine/schema/*,src/npc_engine/retrieval/embedding_reconciler*
-COV_V13_CONTEXTS := ^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py,^tests/unit/config/test_schema_resolvers.py
+COV_V13_CONTEXTS := ^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py
 
 test:
 	$(PYTHON) -m pytest tests/ -q -n $(PYTEST_WORKERS)

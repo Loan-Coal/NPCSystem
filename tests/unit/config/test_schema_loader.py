@@ -3,15 +3,23 @@ test_schema_loader.py - Unit tests for schema file loading and validation.
 
 Does NOT: test API route behavior.
 
-Dependencies injected: tmp_path fixture.
+Dependencies injected: tmp_path and monkeypatch fixtures.
 """
+
+from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
 
+from npc_engine.schema.context_config_models import LLMConfig
+from npc_engine.schema.llm_schema_loader import load_llm_config
 from npc_engine.schema.schema_loader import load_game_schema
-from npc_engine.utils.errors import SchemaMisconfiguredError
+from npc_engine.utils.errors import (
+    LLMConfigMisconfiguredError,
+    LLMConfigValidationError,
+    SchemaMisconfiguredError,
+)
 
 
 def _write_schema(path: Path) -> None:
@@ -116,3 +124,67 @@ core_types:
 
     with pytest.raises(SchemaValidationError):
         load_game_schema(schema_path=str(schema_path))
+
+
+# ---------------------------------------------------------------------------
+# load_llm_config — the v1.4+ llm_config loader (llm_schema_loader.py)
+# ---------------------------------------------------------------------------
+
+_SHIPPED_LLM_CONFIG = Path(__file__).resolve().parents[3] / "src" / "npc_engine" / "config" / "llm_config.yaml"
+
+
+def test_load_llm_config_parses_the_shipped_config() -> None:
+    """The repo's own llm_config.yaml must load into a typed LLMConfig."""
+
+    config = load_llm_config(config_path=str(_SHIPPED_LLM_CONFIG))
+
+    assert isinstance(config, LLMConfig)
+    assert config.prompt_schema_version.startswith("v")
+    assert config.session_turns_budget_tokens > 0
+
+
+def test_load_llm_config_raises_when_missing(tmp_path: Path) -> None:
+    """A missing llm_config file is a misconfiguration, not a validation error."""
+
+    with pytest.raises(LLMConfigMisconfiguredError):
+        load_llm_config(config_path=str(tmp_path / "missing_llm_config.yaml"))
+
+
+def test_load_llm_config_wraps_read_failure_as_misconfiguration(monkeypatch, tmp_path: Path) -> None:
+    """An OSError while reading the file must surface as LLMConfigMisconfiguredError."""
+
+    config_path = tmp_path / "llm_config.yaml"
+    config_path.write_text("prompt_schema_version: v1\n", encoding="utf-8")
+
+    def _raise_os_error(*args, **kwargs):
+        raise OSError("read failed")
+
+    monkeypatch.setattr(Path, "read_text", _raise_os_error)
+
+    with pytest.raises(LLMConfigMisconfiguredError, match="read failed"):
+        load_llm_config(config_path=str(config_path))
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["- item1\n- item2\n", "key: [unclosed\n"],
+    ids=["list_root", "malformed_yaml"],
+)
+def test_load_llm_config_rejects_non_mapping_yaml(tmp_path: Path, content: str) -> None:
+    """A list root or unparseable YAML must raise LLMConfigValidationError."""
+
+    config_path = tmp_path / "llm_config.yaml"
+    config_path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(LLMConfigValidationError):
+        load_llm_config(config_path=str(config_path))
+
+
+def test_load_llm_config_rejects_schema_invalid_mapping(tmp_path: Path) -> None:
+    """A mapping that fails LLMConfig validation must raise LLMConfigValidationError."""
+
+    config_path = tmp_path / "llm_config.yaml"
+    config_path.write_text("prompt_schema_version: v1\nsession_turns_budget_tokens: 0\n", encoding="utf-8")
+
+    with pytest.raises(LLMConfigValidationError, match="session_turns_budget_tokens"):
+        load_llm_config(config_path=str(config_path))

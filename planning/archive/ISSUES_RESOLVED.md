@@ -7070,3 +7070,19 @@ unseeded stack, unlike its sibling.
 `make test-integration-fresh` (rebuild at HEAD with `--reset`, seed, then `test-integration`; eval-stack tests skip
 when Docker or the rebuild is unavailable); the test skips without `HAS_NEED` edges; the worker prompt says to seed
 after every live-check rebuild.
+## [FIXED] ISSUE-412: A deleted test file stayed in COV_V13_CONTEXTS, so the v13 coverage slice fell below its floor
+**Found:** 2026-12-05, during the review of the 2026-12-04 night (T2 red at c2906b35)
+**Severity:** P1 (blocking)
+**Where:** Makefile (`COV_V13_CONTEXTS`), tests/unit/config/test_schema_loader.py
+**Description:** T34.2 (d9dc08d3) deleted six dead `schema/` modules (53 covered statements) and
+`tests/unit/config/test_schema_resolvers.py`, but left `^tests/unit/config/test_schema_resolvers.py` in
+`COV_V13_CONTEXTS`. `coverage report --contexts` treats a regex that matches nothing as no error. The 68 uncovered
+statements stayed, so `make test-cov-v13` went from 374 statements at 81.82% to 321 at 78.82% (floor 80) and the loop
+stopped at T2. T1 runs no coverage, so nothing flagged it earlier, and the failure did not name the stale context.
+`load_llm_config` (llm_schema_loader.py:37-54) had no test inside the v13 slice.
+**Why deferred:** fixed in the same task.
+**To fix:** drop the stale context; cover `load_llm_config` inside the slice; gate the context lists.
+**Fixed:** 2026-12-05, on auto/roadmap-night: removed the stale context; added `load_llm_config` tests to
+test_schema_loader.py (valid shipped config, missing, OSError, list root, malformed YAML, schema-invalid); new
+tests/unit/scripts/test_makefile_cov_contexts.py fails in T1 when any `COV_*_CONTEXTS` path does not exist. The floor
+is unchanged.
