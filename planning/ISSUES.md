@@ -1233,3 +1233,11 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** When several xdist workers start Git Bash at the same moment, a few trivial harnesses stall until their 30-60 s timeout. The same tests pass in about 11 s on the next run. It also happened with the scripts as they were before DEC-379.
 **Why deferred:** T1 now reruns failed tests alone once (DEC-379), so this costs a minute, not a session.
 **To fix:** Find the stall (MSYS start-up or a virus scan are the suspects), or start Git Bash once in a session fixture first.
+
+## ISSUE-414: A self-test moves the real night tag
+**Found:** 2026-12-06, during DEC-379
+**Severity:** P3 (nice-to-fix)
+**Where:** `tests/unit/scripts/test_expand_loop_night_guard.py::test_night_tag_written`
+**Description:** The test calls `write_night_tag` in the repository itself. Tags are shared by all worktrees, so every `make test-loop` moves today's `loop-night-<date>` to the HEAD of the worktree it runs in, and the tag stops marking where the night ended.
+**Why deferred:** Not part of DEC-379; only the marker is wrong, no commit is lost.
+**To fix:** Run the harness in a temporary git repository.
