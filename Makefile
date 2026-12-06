@@ -386,9 +386,10 @@ check-dead-keywords-update:
 check-dead-surface:
 	$(PYTHON) scripts/check_dead_surface.py
 
-# check-loc-ratchet: fail if total non-test Python LOC across src/npc_engine/, scripts/,
-# evals/ and demo_game/ exceeds scripts/loc_baseline.txt. Raising the baseline is a
-# deliberate edit with a reason in the commit message (T10.2b, rules 1 and 6).
+# check-loc-ratchet: report total non-test Python LOC across src/npc_engine/, scripts/,
+# evals/ and demo_game/ against scripts/loc_baseline.txt. Growth is logged, not blocked
+# (DEC-379); it fails only on a missing or broken baseline. Largest increases per task:
+# python scripts/check_loc_ratchet.py --report
 check-loc-ratchet:
 	$(PYTHON) scripts/check_loc_ratchet.py
 
@@ -501,9 +502,8 @@ check-engine-logs:
 #         Protocol needs 2+ implementors OR 3+ callers; below-threshold needs DEC waiver.
 # T10.2a: check-dead-surface added, 22 -> 23. Reports dead Settings fields, dead prompt
 #          YAMLs, orphaned engine contracts, and unreachable graph modules.
-# T10.2b: check-loc-ratchet added, 23 -> 24. Reverse LOC ratchet covering src/npc_engine/,
-#          scripts/, evals/ and demo_game/ — fails if total non-test Python LOC rises above
-#          scripts/loc_baseline.txt. Rules 1 and 6.
+# T10.2b: check-loc-ratchet added, 23 -> 24. LOC against scripts/loc_baseline.txt. Since
+#          DEC-379 growth is reported, not blocked.
 # T14.1: type-demo added, 24 -> 25. demo_game/ was gated by nothing; 256 errors across 45
 #         files, invisible on every push (ISSUE-375 tracks the drive-to-zero, waits on T13.2).
 # T26.2: check-api-stability removed, 25 -> 24. Deleted (DEC-324, ISSUE-269): strict subset

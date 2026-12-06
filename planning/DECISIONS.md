@@ -9747,3 +9747,29 @@ mid-task model reloads. The end-of-night live demo already holds it only for the
 - **The lifespan tests no longer load the real encoder**, and the DIP and dead-surface gates read each file once.
 - **The Dockerfile creates the user first** and copies with `--chown`. `chown -R /app` after `COPY` rewrote the venv layer
   on every source change.
+
+---
+
+## DEC-379: Lean loop sessions, LOC logged instead of blocked, and a usage limit that costs no work
+**Date:** 2026-12-06 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Amends:** DEC-313, DEC-316, DEC-320, DEC-361, DEC-372, DEC-375, DEC-376
+
+**Context.** On 2026-12-06 the loops used up a 5-hour window. About 20% of it redid finished tasks, nearly all because of
+the LOC gate. Sessions started at 40k tokens. The restart after the limit dropped 3 workers to 1 and redid every
+interrupted task.
+
+**Decision.**
+- **LOC is logged, not blocked.** `check_loc_ratchet.py` reports growth and fails only on a broken baseline. The integrator
+  writes each task's change to `planning/loc_log.csv` in the task's commit; `--report` lists the largest increases. The
+  deferral code is deleted, and T35.8, T36.7, T37.9, T38.8, T39.10, T40.6 and T41.11 are superseded.
+- **The driver waits out a limit in process** and continues each cut-off session with `--resume` in its worktree. The
+  re-exec, its restart cap, its no-progress guard and its stash guard are deleted. Waiting in process keeps the flags,
+  stop time, blocked list and attempt counts without any code to carry them over.
+- **Retries are cheap.** Up to 20 failed tests are rerun alone once. A task sent back starts from its failed commit, with
+  the failure text in its prompt.
+- **A frozen-path edit blocks its task, not the night.** The commit is kept on `loop-failed/<task>-frozen`. A rewritten
+  history still halts everything.
+- **Lean sessions.** The driver sends the contract and one task on stdin, with no user settings, MCP servers, Skill or
+  Agent tool. First call: 41.5k tokens before, 21.3k after. `quiet_gate.py` prints only what failed.
+
+**Accepted gaps.** Nothing stops the LOC total from growing until someone reads the report. A test that fails in the full
+run but passes alone lands, so an order-dependent failure is caught by the slow gate (T2), not T1.

@@ -134,7 +134,7 @@ Each line is binding. The skill named after it holds the detail and the rational
 - Input caps at the API boundary. Auth on every route except `GET /health` and `GET /readiness`.
 
 **Programme rules (T programme)** — seven rules bound by the 2026-09-07 review. Each names its gate, or says it has none. A green `make check` says nothing about ungated rules; they are enforced by review only (DEC-249).
-- **Rule 1 — Reverse LOC ratchet.** Non-test LOC across `src/npc_engine/`, `scripts/`, `evals/` and `demo_game/` may only go down in total. Raising the baseline requires an explicit bump with a stated reason. **Gate: `make check-loc-ratchet`** (T10.2b).
+- **Rule 1 — LOC growth is logged, not blocked** (DEC-379). Prefer net-negative changes across `src/npc_engine/`, `scripts/`, `evals/` and `demo_game/` (non-test). The loop logs each task's change in `planning/loc_log.csv` for a revision pass: `python scripts/check_loc_ratchet.py --report`. **No gate on growth**; `make check-loc-ratchet` fails only on a broken baseline.
 - **Rule 2 — Delete before you abstract.** If a fix can be "add an abstraction" or "remove the feature", remove the feature. Record the removal in `DECISIONS.md` if it was ever documented. **No gate — enforced by review.**
 - **Rule 3 — No config, prompt or contract without a live reader.** Every `Settings` field, prompt YAML and contract YAML needs a reader outside its own module and its own tests. Dead public functions are covered by review, not the gate. **Gate: `make check-dead-surface`** (T10.2a).
 - **Rule 4 — Abstraction requires two.** A Protocol needs 2+ implementors or 3+ callers. Below that, inject the concrete class. **Gate: `make check-dip-threshold`** (T10.1).

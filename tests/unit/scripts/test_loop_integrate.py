@@ -145,3 +145,24 @@ def test_gate_leftovers_in_the_integrator_never_ride_along(repo: Path, capsys: p
     assert _land(repo, "P.1", sha) == 0
     landed = capsys.readouterr().out.strip().split("LANDED=")[1]
     assert "reports/leftover.txt" not in _git(repo, "ls-tree", "-r", "--name-only", landed)
+
+
+def test_landing_logs_the_loc_change_in_the_same_commit(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _git(repo, "checkout", "-q", "integration")
+    _write(repo, "scripts/tool.py", "a = 1\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a counted file")
+    sha = _worker_commit(repo, "P.1", {"scripts/tool.py": "a = 1\nb = 2\nc = 3\n"})
+    assert _land(repo, "P.1", sha) == 0
+    landed = capsys.readouterr().out.strip().split("LANDED=")[1]
+    assert _git(repo, "show", f"{landed}:planning/loc_log.csv").splitlines() == [
+        "date,task,change,total",
+        "2026-12-02,P.1,2,3",
+    ]
+
+
+def test_a_task_that_leaves_loc_alone_adds_no_row(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    sha = _worker_commit(repo, "P.1", {"docs/a.md": "text\n"})
+    assert _land(repo, "P.1", sha) == 0
+    landed = capsys.readouterr().out.strip().split("LANDED=")[1]
+    assert "planning/loc_log.csv" not in _git(repo, "ls-tree", "-r", "--name-only", landed)

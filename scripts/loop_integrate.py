@@ -3,10 +3,11 @@ Module: loop_integrate
 Layer: harness
 Purpose: The parallel loop's integrator (DEC-372). Replays one worker's task commit onto the
     loop branch's tip in a detached HEAD and adds the notekeeping the worker may not do: the
-    roadmap tick, and ISSUE ids for the issues the worker left in its inbox file. Code, tick
-    and issues land as ONE commit, so the commit is still the transaction.
+    roadmap tick, ISSUE ids for the issues the worker left in its inbox file, and the task's
+    LOC change (planning/loc_log.csv, DEC-379). Code, tick and notes land as ONE commit, so
+    the commit is still the transaction.
 Dependencies: scripts/_roadmap_cursor_core (tick), scripts/_roadmap_dag (exclusive tasks),
-    scripts/gates/check_ledger_ids (ISSUE declarations), git on PATH.
+    scripts/gates/check_ledger_ids (ISSUE declarations), scripts/check_loc_ratchet, git on PATH.
 Used by: scripts/loop_pool.sh (`land_task`), tests/unit/scripts/test_loop_integrate.py.
 
 It never moves a branch. It prints ``LANDED=<sha>``; the driver gates that commit (tier T1)
@@ -30,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "gates"))
 from _roadmap_cursor_core import find_task, parse_roadmap, render_marked  # noqa: E402
 from _roadmap_dag import is_exclusive  # noqa: E402
 from check_ledger_ids import declarations  # noqa: E402
+from check_loc_ratchet import LOC_LOG_REL, append_log, count_all  # noqa: E402
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -41,6 +43,7 @@ RESOLVED_PATH = "planning/archive/ISSUES_RESOLVED.md"
 INBOX_DIR = "planning/inbox"
 LEDGER_PATHS = frozenset(
     {ROADMAP_PATH, ISSUES_PATH, "planning/DECISIONS.md", "planning/PATTERNS.md", "scripts/loc_baseline.txt"}
+    | {LOC_LOG_REL.as_posix()}
 )
 # Kept by `git clean` in the integrator worktree: its environment and tool caches.
 CLEAN_KEEP = (".venv", ".env", ".mypy_cache", ".ruff_cache", ".pytest_cache")
@@ -128,6 +131,15 @@ def _tick(worktree: Path, task: str, date: str) -> None:
     _write(path, "".join(render_marked(lines, find_task(parse_roadmap(lines), task), date)))
 
 
+def _log_loc(worktree: Path, task: str, date: str, before: int) -> None:
+    """Stage a LOC-log row for the task when the non-test total moved."""
+    total = count_all(worktree)["total"]
+    if total == before:
+        return
+    append_log(worktree / LOC_LOG_REL, date, task, total - before, total)
+    _git(worktree, "add", "--", LOC_LOG_REL.as_posix())
+
+
 def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
     """Build the landing commit for ``task`` on a detached ``onto``; print ``LANDED=<sha>``.
 
@@ -148,6 +160,7 @@ def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
     if breach and not _owns_ledgers(worktree, task):
         print(f"SCOPE: {task} edited ledger files it does not own: {', '.join(breach)}", file=sys.stderr)
         return EXIT_SCOPE
+    loc_before = count_all(worktree)["total"]
     try:
         _git(worktree, "cherry-pick", "--no-commit", commit)
     except GitError as error:
@@ -156,6 +169,7 @@ def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
         return EXIT_CONFLICT
     _apply_inbox(worktree, task, date)
     _tick(worktree, task, date)
+    _log_loc(worktree, task, date, loc_before)
     _git(worktree, "add", "--", ROADMAP_PATH, ISSUES_PATH)
     _git(worktree, "commit", "-q", "--no-verify", "-C", commit)
     print(f"LANDED={_git(worktree, 'rev-parse', 'HEAD')}")

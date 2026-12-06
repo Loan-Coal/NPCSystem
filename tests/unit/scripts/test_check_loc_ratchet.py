@@ -18,6 +18,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 from check_loc_ratchet import (  # noqa: E402
+    append_log,
     check_loc_ratchet,
     count_all,
     count_loc_for_dir,
@@ -163,14 +164,29 @@ def test_green_when_total_below_baseline(tmp_path: Path) -> None:
     assert failures == []
 
 
-def test_red_when_total_exceeds_baseline(tmp_path: Path) -> None:
+def test_growth_is_reported_not_blocked(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """DEC-379: a rise is logged for the revision pass; it never costs a finished task its landing."""
     _write_py(tmp_path / "scripts" / "tool.py", 20)
     baseline = tmp_path / "scripts" / "loc_baseline.txt"
     _make_baseline(baseline, total=10)
-    failures = check_loc_ratchet(root=tmp_path, baseline_path=baseline)
-    assert len(failures) == 1
-    assert "rose" in failures[0]
-    assert "20 > baseline 10" in failures[0]
+    assert check_loc_ratchet(root=tmp_path, baseline_path=baseline) == []
+    assert main(["--root", str(tmp_path)]) == 0
+    assert "10 LOC over the baseline (20 > 10)" in capsys.readouterr().out
+
+
+def test_report_lists_the_largest_increases_first(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    log = tmp_path / "planning" / "loc_log.csv"
+    append_log(log, "2026-12-06", "T1.1", 5, 105)
+    append_log(log, "2026-12-06", "T1.2", -30, 75)
+    append_log(log, "2026-12-07", "T1.3", 40, 115)
+    assert main(["--root", str(tmp_path), "--report"]) == 0
+    rows = [line for line in capsys.readouterr().out.splitlines() if "T1." in line]
+    assert [row.split()[1] for row in rows] == ["T1.3", "T1.1"], "only increases, largest first"
+
+
+def test_report_without_a_log_says_so(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--root", str(tmp_path), "--report"]) == 0
+    assert "no LOC increases logged" in capsys.readouterr().out
 
 
 def test_red_when_baseline_missing(tmp_path: Path) -> None:
@@ -188,29 +204,14 @@ def test_red_when_baseline_has_no_total(tmp_path: Path) -> None:
     assert "no 'total:' entry" in failures[0]
 
 
-def test_moving_loc_between_dirs_is_visible(tmp_path: Path) -> None:
-    """LOC moved from src to scripts does not hide a net rise."""
-    _write_py(tmp_path / "scripts" / "tool.py", 10)
-    _write_py(tmp_path / "src" / "npc_engine" / "mod.py", 10)
-    baseline = tmp_path / "scripts" / "loc_baseline.txt"
-    # Baseline set low to catch any increase
-    _make_baseline(baseline, total=15)
-    # Total is 20, baseline is 15 → red
-    failures = check_loc_ratchet(root=tmp_path, baseline_path=baseline)
-    assert len(failures) == 1
-
-
 # ---------------------------------------------------------------------------
 # main() CLI
 # ---------------------------------------------------------------------------
 
 
-def test_main_red_on_inflated_tree(tmp_path: Path) -> None:
+def test_main_red_on_missing_baseline(tmp_path: Path) -> None:
     _write_py(tmp_path / "scripts" / "big.py", 100)
-    baseline = tmp_path / "scripts" / "loc_baseline.txt"
-    _make_baseline(baseline, total=10)
-    rc = main(["--root", str(tmp_path)])
-    assert rc == 1
+    assert main(["--root", str(tmp_path)]) == 1
 
 
 def test_main_update_writes_baseline(tmp_path: Path) -> None:

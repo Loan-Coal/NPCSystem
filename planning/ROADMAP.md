@@ -20,15 +20,14 @@ below until `roadmap_cursor.py --ready` prints `ALL_DONE`, and leaves a strong, 
 **Inside the fence:** only work the loop can do unattended. **Outside it:** the owner's work, with dates
 (see "Owner work").
 
-## LOC policy (DEC-313 as amended by DEC-320)
+## LOC policy (DEC-379, replacing DEC-313 and DEC-320)
 
-- **Every phase is net-negative on its own**, in the rule-1 four-directory non-test count
-  (`src/npc_engine/`, `scripts/`, `evals/`, `demo_game/`; `.py` only, tests excluded).
-- **Order within a phase.** Deletion tasks come first, so the running total never exceeds the baseline at any commit.
-- **The baseline only goes down.** `scripts/loc_baseline.txt` is never raised. **Each phase's last task**
-  lowers it with `python scripts/check_loc_ratchet.py --update` and states the phase's delta.
-- **Every task states its LOC delta.** A task whose delta turns out positive while its phase is
-  still net-negative says so in its commit body.
+- **Growth is logged, not blocked.** A finished task lands whatever its LOC delta. The integrator writes the change
+  to `planning/loc_log.csv` in the task's own commit.
+- **Still prefer net-negative work** in the rule-1 count (`src/npc_engine/`, `scripts/`, `evals/`, `demo_game/`;
+  `.py` only, tests excluded). `python scripts/check_loc_ratchet.py --report` lists the largest increases for a
+  revision pass.
+- The per-phase "Update LOC baseline" tasks from T35 on are superseded.
 
 The table below is the 2026-10-21 plan; its numbers are not re-measured. The current baseline lives in
 `scripts/loc_baseline.txt`. Estimates from `wc -l` of the files each task deletes or touches:
@@ -102,7 +101,7 @@ because `tests/unit/scripts/test_roadmap_audit.py` reads it. It must list exactl
      existing path never run at once);
    - **`Deps:`** the task ids (or a phase or group id) that must be ticked first, or `Deps: none`. Mandatory on
      every open task (DEC-372, `make check-roadmap-dag`). Name every task whose output this one reads, edits
-     or deletes, and the deletion task that funds a positive LOC delta. When unsure, depend;
+     or deletes. When unsure, depend;
    - **`Spec:`** the problem, with file:line evidence;
    - **`RED anchor:`** the check that must fail first;
    - **`Validation:`** the exact commands;
@@ -124,7 +123,7 @@ because `tests/unit/scripts/test_roadmap_audit.py` reads it. It must list exactl
 5. **Baselines.**
    - If a deletion resolves baselined violations, update the baseline in the **same** commit and
      state N: `make check-rules-update`, `make type-demo-update`, or the test-quality baselines.
-   - `scripts/loc_baseline.txt` is lowered only by a phase's last task (see the LOC policy).
+   - LOC needs no baseline edit (see the LOC policy).
 6. **Pre-approval.** A `Pre-approved:` line names exactly the classes the owner approved for that task:
    `file-deletion`, `public-interface`, `graph-schema` or `new-dependency`. Do not halt for a class it
    names, and name the approval in your commit body. A class it does not name still halts.
@@ -136,7 +135,7 @@ because `tests/unit/scripts/test_roadmap_audit.py` reads it. It must list exactl
    - `evals/generations/k3_73e6c36/`;
    - the loop's own machinery and its instructions (`scripts/expand_loop.sh` and the files listed in T21.4).
    
-   The driver resets a session that does and ends the night. New generation runs go in a **new**
+   The driver resets a session that does and blocks its task (DEC-379). New generation runs go in a **new**
    `evals/generations/<id>/` dir, and label exports go to `evals/label_batches/`.
 9. **Task size.** A task must fit one session (`CLAUDE_TIMEOUT`, 5400 s, including `make check`). T19.2 timed out on
    2026-11-19 running an open-ended census, so 17 tasks were split that day (T19.2 itself was finished by hand) into lettered subtasks (`T30.4a`-`d`).
@@ -3356,7 +3355,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T35.7b, 2026-12-06)
 
-- [ ] **T35.8** Update LOC baseline — phase last
+- [x] **T35.8** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T35.1, T35.2, T35.3, T35.4, T35.5, T35.6, T35.7a, T35.7b
@@ -3595,7 +3594,7 @@ Done when:
 
 LOC: about +16 non-test.
 
-- [ ] **T36.7** Update LOC baseline — phase last
+- [x] **T36.7** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T36.1, T36.2, T36.3a, T36.3b, T36.4, T36.5a, T36.5b, T36.6
@@ -3816,7 +3815,7 @@ Done when:
 
 LOC: about +2 non-test (src).
 
-- [ ] **T37.9** Update LOC baseline — phase last
+- [x] **T37.9** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T37.1, T37.2, T37.3, T37.4, T37.5, T37.6, T37.7, T37.8
@@ -4003,7 +4002,7 @@ Done when:
 
 LOC: 0 non-test (`e2e/` is outside the ratchet).
 
-- [ ] **T38.8** Update LOC baseline — phase last
+- [x] **T38.8** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T38.1, T38.2, T38.3, T38.4, T38.5, T38.6, T38.7
@@ -4301,7 +4300,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T39.10** Update LOC baseline — phase last
+- [x] **T39.10** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T39.1a, T39.1b, T39.1c, T39.1d, T39.2, T39.3, T39.4a, T39.4b, T39.5, T39.6, T39.7, T39.8, T39.9
@@ -4461,7 +4460,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T40.6** Update LOC baseline — phase last
+- [x] **T40.6** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T40.1, T40.2, T40.3, T40.4, T40.5
@@ -4719,7 +4718,7 @@ Validation:
 Done when: the file is under `planning/archive/`, the grep prints nothing, and `make check` is green.
 LOC: 0 non-test.
 
-- [ ] **T41.11** Update LOC baseline — phase last
+- [x] **T41.11** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T41.1, T41.2, T41.3, T41.4, T41.5, T41.6, T41.7, T41.8, T41.9, T41.10

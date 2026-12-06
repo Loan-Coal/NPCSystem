@@ -1225,3 +1225,11 @@ In the parallel loop such a red requeues an innocent task and counts toward its 
 **Why deferred:** not part of the loop-relaunch fix; the test's intent (bounded parallelism) needs a non-timing check.
 **To fix:** assert the semaphore's peak concurrency (count in-flight ticks with a counter in the fake engine) instead
 of wall-clock time, or mark it serial and widen the margin.
+
+## ISSUE-413: The loop's Git Bash self-tests sometimes hit their timeout on the first parallel launch
+**Found:** 2026-12-06, during DEC-379
+**Severity:** P3 (nice-to-fix)
+**Where:** `tests/unit/scripts/test_expand_loop_*.py`, run with pytest-xdist
+**Description:** When several xdist workers start Git Bash at the same moment, a few trivial harnesses stall until their 30-60 s timeout. The same tests pass in about 11 s on the next run. It also happened with the scripts as they were before DEC-379.
+**Why deferred:** T1 now reruns failed tests alone once (DEC-379), so this costs a minute, not a session.
+**To fix:** Find the stall (MSYS start-up or a virus scan are the suspects), or start Git Bash once in a session fixture first.
