@@ -3225,7 +3225,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T35.3, 2026-12-06)
 
-- [ ] **T35.4** Move the six loose evals test files into `tests/unit/evals/`
+- [x] **T35.4** Move the six loose evals test files into `tests/unit/evals/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` `tests/unit/test_eval_records.py`, `test_generate_runner.py`, `test_judge_runner.py`,
 `test_preconditions.py`, `test_runner_player_node.py`, `test_verdicts.py` into `tests/unit/evals/`.
@@ -3244,7 +3244,7 @@ Done when:
 - the same number of tests pass as before the move (record both counts in the commit body);
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T35.4, 2026-12-06)
 
 - [x] **T35.5** Group the `demo_game/` root into `state/` and `net/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

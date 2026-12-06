@@ -277,7 +277,7 @@ def test_real_suite_clean_result_comes_from_proven_reachability() -> None:
     test_judge_runner.py is clean only because a sibling test asserts the patched
     judge IS called; keeping just the not-called test must re-surface the finding.
     """
-    target = _TESTS_ROOT / "unit" / "test_judge_runner.py"
+    target = _TESTS_ROOT / "unit" / "evals" / "test_judge_runner.py"
     assert not scan_file(target), "precondition: this file is expected to be clean"
 
     tree = ast.parse(target.read_text(encoding="utf-8"))
