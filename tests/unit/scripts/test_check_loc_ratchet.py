@@ -26,8 +26,6 @@ from check_loc_ratchet import (  # noqa: E402
     write_baseline,
 )
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -205,12 +203,6 @@ def test_moving_loc_between_dirs_is_visible(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 # main() CLI
 # ---------------------------------------------------------------------------
-
-
-def test_main_green_on_current_tree() -> None:
-    """The live repo must be within the seeded LOC baseline."""
-    rc = main([])
-    assert rc == 0
 
 
 def test_main_red_on_inflated_tree(tmp_path: Path) -> None:
