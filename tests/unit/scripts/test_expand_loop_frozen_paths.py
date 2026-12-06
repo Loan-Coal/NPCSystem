@@ -1,15 +1,16 @@
 """
 Module: test_expand_loop_frozen_paths
 Layer: test (unit)
-Purpose: Pin that check_frozen_paths halts and resets HEAD when a task session commits
-    to a frozen path, returns 0 for allowed paths, and detects history rewrites (T21.4, DEC-316).
+Purpose: Pin that check_frozen_paths blocks the task, keeps its commit on a branch and resets HEAD
+    when a session commits to a frozen path, returns 0 for allowed paths, and halts the night on a
+    history rewrite (T21.4, DEC-316 as amended by DEC-379).
 Does NOT: launch claude, touch the live roadmap, or run the full loop.
 Dependencies: scripts/expand_loop.sh (sourced, main guarded by BASH_SOURCE), Git Bash.
 Used by: pytest (make test / make check)
 
 Why this exists: DEC-316 requires a narrow, driver-fixed list of paths that no task
-session may write to. A hit must end the night and reset HEAD so the tampered commit is
-never left in the branch. This test pins all three required behaviours.
+session may write to. A hit resets HEAD so the tampered commit is never left in the branch. It
+blocks that task only: on 2026-12-06 a one-line import fix in a frozen file ended a whole night.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ BEFORE=$(git rev-parse HEAD)
 
 check_frozen_paths PHASE T21.4 "$BEFORE"
 echo "rc=$? head=$(git rev-parse HEAD) before=$BEFORE"
+echo "saved=$(git log -1 --format=%s loop-failed/T21.4-frozen 2>/dev/null)"
 """
 
 # Separate harness for the history-rewrite case: needs two baseline commits so that
@@ -124,17 +126,18 @@ git commit -q -m "bad: frozen calibration path"
 """
 
 
-def test_frozen_calibration_path_halts_and_resets() -> None:
-    """A session committing to evals/calibration/ triggers check_frozen_paths to return 2
-    and reset HEAD back to before the session."""
+def test_frozen_calibration_path_blocks_the_task_and_resets() -> None:
+    """A session committing to evals/calibration/ triggers check_frozen_paths to return 5 (block
+    this task), reset HEAD to before the session, and keep the commit for review."""
     harness = _HARNESS_TEMPLATE.format(case_script=_CASE_CALIBRATION)
     result = _run_harness(harness)
 
     rc, head, before = _parse_result(result)
 
-    assert rc == 2, f"expected return 2 (frozen hit), got {rc}"
+    assert rc == 5, f"expected return 5 (task blocked), got {rc}"
     assert "FLAG" in result.stdout, f"expected flag_for_human call: {result.stdout!r}"
     assert head == before, f"HEAD was not reset: head={head} before={before}"
+    assert "saved=bad: frozen calibration path" in result.stdout, result.stdout
 
 
 # ---------------------------------------------------------------------------
