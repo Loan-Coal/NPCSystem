@@ -38,26 +38,56 @@ class _FakeResult:
         pass
 
 
+class _FakeTx:
+    """Transaction fake that applies writes to the shared store only on commit."""
+
+    def __init__(self, store: list[dict]) -> None:
+        self._store = store
+        self._pending_rows: list[dict] = []
+        self._pending_deletes: list[tuple[str, str]] = []
+
+    async def run(self, query: str, **params: object) -> _FakeResult:
+        if "DETACH DELETE" in query:
+            self._pending_deletes.append((str(params["npc_id"]), str(params["player_id"])))
+        elif "CREATE (t:DialogueTurn" in query:
+            for row in params["rows"]:  # type: ignore[union-attr]
+                self._pending_rows.append({
+                    "npc_id": params["npc_id"], "player_id": params["player_id"],
+                    "turn_index": row["turn_index"], "role": row["role"], "content": row["content"],
+                })
+        return _FakeResult([])
+
+    async def commit(self) -> None:
+        for npc_id, player_id in self._pending_deletes:
+            self._store[:] = [
+                r for r in self._store
+                if not (r["npc_id"] == npc_id and r["player_id"] == player_id)
+            ]
+        self._store.extend(self._pending_rows)
+
+    async def __aenter__(self) -> "_FakeTx":
+        return self
+
+    async def __aexit__(self, *_: object) -> bool:
+        return False
+
+
 class _FakeSession:
-    """In-memory fake that mirrors dialogue_turn node writes so save/load round-trips."""
+    """In-memory fake that mirrors dialogue_turn node writes so save/load round-trips.
+
+    write_session_turns (after T37.5) uses begin_transaction(); read_all_session_turns
+    calls session.run() directly, so both paths are supported here.
+    """
 
     def __init__(self) -> None:
         self._store: list[dict] = []
 
+    async def begin_transaction(self) -> _FakeTx:
+        """Return a transaction fake backed by the shared store."""
+        return _FakeTx(self._store)
+
     async def run(self, query: str, **params: object) -> _FakeResult:
-        if "DETACH DELETE" in query:
-            self._store = [
-                r for r in self._store
-                if not (r["npc_id"] == params["npc_id"] and r["player_id"] == params["player_id"])
-            ]
-            return _FakeResult([])
-        if "CREATE (t:DialogueTurn" in query:
-            for row in params["rows"]:  # type: ignore[union-attr]
-                self._store.append({
-                    "npc_id": params["npc_id"], "player_id": params["player_id"],
-                    "turn_index": row["turn_index"], "role": row["role"], "content": row["content"],
-                })
-            return _FakeResult([])
+        """Handle read queries (read_all_session_turns); writes go through begin_transaction."""
         rows = sorted(self._store, key=lambda r: (r["npc_id"], r["player_id"], r["turn_index"]))
         return _FakeResult(rows)
 
@@ -84,7 +114,7 @@ async def test_save_swallows_graph_error() -> None:
     await store.append_turns("player1", "npc2", ["turn1"])
 
     broken_session = MagicMock()
-    broken_session.run = AsyncMock(side_effect=RuntimeError("neo4j down"))
+    broken_session.begin_transaction = AsyncMock(side_effect=RuntimeError("neo4j down"))
 
     await store.save_to_graph(session=broken_session, max_persisted_turns=20)
     assert await store.get_turns("player1", "npc2") == ["turn1"]

@@ -3724,7 +3724,7 @@ Done when:
 
 LOC: about +15 non-test (src). ✅ AUTO (T37.4, 2026-12-06)
 
-- [ ] **T37.5** Make `write_session_turns` atomic
+- [x] **T37.5** Make `write_session_turns` atomic
 Files: `src/npc_engine/graph/infra/session_persistence.py` :87-98; tests in `tests/unit/graph/` or
 `tests/unit/engines/test_session_store_persistence.py`.
 Deps: T37.1, T37.2
@@ -3743,7 +3743,7 @@ Done when:
 - the test passes;
 - `make check` is green.
 
-LOC: about +5 non-test (src).
+LOC: about +5 non-test (src). ✅ AUTO (T37.5, 2026-12-06)
 
 - [ ] **T37.6** Bound the in-process dialogue context caches
 Files: `src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` :33-144; tests in

@@ -17,7 +17,9 @@ from __future__ import annotations
 from typing import Any
 import logging
 
-from neo4j import AsyncSession
+from neo4j import AsyncSession, AsyncTransaction
+
+from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 
 _logger = logging.getLogger(__name__)
 
@@ -84,8 +86,6 @@ async def write_session_turns(
     Raises:
         Any Neo4j driver exception — callers are responsible for swallowing on shutdown.
     """
-    del_result = await session.run(_CYPHER_DELETE_PAIR_TURNS, npc_id=npc_id, player_id=player_id)
-    await del_result.consume()
     rows = []
     for index, turn in enumerate(turns):
         role, content = _split_turn(turn)
@@ -93,9 +93,17 @@ async def write_session_turns(
             "id": f"{npc_id}__{player_id}__{index}",
             "turn_index": index, "role": role, "content": content,
         })
-    if rows:
-        result = await session.run(_CYPHER_CREATE_TURNS, npc_id=npc_id, player_id=player_id, rows=rows)
-        await result.consume()
+
+    async def _work(tx: AsyncTransaction) -> None:
+        del_result = await tx.run(_CYPHER_DELETE_PAIR_TURNS, npc_id=npc_id, player_id=player_id)
+        await del_result.consume()
+        if rows:
+            create_result = await tx.run(
+                _CYPHER_CREATE_TURNS, npc_id=npc_id, player_id=player_id, rows=rows
+            )
+            await create_result.consume()
+
+    await run_in_tx(session, _work)
 
 
 async def read_all_session_turns(session: AsyncSession) -> list[dict[str, Any]]:
