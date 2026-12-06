@@ -141,7 +141,7 @@ STOP_EPOCH=""
 
 # Paths that task sessions must never write (DEC-316). Defined here — not in Python — so
 # the running session cannot edit the list it is checked against.
-TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_pool\.sh|loop_integrate\.py|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|classify_gate_failure\.py|worktree_guard\.py|_roadmap_cursor_core\.py|_roadmap_dag\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-(next|resume)\.md$|\.claude/settings)'
+TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_pool\.sh|loop_integrate\.py|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|classify_gate_failure\.py|worktree_guard\.py|quiet_gate\.py|loop_usage\.py|_roadmap_cursor_core\.py|_roadmap_dag\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-(next|resume)\.md$|\.claude/settings)'
 
 KEEP_SERVICES="${KEEP_SERVICES:-0}"
 
@@ -501,17 +501,18 @@ checkpoint_reports() {
 # claude sessions
 # ======================================================================================
 run_claude_session() {
-  # Usage: run_claude_session <logfile> <timeout> <model> <prompt> [<session-args>]
+  # Usage: run_claude_session <logfile> <timeout> <model> <prompt-file> [<session-args>]
+  # The prompt goes in on stdin: as an argument, Git Bash rewrites a leading slash into a path.
   # <session-args> is "--session-id <uuid>" for a task, "--resume <uuid>" for its resume.
   local logfile="$1" timeout="$2" model="$3" prompt="$4" session_args="${5:-}" rc=0
   if [ "$DRY_RUN" = "1" ]; then
-    echo "DRY-RUN: would run claude with prompt: $prompt" > "$logfile"
+    echo "DRY-RUN: would run claude with the prompt in $prompt" > "$logfile"
     echo "AUTO_STATUS: DRY_RUN" >> "$logfile"
     return 0
   fi
   # shellcheck disable=SC2086
-  compat_run_timeout "$timeout" "$logfile" \
-    claude -p "$prompt" --model "$model" $session_args $CLAUDE_PERMISSION_ARGS --disallowedTools 'Bash(git stash:*)'
+  COMPAT_STDIN="$prompt" compat_run_timeout "$timeout" "$logfile" \
+    claude -p --model "$model" "${CLAUDE_LEAN_ARGS[@]}" $session_args $CLAUDE_PERMISSION_ARGS --disallowedTools 'Bash(git stash:*)'
   rc=$?
   [ "$rc" -eq 124 ] && log "session TIMED OUT after ${timeout}s (tree reaped)"
   return "$rc"
@@ -532,8 +533,34 @@ new_session_id() {
     $((RANDOM & 0xfff)) $((8 + RANDOM % 4)) $((RANDOM & 0xfff)) "$RANDOM" "$RANDOM" "$RANDOM"
 }
 
-# Resume-once prompt: a slash command, like the task prompt (.claude/commands/).
-RESUME_PROMPT="${RESUME_PROMPT:-/expand-linear-resume}"
+command_body() {
+  # Usage: command_body <name>. A .claude/commands file without its YAML frontmatter.
+  awk 'NR == 1 && /^---/ { skip = 1; next } skip && /^---/ { skip = 0; next } !skip' \
+    "$REPO_ROOT/.claude/commands/$1.md"
+}
+
+write_task_prompt() {
+  # Usage: write_task_prompt <phase> <task> <file>. The whole prompt: contract, then the sprint
+  # goal, phase intro and this one task, then why the last attempt failed (if there was one).
+  local brief
+  brief="$(cursor --brief "$2")" || return 1
+  { command_body expand-linear-next
+    printf '\n---\n\n# Your task: %s (phase %s)\n\n%s\n' "$2" "$1" "$brief"
+    [ -z "${RETRY_NOTE:-}" ] || printf '\n%s\n' "$RETRY_NOTE"
+  } > "$3"
+}
+
+write_resume_prompt() {
+  # Usage: write_resume_prompt <task> <file> <why the last turn ended>.
+  { printf '%s\n\n' "$3"; command_body expand-linear-resume | sed "s/<TASK>/$1/g"; } > "$2"
+}
+
+record_usage() {
+  # Usage: record_usage <task> <session-id>. Logs calls, context and tokens; never fails a task.
+  [ "$DRY_RUN" = "1" ] && return 0
+  log "usage $1: $($PY_RUN "$REPO_ROOT/scripts/loop_usage.py" --session "$2" --task "$1" \
+    --csv "$LOOP_LOG_DIR/usage.csv" 2>&1 | tail -1)"
+}
 
 looks_like_usage_limit() {
   # The CLI's own wording changes: "You've hit your session limit · resets 5:50pm (Zone)" (2026-09-18).
@@ -596,11 +623,12 @@ run_soft_review() {
   [ "$SOFT_REVIEW_ENABLED" = "1" ] || return 0
   [ "$DRY_RUN" = "1" ] && return 0
   log "soft review of phase $phase (model=$REVIEW_MODEL)"
-  run_claude_session "$reviewlog" "$REVIEW_SESSION_TIMEOUT" "$REVIEW_MODEL" \
+  printf '%s\n' \
 "Review ONLY the diff of the commits made for roadmap phase $phase on this branch.
 Run: git log --oneline -20 and git diff HEAD~\$(git rev-list --count HEAD ^origin/HEAD 2>/dev/null || echo 1)..HEAD
 Report at most 5 concrete findings (correctness, missed edge cases, project-rule
-violations from planning/CLAUDE.md). Be terse. Do NOT edit any file."
+violations from planning/CLAUDE.md). Be terse. Do NOT edit any file." > "$reviewlog.prompt"
+  run_claude_session "$reviewlog" "$REVIEW_SESSION_TIMEOUT" "$REVIEW_MODEL" "$reviewlog.prompt"
   {
     echo ""; echo "## $(TIMESTAMP) — phase $phase"; echo ""
     tail -60 "$reviewlog"
@@ -730,14 +758,17 @@ run_one_task() {
   # shellcheck disable=SC2046
   $PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" snapshot $(guard_ignore_args) > "$wt_before" 2>>"$SESSION_LOG" \
     || log "WARNING: worktree snapshot failed — this task runs without the leak guard"
+  local session_args="--session-id $session_id"
   if [ -n "$continue_id" ]; then
-    run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" "$RESUME_PROMPT" "--resume $session_id"
-  else
-    run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" \
-      "/expand-linear-next --auto --single-task --phase $phase --task $task" \
-      "--session-id $session_id"
+    session_args="--resume $session_id"
+    write_resume_prompt "$task" "$tasklog.prompt" "The usage limit cut your last turn off. It has reset."
+  elif ! write_task_prompt "$phase" "$task" "$tasklog.prompt"; then
+    flag_for_human "no brief for task $task" "roadmap_cursor.py --brief $task failed; no session was started."
+    return "$TASK_RC_BLOCKED"
   fi
+  run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" "$tasklog.prompt" "$session_args"
   rc=$?
+  record_usage "$task" "$session_id"
   post_session_checks "$phase" "$task" "$rc" "$before_sha" "$wt_before" || return $?
 
   token="$(read_status_token "$tasklog")"
@@ -765,8 +796,10 @@ run_one_task() {
   if [ -z "$token" ] && ! looks_like_usage_limit "$tasklog" && ! is_bare_execution_error "$tasklog"; then
     tasklog="$LOOP_LOG_DIR/task-$task$suffix-resume-$(date +%s).log"
     log "task $task: no status token; resuming session $session_id once -> $tasklog"
-    run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" "$RESUME_PROMPT" "--resume $session_id"
+    write_resume_prompt "$task" "$tasklog.prompt" "Your last turn ended without a status token."
+    run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" "$tasklog.prompt" "--resume $session_id"
     rc=$?
+    record_usage "$task" "$session_id"
     post_session_checks "$phase" "$task" "$rc" "$before_sha" "$wt_before" || return $?
     token="$(read_status_token "$tasklog")"
     log "status token after resume: '${token:-<none>}'"

@@ -38,7 +38,7 @@ source scripts/expand_loop.sh
 CALLS=0
 run_claude_session() {
   CALLS=$((CALLS + 1))
-  printf '%s|%s\n' "$4" "${5:-}" >> "$SEQ_DIR/calls.txt"
+  printf '%s|%s\n' "$(grep -v '^$' "$4" | head -1)" "${5:-}" >> "$SEQ_DIR/calls.txt"
   if [ -f "$SEQ_DIR/call$CALLS.log" ]; then cp "$SEQ_DIR/call$CALLS.log" "$1"; else : > "$1"; fi
   return 0
 }
@@ -109,10 +109,10 @@ def test_a_missing_token_resumes_the_same_session_once_and_its_token_counts(
     assert "FLAG" not in out
     first_prompt, first_args = calls[0]
     resume_prompt, resume_args = calls[1]
-    assert first_prompt.startswith("/expand-linear-next ")
+    assert first_prompt == "# Loop worker contract"
     flag, session_id = first_args.split()
     assert flag == "--session-id" and _UUID_RE.match(session_id)
-    assert resume_prompt == "/expand-linear-resume"
+    assert resume_prompt == "Your last turn ended without a status token."
     assert resume_args.split() == ["--resume", session_id]
 
 
@@ -121,7 +121,7 @@ def test_a_second_missing_token_blocks_the_task(tmp_path: Path) -> None:
 
     assert "rc=5 calls=2" in out
     assert "FLAG: no status token from task TASK" in out
-    assert calls[1][0] == "/expand-linear-resume"
+    assert calls[1][0] == "Your last turn ended without a status token."
 
 
 def test_a_usage_limit_log_is_not_resumed(tmp_path: Path) -> None:

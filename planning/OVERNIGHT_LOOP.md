@@ -68,12 +68,14 @@ bash scripts/expand_loop.sh --status                  # queue, what could start,
   makes one commit ending `Loop-Status: TASK_COMPLETE`. It never ticks.
 - **The integrator** (`scripts/loop_integrate.py`) replays that commit onto the loop branch's
   tip in `-int`, ticks the task and numbers its issues, as one commit; the driver gates it
-  (`make check-fast` + `make test`) and fast-forwards the loop branch. A conflict reruns the
-  task on the new tip; only-the-LOC-ratchet red waits for a deletion task to land.
+  (`make check-fast` + `make test`) and fast-forwards the loop branch. Failed tests are rerun
+  alone once. A conflict or a red gate sends the task back, starting from its failed commit with the
+  failure text. LOC growth never blocks; each change is a row in `planning/loc_log.csv` (DEC-379).
 - **The slow tier** (`make check` + `make test-integration`) runs every `T2_EVERY` landings,
   before each exclusive task, and at the end, in the background. Red freezes landings and
   lists the suspect commits in the morning report.
-- **Failures block dependents, not the night**, up to `MAX_BLOCKED_TASKS`.
+- **Failures block dependents, not the night**, up to `MAX_BLOCKED_TASKS`. An edit to a frozen path blocks its
+  task and is kept on `loop-failed/<task>-frozen`; a rewritten history still halts the night.
 - **Crash recovery** needs nothing: a relaunch lands any `loop/<task>` branch whose tip says
   `Loop-Status: TASK_COMPLETE` and whose task is unticked, and reruns the rest.
 
@@ -133,8 +135,10 @@ $loop = 'C:\Users\lohan\Documents\hackathons\NPCSystem-loop\scripts\expand_loop.
 | `scripts/_roadmap_cursor_core.py` | Pure parse/mark logic behind the cursor. |
 | `scripts/_roadmap_dag.py` | Pure dependency logic: what may start now, and the `Deps:` lint. |
 | `scripts/worktree_guard.py` | Halts on a task that wrote into a worktree not the loop's own. |
-| `.claude/commands/expand-linear-next.md` | The worker skill. |
-| `.claude/commands/expand-linear-resume.md` | The one resume prompt for a tokenless session. |
+| `scripts/quiet_gate.py` | Runs a make gate; prints `GREEN` or only the failed targets' last lines. |
+| `scripts/loop_usage.py` | One row per session in `.loop-logs/usage.csv`: calls, context, tokens. |
+| `.claude/commands/expand-linear-next.md` | The worker contract. The driver sends it on stdin, then the task. |
+| `.claude/commands/expand-linear-resume.md` | The prompt that continues a tokenless or limit-cut session. |
 
 `gate_baseline.py`, `classify_gate_failure.py`, `scan_fix_diff.py` and `/fix-make-failure`
 served the serial loop's red-gate path and are no longer called by the driver (ISSUE-405).
@@ -256,14 +260,29 @@ owner; the owner-run marker and the long-run lint above enforce it.
 
 Every task session is started with a fresh `claude -p … --session-id <uuid>` (a v4 UUID
 generated in bash). If it ends with no bare `AUTO_STATUS:` line, the driver resumes **that
-same session once**: `claude -p "/expand-linear-resume" --resume <uuid>`, with the prompt in
+same session once** with `--resume <uuid>` and the prompt in
 `.claude/commands/expand-linear-resume.md` (finish in the foreground or clean the tree and
 halt, then print the token). The resume gets its own log, `task-<id>-resume-<ts>.log`, and
 the same post-session guards (frozen paths, worktree leak, timeout) run
 again after it. The task is blocked only if the resume is also tokenless.
 
-Not resumed: a usage-limit log (the pool drains, then restarts), a timeout (rc 124, blocked),
+Not resumed this way: a usage-limit log (next section), a timeout (rc 124, blocked),
 and a log holding only `Execution error` (re-run fresh once instead, ISSUE-370).
+
+## Waiting out a usage limit (DEC-379)
+
+On a limit the pool drains, lands what is finished, and waits **in the same process** until the reset the
+message names, plus 5 minutes. Flags, stop time, blocked list and attempt counts are kept. Each cut-off session
+then continues with `--resume` in its own worktree (`.loop-state/resume-w<k>`); it starts fresh only if that
+is impossible. There is no cap on the number of waits: `--stop-at` bounds the run. If the reset falls past the
+stop time the run ends, and the next launch continues the sessions. A second limit within
+`MIN_SECS_BETWEEN_USAGE_WAITS` of a wait stops the run.
+
+## What a worker session is given (DEC-379)
+
+The contract, the sprint goal, the phase intro and its one task (`roadmap_cursor.py --brief <task>`), on stdin.
+`CLAUDE_LEAN_ARGS` in `loop.config.sh` drops user plugins, rules, hooks, MCP servers and the Skill and Agent
+tools. The exact prompt is kept beside each log as `task-*.log.prompt`.
 
 ## Owner-run: judge agreement (T31.4c/d, DEC-360) — not loop work
 

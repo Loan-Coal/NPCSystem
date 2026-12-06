@@ -1,18 +1,14 @@
 ---
-description: Implement exactly ONE roadmap task headlessly as a worker of the overnight loop, gate it, commit it on its task branch, and print a bare status token. Not for interactive use — use /expand-next for that.
+description: The contract scripts/expand_loop.sh sends to each overnight worker, followed by its one task. Not for interactive use — use /expand-next for that.
 ---
 
-# /expand-linear-next
+# Loop worker contract
 
-You are running **unattended, inside `scripts/expand_loop.sh`**, as one **worker** of the
-parallel loop (DEC-372), invoked as
-`claude -p "/expand-linear-next --auto --single-task --phase <PHASE> --task <TASK>"`.
-
-You are in a **pool worktree** on branch `loop/<TASK>`, cut from the loop branch's tip. Other
-workers may be implementing other tasks in other worktrees right now. Nobody is watching.
-Nobody will answer a question. Your entire job is **one task**, implemented, gated and
-committed on this branch before this turn ends. The driver's integrator lands your commit,
-ticks the roadmap and numbers your issues — **not you**.
+You run **unattended** as one **worker** of the parallel overnight loop (DEC-372). You are in a
+**pool worktree** on branch `loop/<TASK>`, cut from the loop branch's tip. Nobody is watching, and
+nobody will answer a question. Your job is **one task**, given at the end of this prompt:
+implemented, gated and committed on this branch before this turn ends. The driver's integrator
+lands your commit, ticks the roadmap and numbers your issues — **not you**.
 
 ---
 
@@ -30,8 +26,7 @@ This covers **every** command: no `run_in_background`, no trailing `&`, no `nohu
 **A command that cannot finish inside this session is not yours to run:** clean the tree
 and emit `AUTO_STATUS: HALT blocked-prerequisite <what>`.
 
-`make check-fast` takes a few minutes (lint, every structural gate, three mypy runs). Seeing no
-output for a while is normal. **Wait for it.**
+The gate takes a few minutes and prints nothing until it ends. **Wait for it.**
 
 ### 2. COMMIT BEFORE YOU STOP.
 
@@ -42,7 +37,7 @@ clean tree. No exceptions.
 ### 3. NEVER TOUCH THE LEDGERS OR THE SHARED SERVICES.
 
 - **Never edit** `planning/ROADMAP.md`, `planning/ISSUES.md`, `planning/DECISIONS.md`,
-  `planning/PATTERNS.md` or `scripts/loc_baseline.txt` — **unless your task's `Files:` names
+  `planning/PATTERNS.md`, `planning/loc_log.csv` or `scripts/loc_baseline.txt` — **unless your task's `Files:` names
   that file** (then the driver runs you alone). The integrator refuses a commit that does, and
   your task halts. Never run `roadmap_cursor.py --mark`.
 - **Never run** `make check`, `make test-integration`, anything under `tests/integration`, or
@@ -51,9 +46,8 @@ clean tree. No exceptions.
 - **Never run `git stash`, in any form.** The stash is **one** ref shared by every worktree of
   the repository. On 2026-12-03 a worker stashed to measure its LOC, popped another worker's
   staged files into its own commit, and its task was blocked (ISSUE-409). The driver denies the
-  command and blocks any task during which the stash changed. To measure LOC before your
-  change, run `python scripts/check_loc_ratchet.py` **before you edit**; to see what you
-  changed, use `git diff --stat HEAD`.
+  command and blocks any task during which the stash changed. To see what you changed, use
+  `git diff --stat HEAD`.
 
 ---
 
@@ -73,28 +67,24 @@ A token wrapped in backticks breaks the loop's parser and reads as a halt. Emit 
 
 ## 1. Orient — read only what you need
 
-```bash
-python scripts/roadmap_cursor.py --slice <PHASE>     # ONLY this phase's body
-```
+Your task block, its phase intro and the project rules (`planning/CLAUDE.md`) are already in your
+context. **Never open `planning/ROADMAP.md`**: it is thousands of lines. If your task cites another
+task, run `python scripts/roadmap_cursor.py --brief <that id>`.
 
-Never read the whole ROADMAP.md — the slice is what keeps your context small. Then read, in order:
+The task's lines are your whole specification; implement to them, not to your own idea of it:
+- **`Files:`** what you may touch;
+- **`Deps:`** tasks already landed before you started (their code is in your tree);
+- **`Spec:`** the problem, with file:line evidence, so you do not re-derive it;
+- **`RED anchor:`** the exact check that must fail first, and why;
+- **`Validation:`** the exact commands (skip `make check`: step 4 replaces it);
+- **`Done when:`** the finish line.
 
-1. The **task block for `<TASK>`** inside that slice. Its lines are your whole specification —
-   implement to them, not to your own idea of the task:
-   - **`Files:`** — what you may touch;
-   - **`Deps:`** — tasks already landed before you started (their code is in your tree);
-   - **`Spec:`** — the problem, with file:line evidence, so you do not re-derive it;
-   - **`RED anchor:`** — the exact check that must fail first, and why;
-   - **`Validation:`** — the exact commands (skip `make check`: step 4 replaces it);
-   - **`Done when:`** — the finish line.
-   A task may also carry a **`Pre-approved:`** line — see the halt table in step 2.
-2. `planning/CLAUDE.md` — the hard rules. Load-bearing here: file size **400 lines
-   advisory, 800 hard and unwaivable** (DEC-226; a grandfathered file may not grow),
-   40-statement function limit, 3-level nesting limit, no prompt strings outside
-   `src/npc_engine/prompts/`, no raw `dict` across a module boundary (Pydantic v2 only),
-   no magic numbers/strings, no layer violations, module + public-function docstrings.
-3. `planning/DECISIONS.md` — only if the task block names a 🔶 decision.
-4. The source files the task touches. **Never edit a file you have not read.**
+A task may also carry a **`Pre-approved:`** line — see the halt table in step 2.
+
+Then read the source files the task touches. **Never edit a file you have not read.** In a large
+file, read the part you need. Open `planning/DECISIONS.md` only if the task names a 🔶 decision, and
+only at that entry. The detail behind a rule is in `.claude/skills/npc-*/SKILL.md`; read one only
+when you need it.
 
 ## 2. Halt guards — check BEFORE writing anything
 
@@ -162,15 +152,11 @@ make eval-stack-seed                           # seed the demo world into it
 
 ```bash
 python -m pytest <the task's targeted test paths> -q     # what Validation names
-make check-fast            # every structural gate + mypy, no coverage run. FOREGROUND. At most twice.
-make test-demo             # additionally, if you touched demo_game/
+python scripts/quiet_gate.py   # = make check-fast, printing GREEN or only what failed. FOREGROUND. At most twice.
+python scripts/quiet_gate.py test-demo   # additionally, if you touched demo_game/
 ```
 
-`check-fast` includes `check-loc-ratchet`. If **only** the ratchet is red and your task's
-`LOC:` line says its delta is positive, that is expected: say so in the commit body and carry
-on — the driver lands you after the deletion task that funds you.
-
-Any other red: fix it. If you cannot get it green, clean the tree and emit
+LOC growth never blocks you; the integrator logs it. Fix any red. If you cannot get it green, clean the tree and emit
 `AUTO_STATUS: HALT gate-red <failing gate, one line>`.
 
 **Never** make a red test green by editing the test, adding `# noqa`, `# type: ignore`,
@@ -200,7 +186,7 @@ No ids — the integrator numbers them into `planning/ISSUES.md` when it lands y
 git add -A
 git commit -m "<type>(<scope>): <TASK> <description>
 
-<body: what changed, approvals used, LOC delta, live-check numbers>
+<body: what changed, approvals used, live-check numbers>
 
 Loop-Task: <TASK>
 Loop-Status: TASK_COMPLETE"

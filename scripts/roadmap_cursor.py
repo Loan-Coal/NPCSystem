@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _roadmap_cursor_core import (  # noqa: E402
     RoadmapCursorError,
+    brief_lines,
     fence_bounds,
     find_task,
     flag_evidence,
@@ -254,6 +255,7 @@ def _build_parser() -> argparse.ArgumentParser:
     action.add_argument("--ready", action="store_true", help="tasks that may start now (DEC-372)")
     action.add_argument("--lint-deps", action="store_true", help="every open task has valid Deps:")
     action.add_argument("--slice", metavar="PHASE", help="print only PHASE's body")
+    action.add_argument("--brief", metavar="TASK", help="sprint goal, phase intro and TASK's block only")
     action.add_argument("--mark", metavar="TASK", help="tick TASK and append a marker")
     action.add_argument("--verify", action="store_true", help="audit the queue's grammar")
     action.add_argument("--status", action="store_true", help="per-phase queue summary")
@@ -287,6 +289,9 @@ def _dispatch(args: argparse.Namespace, path: Path, lines: list[str]) -> int:
     if args.slice:
         start, end = slice_range(parse_roadmap(lines), args.slice)
         sys.stdout.write("".join(lines[start:end]))
+        return 0
+    if args.brief:
+        sys.stdout.write("".join(brief_lines(lines, parse_roadmap(lines), args.brief)))
         return 0
     if args.mark:
         if not args.date:

@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from _roadmap_cursor_core import (  # noqa: E402
     FENCE_END,
     RoadmapCursorError,
+    brief_lines,
     fence_bounds,
     find_task,
     parse_roadmap,
@@ -275,3 +276,32 @@ def test_duplicate_end_marker_raises_rather_than_truncating() -> None:
     )
     with pytest.raises(RoadmapCursorError):
         fence_bounds(_lines(text))
+
+
+BRIEF = (
+    "<!-- LOOP:QUEUE start -->\n# SPRINT 1\n\ngoal one\n\n### Phase A\nintro A\n- [x] **A.1** old\nspec A.1\n\n"
+    "# SPRINT 2\n\ngoal two\n\n### Phase B\nintro B\n- [ ] **B.1** one\nspec B.1\n- [ ] **B.2** two\nspec B.2\n"
+    "### Phase C\nintro C\n- [ ] **C.1** three\nspec C.1\n<!-- LOOP:QUEUE end -->\n"
+)
+
+
+def _brief(task: str) -> str:
+    lines = _lines(BRIEF)
+    return "".join(brief_lines(lines, parse_roadmap(lines), task))
+
+
+def test_brief_holds_the_sprint_goal_the_phase_intro_and_one_task() -> None:
+    assert _brief("B.2") == "# SPRINT 2\n\ngoal two\n\n### Phase B\nintro B\n- [ ] **B.2** two\nspec B.2\n"
+
+
+def test_brief_of_a_phase_without_its_own_sprint_heading_starts_at_the_phase() -> None:
+    assert _brief("C.1") == "### Phase C\nintro C\n- [ ] **C.1** three\nspec C.1\n"
+
+
+def test_brief_of_a_phase_last_task_stops_at_the_next_sprint() -> None:
+    assert _brief("A.1").splitlines()[-2:] == ["spec A.1", ""]
+
+
+def test_brief_of_an_unknown_task_is_an_error() -> None:
+    with pytest.raises(RoadmapCursorError, match="B.9 not found"):
+        _brief("B.9")

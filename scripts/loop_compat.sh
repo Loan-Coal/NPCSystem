@@ -83,13 +83,14 @@ compat_tree_kill() {
 }
 
 compat_run_timeout() {
-  # Usage: compat_run_timeout <secs> <logfile> <cmd...>
+  # Usage: [COMPAT_STDIN=<file>] compat_run_timeout <secs> <logfile> <cmd...>
   # Returns the command's exit code, or 124 on timeout (tree reaped first).
   local secs="$1"; shift
   local logfile="$1"; shift
   local child waited=0 rc=0
 
-  "$@" >"$logfile" 2>&1 &
+  # Explicit stdin: bash gives a background command /dev/null otherwise.
+  "$@" <"${COMPAT_STDIN:-/dev/null}" >"$logfile" 2>&1 &
   child=$!
 
   while kill -0 "$child" 2>/dev/null; do

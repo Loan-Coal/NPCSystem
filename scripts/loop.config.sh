@@ -60,6 +60,11 @@ TRANSIENT_RETRY_SLEEP_SECS="${TRANSIENT_RETRY_SLEEP_SECS:-60}"
 # Sonnet lands them, and more tasks fit in a night's quota.
 MODEL="${MODEL:-sonnet}"
 REVIEW_MODEL="${REVIEW_MODEL:-claude-haiku-4-5-20251001}"
+EFFORT="${EFFORT:-high}"
+# A lean session (DEC-379): no user plugins, rules or hooks, no MCP servers, no Skill or Agent
+# tool. Measured 2026-12-06: 41.5k tokens on the first call without these, 21.3k with them.
+CLAUDE_LEAN_ARGS=(--setting-sources project,local --strict-mcp-config
+                  --tools "Bash,Read,Edit,Write,Glob,Grep" --effort "$EFFORT")
 
 # ── parallel pool (DEC-372) ───────────────────────────────────────────────────────────
 # Workers implementing tasks at once, each in its own worktree <repo>-w<k> with its own

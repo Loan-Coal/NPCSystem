@@ -32,6 +32,7 @@ FENCE_START = "<!-- LOOP:QUEUE start -->"
 FENCE_END = "<!-- LOOP:QUEUE end -->"
 PHASE_HEADING_RE = re.compile(r"^### Phase ([A-Za-z0-9][A-Za-z0-9._-]*)")
 PHASE_HEADING_PREFIX = "### Phase "
+SPRINT_HEADING_PREFIX = "# SPRINT"
 TASK_BULLET_RE = re.compile(r"^- \[([ xX])\]\s+\*\*([A-Za-z0-9][A-Za-z0-9._-]*)")
 # A task block runs to the next top-level bullet, heading, rule, or the fence end.
 BLOCK_END_RE = re.compile(r"^(?:- \[[ xX]\]|#{2,4} |---|<!-- LOOP:QUEUE end)")
@@ -346,6 +347,28 @@ def find_task(phases: tuple[PhaseEntry, ...], task_id: str) -> TaskEntry:
     if len(matches) > 1:
         raise RoadmapCursorError(f"Task {task_id} is duplicated.", kind="duplicate")
     return matches[0]
+
+
+def brief_lines(lines: list[str], phases: tuple[PhaseEntry, ...], task_id: str) -> list[str]:
+    """Everything one worker needs of the roadmap: sprint goal, phase intro, its task block.
+
+    Args:
+        lines: Physical roadmap lines.
+        phases: Parsed phases, file order.
+        task_id: The task to brief.
+    Returns:
+        The three spans joined, with no other task's text.
+    Raises:
+        RoadmapCursorError: If the task is absent or duplicated.
+    """
+    task = find_task(phases, task_id)
+    phase = next(p for p in phases if p.id == task.phase)
+    floor = max((p.start for p in phases if p.start < phase.start), default=fence_bounds(lines)[0])
+    sprints = [i for i in range(floor, phase.start) if lines[i].startswith(SPRINT_HEADING_PREFIX)]
+    intro_start = sprints[-1] if sprints else phase.start
+    # A level-1 heading does not end a task block (ISSUE-134), so cut the next sprint off here.
+    task_end = next((i for i in range(task.start, task.end) if lines[i].startswith(SPRINT_HEADING_PREFIX)), task.end)
+    return [*lines[intro_start : phase.tasks[0].start], *lines[task.start : task_end]]
 
 
 def _last_content_line(lines: list[str], start: int, end: int) -> int:
