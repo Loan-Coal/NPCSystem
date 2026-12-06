@@ -69,7 +69,10 @@ def test_failed_tests_are_rerun_alone_once(tmp_path: Path, rerun_rc: str, gate: 
     assert gate in out
 
 
-@pytest.mark.parametrize("log", ["killed, no summary\n", "ERROR tests/a.py - ImportError\nFAILED tests/b.py::t - x\n"])
+@pytest.mark.parametrize("log", ["killed, no summary\n",
+                                 "FAILED tests/a.py::t - x\n3 failed, 9 passed in 2s\n",
+                                 "INTERNALERROR> boom\nFAILED tests/a.py::t - x\n1 failed in 2s\n",
+                                 "ERROR tests/a.py - ImportError\nFAILED tests/b.py::t - x\n"])
 def test_a_red_run_without_a_clean_failure_list_is_not_excused(tmp_path: Path, log: str) -> None:
     out = _bash(_GATE, tmp_path, TEST_LOG=log, RERUN_RC="0")
     assert "pytest" not in out and "gate=1" in out, out

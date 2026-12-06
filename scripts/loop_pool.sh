@@ -128,12 +128,11 @@ start_worker() {
   # its own venv. With a session, the worktree is kept as it is and that session continues.
   local k="$1" phase="$2" task="$3" session="${4:-}" wt base rc
   base="${5:-$(git rev-parse HEAD)}"
-  wt="$(pool_path "$k")"
+  wt="$(pool_path "$k")"; RETRY_NOTE=""
   if [ "$DRY_RUN" = "1" ]; then
     wt="$REPO_ROOT"
   elif [ -z "$session" ]; then
-    { pool_provision "$wt" && pool_prepare "$wt" "$task" "$base"; } || return 1
-    seed_retry "$wt" "$task"
+    { pool_provision "$wt" && pool_prepare "$wt" "$task" "$base" && seed_retry "$wt" "$task"; } || return 1
   fi
   rm -f "$LOOP_STATE_DIR/w$k.rc" "$LOOP_STATE_DIR/resume-w$k"
   (
@@ -155,24 +154,33 @@ start_worker() {
 
 resume_interrupted() {
   # Continues every session a usage limit cut off (resume-w<k>), in the worktree it left. A
-  # record that no longer fits is dropped, and the scheduler offers that task fresh.
+  # record that no longer fits is dropped, and the scheduler offers that task fresh. Returns 1
+  # while an eval-stack task still waits for its turn: nothing else may start (it runs alone).
   local f k phase task session base stack wt
   for f in "$LOOP_STATE_DIR"/resume-w*; do
     [ -f "$f" ] || continue
     k="${f##*resume-w}"; wt="$(pool_path "$k")"
-    read -r phase task session base stack < "$f"; rm -f "$f"
+    read -r phase task session base stack < "$f"
     if [ "$k" -gt "$WORKERS" ] || [ -n "${SLOT_PID[$k]:-}" ] || ! grep -qF -- "- [ ] **$task**" "$ROADMAP_FILE" \
        || [ "$(git -C "$wt" symbolic-ref --short HEAD 2>/dev/null)" != "loop/$task" ] \
        || ! git -C "$wt" merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
-      log "cannot continue the interrupted session of $task; it starts fresh"; continue
+      log "cannot continue the interrupted session of $task; it starts fresh"; rm -f "$f"; continue
     fi
     if [ "$stack" = "1" ]; then
-      compat_gpu_lock_wait "npcsystem-$task" "$GPU_LOCK_WAIT_SECS" || { log "GPU busy: $task starts fresh later"; continue; }
-      GPU_TASK="$task"
+      # As in dispatch_ready: no slow gate beside it, none owed, and the shared GPU in hand.
+      [ -z "$T2_PID" ] || return 1
+      if [ "$LANDINGS_SINCE_T2" -gt 0 ]; then start_t2; return 1; fi
+      if ! compat_gpu_lock_try "npcsystem-$task"; then
+        : "${GPU_WAIT_SINCE:=$(date +%s)}"
+        [ $(( $(date +%s) - GPU_WAIT_SINCE )) -gt "$GPU_LOCK_WAIT_SECS" ] || return 1
+        log "GPU busy for ${GPU_LOCK_WAIT_SECS}s: $task starts fresh later"; GPU_WAIT_SINCE=""; rm -f "$f"; continue
+      fi
+      GPU_WAIT_SINCE=""; GPU_TASK="$task"
     fi
     log "continuing the interrupted session $session of $task"
     start_worker "$k" "$phase" "$task" "$session" "$base"
   done
+  return 0
 }
 
 seed_retry() {
@@ -185,7 +193,7 @@ seed_retry() {
     git -C "$wt" reset -q
     how="Its changes are already applied to your working tree, uncommitted. Fix what failed; do not start over."
   else
-    git -C "$wt" reset -q --hard && git -C "$wt" clean -q -fd
+    { git -C "$wt" reset -q --hard && git -C "$wt" clean -q -fd; } || return 1
     how="It no longer applies to the new tip. Read it with: git show $sha  Port it; do not design it again."
   fi
   RETRY_NOTE="## This is a retry
@@ -309,12 +317,15 @@ int_make() { local secs="$1" logf="$2"; shift 2; int_run "$secs" "$logf" make --
 rerun_failed_tests() {
   # Usage: rerun_failed_tests <pytest log>. 0 when every failed test passes alone, once. CPU is
   # cheaper than a new session (DEC-379). No clean failure list, or a long one, is a real red.
-  local testlog="$1" ids=()
-  grep -qa '^ERROR ' "$testlog" && return 1
+  local testlog="$1" ids=() count
+  grep -qaE '^ERROR |INTERNALERROR|Interrupted|crashed' "$testlog" && return 1
   mapfile -t ids < <(grep -a '^FAILED ' "$testlog" | sed -E 's/^FAILED //; s/ - .*//' | tr -d '\r' | sort -u)
   [ "${#ids[@]}" -gt 0 ] && [ "${#ids[@]}" -le "$MAX_FLAKY_RERUN" ] || return 1
+  count="$(grep -aoE '[0-9]+ failed' "$testlog" | tail -1)"
+  [ "${count% failed}" = "${#ids[@]}" ] || return 1
   int_run "$T1_TIMEOUT_SECS" "$testlog.rerun" python -m pytest -q "${ids[@]}" || return 1
   log "T1: ${#ids[@]} failed test(s) passed when rerun alone — flaky, not red: ${ids[*]}"
+  flag_for_human "flaky at landing: passed when rerun alone" "${ids[*]}"
 }
 
 gate_t1() {
@@ -561,7 +572,10 @@ run_pool() {
       [ "$LANDINGS_SINCE_T2" -ge "$T2_EVERY" ] && [ "$LAND_HALT" != "1" ] && start_t2
     fi
     reason="$(draining_reason)"
-    [ -z "$reason" ] && { resume_interrupted; dispatch_ready; }
+    if [ -z "$reason" ]; then
+      resume_interrupted || { sleep "$POOL_POLL_SECS"; continue; }
+      dispatch_ready
+    fi
     if pool_idle; then
       if [ "$USAGE_HIT" = "1" ] && [ "$HALT_NIGHT" != "1" ] && [ "$FROZEN" != "1" ]; then
         # The slow gate costs no tokens, so it runs before the wait.

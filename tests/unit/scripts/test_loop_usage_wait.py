@@ -171,6 +171,45 @@ def test_a_session_that_cannot_be_resumed_is_dropped(tmp_path: Path, case: str) 
     assert "RUN " not in out and "left=0 running=" in out, out
 
 
+_STACK_RESUME = _RESUME.replace("resume_interrupted; wait\n", r"""
+compat_gpu_lock_try() { [ "$GPU" = "free" ]; }
+start_t2() { echo "T2 STARTED"; LANDINGS_SINCE_T2=0; }
+LANDINGS_SINCE_T2="$LANDED"; RETRY_NOTE="note of another task"
+run_one_task() { echo "RUN $* note=[$RETRY_NOTE]"; }
+resume_interrupted; echo "resumed=$? gpu=${GPU_TASK:-}"; wait
+""")
+
+
+@pytest.mark.parametrize(("gpu", "landed", "wait_secs", "expected"), [
+    ("free", "0", "60", ["resumed=0 gpu=P.1", "note=[]", "left=0 running=P.1"]),
+    ("busy", "0", "60", ["resumed=1 gpu=", "left=1 running="]),
+    ("free", "2", "60", ["T2 STARTED", "resumed=1 gpu=", "left=1 running="]),
+    ("busy", "0", "-1", ["resumed=0 gpu=", "left=0 running="]),
+])
+def test_an_eval_stack_task_resumes_alone_and_never_blocks_the_scheduler(
+        tmp_path: Path, gpu: str, landed: str, wait_secs: str, expected: list[str]) -> None:
+    """Busy GPU or an owed slow gate: the record waits for the next poll, up to the lock timeout."""
+    repo, base = _interrupted_worktree(tmp_path)
+    script = _STACK_RESUME.replace("WORKERS=2\n", f"WORKERS=2; GPU_LOCK_WAIT_SECS={wait_secs}\n")
+    out = _bash(script, tmp_path, TMP_REPO=repo.as_posix(), RECORD=f"P P.1 {_SESSION} {base} 1",
+                ROADMAP_FILE=(repo / "ROADMAP.md").as_posix(), GPU=gpu, LANDED=landed)
+    assert all(text in out for text in expected), out
+    assert ("RUN " in out) == ("note=[]" in expected), out
+
+
+def test_nothing_is_dispatched_while_an_interrupted_stack_task_waits(tmp_path: Path) -> None:
+    out = _bash(_PRELUDE + r"""
+DRY_RUN=1; POOL_POLL_SECS=0; TRIES=0
+recover_pool_branches() { :; }
+reap_workers() { :; }
+reap_t2() { :; }
+resume_interrupted() { TRIES=$((TRIES + 1)); echo "TRY $TRIES"; [ "$TRIES" -ge 3 ]; }
+dispatch_ready() { echo "DISPATCH after $TRIES"; }
+run_pool; echo "rc=$?"
+""", tmp_path)
+    assert "DISPATCH after 3" in out and "DISPATCH after 1" not in out and "rc=0" in out, out
+
+
 _SESSION_HARNESS = _PRELUDE + r"""
 cd "$TMP_REPO" || exit 9
 CALLS=0
