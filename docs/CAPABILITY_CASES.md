@@ -50,7 +50,7 @@ A `case_pos_*` case must satisfy all three of the following:
    `case_pos_aldric_trade_disruption` asks about *war* and *trade* and then scores on
    `war` and `trade`.
 
-   Measure it with `make hedge-probe` (`scripts/hedge_responder_probe.py`). It substitutes
+   Measure it with `make hedge-probe` (`scripts/probes/hedge_responder_probe.py`). It substitutes
    one canned response for every NPC answer and runs the real matchers over the result, so
    the number it prints is the number a live run would print for that text. The reference
    hedge is deliberately stocked with the battery's own surface vocabulary — a bland

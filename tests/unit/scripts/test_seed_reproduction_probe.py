@@ -1,12 +1,12 @@
 """
 Module: test_seed_reproduction_probe
 Layer: test (unit)
-Purpose: Unit tests for scripts/seed_reproduction_probe.py — EVAL-P20.0's >=95%
+Purpose: Unit tests for scripts/probes/seed_reproduction_probe.py — EVAL-P20.0's >=95%
          byte-identical reproduction gate. The rules under test are that the probe
          refuses rather than silently intersecting when two runs cover different
          items, that it gates on the per-draw rate rather than the inflated
          per-record rate, and that a mismatched seed is an error not a comparison.
-Dependencies: pathlib, sys, pytest, seed_reproduction_probe (scripts/), eval_records (evals/)
+Dependencies: pathlib, sys, pytest, seed_reproduction_probe (scripts/probes/), eval_records (evals/)
 Used by: pytest (make test / make check)
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "scripts" / "probes"))
 sys.path.insert(0, str(REPO_ROOT / "evals"))
 
 from eval_records import GenerationRecord, write_generation_dir  # noqa: E402

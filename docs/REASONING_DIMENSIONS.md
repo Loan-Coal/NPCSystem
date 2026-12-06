@@ -38,7 +38,7 @@ Each dimension takes a prefix **inside** the capability prefix:
 
 The plan proposed bare `case_cause_*` / `case_prov_*` / `case_var_*`. They are compound
 instead because **every capability gate in this repo keys off the literal string
-`case_pos_`**: `scripts/hedge_responder_probe.py::_CASE_GLOB`,
+`case_pos_`**: `scripts/probes/hedge_responder_probe.py::_CASE_GLOB`,
 `evals/case_stats.py::_CAPABILITY_PREFIX`, `evals/runner.py`, `evals/summary.py`, and both
 `tests/unit/evals/test_capability_coverage.py` and `test_capability_echo_resistance.py`.
 A bare `case_cause_*` file would be a case that **no gate checks** — not echo-tested, not

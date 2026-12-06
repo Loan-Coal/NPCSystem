@@ -1,5 +1,5 @@
 {
-  "_comment": "Recorded null-responder baselines, one per battery. A rate here is what a canned non-answer scores against that battery, measured through the SAME expectation set the engine is scored with (guard_expectations.expected_with_guards). An engine rate at or below its battery's null rate is not published (DEC-245). Re-record with: python scripts/hedge_responder_probe.py --battery <name>",
+  "_comment": "Recorded null-responder baselines, one per battery. A rate here is what a canned non-answer scores against that battery, measured through the SAME expectation set the engine is scored with (guard_expectations.expected_with_guards). An engine rate at or below its battery's null rate is not published (DEC-245). Re-record with: python scripts/probes/hedge_responder_probe.py --battery <name>",
   "schema_version": 1,
   "batteries": {
     "adversarial": {

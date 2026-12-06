@@ -26,7 +26,7 @@ from typing import Any, Sequence
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO_ROOT / "evals"))
 
 from guard_expectations import expected_with_guards  # noqa: E402

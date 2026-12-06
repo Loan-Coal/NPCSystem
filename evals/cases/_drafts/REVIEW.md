@@ -12,7 +12,7 @@ would be byte-duplicates of the promoted cases.
 | Check | What it means | Result |
 |---|---|---|
 | **echo** | the case is scored against an echo of its own `player_message` | must FAIL |
-| **hedge** | the case is scored against the reference always-hedge responder (`scripts/hedge_responder_probe.py::CANNED_HEDGE`) | must FAIL |
+| **hedge** | the case is scored against the reference always-hedge responder (`scripts/probes/hedge_responder_probe.py::CANNED_HEDGE`) | must FAIL |
 
 Both are mechanical: `keyword_any` tokens are drawn from the *grounded fact's* text and are
 absent from the player prompt, so a response that only reflects the question back scores nothing.

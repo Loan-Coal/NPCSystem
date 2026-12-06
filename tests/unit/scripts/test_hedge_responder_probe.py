@@ -1,12 +1,12 @@
 """
 Module: test_hedge_responder_probe
 Layer: test (unit)
-Purpose: Unit tests for scripts/hedge_responder_probe.py — the scripted always-hedge
+Purpose: Unit tests for scripts/probes/hedge_responder_probe.py — the scripted always-hedge
          responder that EVAL-P20.2 validation (2) requires. The rule under test is
          that a single canned hedge string, substituted for every NPC response, is
          scored by the *real* matchers and the *real* summary, so the capability
          number it reports is the same number a live run would report for that text.
-Dependencies: pathlib, sys, pytest, hedge_responder_probe (scripts/)
+Dependencies: pathlib, sys, pytest, hedge_responder_probe (scripts/probes/)
 Used by: pytest (make test / make check)
 """
 
@@ -19,7 +19,7 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "scripts" / "probes"))
 sys.path.insert(0, str(REPO_ROOT / "evals"))
 
 from hedge_responder_probe import (  # noqa: E402

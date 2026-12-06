@@ -3,7 +3,7 @@ test_ollama_seed.py - Deterministic seed forwarding for the Ollama adapter (EVAL
 
 Does NOT: call live LLM services, or assert anything about real model determinism —
 Ollama's seed is not a bit-identical guarantee across quantisation or driver versions,
-so the >=95% reproduction claim is a measured live gate (scripts/seed_reproduction_probe.py),
+so the >=95% reproduction claim is a measured live gate (scripts/probes/seed_reproduction_probe.py),
 never a unit test.
 
 Dependencies injected: Monkeypatched HTTP client whose reply text is a function of

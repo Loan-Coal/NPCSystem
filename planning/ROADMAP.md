@@ -3271,7 +3271,7 @@ Done when:
 
 LOC: about +16 non-test (two package docstrings). ✅ AUTO (T35.5, 2026-12-04)
 
-- [ ] **T35.6** Move the probes and benchmarks into `scripts/probes/`
+- [x] **T35.6** Move the probes and benchmarks into `scripts/probes/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `scripts/probes/`: `bench_nfr.py`, `hedge_responder_probe.py`, `mutation_probe.py`,
 `seed_reproduction_probe.py`, `verify_rag.py` (T31.6c deleted `probe_context_ceiling.py`, `probe_inner_life.py` and
@@ -3304,7 +3304,7 @@ Done when:
 - `git grep -n "scripts/\(bench_nfr\|hedge_responder_probe\|mutation_probe\|probe_context_ceiling\|probe_inner_life\|seed_reproduction_probe\|verify_rag\)\.py" -- . ':!planning/archive' ':!planning/audit-2026-11'` prints nothing;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T35.6, 2026-12-06)
 
 - [ ] **T35.7a** Move the API-contract gate scripts into `scripts/gates/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

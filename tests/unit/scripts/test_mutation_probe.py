@@ -1,7 +1,7 @@
 """
 Module: tests.unit.scripts.test_mutation_probe
 Layer: tests
-Purpose: Unit tests for scripts/mutation_probe.py — verifies that surviving mutations
+Purpose: Unit tests for scripts/probes/mutation_probe.py — verifies that surviving mutations
          are reported (gate returns non-empty list), killed mutations are not, files are
          restored after probing, apply_mutation produces valid Python, and all 5 seed
          mutations from the EVAL-P15.6 spec are present in MUTATIONS.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "probes"))
 
 from mutation_probe import (  # noqa: E402
     MUTATIONS,

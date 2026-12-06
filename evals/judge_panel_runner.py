@@ -11,7 +11,7 @@ Purpose: Panel judge scoring (EVAL-P21.1/P21.2, DEC-183/184) — every judge_kin
          _apply_polarity here delegates to judged_persistence.apply_polarity —
          the shared implementation — but keeps its local name because
          judge_runner._apply_polarity is a named mutation-probe target
-         (scripts/mutation_probe.py, locked EVAL-P15.6 spec) that must keep its
+         (scripts/probes/mutation_probe.py, locked EVAL-P15.6 spec) that must keep its
          exact name and location, so the two cannot simply be merged.
 Dependencies: pathlib, typing; eval_records (GenerationRecord, JudgedRecord,
          read_transcript), judge_panel (run_panel, consensus_verdict,

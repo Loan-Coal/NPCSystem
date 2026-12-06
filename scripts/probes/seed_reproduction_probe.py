@@ -31,7 +31,7 @@ from typing import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO_ROOT / "evals"))
 
 from eval_records import GenerationRecord, read_transcript  # noqa: E402

@@ -37,7 +37,7 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "scripts" / "probes"))
 sys.path.insert(0, str(REPO_ROOT / "evals"))
 
 import matchers  # noqa: E402
@@ -144,7 +144,7 @@ def test_no_capability_case_is_beaten_by_the_canned_hedge() -> None:
     assert not beaten, (
         "these capability cases pass on the canned hedge: "
         + ", ".join(beaten)
-        + " — see scripts/hedge_responder_probe.py::CANNED_HEDGE for the text."
+        + " — see scripts/probes/hedge_responder_probe.py::CANNED_HEDGE for the text."
     )
 
 

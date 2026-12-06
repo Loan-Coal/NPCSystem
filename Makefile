@@ -427,7 +427,7 @@ check-docstrings:
 # survives the unit suite. Proves EVAL-P15.1-P15.5 actually catch the structural
 # failures they were built to detect (EVAL-P15.6).
 check-mutations:
-	$(PYTHON) scripts/mutation_probe.py
+	$(PYTHON) scripts/probes/mutation_probe.py
 
 # R1.8 gates. All three are blocking. Each accepts today's state as a recorded
 # baseline and reds on any increase, so none of them needs a "warn-only until
@@ -442,13 +442,13 @@ check-migrations:
 # stated as targets and never measured (CR-L12-05). Needs the stack up and
 # NPC_ENGINE_API_KEY set. A measurement, not a gate — deliberately not in `check`.
 bench-nfr:
-	$(PYTHON) scripts/bench_nfr.py $(if $(OUT),--out $(OUT),)
+	$(PYTHON) scripts/probes/bench_nfr.py $(if $(OUT),--out $(OUT),)
 
 # verify-rag: exercise the real embedding path (loads the model, needs torch).
 # Deliberately NOT in `check`: CI has no GPU and no torch, and a skipif guard would make
 # it pass by skipping. Human-run verification instead (R5.2).
 verify-rag:
-	$(PYTHON) scripts/verify_rag.py
+	$(PYTHON) scripts/probes/verify_rag.py
 
 # check-api-contract: the /v1 surface changed in a way that breaks an existing consumer
 # — route removed (including the WebSocket route, which app.openapi() does not list),
@@ -718,7 +718,7 @@ eval-combined: eval eval-retrieval
 # case declares one. Exits non-zero when the battery does NOT hold the hedge under 0.30.
 # Usage: make hedge-probe [CASE_IDS="case_pos_a case_pos_b"]
 hedge-probe:
-	$(PYTHON) scripts/hedge_responder_probe.py \
+	$(PYTHON) scripts/probes/hedge_responder_probe.py \
 		$(if $(CASE_IDS),--case-ids $(CASE_IDS),)
 
 # seed-probe: measure byte-identical npc_response reproduction between two same-seed
@@ -726,7 +726,7 @@ hedge-probe:
 # Exits 1 when rate_calls < 0.95, 2 when the two runs are not comparable.
 # Usage: make seed-probe A=seedrepro_a_<sha> B=seedrepro_b_<sha>
 seed-probe:
-	$(PYTHON) scripts/seed_reproduction_probe.py --a $(A) --b $(B) \
+	$(PYTHON) scripts/probes/seed_reproduction_probe.py --a $(A) --b $(B) \
 		$(if $(JSON_OUT),--json-out $(JSON_OUT),)
 
 # eval-harness: the single entry point (EVAL-P23.3). Preflight (services up, ollama

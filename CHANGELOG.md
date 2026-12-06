@@ -41,7 +41,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   honoured by all three adapters (`ollama` → `options.seed`, `openai` → `body["seed"]`, `mock`
   records it). Carried from `engines/dialogue/llm_config.yaml` through `EngineModelParams` and
   `DialogueLLMClient`; recorded in `RunConfig.seed` (EVAL-P20.0 / DEC-176)
-- `scripts/seed_reproduction_probe.py` + `make seed-probe` — measures byte-identical `npc_response`
+- `scripts/probes/seed_reproduction_probe.py` + `make seed-probe` — measures byte-identical `npc_response`
   reproduction between two same-seed generation runs; exits non-zero below the gate
 - `docs/overview.md` — entry-point TOC for game developers and contributors
 

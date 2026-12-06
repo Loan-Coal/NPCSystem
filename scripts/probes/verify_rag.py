@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-_SRC_ROOT = Path(__file__).resolve().parents[1] / "src"
+_SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 if str(_SRC_ROOT) not in sys.path[:1]:
     sys.path.insert(0, str(_SRC_ROOT))
 
