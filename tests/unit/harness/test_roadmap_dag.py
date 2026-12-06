@@ -8,6 +8,7 @@ editing one file, a task that must run alone, a hidden dependency on a file anot
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 from _roadmap_cursor_core import parse_roadmap  # noqa: E402
 from _roadmap_dag import lint_deps, ready_tasks  # noqa: E402
+from roadmap_cursor import _cmd_ready  # noqa: E402
 
 ROADMAP = (
     "<!-- LOOP:QUEUE start -->\n"
@@ -134,6 +136,25 @@ def test_a_task_needing_the_eval_stack_is_exclusive() -> None:
     text = ROADMAP.replace("Deps: A.1\n", "Deps: A.1\nValidation: `bash scripts/eval_stack_at.sh HEAD --reset`.\n")
     assert _ids(ready_tasks(_phases(text), running=frozenset({"B.2"}), slots=8)) == []
     assert _ids(ready_tasks(_phases(text), running=frozenset(), slots=8)) == ["A.2"]
+
+
+def _ready_rows(text: str) -> dict[str, str]:
+    """The ``--ready`` rows keyed by task id."""
+    args = argparse.Namespace(assume_done="", running="", blocked="", slots=8)
+    rows = _cmd_ready(text.splitlines(keepends=True), args).splitlines()
+    return {row.split("TASK=")[1].split()[0]: row for row in rows}
+
+
+def test_ready_row_flags_stack_only_for_a_task_that_drives_the_eval_stack() -> None:
+    stack = ROADMAP.replace("Deps: A.1\n", "Deps: A.1\nValidation: `bash scripts/eval_stack_at.sh HEAD --reset`.\n")
+    assert "STACK=1" in _ready_rows(stack)["A.2"]
+    assert "STACK=0" in _ready_rows(ROADMAP)["A.2"]
+
+
+def test_a_ledger_only_task_is_exclusive_but_does_not_need_the_gpu() -> None:
+    row = _ready_rows(_all_but_last_done())["A.5"]
+    assert "EXCLUSIVE=1" in row
+    assert "STACK=0" in row
 
 
 def test_nothing_starts_beside_a_running_exclusive_task() -> None:

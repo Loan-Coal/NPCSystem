@@ -425,7 +425,7 @@ $(tail -30 "$T2_LOG")"
 # dispatch + the main loop
 # ======================================================================================
 dispatch_ready() {
-  local free out line phase task excl k rc
+  local free out line phase task excl stack k rc
   free=$(( WORKERS - $(running_count) ))
   [ "$free" -gt 0 ] || return 0
   out="$(cursor --ready --slots "$free" --running "$(in_flight_ids)" --blocked "$(not_offered_ids)" \
@@ -435,15 +435,19 @@ dispatch_ready() {
     phase="$(echo "$line" | sed -n 's/.*PHASE=\([^ ]*\).*/\1/p')"
     task="$(echo "$line"  | sed -n 's/.*TASK=\([^ ]*\).*/\1/p')"
     excl="$(echo "$line"  | sed -n 's/.*EXCLUSIVE=\([01]\).*/\1/p')"
+    stack="$(echo "$line" | sed -n 's/.*STACK=\([01]\).*/\1/p')"
     [ -n "$task" ] || continue
     if [ "$excl" = "1" ]; then
       # An exclusive task (a ledger, a phase's last task, the eval stack) runs on a quiet,
       # slow-gated tree: nothing running, no T2 running, no landing since the last T2.
       [ -n "$T2_PID" ] && return 0
       if [ "$LANDINGS_SINCE_T2" -gt 0 ]; then start_t2; return 0; fi
-      # It may drive the eval stack (Ollama): hold the shared GPU, or retry at the next poll.
-      [ "$DRY_RUN" = "1" ] || compat_gpu_lock_try "npcsystem-$task" || continue
-      GPU_TASK="$task"
+      # Only a task that drives the eval stack (Ollama) holds the shared GPU, else retry at the
+      # next poll. A ledger-only exclusive task never touches the GPU, so AssetLab keeps running.
+      if [ "$stack" = "1" ]; then
+        [ "$DRY_RUN" = "1" ] || compat_gpu_lock_try "npcsystem-$task" || continue
+        GPU_TASK="$task"
+      fi
     fi
     owner_run_gate "$task"; rc=$?
     if [ "$rc" -eq 3 ]; then block_task "$task" "owner run needed first (see the flag above)"; continue; fi

@@ -90,7 +90,10 @@ def _id_set(raw: str) -> frozenset[str]:
 
 
 def _cmd_ready(lines: list[str], args: argparse.Namespace) -> str:
-    """Render the ``--ready`` answer: one ``PHASE= TASK= EXCLUSIVE=`` row per startable task.
+    """Render the ``--ready`` answer: one ``PHASE= TASK= EXCLUSIVE= STACK=`` row per startable task.
+
+    ``STACK=1`` marks a task that drives the eval stack (Ollama, so the shared GPU); an
+    exclusive ledger-only task is ``EXCLUSIVE=1 STACK=0`` and needs no GPU lock.
 
     ``ALL_DONE`` when no actionable task is left at all; ``WAIT open=<n>`` when some are left
     but none can start now (deps pending, a conflict, an exclusive task waiting, or blocked).
@@ -101,7 +104,9 @@ def _cmd_ready(lines: list[str], args: argparse.Namespace) -> str:
         phases, running=_id_set(args.running), slots=args.slots, blocked=_id_set(args.blocked), assume_done=assumed
     )
     if found:
-        return "\n".join(f"PHASE={t.phase} TASK={t.id} EXCLUSIVE={int(is_exclusive(t))}" for t in found)
+        return "\n".join(
+            f"PHASE={t.phase} TASK={t.id} EXCLUSIVE={int(is_exclusive(t))} STACK={int(t.needs_stack)}" for t in found
+        )
     remaining = sum(1 for p in phases for task_id in p.pending if task_id not in assumed)
     return ALL_DONE if remaining == 0 else f"WAIT open={remaining}"
 
