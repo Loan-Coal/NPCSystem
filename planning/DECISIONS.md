@@ -9726,3 +9726,24 @@ whole run and kept AssetLab/Hunyuan3D off an idle GPU.
 **Not changed.** The lock is advisory and never blocked other apps (Chrome, games). A `STACK=1` task still holds it for
 its whole run, not per Ollama call: its Ollama use is spread across the worker, so per-call locking would add churn and
 mid-task model reloads. The end-of-night live demo already holds it only for the demo.
+
+---
+
+## DEC-378: `make check` runs its gates in parallel and stops paying for torch, loop self-tests and live stacks
+**Date:** 2026-12-06 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Related:** DEC-283, DEC-372, DEC-375
+
+**Context.** The loop's slow gate (T2) took ~12.6 min: `make check`, an image rebuild, then integration tests.
+`make check` alone took 521 s with cold mypy caches on a quiet 16-core machine. After this change: 58 s warm.
+
+**Decision.**
+- **Parallel gates.** `check` and `check-fast` add `-j$(CHECK_JOBS) --output-sync=target`. `type-demo` gets its own mypy
+  cache, because two mypy runs must not write one cache at once. `CHECK_JOBS=1` restores the serial order.
+- **At most 8 pytest workers, with work stealing.** Each worker collects the whole suite, so 32 were slower than 8.
+- **`tests/integration` leaves `make check`.** Those tests drive whatever eval stack answers on :8001, so a check by
+  hand could tick a stack the loop was using. T2 and the CI integration job still run them.
+- **The loop's Git Bash self-tests move to `make test-loop`.** They were ~40% of unit-test time and skip on Linux CI.
+  T1 still runs them on every landing (`make test`). Gap accepted: a hand edit to a loop script needs `make test-loop`.
+- **mypy does not follow torch, transformers or sentence_transformers.** Reported errors were unchanged on all targets.
+- **The lifespan tests no longer load the real encoder**, and the DIP and dead-surface gates read each file once.
+- **The Dockerfile creates the user first** and copies with `--chown`. `chown -R /app` after `COPY` rewrote the venv layer
+  on every source change.

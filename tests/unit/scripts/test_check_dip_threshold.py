@@ -285,8 +285,8 @@ def test_pre_sprint5_tree_has_violations(tmp_path: Path) -> None:
 
 
 def test_main_returns_zero_on_current_tree() -> None:
-    violations = check_dip_threshold(root=_REPO_ROOT)
-    assert violations == []
+    """The CLI's default root is this repository, and it is green."""
+    assert main([]) == 0
 
 
 def test_main_argv_root(tmp_path: Path) -> None:

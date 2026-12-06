@@ -310,7 +310,11 @@ class TestLiveRepo:
     """
 
     def test_live_repo_has_no_dead_surface(self) -> None:
-        """Live repo reports zero dead-surface findings."""
+        """Live repo reports zero dead-surface findings.
+
+        Covers escort_npc.yaml and fetch_item.yaml too: both are glob-loaded, and a
+        regression in glob detection would list them in dead_prompts.
+        """
         items = check_dead_surface(_REPO_ROOT)
         dead_fields = [i for i in items if i.kind == "settings_field"]
         dead_prompts = [i for i in items if i.kind == "prompt_yaml"]
@@ -324,15 +328,4 @@ class TestLiveRepo:
         )
         assert dead_contracts == [], (
             f"Orphaned contracts: {[i.path for i in dead_contracts]}"
-        )
-
-    def test_escort_npc_not_flagged(self) -> None:
-        """escort_npc.yaml and fetch_item.yaml must not be reported as dead."""
-        items = check_dead_surface(_REPO_ROOT)
-        paths = [i.path for i in items if i.kind == "prompt_yaml"]
-        assert not any("escort_npc" in p for p in paths), (
-            "escort_npc.yaml is glob-loaded and must not be flagged"
-        )
-        assert not any("fetch_item" in p for p in paths), (
-            "fetch_item.yaml is glob-loaded and must not be flagged"
         )
