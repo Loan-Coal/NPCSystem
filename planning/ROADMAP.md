@@ -3118,7 +3118,7 @@ Done when:
 
 LOC: about −5 non-test (src). ✅ AUTO (T34.5, 2026-12-06)
 
-- [ ] **T34.6** Update LOC baseline — phase last
+- [x] **T34.6** Update LOC baseline — phase last
 *Phase last.*
 Files: `scripts/loc_baseline.txt`.
 Deps: T34.1, T34.2, T34.3a, T34.3b, T34.4, T34.5
@@ -3133,7 +3133,7 @@ Done when:
 - `scripts/loc_baseline.txt` total equals the measured count;
 - `make check` is green.
 
-LOC: 0 non-test. Phase T34 total ≈ −375.
+LOC: 0 non-test. Phase T34 total ≈ −375. ✅ AUTO (T34.6, 2026-12-06)
 
 ---
 
