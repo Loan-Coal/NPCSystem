@@ -10,7 +10,15 @@ BASE_URL  ?= http://localhost:8000
 ADMIN_URL ?= http://localhost:8081
 API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)', open('.env').read(), re.M); print(m.group(1).strip() if m else '')")
 
-.PHONY: install run test test-cov-run test-cov test-cov-v13 test-cov-full-report \
+# `make check` and `make check-fast` run their targets in parallel: they are independent, except
+# the coverage reports, which depend on test-cov-run. Each target's output prints as one block
+# when it finishes. CHECK_JOBS=1 runs them one at a time, in the order listed.
+CHECK_JOBS ?= 8
+ifneq (,$(filter check check-fast,$(MAKECMDGOALS)))
+MAKEFLAGS += -j$(CHECK_JOBS) --output-sync=target
+endif
+
+.PHONY: install run test test-loop test-cov-run test-cov test-cov-v13 test-cov-full-report \
         app-frozen check-corpus-frozen check-corpus-quiescent \
         test-v13-contracts test-v13-graph-admin test-v13-retrieval \
         test-v14-p4 test-v14-p5 \
@@ -151,18 +159,32 @@ eval-stack-reset:
 # in each list: it holds module-level lines run at collection time, and without it both
 # slice floors collapse to 18-45%. Parity with the old per-slice runs, measured
 # 2026-09-17: main 88.06 vs 88.14, evals 82.76 vs 82.79, v13 89.04 vs 88.33.
-# PYTEST_WORKERS: pytest-xdist workers. `auto` = one per core; `PYTEST_WORKERS=0` = serial.
+# PYTEST_WORKERS: pytest-xdist workers. `auto` = one per core, at most 8; `PYTEST_WORKERS=0` = serial.
+# Capped because every worker collects the whole suite: `make check` took 139 s with 32 workers,
+# 80 s with 16 and 58 s with 8 (DEC-378).
 PYTEST_WORKERS ?= auto
+PYTEST_PARALLEL = -n $(PYTEST_WORKERS) --maxprocesses=8 --dist worksteal
 COV_MAIN_INCLUDE := src/npc_engine/*,evals/matchers.py,evals/summary.py,evals/runner.py
 COV_EVALS_CONTEXTS := ^\Z,^tests/unit/evals/,^tests/unit/scripts/
 COV_V13_INCLUDE := src/npc_engine/schema/*,src/npc_engine/retrieval/embedding_reconciler*
 COV_V13_CONTEXTS := ^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py
 
-test:
-	$(PYTHON) -m pytest tests/ -q -n $(PYTEST_WORKERS)
+# LOOP_TESTS: the overnight loop's bash self-tests. They need Git Bash, so they skip on Linux CI,
+# and each spawns hundreds of processes: ~40% of all unit-test time. `make check` leaves them to
+# `make test` (the loop's T1 gate, every landing). Run `make test-loop` after editing scripts/*.sh.
+LOOP_TESTS := $(wildcard $(addprefix tests/unit/scripts/,test_loop_pool*.py test_loop_services*.py test_expand_loop_*.py test_judge_agreement_run_lock.py))
 
+test:
+	$(PYTHON) -m pytest tests/ -q $(PYTEST_PARALLEL)
+
+test-loop:
+	$(PYTHON) -m pytest $(or $(LOOP_TESTS),$(error LOOP_TESTS matches no file)) -q $(PYTEST_PARALLEL)
+
+# Everything but tests/integration, which drives whatever eval stack answers on :8001, so `make check`
+# could tick a stack the loop was measuring. `make test-integration` and CI run those.
+# MAKEFLAGS is cleared so a test that runs `make` does not join this run's jobserver.
 test-cov-run:
-	$(PYTHON) -m pytest tests/ -q -n $(PYTEST_WORKERS) --cov=npc_engine --cov=evals --cov-context=test --cov-report=
+	MAKEFLAGS= $(PYTHON) -m pytest tests/ -q $(PYTEST_PARALLEL) $(addprefix --ignore=,tests/integration $(LOOP_TESTS)) --cov=npc_engine --cov=evals --cov-context=test --cov-report=
 
 test-cov: test-cov-run
 	$(PYTHON) -m coverage report --include="$(COV_MAIN_INCLUDE)" --skip-covered --show-missing --precision=2 --fail-under=80
@@ -448,6 +470,8 @@ check-engine-logs:
 	$(PYTHON) scripts/check_engine_logs.py
 
 # check: the single canonical health gate. Same command locally and in CI.
+# Targets run in parallel (DEC-378), so the ordering notes below hold only with CHECK_JOBS=1.
+# A red target stops new ones from starting; `make -k check` reports every failure.
 # mypy is at 0 (SEV-14 done) so 'type' is now a hard gate here.
 # EVAL-P15.4 added: check-evals-rules type-evals check-test-quality test-cov-evals
 # R1.3: check-conservation and check-label-survival moved out — they audited

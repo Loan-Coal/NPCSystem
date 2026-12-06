@@ -102,12 +102,16 @@ def _isolate_from_llm_backend(monkeypatch) -> None:
 
 
 def _lifespan_settings(**overrides) -> Settings:
-    """Settings for lifespan tests: no LLM warm-up, no autopilot (both do real I/O)."""
+    """Settings for lifespan tests: no LLM or encoder warm-up, no autopilot (all do real work).
+
+    Encoder warm-up imports torch and loads the real model: 23-97 s in the first test.
+    """
     return Settings(
         API_KEY_SECRET="local_dev_secret_change_this_2026",
         DISTRIBUTED_TICK_LEASE_ENABLED=False,
         EMBEDDING_RECONCILE_INTERVAL_SECONDS=30,
         LLM_WARMUP_ON_STARTUP=False,
+        EMBEDDING_WARMUP_ON_STARTUP=False,
         TICK_AUTOPILOT_ENABLED=False,
         **overrides,
     )

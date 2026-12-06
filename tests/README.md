@@ -1,6 +1,7 @@
 # `tests/` — Test suite
 
-Automated tests for the NPC Engine. All tests in this tree run as part of `make check`.
+Automated tests for the NPC Engine. `make check` runs `unit/` and `contract/`,
+except the overnight loop's Git Bash tests (`make test-loop`). `make test` runs the whole tree.
 
 ## Belongs here
 

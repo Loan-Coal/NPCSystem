@@ -50,7 +50,7 @@ def run_mypy(target: str = DEFAULT_TARGET, label: str = DEFAULT_LABEL) -> int:
         SystemExit: If mypy printed neither a count nor a success line.
     """
     proc = subprocess.run(
-        [sys.executable, "-m", "mypy", target],
+        [sys.executable, "-m", "mypy", "--cache-dir", f".mypy_cache/ratchet/{target}", target],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,

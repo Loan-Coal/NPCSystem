@@ -18,7 +18,7 @@ import re
 import sys
 import textwrap
 from pathlib import Path
-from typing import NamedTuple, Sequence
+from typing import Iterable, NamedTuple, Sequence
 
 _SRC_REL = Path("src/npc_engine")
 _CONFIG_REL = _SRC_REL / "config.py"
@@ -43,6 +43,9 @@ _CONFIG_LAYER_SUFFIXES: tuple[str, ...] = (
 )
 
 
+Sources = dict[Path, str]  # .py file -> its text, read once per run
+
+
 class DeadSurfaceItem(NamedTuple):
     """One dead-surface finding."""
 
@@ -61,22 +64,20 @@ def _word_re(name: str) -> re.Pattern[str]:
     return re.compile(r"\b" + re.escape(name) + r"\b")
 
 
-def _collect_py_files(root: Path) -> list[Path]:
-    """Return .py files under root/src/npc_engine (production source only)."""
-    src = root / _SRC_REL
-    if not src.exists():
-        return []
-    return list(src.rglob("*.py"))
+def _mentions(name: str, texts: Iterable[str]) -> bool:
+    """Return True if any text contains name as a whole word (substring test first: it is cheap)."""
+    pattern = _word_re(name)
+    return any(name in text and pattern.search(text) for text in texts)
 
 
-def _collect_all_py_files(root: Path) -> list[Path]:
-    """Return all .py files in the repo (src, tests, evals, e2e, scripts, demo_game)."""
-    result: list[Path] = []
-    for subdir in ("src", "tests", "evals", "e2e", "scripts", "demo_game"):
-        d = root / subdir
-        if d.exists():
-            result.extend(p for p in d.rglob("*.py") if "__pycache__" not in str(p))
-    return result
+def _read_sources(root: Path) -> Sources:
+    """Read every .py file in the repo (src, tests, evals, e2e, scripts, demo_game) once."""
+    return {
+        p: p.read_text(encoding="utf-8", errors="ignore")
+        for subdir in ("src", "tests", "evals", "e2e", "scripts", "demo_game")
+        for p in (root / subdir).rglob("*.py")
+        if "__pycache__" not in str(p)
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -103,25 +104,18 @@ def _collect_settings_fields(root: Path) -> frozenset[str]:
     return frozenset(fields)
 
 
-def _check_dead_settings(root: Path, py_files: Sequence[Path]) -> list[DeadSurfaceItem]:
+def _check_dead_settings(root: Path, sources: Sources) -> list[DeadSurfaceItem]:
     """Return Settings fields with no reference outside the config layer."""
     fields = _collect_settings_fields(root)
     if not fields:
         return []
 
     # Files to exclude: config layer definitions only
-    config_layer: set[str] = set()
-    for py in py_files:
-        if any(py.name == s for s in _CONFIG_LAYER_SUFFIXES):
-            config_layer.add(str(py))
-
-    reader_files = [p for p in py_files if str(p) not in config_layer]
+    readers = [text for p, text in sources.items() if p.name not in _CONFIG_LAYER_SUFFIXES]
 
     dead: list[DeadSurfaceItem] = []
     for field in sorted(fields):
-        pattern = _word_re(field)
-        found = any(pattern.search(p.read_text(encoding="utf-8", errors="ignore")) for p in reader_files)
-        if not found:
+        if not _mentions(field, readers):
             dead.append(DeadSurfaceItem(
                 kind="settings_field",
                 path=field,
@@ -135,9 +129,10 @@ def _check_dead_settings(root: Path, py_files: Sequence[Path]) -> list[DeadSurfa
 # ---------------------------------------------------------------------------
 
 
-def _scan_glob_param_functions(py_file: Path) -> list[tuple[str, str]]:
+def _scan_glob_param_functions(text: str) -> list[tuple[str, str]]:
     """Return (func_name, param_name) for functions that call param.glob('*.yaml')."""
-    text = py_file.read_text(encoding="utf-8", errors="ignore")
+    if "glob" not in text:
+        return []
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -173,9 +168,8 @@ def _extract_last_path_component(node: ast.expr) -> str | None:
     return None
 
 
-def _scan_glob_call_dirs(py_file: Path, func_names: frozenset[str]) -> list[str]:
+def _scan_glob_call_dirs(text: str, func_names: frozenset[str]) -> list[str]:
     """Return the last path component of arguments passed to glob-loading functions."""
-    text = py_file.read_text(encoding="utf-8", errors="ignore")
     # Quick pre-filter: skip if none of the function names appear in the file
     if not any(fn in text for fn in func_names):
         return []
@@ -215,12 +209,12 @@ def _scan_glob_call_dirs(py_file: Path, func_names: frozenset[str]) -> list[str]
     return result
 
 
-def _find_glob_loaded_dirs(py_files: Sequence[Path], yaml_dirs: Sequence[Path]) -> frozenset[Path]:
+def _find_glob_loaded_dirs(sources: Sources, yaml_dirs: Sequence[Path]) -> frozenset[Path]:
     """Return YAML directories that are entirely loaded via glob('*.yaml')."""
     # Phase 1: collect names of functions that glob *.yaml from a parameter
     glob_fn_names: set[str] = set()
-    for py_file in py_files:
-        for fn_name, _ in _scan_glob_param_functions(py_file):
+    for text in sources.values():
+        for fn_name, _ in _scan_glob_param_functions(text):
             glob_fn_names.add(fn_name)
     if not glob_fn_names:
         return frozenset()
@@ -229,8 +223,8 @@ def _find_glob_loaded_dirs(py_files: Sequence[Path], yaml_dirs: Sequence[Path]) 
 
     # Phase 2: find callers and extract the directory name they pass
     glob_dir_names: set[str] = set()
-    for py_file in py_files:
-        for dir_name in _scan_glob_call_dirs(py_file, func_set):
+    for text in sources.values():
+        for dir_name in _scan_glob_call_dirs(text, func_set):
             glob_dir_names.add(dir_name)
 
     # Phase 3: match against actual YAML directories by name
@@ -254,29 +248,27 @@ def _collect_prompt_yaml_files(root: Path) -> list[Path]:
     return result
 
 
-def _prompt_reader_files(py_files: Sequence[Path]) -> list[Path]:
-    """Return py_files excluding the gate's own test — it mentions YAML stems to test detection."""
-    return [p for p in py_files if not _GATE_TEST_RE.search(str(p))]
+def _prompt_reader_texts(sources: Sources) -> list[str]:
+    """Return source texts excluding the gate's own test — it mentions YAML stems to test detection."""
+    return [text for p, text in sources.items() if not _GATE_TEST_RE.search(str(p))]
 
 
-def _check_dead_prompts(root: Path, py_files: Sequence[Path]) -> list[DeadSurfaceItem]:
+def _check_dead_prompts(root: Path, sources: Sources) -> list[DeadSurfaceItem]:
     """Return prompt YAMLs not loaded by any Python source."""
     yaml_files = _collect_prompt_yaml_files(root)
     if not yaml_files:
         return []
 
     yaml_dirs = list({yf.parent for yf in yaml_files})
-    glob_loaded = _find_glob_loaded_dirs(list(py_files), yaml_dirs)
-    search_files = _prompt_reader_files(py_files)
+    glob_loaded = _find_glob_loaded_dirs(sources, yaml_dirs)
+    readers = _prompt_reader_texts(sources)
 
     dead: list[DeadSurfaceItem] = []
     for yaml_path in sorted(yaml_files):
         if yaml_path.parent in glob_loaded:
             continue
         stem = yaml_path.stem
-        pattern = _word_re(stem)
-        found = any(pattern.search(p.read_text(encoding="utf-8", errors="ignore")) for p in search_files)
-        if not found:
+        if not _mentions(stem, readers):
             rel = yaml_path.relative_to(root)
             dead.append(DeadSurfaceItem(
                 kind="prompt_yaml",
@@ -348,21 +340,19 @@ def _build_graph_stem_map(graph_dir: Path) -> dict[str, Path]:
 
 def _compute_alive_graph_modules(
     stem_to_file: dict[str, Path],
-    py_files: Sequence[Path],
+    sources: Sources,
     graph_dir_str: str,
 ) -> set[Path]:
     """Return graph modules reachable via BFS from any external importer."""
-    external = [p for p in py_files if graph_dir_str not in str(p).replace("\\", "/")]
+    external = [text for p, text in sources.items() if graph_dir_str not in str(p).replace("\\", "/")]
     alive: set[Path] = set()
-    for ext in external:
-        text = ext.read_text(encoding="utf-8", errors="ignore")
+    for text in external:
         for stem, path in stem_to_file.items():
             if stem in text:
                 alive.add(path)
     frontier = list(alive)
     while frontier:
-        mod = frontier.pop()
-        text = mod.read_text(encoding="utf-8", errors="ignore")
+        text = sources[frontier.pop()]
         for stem, path in stem_to_file.items():
             if path not in alive and stem in text:
                 alive.add(path)
@@ -370,7 +360,7 @@ def _compute_alive_graph_modules(
     return alive
 
 
-def _check_dead_graph_modules(root: Path, py_files: Sequence[Path]) -> list[DeadSurfaceItem]:
+def _check_dead_graph_modules(root: Path, sources: Sources) -> list[DeadSurfaceItem]:
     """Return graph modules unreachable from any importer outside graph/.
 
     Uses transitive BFS reachability — a module is dead if no chain of imports
@@ -383,7 +373,7 @@ def _check_dead_graph_modules(root: Path, py_files: Sequence[Path]) -> list[Dead
     src_root = root / _SRC_REL
     graph_dir_str = str(graph_dir).replace("\\", "/")
     stem_to_file = _build_graph_stem_map(graph_dir)
-    alive = _compute_alive_graph_modules(stem_to_file, py_files, graph_dir_str)
+    alive = _compute_alive_graph_modules(stem_to_file, sources, graph_dir_str)
 
     dead: list[DeadSurfaceItem] = []
     for py in sorted(graph_dir.rglob("*.py")):
@@ -414,15 +404,15 @@ def check_dead_surface(root: Path) -> list[DeadSurfaceItem]:
     Returns:
         List of DeadSurfaceItem findings, sorted by kind then path.
     """
-    src_py_files = _collect_py_files(root)         # src/npc_engine/ only
-    all_py_files = _collect_all_py_files(root)     # entire repo
+    sources = _read_sources(root)  # entire repo
+    src_sources = {p: text for p, text in sources.items() if p.is_relative_to(root / _SRC_REL)}
     findings: list[DeadSurfaceItem] = []
-    findings.extend(_check_dead_settings(root, src_py_files))
+    findings.extend(_check_dead_settings(root, src_sources))
     # Prompts may be loaded from evals/, e2e/, scripts/, or demo_game/ too
-    findings.extend(_check_dead_prompts(root, all_py_files))
+    findings.extend(_check_dead_prompts(root, sources))
     findings.extend(_check_dead_contracts(root))
     # Graph modules: include tests in reachability — a module with test coverage is alive
-    findings.extend(_check_dead_graph_modules(root, all_py_files))
+    findings.extend(_check_dead_graph_modules(root, sources))
     return sorted(findings, key=lambda x: (x.kind, x.path))
 
 

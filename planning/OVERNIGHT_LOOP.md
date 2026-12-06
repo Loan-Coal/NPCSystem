@@ -77,6 +77,9 @@ bash scripts/expand_loop.sh --status                  # queue, what could start,
 - **Crash recovery** needs nothing: a relaunch lands any `loop/<task>` branch whose tip says
   `Loop-Status: TASK_COMPLETE` and whose task is unticked, and reruns the rest.
 
+**After editing a loop script by hand, run `make test-loop`.** `make check` does not run the Git Bash
+self-tests (DEC-378), and Linux CI skips them. The T1 gate runs them on every landing through `make test`.
+
 ## Stale lock recovery
 
 The loop takes a `mkdir` lock at `planning/.loop-state/loop.lock/` holding its pid.

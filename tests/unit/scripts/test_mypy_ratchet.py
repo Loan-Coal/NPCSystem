@@ -14,8 +14,11 @@ shelled out to mypy would take minutes and would drift with the real error count
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_REPO_ROOT / "scripts"))
@@ -23,6 +26,7 @@ sys.path.insert(0, str(_REPO_ROOT / "scripts"))
 from mypy_ratchet import (  # noqa: E402
     compare,
     read_baseline,
+    run_mypy,
 )
 
 _LABEL = "mypy-demo-ratchet"
@@ -67,3 +71,17 @@ def test_baseline_is_read_as_a_bare_integer(tmp_path: Path) -> None:
 def test_the_demo_baseline_file_holds_an_integer() -> None:
     """The committed demo baseline must parse, or `make type-demo` cannot run."""
     assert read_baseline(_REPO_ROOT / ".mypy_baseline_demo") > 0
+
+
+def test_run_mypy_keeps_a_cache_apart_from_the_parallel_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`make check` runs three mypy targets at once (DEC-378); two must never write one cache."""
+    commands: list[list[str]] = []
+
+    def _fake_run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="Success: no issues found", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", _fake_run)
+    assert run_mypy("demo_game/") == 0
+    cache_dir = Path(commands[0][commands[0].index("--cache-dir") + 1])
+    assert cache_dir not in (Path(".mypy_cache"), Path(".mypy_cache/evals"))

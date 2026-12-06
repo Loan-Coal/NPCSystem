@@ -20,6 +20,7 @@ import ast
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 _PORTS_REL = Path("src/npc_engine/engines/ports")
 _SRC_REL = Path("src/npc_engine")
@@ -45,9 +46,25 @@ _WIRING_REL_PREFIXES: tuple[str, ...] = (
 # ---------------------------------------------------------------------------
 
 
-def _parse_classes(filepath: Path) -> dict[str, dict]:
-    """Return {ClassName: {methods: set[str], bases: list[str]}} for filepath."""
-    text = filepath.read_text(encoding="utf-8", errors="ignore")
+class SourceFile(NamedTuple):
+    """One source file, read and parsed once per run and shared by every protocol's check."""
+
+    text: str
+    classes: dict[str, dict]
+
+
+def load_sources(src_root: Path, ports_dir: Path) -> dict[str, SourceFile]:
+    """Return {path relative to src_root: SourceFile} for every .py file outside ports_dir."""
+    sources: dict[str, SourceFile] = {}
+    for py_file in sorted(src_root.rglob("*.py")):
+        if not py_file.is_relative_to(ports_dir):
+            text = py_file.read_text(encoding="utf-8", errors="ignore")
+            sources[py_file.relative_to(src_root).as_posix()] = SourceFile(text, _parse_classes(text))
+    return sources
+
+
+def _parse_classes(text: str) -> dict[str, dict]:
+    """Return {ClassName: {methods: set[str], bases: list[str]}} for one module's source."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -101,7 +118,7 @@ def get_protocols(ports_dir: Path) -> dict[str, frozenset[str]]:
     for py_file in sorted(ports_dir.glob("*.py")):
         if py_file.name == "__init__.py":
             continue
-        all_classes = _parse_classes(py_file)
+        all_classes = _parse_classes(py_file.read_text(encoding="utf-8", errors="ignore"))
         for name, info in all_classes.items():
             if name.startswith("_"):
                 continue
@@ -122,34 +139,20 @@ def _has_all_methods(class_info: dict, required: frozenset[str]) -> bool:
     return required.issubset(class_info["methods"])
 
 
-def find_implementors(
-    protocol_name: str,
-    methods: frozenset[str],
-    src_root: Path,
-    ports_dir: Path,
-) -> list[str]:
+def find_implementors(methods: frozenset[str], sources: dict[str, SourceFile]) -> list[str]:
     """Return paths of files containing concrete classes that structurally satisfy
     the protocol by defining all its method names.
 
-    Concrete class = any class not having Protocol in its MRO. Protocol files
-    themselves are excluded. Returns file paths relative to src_root.
+    Concrete class = any class not having Protocol in its MRO. One per file is enough.
     """
-    implementors: list[str] = []
-    for py_file in sorted(src_root.rglob("*.py")):
-        try:
-            py_file.relative_to(ports_dir)
-            continue  # skip port files
-        except ValueError:
-            pass
-        all_classes = _parse_classes(py_file)
-        for cls_name, info in all_classes.items():
-            if _is_protocol_class(cls_name, all_classes):
-                continue  # skip Protocol classes themselves
-            if _has_all_methods(info, methods):
-                rel = str(py_file.relative_to(src_root)).replace("\\", "/")
-                implementors.append(rel)
-                break  # one implementor per file is enough
-    return implementors
+    return [
+        rel
+        for rel, source in sources.items()
+        if any(
+            _has_all_methods(info, methods) and not _is_protocol_class(name, source.classes)
+            for name, info in source.classes.items()
+        )
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -176,42 +179,22 @@ def _uses_as_annotation(stripped: str, name: str) -> bool:
     return bool(pattern.search(stripped))
 
 
-def find_callers(
-    protocol_name: str,
-    src_root: Path,
-    ports_dir: Path,
-) -> list[str]:
+def find_callers(protocol_name: str, sources: dict[str, SourceFile]) -> list[str]:
     """Return paths of non-port, non-wiring files that use the Protocol as a type
     annotation AND import it explicitly.
 
     Excludes:
-    - Files inside ports_dir (including __init__.py re-exports)
+    - Files inside ports_dir (load_sources never returns them)
     - Wiring / DI composition files (_WIRING_REL_PREFIXES)
     - Files that only mention the name in docstrings or comments (prose exclusion)
     """
     callers: list[str] = []
-    for py_file in sorted(src_root.rglob("*.py")):
-        # Exclude port files
-        try:
-            py_file.relative_to(ports_dir)
+    for rel, source in sources.items():
+        if rel.startswith(_WIRING_REL_PREFIXES) or protocol_name not in source.text:
             continue
-        except ValueError:
-            pass
-
-        rel = str(py_file.relative_to(src_root)).replace("\\", "/")
-
-        # Exclude wiring files
-        if any(rel.startswith(p) for p in _WIRING_REL_PREFIXES):
+        if not _has_import(source.text, protocol_name):
             continue
-
-        text = py_file.read_text(encoding="utf-8", errors="ignore")
-        if protocol_name not in text:
-            continue
-        if not _has_import(text, protocol_name):
-            continue
-
-        stripped = _strip_strings_and_comments(text)
-        if _uses_as_annotation(stripped, protocol_name):
+        if _uses_as_annotation(_strip_strings_and_comments(source.text), protocol_name):
             callers.append(rel)
 
     return callers
@@ -252,8 +235,7 @@ def load_waivers(waivers_path: Path) -> dict[str, str]:
 def _check_protocol(
     name: str,
     methods: frozenset[str],
-    src_root: Path,
-    ports_dir: Path,
+    sources: dict[str, SourceFile],
     waivers: dict[str, str],
 ) -> str | None:
     """Return a violation message for name, or None if it passes the threshold.
@@ -261,8 +243,8 @@ def _check_protocol(
     Passes when: implementors >= _MIN_IMPLEMENTORS OR callers >= _MIN_CALLERS OR
     an approved DEC-NNN waiver entry exists.
     """
-    n_impl = len(find_implementors(name, methods, src_root, ports_dir))
-    n_call = len(find_callers(name, src_root, ports_dir))
+    n_impl = len(find_implementors(methods, sources))
+    n_call = len(find_callers(name, sources))
     if n_impl >= _MIN_IMPLEMENTORS or n_call >= _MIN_CALLERS:
         return None
     if name in waivers:
@@ -299,10 +281,11 @@ def check_dip_threshold(root: Path | None = None) -> list[str]:
     if not ports_dir.is_dir():
         return []
     protocols = get_protocols(ports_dir)
+    sources = load_sources(src_root, ports_dir)
     return [
         msg
         for name, methods in sorted(protocols.items())
-        if (msg := _check_protocol(name, methods, src_root, ports_dir, waivers)) is not None
+        if (msg := _check_protocol(name, methods, sources, waivers)) is not None
     ]
 
 
