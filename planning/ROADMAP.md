@@ -3306,7 +3306,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T35.6, 2026-12-06)
 
-- [ ] **T35.7a** Move the API-contract gate scripts into `scripts/gates/`
+- [x] **T35.7a** Move the API-contract gate scripts into `scripts/gates/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `scripts/gates/`, each only if it still exists: `check_api_contract.py`,
 `api_contract_differ.py`, `api_contract_extractor.py`, `api_contract_models.py`, `dump_openapi.py`; `Makefile`;
@@ -3324,7 +3324,7 @@ Validation:
 
 Done when: `git ls-files scripts/gates/` lists the five files, `make check-api-contract` passes, and `make check`
 is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T35.7a, 2026-12-06)
 
 - [ ] **T35.7b** Move the remaining non-loop gate scripts into `scripts/gates/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

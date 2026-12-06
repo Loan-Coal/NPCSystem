@@ -39,7 +39,7 @@ from api_contract_extractor import (
 )
 from api_contract_models import ApiContract
 
-BASELINE_PATH = Path(__file__).resolve().parents[1] / "contracts" / "openapi_v1.json"
+BASELINE_PATH = Path(__file__).resolve().parents[2] / "contracts" / "openapi_v1.json"
 
 
 def load_baseline(path: Path = BASELINE_PATH) -> ApiContract | None:
@@ -85,7 +85,7 @@ def format_report(breaks: list[object], operations: int, schemas: int) -> str:
     lines.append("A consumer built against the recorded contract would stop working. Either:")
     lines.append("  1. make the change additive instead, or")
     lines.append("  2. follow docs/API_STABILITY.md, then re-record with:")
-    lines.append("       python scripts/check_api_contract.py --update")
+    lines.append("       python scripts/gates/check_api_contract.py --update")
     return "\n".join(lines)
 
 

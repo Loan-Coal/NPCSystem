@@ -54,7 +54,7 @@ run:
 # looking authoritative. Keys are sorted so two dumps of the same app are byte-identical.
 # Do not commit the output.
 openapi:
-	$(PYTHON) scripts/dump_openapi.py $(if $(OUT),--out $(OUT),)
+	$(PYTHON) scripts/gates/dump_openapi.py $(if $(OUT),--out $(OUT),)
 
 # harness-status: print what `make check` runs and every baseline's live value, read from
 # the files that hold them. Exists so no document has to keep a copy of a number: R4.6
@@ -454,15 +454,15 @@ verify-rag:
 # — route removed (including the WebSocket route, which app.openapi() does not list),
 # response field dropped or retyped, request tightened, status code or auth changed.
 # Additive change passes and needs no baseline edit. Re-record a deliberate break with:
-#   python scripts/check_api_contract.py --update      (see docs/API_STABILITY.md, DEC-254)
+#   python scripts/gates/check_api_contract.py --update      (see docs/API_STABILITY.md, DEC-254)
 check-api-contract:
-	$(PYTHON) scripts/check_api_contract.py
+	$(PYTHON) scripts/gates/check_api_contract.py
 
 # generate-openapi: write contracts/openapi.json from the live public app surface.
 # Re-run after any route change (the file is tracked; commit the result).
 # One dump path shared with check-api-contract (rule 7, DEC-338).
 generate-openapi:
-	$(PYTHON) scripts/check_api_contract.py --update --baseline contracts/openapi.json
+	$(PYTHON) scripts/gates/check_api_contract.py --update --baseline contracts/openapi.json
 
 # check-engine-logs: engine logger.info calls missing duration_ms exceed the
 # recorded baseline (42 at R1.8).

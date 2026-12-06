@@ -57,7 +57,7 @@ _PINNED_ENV: dict[str, str] = {
 # runs, but src/ is not, so a `pip install -e .` elsewhere (or a stale non-editable
 # install) would otherwise be imported instead — measured during R5.1, where the gate
 # read a different checkout entirely and stayed green through two real breaking changes.
-_SRC_ROOT = Path(__file__).resolve().parents[1] / "src"
+_SRC_ROOT = Path(__file__).resolve().parents[2] / "src"
 
 # Applied at import time, not inside build_app(): build_contract() imports npc_engine
 # submodules before it calls build_app(), and the first such import is what binds the

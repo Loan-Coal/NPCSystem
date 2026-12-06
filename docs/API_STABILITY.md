@@ -75,7 +75,7 @@ A break prints the offending element and exits 1.
 To land a deliberate break, follow the window above, then:
 
 ```
-python scripts/check_api_contract.py --update
+python scripts/gates/check_api_contract.py --update
 ```
 
 Re-record in the **same commit** as the change, so the diff shows the break and its
@@ -95,7 +95,7 @@ A green gate means "no consumer's parsing breaks", not "nothing changed".
 
 ## Related
 
-- `scripts/check_api_contract.py` — the gate; `scripts/api_contract_differ.py` is the
+- `scripts/gates/check_api_contract.py` — the gate; `scripts/gates/api_contract_differ.py` is the
   pure detector and is tested against synthetic contract pairs, not just the baseline.
 - `contracts/openapi_v1.json` — the committed raw OpenAPI dump; the gate's baseline.
 - `docs/INTEGRATION.md` — the integrator-facing overview.
