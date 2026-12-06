@@ -51,7 +51,7 @@ class DialogueRequest(FrozenDialogueModel):
     player_message: Annotated[str, StringConstraints(max_length=MAX_PLAYER_MESSAGE_CHARS)]
     location_id: str | None = None
     session_id: str | None = None
-    explicit_node_ids: tuple[str, ...] = Field(default_factory=tuple)
+    explicit_node_ids: tuple[str, ...] = Field(default_factory=tuple, max_length=50)
     retrieval_profile: str | None = Field(
         default=None,
         description=(
@@ -74,6 +74,11 @@ class DialogueRequest(FrozenDialogueModel):
 _DELTA_FIELDS: frozenset[str] = frozenset({"trust", "fear", "affection"})
 _DELTA_MIN = -15
 _DELTA_MAX = 15
+
+# D01-007: clamp LLM-authored learned_facts (count and per-fact length) rather than
+# rejecting the generation, mirroring the relation-delta clamp-not-reject approach.
+_MAX_LEARNED_FACTS: int = 5
+_MAX_FACT_CHARS: int = 200
 
 
 class RelationDeltas(FrozenDialogueModel):
@@ -149,6 +154,14 @@ class DialogueGeneration(FrozenDialogueModel):
     action: ActionModel = Field(default_factory=ActionModel)
     facial_expression: FacialExpressionModel = Field(default_factory=FacialExpressionModel)
     learned_facts: tuple[str, ...] = Field(default=())
+
+    @field_validator("learned_facts", mode="before")
+    @classmethod
+    def _clamp_learned_facts(cls, v: object) -> object:
+        """Keep the first 5 facts and truncate each to 200 characters instead of failing."""
+        if not isinstance(v, (list, tuple)):
+            return v
+        return tuple(str(fact)[:_MAX_FACT_CHARS] for fact in list(v)[:_MAX_LEARNED_FACTS])
 
 
 class DialogueResponse(FrozenDialogueModel):

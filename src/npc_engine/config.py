@@ -291,6 +291,8 @@ class Settings(BaseSettings):
 
     # DEC-331: API is server-to-server only; CORS is disabled unless explicitly opted in.
     CORS_ENABLED: bool = False
+    # D01-001: cap incoming HTTP request bodies before JSON parsing (T37.3).
+    MAX_REQUEST_BODY_BYTES: int = Field(default=65536, gt=0)
 
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_REQUESTS_PER_SECOND: float = Field(default=50.0, gt=0)

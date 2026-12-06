@@ -19,6 +19,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from npc_engine.api.body_size_limit import BodySizeLimitMiddleware
 from npc_engine.api.contract_version_middleware import ContractVersionMiddleware
 from npc_engine.api.errors import register_exception_handlers
 from npc_engine.api.rate_limit import RateLimitMiddleware
@@ -285,6 +286,8 @@ def create_app() -> FastAPI:
             allow_methods=["*"],
             allow_headers=["*"],
         )
+    # Added last so it runs outermost (before auth and rate-limit).
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_BODY_BYTES)
 
     register_routers(app, settings)
 

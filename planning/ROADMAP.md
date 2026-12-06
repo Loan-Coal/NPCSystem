@@ -3674,7 +3674,7 @@ Done when:
 
 LOC: about −33 non-test (src). ✅ AUTO (T37.2, 2026-12-04)
 
-- [ ] **T37.3** Cap the request body and the unbounded lists at the API boundary
+- [x] **T37.3** Cap the request body and the unbounded lists at the API boundary
 Files: `src/npc_engine/main.py` :259-277 (`create_app`); a new
 `src/npc_engine/api/body_size_limit.py`; `src/npc_engine/config.py`; `.env.example`;
 `src/npc_engine/engines/dialogue/dialogue_models.py` :54,133,155; tests.
@@ -3702,7 +3702,7 @@ Done when:
 - the three tests pass;
 - `make check` is green.
 
-LOC: about +45 non-test (src).
+LOC: about +45 non-test (src). ✅ AUTO (T37.3, 2026-12-06)
 
 - [x] **T37.4** Refuse to start outside dev with rate limiting off
 Files: `src/npc_engine/config_validators.py`; `src/npc_engine/config.py` :26-31,411-417; tests.
