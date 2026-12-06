@@ -42,7 +42,6 @@ run_claude_session() {
   if [ -f "$SEQ_DIR/call$CALLS.log" ]; then cp "$SEQ_DIR/call$CALLS.log" "$1"; else : > "$1"; fi
   return 0
 }
-restart_after_usage_reset() { echo "RESTART"; return 1; }
 # The real post-session guards run git reset --hard + clean in the cwd (the dev checkout):
 # with an uncommitted loop-script edit they wiped the working tree (DEC-373). Not under test here.
 post_session_checks() { return 0; }
@@ -128,9 +127,8 @@ def test_a_second_missing_token_blocks_the_task(tmp_path: Path) -> None:
 def test_a_usage_limit_log_is_not_resumed(tmp_path: Path) -> None:
     out, _ = _run_task(tmp_path, ["Claude usage limit reached. Your limit resets at 5am\n"])
 
-    # The worker only reports it (rc 7); the pool drains, then restarts (DEC-372).
+    # The worker only reports it (rc 7); the pool drains, waits, then continues it (DEC-379).
     assert "rc=7 calls=1" in out
-    assert "RESTART" not in out
 
 
 def test_each_task_gets_a_fresh_session_id(tmp_path: Path) -> None:

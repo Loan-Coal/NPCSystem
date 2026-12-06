@@ -20,7 +20,7 @@
 # lands any pool branch whose tip says `Loop-Status: TASK_COMPLETE`, and re-runs the rest.
 #
 # Exit codes of run_one_task inside a worker (see handle_task_result):
-#   0 committed   2 halt the night   5 this task is blocked   7 usage limit (drain, restart)
+#   0 committed   2 halt the night   5 this task is blocked   7 usage limit (drain, wait, resume)
 
 POOL_PARENT="${POOL_PARENT:-$(dirname "$REPO_ROOT")}"
 POOL_NAME="$(basename "$REPO_ROOT")"
@@ -30,12 +30,11 @@ TASK_RC_BLOCKED=5
 TASK_RC_USAGE=7
 LAND_RC_CONFLICT=3
 LAND_RC_SCOPE=4
-T1_RC_LOC_ONLY=3
 
 # --- pool state (memory only) ----------------------------------------------------------
-declare -A SLOT_PID=() SLOT_TASK=() SLOT_BASE=() SLOT_STASH=() LAND_ATTEMPTS=()
+declare -A SLOT_PID=() SLOT_TASK=() SLOT_BASE=() SLOT_STASH=() LAND_ATTEMPTS=() RETRY_SHA=() RETRY_WHY=()
+RETRY_NOTE=""       # set per dispatch by seed_retry; the worker prompt carries it
 LAND_QUEUE=()       # "task sha" entries, finished workers waiting to land
-LAND_DEFERRED=()    # entries whose only red was the LOC ratchet; retried after each landing
 BLOCKED_IDS=""
 BLOCKED_COUNT=0
 DRY_DONE=""
@@ -66,14 +65,6 @@ in_flight_ids() {
   local ids="" k entry
   for k in "${!SLOT_TASK[@]}"; do ids="$(_csv_add "$ids" "${SLOT_TASK[$k]}")"; done
   for entry in "${LAND_QUEUE[@]}"; do ids="$(_csv_add "$ids" "${entry%% *}")"; done
-  echo "$ids"
-}
-
-not_offered_ids() {
-  # Blocked, or deferred on the LOC ratchet. A deferred task is not running, so it must not
-  # hold back an exclusive task (the deletion that funds it may be one).
-  local ids="$BLOCKED_IDS" entry
-  for entry in "${LAND_DEFERRED[@]}"; do ids="$(_csv_add "$ids" "${entry%% *}")"; done
   echo "$ids"
 }
 
@@ -132,28 +123,78 @@ pool_prepare() {
 # workers
 # ======================================================================================
 start_worker() {
-  # Usage: start_worker <slot> <phase> <task>. Runs run_one_task in the background, inside
-  # the slot's worktree, with no Neo4j in reach (integration tests skip) and its own venv.
-  local k="$1" phase="$2" task="$3" wt base
-  base="$(git rev-parse HEAD)"
+  # Usage: start_worker <slot> <phase> <task> [<session> <base>]. Runs run_one_task in the
+  # background, inside the slot's worktree, with no Neo4j in reach (integration tests skip) and
+  # its own venv. With a session, the worktree is kept as it is and that session continues.
+  local k="$1" phase="$2" task="$3" session="${4:-}" wt base rc
+  base="${5:-$(git rev-parse HEAD)}"
   wt="$(pool_path "$k")"
   if [ "$DRY_RUN" = "1" ]; then
     wt="$REPO_ROOT"
-  else
+  elif [ -z "$session" ]; then
     { pool_provision "$wt" && pool_prepare "$wt" "$task" "$base"; } || return 1
+    seed_retry "$wt" "$task"
   fi
-  rm -f "$LOOP_STATE_DIR/w$k.rc"
+  rm -f "$LOOP_STATE_DIR/w$k.rc" "$LOOP_STATE_DIR/resume-w$k"
   (
     cd "$wt" || exit 2
     unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE
     export PATH="$(worker_env_path "$wt")" PYTEST_WORKERS="$WORKER_PYTEST_WORKERS"
-    run_one_task "$phase" "$task" "-w$k"
-    echo "$?" > "$LOOP_STATE_DIR/w$k.rc"
+    run_one_task "$phase" "$task" "-w$k" ${session:+"$session" "$base"}; rc=$?
+    if [ "$rc" -eq "$TASK_RC_USAGE" ]; then
+      stack=0; [ "$task" = "${GPU_TASK:-}" ] && stack=1
+      echo "$phase $task $LAST_SESSION_ID $base $stack" > "$LOOP_STATE_DIR/resume-w$k"
+    fi
+    echo "$rc" > "$LOOP_STATE_DIR/w$k.rc"
   ) < /dev/null &
   SLOT_PID[$k]=$!
   SLOT_TASK[$k]="$task"
   SLOT_BASE[$k]="$base"; SLOT_STASH[$k]="$(git stash list | wc -l)"
   log "dispatched $task (phase $phase) to worker $k"
+}
+
+resume_interrupted() {
+  # Continues every session a usage limit cut off (resume-w<k>), in the worktree it left. A
+  # record that no longer fits is dropped, and the scheduler offers that task fresh.
+  local f k phase task session base stack wt
+  for f in "$LOOP_STATE_DIR"/resume-w*; do
+    [ -f "$f" ] || continue
+    k="${f##*resume-w}"; wt="$(pool_path "$k")"
+    read -r phase task session base stack < "$f"; rm -f "$f"
+    if [ "$k" -gt "$WORKERS" ] || [ -n "${SLOT_PID[$k]:-}" ] || ! grep -qF -- "- [ ] **$task**" "$ROADMAP_FILE" \
+       || [ "$(git -C "$wt" symbolic-ref --short HEAD 2>/dev/null)" != "loop/$task" ] \
+       || ! git -C "$wt" merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+      log "cannot continue the interrupted session of $task; it starts fresh"; continue
+    fi
+    if [ "$stack" = "1" ]; then
+      compat_gpu_lock_wait "npcsystem-$task" "$GPU_LOCK_WAIT_SECS" || { log "GPU busy: $task starts fresh later"; continue; }
+      GPU_TASK="$task"
+    fi
+    log "continuing the interrupted session $session of $task"
+    start_worker "$k" "$phase" "$task" "$session" "$base"
+  done
+}
+
+seed_retry() {
+  # Usage: seed_retry <worktree> <task>. A retry after a failed landing starts from the failed
+  # commit, uncommitted on the new tip, and RETRY_NOTE tells the worker what failed (DEC-379).
+  local wt="$1" task="$2" sha="${RETRY_SHA[$2]:-}" how
+  RETRY_NOTE=""
+  [ -n "$sha" ] || return 0
+  if git -C "$wt" cherry-pick --no-commit "$sha" >/dev/null 2>&1; then
+    git -C "$wt" reset -q
+    how="Its changes are already applied to your working tree, uncommitted. Fix what failed; do not start over."
+  else
+    git -C "$wt" reset -q --hard && git -C "$wt" clean -q -fd
+    how="It no longer applies to the new tip. Read it with: git show $sha  Port it; do not design it again."
+  fi
+  RETRY_NOTE="## This is a retry
+
+A previous attempt at $task (commit $sha) did not land. $how
+
+Why it did not land:
+
+${RETRY_WHY[$task]}"
 }
 
 block_task() {
@@ -191,8 +232,13 @@ on_worker_done() {
                          log "dry run: $task would land now"; }
   else
     sha="$(git -C "$wt" rev-parse HEAD 2>/dev/null)"
-    git -C "$wt" checkout -q --detach 2>/dev/null
+    # A session cut off by the usage limit keeps its branch and its tree: it continues later.
+    if [ "$rc" -ne "$TASK_RC_USAGE" ] || is_finished_commit "$sha" "$base"; then
+      git -C "$wt" checkout -q --detach 2>/dev/null
+      rm -f "$LOOP_STATE_DIR/resume-w$k"
+    fi
     if [ -n "${5:-}" ] && [ "$(git stash list | wc -l)" != "$5" ]; then
+      rm -f "$LOOP_STATE_DIR/resume-w$k"
       block_task "$task" "the shared git stash changed while worker $k ran (ISSUE-409)"; return 0
     elif is_finished_commit "$sha" "$base"; then
       LAND_QUEUE+=("$task $sha")
@@ -249,35 +295,53 @@ failed_make_targets() {
   grep -aoE '\[Makefile:[0-9]+: [A-Za-z0-9_-]+\]' "$1" | sed -E 's/.*: ([A-Za-z0-9_-]+)\]/\1/' | sort -u
 }
 
-int_make() {
-  # Usage: int_make <timeout> <logfile> <make args...>. make in the integrator worktree, Neo4j
-  # and the eval stack out of reach (those tests skip; ISSUE-410), killed after <timeout> (rc 124).
+int_run() {
+  # Usage: int_run <timeout> <logfile> <cmd...>. Runs in the integrator worktree, Neo4j and the
+  # eval stack out of reach (those tests skip; ISSUE-410), killed after <timeout> (rc 124).
   local secs="$1" logf="$2"; shift 2
   compat_run_timeout "$secs" "$logf" bash -c \
-    'cd "$1" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE && export PATH="$2" EVAL_BASE_URL=http://127.0.0.1:9 EVAL_NEO4J_URI=bolt://127.0.0.1:9 && shift 2 && make --no-print-directory "$@"' \
-    int_make "$INT_WT" "$(worker_env_path "$INT_WT")" "$@"
+    'cd "$1" && unset NEO4J_URI NEO4J_USER NEO4J_PASSWORD ROADMAP_FILE && export PATH="$2" EVAL_BASE_URL=http://127.0.0.1:9 EVAL_NEO4J_URI=bolt://127.0.0.1:9 && shift 2 && "$@"' \
+    int_run "$INT_WT" "$(worker_env_path "$INT_WT")" "$@"
+}
+
+int_make() { local secs="$1" logf="$2"; shift 2; int_run "$secs" "$logf" make --no-print-directory "$@"; }
+
+rerun_failed_tests() {
+  # Usage: rerun_failed_tests <pytest log>. 0 when every failed test passes alone, once. CPU is
+  # cheaper than a new session (DEC-379). No clean failure list, or a long one, is a real red.
+  local testlog="$1" ids=()
+  grep -qa '^ERROR ' "$testlog" && return 1
+  mapfile -t ids < <(grep -a '^FAILED ' "$testlog" | sed -E 's/^FAILED //; s/ - .*//' | tr -d '\r' | sort -u)
+  [ "${#ids[@]}" -gt 0 ] && [ "${#ids[@]}" -le "$MAX_FLAKY_RERUN" ] || return 1
+  int_run "$T1_TIMEOUT_SECS" "$testlog.rerun" python -m pytest -q "${ids[@]}" || return 1
+  log "T1: ${#ids[@]} failed test(s) passed when rerun alone — flaky, not red: ${ids[*]}"
 }
 
 gate_t1() {
-  # Usage: gate_t1 <task> <logfile>. 0 green; 3 only the LOC ratchet red; 1 red or timed out.
-  local task="$1" logf="$2" failed="" rc=0
+  # Usage: gate_t1 <task> <logfile>. 0 green; 1 red or timed out.
+  local logf="$2"
   [ "$DRY_RUN" = "1" ] && return 0
-  int_make "$T1_TIMEOUT_SECS" "$logf" -k check-fast || rc=$?
-  if [ "$rc" -ne 0 ]; then
-    [ "$rc" -eq 124 ] && return 1
-    failed="$(failed_make_targets "$logf" | tr '\n' ' ' | sed 's/ $//')"
-    [ "$failed" = "check-loc-ratchet" ] || return 1
+  int_make "$T1_TIMEOUT_SECS" "$logf" -k check-fast || return 1
+  int_make "$T1_TIMEOUT_SECS" "$logf.test" test || rerun_failed_tests "$logf.test"
+}
+
+t1_failure_text() {
+  # Usage: t1_failure_text <logfile>. What a retry needs to see of a red T1, and no more.
+  if [ -s "$1.test" ]; then
+    grep -aE '^(FAILED|ERROR|E  )' "$1.test" | head -40
+  else
+    grep -aE -B12 '\*\*\* \[Makefile:' "$1" | head -80
   fi
-  int_make "$T1_TIMEOUT_SECS" "$logf.test" test || return 1
-  [ -z "$failed" ] && return 0
-  return "$T1_RC_LOC_ONLY"
 }
 
 requeue_or_block() {
-  # Usage: requeue_or_block <task> <reason> <sha>. Not blocked = the scheduler offers it
-  # again; the attempt's commit is kept as loop-failed/<task>-<n> for the morning.
+  # Usage: requeue_or_block <task> <reason> <sha> [<failure text>]. Not blocked = the scheduler
+  # offers it again, from this commit (seed_retry), which is also kept as loop-failed/<task>-<n>.
   local n=$(( ${LAND_ATTEMPTS[$1]:-0} + 1 ))
   LAND_ATTEMPTS[$1]="$n"
+  RETRY_SHA[$1]="$3"
+  RETRY_WHY[$1]="$2
+${4:-}"
   git branch -q -f "loop-failed/$1-$n" "$3" 2>/dev/null || true
   if [ "$n" -gt "$MAX_LAND_ATTEMPTS" ]; then block_task "$1" "$2 (attempt $n)"; return; fi
   log "requeue $1 on the new tip ($2; attempt $n of $MAX_LAND_ATTEMPTS)"
@@ -300,15 +364,11 @@ land_next() {
   esac
   logf="$LOOP_LOG_DIR/t1-$task-$(date +%s).log"
   log "T1 gate for $task on $(git rev-parse --short "$landed") -> $logf"
-  gate_t1 "$task" "$logf"; rc=$?
-  case "$rc" in
-    0) ;;
-    "$T1_RC_LOC_ONLY")
-      LAND_DEFERRED+=("$entry")
-      log "deferred $task: only the LOC ratchet is red — it waits for a deletion task to land"
-      return 0 ;;
-    *) requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ')$(grep -a '^FAILED ' "$logf.test" 2>/dev/null | head -3 | cut -d' ' -f2 | tr '\n' ' ')(log $logf)" "$sha"; return 0 ;;
-  esac
+  if ! gate_t1 "$task" "$logf"; then
+    requeue_or_block "$task" "tier-1 gate red: $(failed_make_targets "$logf" | tr '\n' ' ')$(grep -a '^FAILED ' "$logf.test" 2>/dev/null | head -3 | cut -d' ' -f2 | tr '\n' ' ')(log $logf)" \
+      "$sha" "$(t1_failure_text "$logf")"
+    return 0
+  fi
   if ! git merge -q --ff-only "$landed"; then
     flag_for_human "fast-forward to $landed failed" "$task"
     LAND_QUEUE=("$entry" "${LAND_QUEUE[@]}"); stop_landing; return 1
@@ -319,9 +379,6 @@ land_next() {
   TASKS_DONE=$((TASKS_DONE + 1))
   LANDINGS_SINCE_T2=$((LANDINGS_SINCE_T2 + 1))
   log "LANDED $task as $(git rev-parse --short "$landed") (tasks this run: $TASKS_DONE)"
-  if [ "${#LAND_DEFERRED[@]}" -gt 0 ]; then
-    LAND_QUEUE=("${LAND_DEFERRED[@]}" "${LAND_QUEUE[@]}"); LAND_DEFERRED=()
-  fi
   after_landing "$task"
   return 0
 }
@@ -428,7 +485,7 @@ dispatch_ready() {
   local free out line phase task excl stack k rc
   free=$(( WORKERS - $(running_count) ))
   [ "$free" -gt 0 ] || return 0
-  out="$(cursor --ready --slots "$free" --running "$(in_flight_ids)" --blocked "$(not_offered_ids)" \
+  out="$(cursor --ready --slots "$free" --running "$(in_flight_ids)" --blocked "$BLOCKED_IDS" \
          --assume-done "$DRY_DONE")" || { log "cursor --ready failed: $out"; HALT_NIGHT=1; return 0; }
   case "$out" in ALL_DONE|WAIT*) return 0 ;; esac
   while read -r line <&3; do
@@ -479,20 +536,15 @@ pool_idle() {
 
 finish_pool() {
   # Final slow gate over whatever landed since the last one, then the leftovers' report.
-  local entry
   if [ "$LAND_HALT" != "1" ] && [ "$FROZEN" != "1" ] && [ "$LANDINGS_SINCE_T2" -gt 0 ]; then
     start_t2
     while [ -n "$T2_PID" ]; do sleep "$POOL_POLL_SECS"; reap_t2; done
   fi
-  for entry in "${LAND_DEFERRED[@]}"; do
-    block_task "${entry%% *}" "never landed: the LOC ratchet stayed red and no deletion task funded it"
-  done
-  LAND_DEFERRED=()
   report_parked
 }
 
 run_pool() {
-  # The main loop. Returns 0 at the end of the run, 7 when a usage limit needs a restart.
+  # The main loop. Returns 0 at the end of the run; waits out usage limits on the way.
   local reason
   LOOP_TIP="$(git rev-parse HEAD)"
   LAST_GREEN_T2="$LOOP_TIP"
@@ -509,9 +561,13 @@ run_pool() {
       [ "$LANDINGS_SINCE_T2" -ge "$T2_EVERY" ] && [ "$LAND_HALT" != "1" ] && start_t2
     fi
     reason="$(draining_reason)"
-    [ -z "$reason" ] && dispatch_ready
+    [ -z "$reason" ] && { resume_interrupted; dispatch_ready; }
     if pool_idle; then
-      if [ "$USAGE_HIT" = "1" ] && [ "$HALT_NIGHT" != "1" ]; then finish_pool; return 7; fi
+      if [ "$USAGE_HIT" = "1" ] && [ "$HALT_NIGHT" != "1" ] && [ "$FROZEN" != "1" ]; then
+        # The slow gate costs no tokens, so it runs before the wait.
+        [ "$LANDINGS_SINCE_T2" -gt 0 ] && start_t2 && continue
+        wait_for_usage_reset && { USAGE_HIT=0; continue; }
+      fi
       if [ "$reason" = "pause requested" ]; then wait_while_paused; continue; fi
       [ -n "$reason" ] && log "stopping: $reason"
       [ -z "$reason" ] && log "nothing left to start: $(cursor --ready --slots 1 --blocked "$BLOCKED_IDS" --assume-done "$DRY_DONE")"

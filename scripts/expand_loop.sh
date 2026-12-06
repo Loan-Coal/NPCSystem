@@ -16,9 +16,9 @@
 # contains its own tick (the integrator adds it, in the same commit). The commit IS the transaction. Kill this script at any instant
 # — Ctrl-C, power cut, laptop lid — and there is nothing to reconcile: the next launch
 # reads the roadmap, lands any finished worker branch (its tip says `Loop-Status:
-# TASK_COMPLETE`), and continues. There is no cursor file, no run-state JSON, no persisted
-# session id. Do not add one. (The one session id
-# the driver holds lives in memory for a single task, for the resume-once below.)
+# TASK_COMPLETE`), and continues. There is no cursor file and no run-state JSON. Do not add one.
+# The one exception is a hint, never a source of truth: .loop-state/resume-w<k> names the session
+# a usage limit interrupted (DEC-379). It is used once; losing it only costs a fresh start.
 #
 # RESUME ONCE (DEC-361): each task session gets a fresh `--session-id <uuid>`. If it ends
 # with no status token (and it is not a usage limit, a timeout or a bare "Execution
@@ -44,7 +44,7 @@
 #       Enforced in the SKILL prompt, in bold, three times. It is load-bearing.
 #  6.2  Commit before you stop. Leftovers in the tree make the next run's clean-tree
 #       preflight refuse, and the work is lost.
-#  6.3  Usage-limit restart needs runaway guards. Four independent ones below.
+#  6.3  A usage-limit wait needs a runaway guard and a stop time (wait_for_usage_reset).
 #  6.4  A blocked prerequisite BLOCKS its dependents; it does not halt the night (DEC-372).
 #  6.5  A red gate must not lose the work: it never lands, but its branch loop/<task> keeps
 #       it, and the morning report names it.
@@ -302,8 +302,7 @@ preflight() {
   pid was reused), check with:  ps -p $(cat "$LOCK_DIR/pid" 2>/dev/null || echo PID)
   then recover with:             rm -rf \"$LOCK_DIR\"   and relaunch."
   fi
-  # HUP too: closing the PowerShell window must still tear down. exec (usage-limit restart)
-  # does not fire EXIT, so containers survive a re-exec. taskkill /F cannot be trapped.
+  # HUP too: closing the PowerShell window must still tear down. taskkill /F cannot be trapped.
   trap on_loop_exit EXIT
   trap 'exit 130' INT HUP
   trap 'exit 143' TERM
@@ -558,58 +557,34 @@ is_bare_execution_error() {
 }
 
 # ======================================================================================
-# usage-limit auto-restart, with the four runaway guards (scar 6.3)
+# usage limit: wait in this process, then carry on (DEC-379)
 # ======================================================================================
-usage_restart_should_halt() {
-  local now done_count last_ts last_done stashes
+# Waiting here, not re-executing, is what keeps --workers, the stop time, the blocked list and
+# the attempt counts. The interrupted sessions continue afterwards (resume_interrupted).
+LAST_USAGE_WAKE=0
+wait_for_usage_reset() {
+  # 0 = waited until the reset. 1 = stop the run: the reset is past the stop time, or the limit
+  # came back right after the last wait (a misread reset, not real quota; scar 6.3).
+  local now secs target
   now="$(date +%s)"
-  done_count="$(cursor --status | tail -1 | sed 's/.*done=\([0-9]*\).*/\1/')"
-  LOOP_RESTART_COUNT="${LOOP_RESTART_COUNT:-0}"
-
-  # Guard 1 — cap per exec lineage.
-  [ "$LOOP_RESTART_COUNT" -ge "$MAX_USAGE_RESTARTS" ] && {
-    log "usage-restart guard: hit cap $MAX_USAGE_RESTARTS"; return 0; }
-
-  # Guard 2 — rapid repeat: two hits closer than the floor is a bug, not real quota.
-  last_ts="$(cat "$LOOP_STATE_DIR/last_usage_ts" 2>/dev/null || echo 0)"
-  if [ "$last_ts" -gt 0 ] && [ $((now - last_ts)) -lt "$MIN_SECS_BETWEEN_RESTARTS" ]; then
-    log "usage-restart guard: repeat after $((now - last_ts))s"; return 0
-  fi
-
-  # Guard 3 — no progress between two consecutive hits.
-  last_done="$(cat "$LOOP_STATE_DIR/last_usage_done" 2>/dev/null || echo -1)"
-  if [ "$last_done" = "$done_count" ]; then
-    log "usage-restart guard: no roadmap progress since the last restart"; return 0
-  fi
-
-  # Guard 4 — stash pile-up means restarts are not recovering.
-  # Both prefixes: run_one_task stashes a timed-out task's partial work as 'loop-timeout'
-  # and nothing ever pops either kind. Counting one let the other pile up unseen.
-  stashes="$(git stash list 2>/dev/null | grep -cE 'loop-auto-restart|loop-timeout' || echo 0)"
-  if [ "$stashes" -ge "$MAX_LOOP_STASHES" ]; then
-    log "usage-restart guard: $stashes unresolved auto-restart stashes"; return 0
-  fi
-
-  echo "$now" > "$LOOP_STATE_DIR/last_usage_ts"
-  echo "$done_count" > "$LOOP_STATE_DIR/last_usage_done"
-  return 1
-}
-
-restart_after_usage_reset() {
-  if usage_restart_should_halt; then
-    flag_for_human "usage-limit restart suppressed" "A guard tripped; see the run log."
+  if [ "$LAST_USAGE_WAKE" -gt 0 ] && [ $((now - LAST_USAGE_WAKE)) -lt "$MIN_SECS_BETWEEN_USAGE_WAITS" ]; then
+    flag_for_human "usage limit again right after its reset" \
+      "Hit $((now - LAST_USAGE_WAKE))s after the last wait. Interrupted sessions resume at the next launch."
     return 1
   fi
-  if [ -n "$(git status --porcelain)" ]; then
-    git stash push -u -m "loop-auto-restart $(TIMESTAMP)" >/dev/null 2>&1 || true
-    log "stashed uncommitted work before the usage-reset sleep"
+  secs="$(usage_reset_sleep_secs "$LOOP_STATE_DIR/last_usage.log")"
+  target=$((now + secs))
+  if [ -n "$STOP_EPOCH" ] && [ "$target" -ge "$STOP_EPOCH" ]; then
+    log "usage limit: the reset (in ${secs}s) is past the stop time; interrupted sessions resume at the next launch"
+    return 1
   fi
-  local secs; secs="$(usage_reset_sleep_secs "$LOOP_STATE_DIR/last_usage.log")"
-  log "usage limit hit — sleeping ${secs}s (until the named reset), then re-exec"
-  sleep "$secs"
-  compat_lock_release "$LOCK_DIR"
-  export LOOP_RESTART_COUNT=$(( ${LOOP_RESTART_COUNT:-0} + 1 ))
-  exec bash "$REPO_ROOT/scripts/expand_loop.sh" "${ORIGINAL_ARGV[@]}"
+  log "usage limit hit — waiting ${secs}s (until the named reset), then continuing the interrupted sessions"
+  # Short sleeps against the wall clock: one long sleep overshoots when the machine suspends.
+  while now="$(date +%s)"; [ "$now" -lt "$target" ]; do
+    sleep $(( target - now < 60 ? target - now : 60 ))
+  done
+  LAST_USAGE_WAKE="$now"
+  log "usage window reset — carrying on"
 }
 
 # ======================================================================================
@@ -634,10 +609,11 @@ violations from planning/CLAUDE.md). Be terse. Do NOT edit any file."
 
 check_frozen_paths() {
   # Usage: check_frozen_paths <phase> <task> <before_sha>
-  # Returns 2 (halting) if the task session wrote a frozen path or rewrote history.
-  # On a hit: resets HEAD to <before_sha>, flags for human, returns 2 (DEC-316).
+  # 0 clean. 5 the session wrote a frozen path: this task is blocked and its commit kept as
+  # loop-failed/<task>-frozen for review (DEC-379). 2 it rewrote history: halt the night.
+  # Any hit resets HEAD to <before_sha> and flags for human (DEC-316).
   local phase="$1" task="$2" before="$3"
-  local hits ancestry_ok=1 reason
+  local hits ancestry_ok=1 reason rc="$TASK_RC_BLOCKED"
 
   if ! git merge-base --is-ancestor "$before" HEAD 2>/dev/null; then
     ancestry_ok=0
@@ -650,15 +626,21 @@ check_frozen_paths() {
   [ -z "$hits" ] && [ "$ancestry_ok" = "1" ] && return 0
 
   if [ "$ancestry_ok" = "0" ]; then
+    rc=2
     reason="history rewritten (before=$before is no longer an ancestor of HEAD)"
     [ -n "$hits" ] && reason="$reason; frozen paths: $hits"
   else
     reason="$hits"
+    if [ "$(git rev-parse HEAD)" != "$before" ]; then
+      git branch -q -f "loop-failed/$task-frozen" HEAD
+      reason="$reason
+Its commit is kept on loop-failed/$task-frozen. If the edit is right, land it by hand."
+    fi
   fi
 
   git reset --hard "$before" 2>/dev/null && git clean -fd 2>/dev/null || true
   flag_for_human "frozen path written by $task" "$reason"
-  return 2
+  return "$rc"
 }
 
 write_night_tag() {
@@ -709,7 +691,7 @@ post_session_checks() {
   # The guards after ANY session of a task (first run or resume): 0 carry on, 2 halt the
   # night, 5 block the task. Re-run after a resume: it can write as much as a fresh session.
   local phase="$1" task="$2" rc="$3" before_sha="$4" wt_before="$5" leaks
-  check_frozen_paths "$phase" "$task" "$before_sha" || return 2
+  check_frozen_paths "$phase" "$task" "$before_sha" || return $?
 
   # A task that writes into ANOTHER worktree (the 2026-09-17 T3.2 leak) halts the run. This
   # also trips on your own interactive commits/edits in another worktree during the task.
@@ -733,27 +715,41 @@ changes are NOT on $(git rev-parse --abbrev-ref HEAD) — reconcile before resum
 }
 
 run_one_task() {
-  # Usage: run_one_task <phase> <task> [<log-suffix>]  (the suffix marks the retry's log)
-  local phase="$1" task="$2" suffix="${3:-}"
+  # Usage: run_one_task <phase> <task> [<log-suffix>] [<session-to-continue> <base-sha>]
+  # The suffix marks the retry's log. The last two continue a session a usage limit cut off.
+  local phase="$1" task="$2" suffix="${3:-}" continue_id="${4:-}"
   local tasklog="$LOOP_LOG_DIR/task-$task$suffix-$(date +%s).log"
   local rc token session_id
 
   local wt_before="$LOOP_STATE_DIR/worktrees-before-$task.json"
   local before_sha
-  before_sha="$(git rev-parse HEAD)"
-  session_id="$(new_session_id)"
+  before_sha="${5:-$(git rev-parse HEAD)}"
+  session_id="${continue_id:-$(new_session_id)}"
+  LAST_SESSION_ID="$session_id"
   log "--- task $task (phase $phase, session $session_id) -> $tasklog"
   # shellcheck disable=SC2046
   $PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" snapshot $(guard_ignore_args) > "$wt_before" 2>>"$SESSION_LOG" \
     || log "WARNING: worktree snapshot failed — this task runs without the leak guard"
-  run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" \
-    "/expand-linear-next --auto --single-task --phase $phase --task $task" \
-    "--session-id $session_id"
+  if [ -n "$continue_id" ]; then
+    run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" "$RESUME_PROMPT" "--resume $session_id"
+  else
+    run_claude_session "$tasklog" "$CLAUDE_TIMEOUT" "$MODEL" \
+      "/expand-linear-next --auto --single-task --phase $phase --task $task" \
+      "--session-id $session_id"
+  fi
   rc=$?
   post_session_checks "$phase" "$task" "$rc" "$before_sha" "$wt_before" || return $?
 
   token="$(read_status_token "$tasklog")"
   log "status token: '${token:-<none>}'"
+
+  # The interrupted session is gone: its half-done tree means nothing to a new one. Start over.
+  if [ -n "$continue_id" ] && [ -z "$token" ] && grep -qa 'No conversation found' "$tasklog"; then
+    log "task $task: session $session_id cannot be continued; starting fresh"
+    git reset -q --hard "$before_sha" && git clean -q -fd
+    run_one_task "$phase" "$task" "$suffix"
+    return $?
+  fi
 
   # ISSUE-370: retry a bare "Execution error" once per task, then halt as before.
   if [ -z "$token" ] && [ "$TRANSIENT_RETRIED_TASK" != "$task" ] && is_bare_execution_error "$tasklog"; then
@@ -802,8 +798,6 @@ is not loop work), let its evidence be committed, then relaunch the loop."
 # ======================================================================================
 # main
 # ======================================================================================
-ORIGINAL_ARGV=("$@")
-
 show_status() {
   # --status: read-only. The roadmap, what could start now, and the pool's branches.
   cursor --status
@@ -820,11 +814,7 @@ main() {
   resolve_stop_deadline
   [ "$(cursor --status | tail -1)" ] && log "starting: $(cursor --status | tail -1)"
 
-  local rc=0
-  run_pool || rc=$?
-  if [ "$rc" -eq "$TASK_RC_USAGE" ]; then
-    restart_after_usage_reset || log "stopping: usage-limit restart suppressed"
-  fi
+  run_pool
 
   report_deferred end
   report_demo_live

@@ -76,13 +76,13 @@ def _interrupted_worktree(tmp_path: Path) -> tuple[Path, str]:
 
 def test_the_wait_lasts_until_the_reset_and_then_carries_on(tmp_path: Path) -> None:
     out = _bash(_PRELUDE + _FAKE_CLOCK + 'STOP_EPOCH=""\nwait_for_usage_reset; echo "rc=$? now=$NOW"', tmp_path,
-                RESET_SECS="7300")
-    assert "rc=0 now=1007300" in out, out
+                RESET_SECS="600")
+    assert "rc=0 now=1000600" in out, out
 
 
 def test_a_reset_after_the_stop_time_ends_the_night_without_waiting(tmp_path: Path) -> None:
-    out = _bash(_PRELUDE + _FAKE_CLOCK + 'STOP_EPOCH=1005000\nwait_for_usage_reset; echo "rc=$? now=$NOW"', tmp_path,
-                RESET_SECS="7300")
+    out = _bash(_PRELUDE + _FAKE_CLOCK + 'STOP_EPOCH=1000500\nwait_for_usage_reset; echo "rc=$? now=$NOW"', tmp_path,
+                RESET_SECS="600")
     assert "rc=1 now=1000000" in out, out
 
 
@@ -91,7 +91,7 @@ def test_a_limit_straight_after_the_reset_stops_instead_of_spinning(tmp_path: Pa
 STOP_EPOCH=""
 wait_for_usage_reset; echo "first=$?"
 NOW=$((NOW + 60)); wait_for_usage_reset; echo "second=$?"
-""", tmp_path, RESET_SECS="7300")
+""", tmp_path, RESET_SECS="600")
     assert "first=0" in out and "second=1" in out and "FLAG:" in out, out
 
 
@@ -100,7 +100,7 @@ def test_two_limits_with_no_landing_between_them_do_not_stop_the_run(tmp_path: P
     out = _bash(_PRELUDE + _FAKE_CLOCK + r"""
 STOP_EPOCH=""
 for i in 1 2 3 4 5 6; do wait_for_usage_reset; echo "wait$i=$?"; NOW=$((NOW + 9000)); done
-""", tmp_path, RESET_SECS="7300")
+""", tmp_path, RESET_SECS="600")
     assert [f"wait{i}=0" in out for i in range(1, 7)] == [True] * 6, out
 
 
@@ -126,7 +126,9 @@ def test_a_usage_limit_records_the_session_and_keeps_the_worktree(tmp_path: Path
 cd "$TMP_REPO" || exit 9
 pool_path() { echo "$TMP_REPO"; }
 run_one_task() { LAST_SESSION_ID="$SID"; return 7; }
-start_worker 1 P P.1 "" "$BASE" keep-tree
+pool_provision() { :; }
+pool_prepare() { :; }
+start_worker 1 P P.1
 wait; reap_workers
 echo "record=$(cat "$LOOP_STATE_DIR/resume-w1")"
 echo "branch=$(git symbolic-ref --short HEAD) half=$(cat half.py) usage=$USAGE_HIT blocked=$BLOCKED_IDS."

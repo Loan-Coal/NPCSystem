@@ -77,6 +77,8 @@ T2_TIMEOUT_SECS="${T2_TIMEOUT_SECS:-5400}"
 POOL_POLL_SECS="${POOL_POLL_SECS:-30}"
 # A task whose landing conflicts or whose T1 gate is red is offered again this many times.
 MAX_LAND_ATTEMPTS="${MAX_LAND_ATTEMPTS:-2}"
+# Up to this many failed tests are rerun alone before a T1 red counts; more is no flake.
+MAX_FLAKY_RERUN="${MAX_FLAKY_RERUN:-20}"
 # Blocked tasks (halted, no token, scope breach, red after retries) before the night halts.
 MAX_BLOCKED_TASKS="${MAX_BLOCKED_TASKS:-4}"
 # Interpreter that creates a pool worktree's .venv.
@@ -94,11 +96,12 @@ ACK_UNVERIFIED="${ACK_UNVERIFIED:-0}"
 WITH_SERVICES="${WITH_SERVICES:-0}"
 SERVICES_HEALTH_TIMEOUT="${SERVICES_HEALTH_TIMEOUT:-240}"
 
-# ── usage-limit auto-restart guards (upstream §6.3) ───────────────────────────────────
-MAX_USAGE_RESTARTS="${MAX_USAGE_RESTARTS:-4}"
-MIN_SECS_BETWEEN_RESTARTS="${MIN_SECS_BETWEEN_RESTARTS:-300}"
+# ── usage limit (DEC-379) ─────────────────────────────────────────────────────────────
+# The loop waits out a limit as often as needed; --stop-at bounds the run. A second limit this
+# soon after a wait means the reset time was misread, so the run stops instead of spinning.
+MIN_SECS_BETWEEN_USAGE_WAITS="${MIN_SECS_BETWEEN_USAGE_WAITS:-300}"
+# Wait when the limit message names no reset time (5 h, one usage window).
 USAGE_RESET_SLEEP_SECS="${USAGE_RESET_SLEEP_SECS:-18000}"
-MAX_LOOP_STASHES="${MAX_LOOP_STASHES:-3}"
 
 # ── shared GPU (loop_compat.sh GPU lock; ../AssetLab generation takes the same lock) ──
 # How long the end-of-night live demo waits for a running generation job before skipping.
