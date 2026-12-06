@@ -3082,7 +3082,7 @@ Done when:
 
 LOC: 0 non-test; about −350 test. ✅ AUTO (T34.4, 2026-12-05)
 
-- [ ] **T34.5** One honest `.env.example`; drop the Qdrant arm and the inert second copy (ISSUE-297)
+- [x] **T34.5** One honest `.env.example`; drop the Qdrant arm and the inert second copy (ISSUE-297)
 Pre-approved: file-deletion, public-interface · owner 2026-10-21, 2026-11-26 · DEC-311, DEC-369
 Files: `.env.example`; delete `src/npc_engine/.env.example`; `src/npc_engine/config.py` :184;
 `src/npc_engine/retrieval/embedding/vector_store_factory.py` :122-129; tests; `planning/ISSUES.md`,
@@ -3116,7 +3116,7 @@ Done when:
 - ISSUE-297 is archived;
 - `make check` is green.
 
-LOC: about −5 non-test (src).
+LOC: about −5 non-test (src). ✅ AUTO (T34.5, 2026-12-06)
 
 - [ ] **T34.6** Update LOC baseline — phase last
 *Phase last.*

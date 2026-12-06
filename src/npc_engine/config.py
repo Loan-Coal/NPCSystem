@@ -182,7 +182,7 @@ class Settings(BaseSettings):
     OLLAMA_KEEP_ALIVE: str = DEFAULT_OLLAMA_KEEP_ALIVE
 
     EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
-    VECTOR_STORE_BACKEND: Literal["memory", "qdrant"] = "memory"
+    VECTOR_STORE_BACKEND: Literal["memory"] = "memory"
     EMBEDDING_RECONCILE_INTERVAL_SECONDS: int = 300
     # AWAIT the corpus sweep during boot, before the app serves (DEC-208 Decision 3).
     # Hydration is a LATENCY optimisation, not a correctness requirement: since

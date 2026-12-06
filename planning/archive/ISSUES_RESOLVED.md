@@ -7086,3 +7086,26 @@ stopped at T2. T1 runs no coverage, so nothing flagged it earlier, and the failu
 test_schema_loader.py (valid shipped config, missing, OSError, list root, malformed YAML, schema-invalid); new
 tests/unit/scripts/test_makefile_cov_contexts.py fails in T1 when any `COV_*_CONTEXTS` path does not exist. The floor
 is unchanged.
+
+## [FIXED] ISSUE-297: two divergent `.env.example` files, neither gated, both drifted from the shipped defaults
+**Found:** 2026-09-07, during the dialogue-latency work (DEC-273)
+**Severity:** P3 (nice-to-fix — misleads a fresh checkout, but `config.py` defaults are what
+actually ship, so no running system is wrong because of it)
+**Where:** `./.env.example` (75 lines) and `./src/npc_engine/.env.example` (81 lines)
+**Description:** Two example files carry the same key set but different values and comments, and
+no test or gate compares either against `config.py` (`grep "env.example"` over all `*.py` returns
+nothing). Both have drifted: the root file says `OLLAMA_CONTEXT_LENGTH=8192` and the nested one
+says `4096`, where the shipped default is `12288`; the root file's comment still claims "At 8192
+the budget derives to 1312", a figure `config.py:171-179` records as wrong from P8 onward. Both
+also omit many shipped settings entirely (`OPENAI_API_URL`, `STRUCTURED_OUTPUT_TEMPERATURE`,
+`RETRIEVAL_PROFILE`, the `TTS_*` block). DEC-273 added `OLLAMA_KEEP_ALIVE=30m` to both rather
+than pick a winner.
+**Why deferred:** Reconciling them means deciding which is authoritative and whether the nested
+copy should exist at all — a packaging question, not a latency one.
+**To fix:** Decide whether `src/npc_engine/.env.example` should exist (the app is configured from
+the repo root via `docker-compose.yml`'s `env_file: .env`); delete it if not. Then add a
+`check-env-example` gate asserting every non-secret `Settings` field appears in the surviving
+file with a value matching its shipped default, and wire it into `make check`.
+**Fixed:** 2026-12-06, in T34.5: deleted `src/npc_engine/.env.example`; rewrote root `.env.example` to cover all
+100 Settings fields grouped by domain; narrowed `VECTOR_STORE_BACKEND` to `Literal["memory"]` and deleted the qdrant
+branch; added `tests/unit/config/test_env_example.py` (bidirectional Settings ↔ .env.example gate).

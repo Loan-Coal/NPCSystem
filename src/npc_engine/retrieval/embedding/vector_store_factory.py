@@ -117,14 +117,6 @@ def create_vector_store(settings: Settings) -> VectorStoreProtocol:
 
     Returns:
         A concrete VectorStoreProtocol implementation.
-
-    Raises:
-        NotImplementedError: If the backend is recognised but not yet implemented (``qdrant``).
-        ValueError: If the backend name is unknown.
     """
 
-    if settings.VECTOR_STORE_BACKEND == "memory":
-        return InMemoryVectorStore()
-    if settings.VECTOR_STORE_BACKEND == "qdrant":
-        raise NotImplementedError("Qdrant backend is not implemented yet")
-    raise ValueError(f"Unsupported VECTOR_STORE_BACKEND: {settings.VECTOR_STORE_BACKEND}")
+    return InMemoryVectorStore()
