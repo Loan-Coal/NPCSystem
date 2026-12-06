@@ -3791,7 +3791,7 @@ Done when:
 
 LOC: about −5 non-test (src).
 
-- [ ] **T37.8** Tick-loop small fixes
+- [x] **T37.8** Tick-loop small fixes
 Files: `src/npc_engine/scheduler/tick_scheduler.py` (`_advance_ticks`, and the `_max_per_minute` read);
 `src/npc_engine/scheduler/tick_autopilot.py` :90; `src/npc_engine/scheduler/tick_budget_guard.py`; tests.
 Deps: T31.2, T33.1, T32.5b, T37.1, T37.2
@@ -3813,7 +3813,7 @@ Done when:
 - the tests pass and the grep prints nothing;
 - `make check` is green.
 
-LOC: about +2 non-test (src).
+LOC: about +2 non-test (src). ✅ AUTO (T37.8, 2026-12-06)
 
 - [x] **T37.9** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*

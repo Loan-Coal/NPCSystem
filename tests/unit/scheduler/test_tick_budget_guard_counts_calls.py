@@ -57,3 +57,16 @@ def test_record_llm_calls_respects_window_expiry() -> None:
     assert not guard.should_skip_llm(now=61.0), (
         "Calls older than 60 s must expire from the sliding window."
     )
+
+
+def test_max_per_minute_property_returns_ceiling() -> None:
+    """TickBudgetGuard.max_per_minute must expose the ceiling as a read-only property (D10-tick-008).
+
+    Failing today: the attribute is _max_per_minute (private); callers in tick_scheduler
+    and tick_autopilot reach in with _budget_guard._max_per_minute, violating encapsulation.
+    """
+    guard = TickBudgetGuard(max_per_minute=42)
+    assert guard.max_per_minute == 42, (
+        f"Expected max_per_minute == 42, got {guard.max_per_minute!r}. "
+        "Public property max_per_minute is missing (D10-tick-008)."
+    )

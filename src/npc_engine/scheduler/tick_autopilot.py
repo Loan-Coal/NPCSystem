@@ -87,7 +87,7 @@ class TickAutopilot:
             if skip_llm:
                 LOGGER.warning(
                     "tick_budget_exceeded",
-                    extra={"remaining": 0, "max_per_minute": self._budget_guard._max_per_minute},
+                    extra={"remaining": 0, "max_per_minute": self._budget_guard.max_per_minute},
                 )
 
         async with self._graph_db.get_session() as session:

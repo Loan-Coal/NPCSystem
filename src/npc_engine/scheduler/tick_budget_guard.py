@@ -117,6 +117,15 @@ class TickBudgetGuard:
         return self._tick_calls
 
     @property
+    def max_per_minute(self) -> int:
+        """Return the per-minute LLM backend call ceiling.
+
+        Returns:
+            Maximum LLM backend calls allowed per 60-second window.
+        """
+        return self._max_per_minute
+
+    @property
     def remaining(self) -> int:
         """Return remaining LLM activations allowed in the current window.
 

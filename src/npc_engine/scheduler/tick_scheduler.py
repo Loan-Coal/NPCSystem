@@ -556,7 +556,7 @@ class TickScheduler:
         if self._budget_guard.should_skip_llm():
             LOGGER.warning(
                 "tick_budget_exceeded",
-                extra={"remaining": self._budget_guard.remaining, "max_per_minute": self._budget_guard._max_per_minute},
+                extra={"remaining": self._budget_guard.remaining, "max_per_minute": self._budget_guard.max_per_minute},
             )
             return True
         return False
@@ -590,8 +590,8 @@ class TickScheduler:
         Returns:
             Tuple of (ticks_advanced, world_state) where world_state is re-read each tick.
         """
-        world_state = await get_world_state(session=session, world_id=get_settings().WORLD_ID)
         advanced_ticks = 0
+        world_state: WorldState | None = None
         for tick_id in range(start_tick + 1, end_tick + 1):
             world_state = await get_world_state(session=session, world_id=get_settings().WORLD_ID)
             if await self._run_tick_body(
@@ -601,6 +601,8 @@ class TickScheduler:
             ):
                 break
             advanced_ticks += 1
+        if world_state is None:
+            world_state = await get_world_state(session=session, world_id=get_settings().WORLD_ID)
         return advanced_ticks, world_state
 
     async def advance(self, session: AsyncSession, tick_delta: int, time_delta_seconds: int, skip_llm_engines: bool = False) -> dict[str, Any]:
