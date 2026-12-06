@@ -3705,7 +3705,7 @@ Done when:
 
 LOC: about +45 non-test (src).
 
-- [ ] **T37.4** Refuse to start outside dev with rate limiting off
+- [x] **T37.4** Refuse to start outside dev with rate limiting off
 Files: `src/npc_engine/config_validators.py`; `src/npc_engine/config.py` :26-31,411-417; tests.
 Deps: T37.1, T37.2
 Spec: D01-002. `RATE_LIMIT_ENABLED` (`config.py:293`) is the one safety switch with no staging/prod guard. Add
@@ -3723,7 +3723,7 @@ Done when:
 - the test passes;
 - `make check` is green.
 
-LOC: about +15 non-test (src).
+LOC: about +15 non-test (src). ✅ AUTO (T37.4, 2026-12-06)
 
 - [ ] **T37.5** Make `write_session_turns` atomic
 Files: `src/npc_engine/graph/infra/session_persistence.py` :87-98; tests in `tests/unit/graph/` or

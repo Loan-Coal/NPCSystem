@@ -38,6 +38,7 @@ from npc_engine.config_validators import (
     check_package_data_path,
     check_positive_idempotency_value,
     check_quest_template_dir,
+    check_rate_limit_enabled,
     normalize_extension_sources,
 )
 from npc_engine.config_logging_validators import (
@@ -404,11 +405,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _validate_production_safety(self) -> "Settings":
-        """Reject the shipped dev API_KEY_SECRET (L1-04) and disabled idempotency
-        enforcement (DEC-111) outside dev — both are replay/compromise risks in prod.
+        """Reject the shipped dev API_KEY_SECRET (L1-04), disabled idempotency
+        enforcement (DEC-111), and disabled rate limiting (D01-002) outside dev.
         """
         check_api_key_secret(self.API_KEY_SECRET, env=self.ENV)
         check_idempotency_enforced(self.IDEMPOTENCY_ENFORCE_HEADER, env=self.ENV)
+        check_rate_limit_enabled(self.RATE_LIMIT_ENABLED, env=self.ENV)
         return self
 
     @model_validator(mode="after")

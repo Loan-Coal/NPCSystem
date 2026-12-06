@@ -90,6 +90,25 @@ def check_idempotency_enforced(enabled: bool, env: str) -> bool:
     return enabled
 
 
+def check_rate_limit_enabled(enabled: bool, env: str) -> bool:
+    """Require RATE_LIMIT_ENABLED outside dev (D01-002); off = unthrottled API access.
+
+    Args:
+        enabled: Raw RATE_LIMIT_ENABLED value.
+        env: Current ENV value ("dev", "staging", or "prod").
+    Returns:
+        The flag unchanged when valid.
+    Raises:
+        ValueError: when enabled is False and env is not "dev".
+    """
+    if not enabled and env != "dev":
+        raise ValueError(
+            "RATE_LIMIT_ENABLED must be true in staging/prod; the API is unthrottled "
+            "otherwise. Set RATE_LIMIT_ENABLED=true."
+        )
+    return enabled
+
+
 def check_api_v1_prefix(value: str) -> str:
     """Ensure the API prefix is a stable, non-root absolute path segment.
 

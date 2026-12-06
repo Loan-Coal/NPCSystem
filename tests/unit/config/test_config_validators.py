@@ -21,6 +21,7 @@ from npc_engine.config_validators import (
     check_llm_config_path,
     check_ollama_keep_alive,
     check_positive_idempotency_value,
+    check_rate_limit_enabled,
     normalize_extension_sources,
 )
 from npc_engine.config_logging_validators import (
@@ -331,3 +332,32 @@ def test_check_ollama_keep_alive_rejects_a_day_unit() -> None:
 
     with pytest.raises(ValueError, match="OLLAMA_KEEP_ALIVE"):
         check_ollama_keep_alive("30d")
+
+
+# ── check_rate_limit_enabled (D01-002) ────────────────────────────────────────
+
+
+def test_check_rate_limit_enabled_allows_disabled_in_dev() -> None:
+    """Rate limiting can be switched off in dev for local convenience."""
+
+    assert check_rate_limit_enabled(False, "dev") is False
+
+
+def test_check_rate_limit_enabled_allows_enabled_in_prod() -> None:
+    """Enabled passes everywhere."""
+
+    assert check_rate_limit_enabled(True, "prod") is True
+
+
+def test_check_rate_limit_enabled_rejects_disabled_in_staging() -> None:
+    """Disabled rate limiting must hard-fail in staging."""
+
+    with pytest.raises(ValueError, match="RATE_LIMIT_ENABLED"):
+        check_rate_limit_enabled(False, "staging")
+
+
+def test_check_rate_limit_enabled_rejects_disabled_in_prod() -> None:
+    """Disabled rate limiting must hard-fail in prod."""
+
+    with pytest.raises(ValueError, match="RATE_LIMIT_ENABLED"):
+        check_rate_limit_enabled(False, "prod")
