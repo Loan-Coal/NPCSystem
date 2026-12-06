@@ -27,7 +27,10 @@ Dependencies injected: None.
 from __future__ import annotations
 
 import time
+from collections import OrderedDict
 from typing import Any
+
+_MAX_ENTRIES_PER_CACHE: int = 400
 
 
 class PartialDialogueContextCache:
@@ -49,9 +52,9 @@ class PartialDialogueContextCache:
         if ttl_seconds <= 0:
             raise ValueError("ttl_seconds must be greater than 0")
         self._ttl = ttl_seconds
-        # key → (value, expires_at)
-        self._profile: dict[str, tuple[Any, float]] = {}
-        self._beliefs_goals: dict[str, tuple[Any, float]] = {}
+        # key → (value, expires_at); OrderedDict so LRU eviction is O(1)
+        self._profile: OrderedDict[str, tuple[Any, float]] = OrderedDict()
+        self._beliefs_goals: OrderedDict[str, tuple[Any, float]] = OrderedDict()
 
     # ------------------------------------------------------------------
     # npc_profile sub-cache — key: (npc_id, npc_last_graph_updated_at, profile_name)
@@ -121,7 +124,7 @@ class PartialDialogueContextCache:
     # Internals
     # ------------------------------------------------------------------
 
-    def _get(self, store: dict[str, tuple[Any, float]], key: str) -> Any | None:
+    def _get(self, store: OrderedDict[str, tuple[Any, float]], key: str) -> Any | None:
         entry = store.get(key)
         if entry is None:
             return None
@@ -129,10 +132,15 @@ class PartialDialogueContextCache:
         if time.monotonic() > expires_at:
             del store[key]
             return None
+        store.move_to_end(key)
         return value
 
-    def _set(self, store: dict[str, tuple[Any, float]], key: str, value: Any) -> None:
+    def _set(self, store: OrderedDict[str, tuple[Any, float]], key: str, value: Any) -> None:
+        if key in store:
+            store.move_to_end(key)
         store[key] = (value, time.monotonic() + self._ttl)
+        if len(store) > _MAX_ENTRIES_PER_CACHE:
+            store.popitem(last=False)
 
     def size(self) -> int:
         """Return total number of entries across both sub-caches (including expired).

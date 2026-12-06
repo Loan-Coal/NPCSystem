@@ -1241,3 +1241,19 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** The test calls `write_night_tag` in the repository itself. Tags are shared by all worktrees, so every `make test-loop` moves today's `loop-night-<date>` to the HEAD of the worktree it runs in, and the tag stops marking where the night ended.
 **Why deferred:** Not part of DEC-379; only the marker is wrong, no commit is lost.
 **To fix:** Run the harness in a temporary git repository.
+
+## ISSUE-415: demo_game/tests check-test-quality has 8 pre-existing failures
+**Found:** 2026-12-06, during T37.6
+**Severity:** P2 (annoying)
+**Where:** demo_game/tests (test_branch_node.py, test_sev37_demo_hygiene.py, test_anti_hallucination_beat.py, test_sandbox_loop.py, test_seed.py)
+**Description:** `make check-fast` exits 2 due to demo_game/tests having 8 test-quality violations (1 CONSTANT_EQ_LITERAL, 3 EXISTENCE_ONLY_ASSERTION, 4 NO_ASSERTION). These failures existed before T37.6 was started — my diff only touches retrieval/dialogue_context_cache.py and its unit test.
+**Why deferred:** Outside T37.6 Files: list; single-task focus.
+**To fix:** Fix each test in demo_game/tests to assert real values (replace hasattr checks, add assertions to no-assertion tests, replace constant-eq-literal with computed values).
+
+## ISSUE-416: mypy-demo-ratchet baseline is stale — 52 errors < baseline 70
+**Found:** 2026-12-06, during T37.6
+**Severity:** P3 (nice-to-fix)
+**Where:** .mypy_baseline_demo (baseline=70, current=52)
+**Description:** `make check-fast` reports "ratchet down" for the demo mypy baseline, causing exit 2. The number of mypy errors in demo_game/ improved from 70 to 52 but the baseline file was not updated. Pre-existing before T37.6.
+**Why deferred:** Outside T37.6 Files: list; single-task focus.
+**To fix:** Run `make type-demo-update` to lock in the improved baseline.

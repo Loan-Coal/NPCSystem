@@ -3745,7 +3745,7 @@ Done when:
 
 LOC: about +5 non-test (src). ✅ AUTO (T37.5, 2026-12-06)
 
-- [ ] **T37.6** Bound the in-process dialogue context caches
+- [x] **T37.6** Bound the in-process dialogue context caches
 Files: `src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` :33-144; tests in
 `tests/unit/retrieval/test_dialogue_context_cache.py`.
 Deps: T37.1, T37.2, T34.3b
@@ -3763,7 +3763,7 @@ Done when:
 - the test passes;
 - `make check` is green.
 
-LOC: about +20 non-test (src).
+LOC: about +20 non-test (src). ✅ AUTO (T37.6, 2026-12-06)
 
 - [ ] **T37.7** Gossip pair selection fetches goal data concurrently, at depth 3
 Files: `src/npc_engine/engines/gossip/pair_selector.py` :78-100; `tests/unit/engines/test_gossip_n_plus_one.py` or a
