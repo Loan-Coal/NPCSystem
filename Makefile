@@ -70,7 +70,7 @@ harness-status:
 # tests/unit/scripts/test_check_readme_paths.py instead, which `test-cov` already runs inside
 # `make check` -- same coverage, no new gate (R4.6).
 check-readme-paths:
-	$(PYTHON) scripts/check_readme_paths.py
+	$(PYTHON) scripts/gates/check_readme_paths.py
 
 # check-label-adequacy: per-scorer report — do this labels file's human verdicts clear the
 # count floor a kappa estimate needs (DEC-260)? Deliberately NOT added to `make check`, same
@@ -79,7 +79,7 @@ check-readme-paths:
 # `make check` -- same coverage, no new gate. Measured 2026-09-04: all 4 scorers in the
 # committed corpus refuse (7/8/8/11 minority items, need >=25) -- run this by hand to see why.
 check-label-adequacy:
-	$(PYTHON) scripts/check_label_adequacy.py
+	$(PYTHON) scripts/gates/check_label_adequacy.py
 
 # check-folder-readmes: fail when a top-level git-tracked folder lacks a README.md,
 # or when any README.md exceeds 30 lines (DEC-353, T31.6a/b).
@@ -250,10 +250,10 @@ type-ratchet-update:
 # Fails only when the error count grows above baseline. The file holds 0 today; the
 # comment used to say 16 and had gone stale (ISSUE-249).
 type-evals:
-	$(PYTHON) scripts/mypy_evals_ratchet.py
+	$(PYTHON) scripts/gates/mypy_evals_ratchet.py
 
 type-evals-update:
-	$(PYTHON) scripts/mypy_evals_ratchet.py --update
+	$(PYTHON) scripts/gates/mypy_evals_ratchet.py --update
 
 # type-demo: ratchet mypy errors in demo_game/ (baseline 256 in .mypy_baseline_demo, R2.2).
 # demo_game/ was gated by nothing at all — 256 errors across 45 files, invisible on every
@@ -289,7 +289,7 @@ test-integration-fresh:
 	fi
 
 # check-integration-baseline: ratchet the integration suite against the committed
-# allowlist of known-failing node ids in scripts/integration_baseline.txt (R2.2).
+# allowlist of known-failing node ids in scripts/gates/integration_baseline.txt (R2.2).
 # A node-id set, not a count: a count passes when one test is fixed and another breaks in
 # the same run. Recorded 2026-09-01 at 8 known-failing, measured against a live neo4j:5 —
 # which settles ISSUE-236 in favour of .loop-state/gate_baseline.json's 8 over ISSUE-233's
@@ -308,13 +308,13 @@ test-integration-fresh:
 # tests/unit/scripts/test_check_ledger_ids.py — an undocumented collision reds, a documented
 # one greens. Measured 2026-09-01: 4 DEC + 2 ISSUE reuses, all documented; 0 undeclared citations.
 check-ledger-ids:
-	$(PYTHON) scripts/check_ledger_ids.py
+	$(PYTHON) scripts/gates/check_ledger_ids.py
 
 check-integration-baseline:
-	$(PYTHON) scripts/check_integration_baseline.py
+	$(PYTHON) scripts/gates/check_integration_baseline.py
 
 check-integration-baseline-update:
-	$(PYTHON) scripts/check_integration_baseline.py --update-baseline
+	$(PYTHON) scripts/gates/check_integration_baseline.py --update-baseline
 
 # test-cov-evals: gate evals/ test coverage; floor 75 (EVAL-P15.4). Counts only lines covered
 # by evals unit tests and script tests, via coverage contexts over test-cov-run (DEC-283).
@@ -367,7 +367,7 @@ check-roadmap-dag:
 # Exits non-zero when any identity fails (wired as a gate by EVAL-P17.6).
 # Identity 4 is DEFERRED (spans two different artifact producers).
 check-conservation:
-	$(PYTHON) scripts/check_conservation.py
+	$(PYTHON) scripts/gates/check_conservation.py
 
 # check-dead-keywords: keyword_none terms with zero hits in the newest committed
 # generation (EVAL-P19.3). Ratcheted at 208 by R2.3 — still never edits a case file
@@ -376,10 +376,10 @@ check-conservation:
 # k3_73e6c36 to k3_77688e7_regen1 in the same commit, which is what took the count
 # from 237 to 208; no case file was edited to get there.
 check-dead-keywords:
-	$(PYTHON) scripts/check_dead_keywords.py
+	$(PYTHON) scripts/gates/check_dead_keywords.py
 
 check-dead-keywords-update:
-	$(PYTHON) scripts/check_dead_keywords.py --update
+	$(PYTHON) scripts/gates/check_dead_keywords.py --update
 
 # check-dead-surface: gate dead Settings fields, prompt YAMLs, orphaned engine contracts,
 # and unreachable graph modules (T10.2a).
@@ -393,7 +393,7 @@ check-loc-ratchet:
 	$(PYTHON) scripts/check_loc_ratchet.py
 
 # check-base-rate: the guard battery's pass base rate against the [0.55, 0.85] target
-# band (EVAL-P25.3), ratcheted by R2.3 against scripts/base_rate_baseline.json.
+# band (EVAL-P25.3), ratcheted by R2.3 against scripts/gates/base_rate_baseline.json.
 # Ratchet, not advisory: advisory's promotion criterion named EVAL-P26, a phase DEC-233
 # culled, so it would never have fired. Not raw blocking either: nine of ten families
 # breach today for a defect no scheduled task fixes, so blocking would red every
@@ -401,17 +401,17 @@ check-loc-ratchet:
 # deliberate human step — automatic re-pointing would let a worse generation launder
 # itself into the baseline.
 check-base-rate:
-	$(PYTHON) scripts/check_base_rate.py evals/generations/k3_77688e7_regen1
+	$(PYTHON) scripts/gates/check_base_rate.py evals/generations/k3_77688e7_regen1
 
 check-base-rate-update:
-	$(PYTHON) scripts/check_base_rate.py evals/generations/k3_77688e7_regen1 --update
+	$(PYTHON) scripts/gates/check_base_rate.py evals/generations/k3_77688e7_regen1 --update
 
 
 # check-label-survival: freeze-gate check — does the labels file survive the
 # committed transcript unchanged (no drift, no orphaning)? Run before spending a
 # regeneration or a labelling pass (EVAL-P20→P24 unblock plan, Phase A1/B3).
 check-label-survival:
-	$(PYTHON) scripts/check_label_survival.py
+	$(PYTHON) scripts/gates/check_label_survival.py
 
 # check-test-quality: static scan of tests/** for anti-vacuous patterns (4 types).
 # Exits 0 always (items are fixed or suppressed inline with '# quality-ok: <reason>').
@@ -436,7 +436,7 @@ check-mutations:
 # check-migrations: a node type gained a required field that no migration in
 # scripts/migrations/ declares (existing graph nodes would not carry it).
 check-migrations:
-	$(PYTHON) scripts/check_migrations.py
+	$(PYTHON) scripts/gates/check_migrations.py
 
 # bench-nfr: put a number on the NFRs in docs/BUSINESS_REQUIREMENTS.md, which have been
 # stated as targets and never measured (CR-L12-05). Needs the stack up and
@@ -612,7 +612,7 @@ eval-generate:
 		--out evals/generations \
 		--run-id latest \
 		$(ARGS)
-	$(if $(GEN_ID),$(PYTHON) scripts/check_conservation.py --gen-dir evals/generations/$(GEN_ID),)
+	$(if $(GEN_ID),$(PYTHON) scripts/gates/check_conservation.py --gen-dir evals/generations/$(GEN_ID),)
 
 # eval-judge: two-phase pipeline — judge pass (reads transcript written by eval-generate)
 # Pass GEN_ID=<id> to also write evals/generations/<id>/judged.jsonl (EVAL-P1.6).

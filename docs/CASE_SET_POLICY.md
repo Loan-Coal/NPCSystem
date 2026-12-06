@@ -91,7 +91,7 @@ strings, moderation terms). Full triage of the rest is tracked as
 
 **Rule:** a battery's pass base rate must sit inside **[0.55, 0.85]**, measured over a
 generation directory and grouped by matcher/expectation kind. Measured and gated by
-`scripts/check_base_rate.py` (`make check-base-rate`).
+`scripts/gates/check_base_rate.py` (`make check-base-rate`).
 
 ### Why a band and not a floor
 
@@ -136,7 +136,7 @@ harder cases, a constant one needs a different assertion.
 
 The gate ships with `--enforce ratchet` and runs inside `make check` as
 `make check-base-rate`. It records the current measurement in
-`scripts/base_rate_baseline.json` and exits 1 when the next run is **worse**: when the
+`scripts/gates/base_rate_baseline.json` and exits 1 when the next run is **worse**: when the
 overall rate rises above the recorded rate, or when a family enters a breach the baseline
 did not record. Debt can shrink, never grow. Re-record deliberately with
 `make check-base-rate-update` after an intentional improvement.

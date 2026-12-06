@@ -1,7 +1,7 @@
 """
 Module: tests.unit.scripts.test_check_label_adequacy
 Layer: tests
-Purpose: Enforcement for scripts/check_label_adequacy.py — the per-scorer label
+Purpose: Enforcement for scripts/gates/check_label_adequacy.py — the per-scorer label
          adequacy report (DEC-260). Not wired into `make check` (DEC-224/DEC-250,
          same shape as check-readme-paths, R4.6); this test is what runs instead,
          via test-cov-evals inside `make check`.
@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "evals"))
 
 from calibration_records import CalibrationLabel, write_calibration_labels  # noqa: E402
-from scripts.check_label_adequacy import main  # noqa: E402
+from scripts.gates.check_label_adequacy import main  # noqa: E402
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _REAL_LABELS = _REPO_ROOT / "evals" / "calibration" / "labels_v1.jsonl"

@@ -6,7 +6,7 @@ Purpose: The parallel loop's integrator (DEC-372). Replays one worker's task com
     roadmap tick, and ISSUE ids for the issues the worker left in its inbox file. Code, tick
     and issues land as ONE commit, so the commit is still the transaction.
 Dependencies: scripts/_roadmap_cursor_core (tick), scripts/_roadmap_dag (exclusive tasks),
-    scripts/check_ledger_ids (ISSUE declarations), git on PATH.
+    scripts/gates/check_ledger_ids (ISSUE declarations), git on PATH.
 Used by: scripts/loop_pool.sh (`land_task`), tests/unit/scripts/test_loop_integrate.py.
 
 It never moves a branch. It prints ``LANDED=<sha>``; the driver gates that commit (tier T1)
@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "gates"))
 
 from _roadmap_cursor_core import find_task, parse_roadmap, render_marked  # noqa: E402
 from _roadmap_dag import is_exclusive  # noqa: E402

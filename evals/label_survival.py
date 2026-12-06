@@ -9,12 +9,12 @@ Purpose: Predict, without spending a regeneration or a labelling pass, which
          393 human verdicts keep their trust, which get flagged
          needs_review, and which have no matching row at all?"
          Exists so "is the corpus frozen?" is a build-time check
-         (scripts/check_label_survival.py) instead of something re-derived
+         (scripts/gates/check_label_survival.py) instead of something re-derived
          from memory before every regeneration or labelling spend — see
          planning/ROADMAP.md Phase A1 (EVAL-P20→P24 unblock plan).
 Dependencies: pydantic, content_hash, export_item, transcript_index,
               calibration_records, record_identity
-Used by: scripts/check_label_survival.py
+Used by: scripts/gates/check_label_survival.py
 """
 
 from __future__ import annotations

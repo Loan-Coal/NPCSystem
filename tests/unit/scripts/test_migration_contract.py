@@ -83,7 +83,7 @@ def test_migration_declares_what_it_migrates(path: Path) -> None:
     constants, _ = _parse(path)
     assert "MIGRATES" in constants, (
         f"{path.name} must declare MIGRATES = [(node_type, field), ...] — the contract "
-        "scripts/check_migrations.py reads. An empty list is a valid answer for a "
+        "scripts/gates/check_migrations.py reads. An empty list is a valid answer for a "
         "migration that backfills no required field."
     )
     declared = constants["MIGRATES"]

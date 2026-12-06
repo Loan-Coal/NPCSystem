@@ -9,7 +9,7 @@ Dependencies: datetime, os, sys, pathlib, neo4j, npc_engine.graph.infra
 Dependencies injected: NEO4J_URI / NEO4J_USER / NEO4J_PASSWORD from the environment.
 Used by: every module in scripts/migrations/
 
-Underscore-prefixed so scripts/check_migrations.py's *.py glob and the R5.4 contract
+Underscore-prefixed so scripts/gates/check_migrations.py's *.py glob and the R5.4 contract
 test both skip it — it is plumbing, not a migration.
 
 Credentials come from the environment with NO hardcoded password default. Two of the six

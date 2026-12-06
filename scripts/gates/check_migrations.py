@@ -28,10 +28,10 @@ from typing import Sequence
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 NODES_DIR = REPO_ROOT / "src" / "npc_engine" / "type_registry" / "base_nodes"
 MIGRATIONS_DIR = REPO_ROOT / "scripts" / "migrations"
-SNAPSHOT_PATH = Path(__file__).resolve().parent / "node_type_snapshot.json"
+SNAPSHOT_PATH = Path(__file__).resolve().parent.parent / "node_type_snapshot.json"
 DECLARATION_NAME = "MIGRATES"
 
 

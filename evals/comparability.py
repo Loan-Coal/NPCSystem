@@ -8,7 +8,7 @@ Dependencies: pydantic; trend_store (TrendRow, TYPE_CHECKING only — the predic
          reads attributes at runtime, so the import stays type-level and no cycle
          forms with trend_store, which imports this module for real)
 Used by: trend_store (latest_comparable_row), baseline_selection (the walk-back and
-         its refusal messages), scripts/record_trend_and_gate.py
+         its refusal messages), scripts/gates/record_trend_and_gate.py
 Does NOT: read files, choose a baseline, or decide whether anything regressed.
 
 WHY THIS IS A SEPARATE MODULE

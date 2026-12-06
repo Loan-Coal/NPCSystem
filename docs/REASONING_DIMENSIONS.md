@@ -15,7 +15,7 @@ agreement: `affirms_judge` scores **kappa 0.530 on 96.3% raw agreement**, and
 
 **A case every NPC passes is not a measurement.** It contributes a row that inflates Pe
 and suppresses the statistic. The target band for the battery is **0.55–0.85**
-(EVAL-P25.3, `scripts/check_base_rate.py`). Dimensions exist to reach that band on
+(EVAL-P25.3, `scripts/gates/check_base_rate.py`). Dimensions exist to reach that band on
 purpose: each one names a *distinct thing that can go wrong*, and each contract is written
 so that the ways of being wrong outnumber the ways of shrugging convincingly.
 

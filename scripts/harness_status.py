@@ -24,12 +24,12 @@ MAKEFILE = REPO_ROOT / "Makefile"
 BASELINES: tuple[tuple[str, str, str], ...] = (
     ("CLAUDE.md rule violations (src/, scripts/)", "scripts/rules_baseline.txt", "lines"),
     ("CLAUDE.md rule violations (evals/)", "scripts/evals_baseline.txt", "lines"),
-    ("known-failing integration tests", "scripts/integration_baseline.txt", "lines"),
+    ("known-failing integration tests", "scripts/gates/integration_baseline.txt", "lines"),
     ("mypy errors (src/)", ".mypy_baseline", "value"),
     ("mypy errors (demo_game/)", ".mypy_baseline_demo", "value"),
     ("engine log sites without duration_ms", "scripts/engine_logs_baseline.txt", "value"),
     ("assertion-free tests", "scripts/check_test_quality_baseline.txt", "value"),
-    ("dead eval keywords", "scripts/dead_keywords_baseline.txt", "value"),
+    ("dead eval keywords", "scripts/gates/dead_keywords_baseline.txt", "value"),
 )
 
 

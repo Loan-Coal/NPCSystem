@@ -16,12 +16,12 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evals"))
 from calibration_records import LABELS_FILE, read_calibration_labels  # noqa: E402
 from label_survival import format_survival_report, simulate_survival  # noqa: E402
 
 _DEFAULT_TRANSCRIPT = (
-    Path(__file__).resolve().parents[1]
+    Path(__file__).resolve().parents[2]
     / "evals"
     / "generations"
     / "k3_73e6c36"

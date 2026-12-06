@@ -1,7 +1,7 @@
 """
 Module: tests.unit.scripts.test_check_migrations
 Layer: tests
-Purpose: Unit tests for scripts/check_migrations.py — pins the R1.8 counterfactual
+Purpose: Unit tests for scripts/gates/check_migrations.py — pins the R1.8 counterfactual
          (a required field with no migration reds, the same field with a declaring
          migration greens) and the MIGRATES declaration parser.
 Dependencies: pathlib, sys, pytest, check_migrations
@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "gates"))
 
 from check_migrations import (  # noqa: E402
     UnmigratedField,

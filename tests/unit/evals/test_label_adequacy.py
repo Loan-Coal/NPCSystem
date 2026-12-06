@@ -8,7 +8,7 @@ Purpose: Unit tests for label_adequacy.py — the count-based floor that decides
          clusters; this policy refuses calibration before that number is ever
          printed or trended, rather than after.
 Dependencies: pytest, calibration_records (CalibrationLabel), label_adequacy (evals/), calibration (evals/)
-Used by: pytest (make test / make check); scripts/check_label_adequacy.py
+Used by: pytest (make test / make check); scripts/gates/check_label_adequacy.py
 """
 
 from __future__ import annotations

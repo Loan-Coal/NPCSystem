@@ -28,16 +28,16 @@ from typing import Any, Sequence
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evals"))
 from keyword_matching import contains_keyword  # noqa: E402
 
-_DEFAULT_CASES_DIR = Path(__file__).resolve().parents[1] / "evals" / "cases"
+_DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "evals" / "cases"
 
 #: Newest committed generation (R2.3). Re-pointing this is a deliberate human step:
 #: an automatic re-point would let a corpus with narrower vocabulary launder more
 #: keywords into "live" and shrink the count without any case improving.
 _DEFAULT_CORPUS_PATH = (
-    Path(__file__).resolve().parents[1]
+    Path(__file__).resolve().parents[2]
     / "evals"
     / "generations"
     / "k3_77688e7_regen1"

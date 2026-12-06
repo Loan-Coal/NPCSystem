@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.check_readme_paths import main, missing_paths, repo_relative_links
+from scripts.gates.check_readme_paths import main, missing_paths, repo_relative_links
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

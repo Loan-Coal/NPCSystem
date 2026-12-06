@@ -1,7 +1,7 @@
 """
 Module: tests.unit.scripts.test_check_conservation
 Layer: tests
-Purpose: Unit tests for scripts/check_conservation.py — pins the exact counts for the
+Purpose: Unit tests for scripts/gates/check_conservation.py — pins the exact counts for the
          committed k3_73e6c36 artifact and proves the detector goes green on a synthetic
          fixed fixture (a detector that only ever reports failure is broken).
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "gates"))
 
 from check_conservation import (  # noqa: E402
     ConservationReport,

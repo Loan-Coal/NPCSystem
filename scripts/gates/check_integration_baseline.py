@@ -29,8 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-BASELINE_PATH = REPO_ROOT / "scripts" / "integration_baseline.txt"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+BASELINE_PATH = REPO_ROOT / "scripts" / "gates" / "integration_baseline.txt"
 INTEGRATION_PATH = "tests/integration"
 
 # Minimum tests that must actually execute (pass or fail) for the run to count as real.

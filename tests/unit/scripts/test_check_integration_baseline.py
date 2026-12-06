@@ -3,7 +3,7 @@ Module: test_check_integration_baseline
 Layer: test (unit)
 Purpose: Pin the integration ratchet's three behaviours — a new failure reds, a resolved
          one only nags, and an all-skip run cannot pass green (R2.2).
-Dependencies: pytest, pathlib; scripts/check_integration_baseline.py
+Dependencies: pytest, pathlib; scripts/gates/check_integration_baseline.py
 Used by: pytest (make test / make check)
 
 Why this exists: the gate's whole point is that CI stayed green for months over an
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(_REPO_ROOT / "scripts"))
+sys.path.insert(0, str(_REPO_ROOT / "scripts" / "gates"))
 
 from check_integration_baseline import (  # noqa: E402
     MIN_EXECUTED_TESTS,

@@ -16,7 +16,7 @@ is refused**. `case_neg` and `case_adv` are the only cases in the corpus authore
 the minority verdict; this document is the case-set decision for the run that will attempt
 to close that gap, checked in *before* that run happens.
 
-## Current state (measured, `scripts/check_label_adequacy.py` against `labels_v1.jsonl`)
+## Current state (measured, `scripts/gates/check_label_adequacy.py` against `labels_v1.jsonl`)
 
 | Scorer | Minority label count | Case clusters | Floor | Verdict |
 |---|---|---|---|---|

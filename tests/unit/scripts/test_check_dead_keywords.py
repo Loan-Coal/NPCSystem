@@ -1,7 +1,7 @@
 """
 Module: tests.unit.scripts.test_check_dead_keywords
 Layer: tests
-Purpose: Unit tests for scripts/check_dead_keywords.py — flags keyword_none
+Purpose: Unit tests for scripts/gates/check_dead_keywords.py — flags keyword_none
          terms that never occur anywhere in a committed corpus (EVAL-P19.3).
 Dependencies: json, pathlib, sys, typing, yaml, check_dead_keywords
 Used by: make test (pytest discovery)
@@ -16,7 +16,7 @@ from typing import Sequence
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "gates"))
 
 from check_dead_keywords import (  # noqa: E402
     BASELINE_PATH,
@@ -196,5 +196,5 @@ def test_a_missing_baseline_reds_rather_than_passing(tmp_path: Path) -> None:
 
 def test_the_committed_case_set_is_green_against_the_committed_baseline() -> None:
     """`make check-dead-keywords` must be green on a clean tree, as a permanent test."""
-    assert BASELINE_PATH.exists(), "scripts/dead_keywords_baseline.txt must be committed"
+    assert BASELINE_PATH.exists(), "scripts/gates/dead_keywords_baseline.txt must be committed"
     assert main([]) == 0

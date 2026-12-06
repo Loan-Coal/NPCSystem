@@ -82,7 +82,7 @@ A regression finding says "the engine's measured quality dropped". A fall in int
 agreement says something different: the numbers this run produced are less trustworthy than
 the baseline's, so the rate comparison beside them cannot be read as an engine result at
 all. `evals/instrument_gate.py` reports that separately, and
-`scripts/record_trend_and_gate.py` exits **3** for it — never 1, which would send the
+`scripts/gates/record_trend_and_gate.py` exits **3** for it — never 1, which would send the
 maintainer debugging the engine over a judge problem. With `refusal_judge` at kappa 0.225
 and `affirms_judge` at 0.282 (DEC-188, ISSUE-184), this is a practical state, not a
 theoretical one.

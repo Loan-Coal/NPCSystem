@@ -60,7 +60,7 @@ NEO4J_URI=bolt://localhost:7687 NEO4J_USER=neo4j NEO4J_PASSWORD=password   make 
 ```
 
 Three integration tests are known-failing and allowlisted in
-`scripts/integration_baseline.txt`; `make check-integration-baseline` fails on a fourth.
+`scripts/gates/integration_baseline.txt`; `make check-integration-baseline` fails on a fourth.
 
 All tests must be green before merging. `make check` is the full list — run
 `make harness-status` to see what it covers and where each baseline stands.

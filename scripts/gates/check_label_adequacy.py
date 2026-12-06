@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evals"))
 from calibration import IN_SCOPE_SCORERS  # noqa: E402
 from calibration_records import LABELS_FILE, read_calibration_labels  # noqa: E402
 from label_adequacy import check_label_adequacy  # noqa: E402

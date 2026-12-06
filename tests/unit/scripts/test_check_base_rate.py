@@ -1,7 +1,7 @@
 """
 Module: tests.unit.scripts.test_check_base_rate
 Layer: tests
-Purpose: Unit tests for scripts/check_base_rate.py — the EVAL-P25.3 base-rate
+Purpose: Unit tests for scripts/gates/check_base_rate.py — the EVAL-P25.3 base-rate
          contract. A battery whose pass rate sits on the ceiling inflates Pe and
          suppresses kappa, so the case set has a declared target band and this
          gate measures a generation directory against it.
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "scripts" / "gates"))
 
 from check_base_rate import (  # noqa: E402
     ADVISORY,
@@ -88,7 +88,7 @@ def test_the_shipped_generation_reports_out_of_band() -> None:
     range; 324 rows, all passing) from this measurement entirely: a family with zero
     variance cannot enter a breach and cannot be moved by any A/B change, so counting its
     rows only pushes the overall rate toward its own ceiling. See
-    scripts/check_base_rate.py's `_STRUCTURAL_FAMILIES` docstring for the full reasoning.
+    scripts/gates/check_base_rate.py's `_STRUCTURAL_FAMILIES` docstring for the full reasoning.
     """
     report = check_generation(_ANCHOR_GEN, enforcement=ADVISORY)
 
@@ -416,7 +416,7 @@ def test_the_committed_baseline_is_green_against_the_committed_generation() -> N
     If this ever reds on a clean tree, the baseline was recorded wrong or the mode logic
     is inverted. It must not be "fixed" by loosening the band or falling back to advisory.
     """
-    assert BASELINE_PATH.exists(), "scripts/base_rate_baseline.json must be committed"
+    assert BASELINE_PATH.exists(), "scripts/gates/base_rate_baseline.json must be committed"
     report = check_generation(_ANCHOR_GEN, enforcement=RATCHET, baseline=read_baseline())
 
     assert report.regressions == ()

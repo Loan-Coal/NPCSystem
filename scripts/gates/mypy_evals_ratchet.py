@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_PATH = REPO_ROOT / ".mypy_evals_baseline"
 
 _FOUND_RE = re.compile(r"Found (\d+) error")

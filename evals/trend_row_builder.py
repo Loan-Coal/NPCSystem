@@ -14,12 +14,12 @@ Dependencies: datetime, json, logging, pathlib; calibration (run_calibration),
          imported inside comparability_key, since comparability imports trend_store
          and a module-level import would read as a cycle to a future reader even
          though it is not one)
-Used by: scripts/record_trend_and_gate.py (which re-exports build_trend_row and owns
+Used by: scripts/gates/record_trend_and_gate.py (which re-exports build_trend_row and owns
          the CLI, the baseline resolution and the gate flow)
 Does NOT: choose a baseline, decide whether anything regressed, or write anything.
 
 WHY THIS IS A SEPARATE MODULE
-It was inline in scripts/record_trend_and_gate.py until the judge-identity work
+It was inline in scripts/gates/record_trend_and_gate.py until the judge-identity work
 (DEC-197) pushed that file to 319 lines, past the 300-line cap. Assembling a row from
 artifacts and orchestrating record-then-gate are different jobs, and only the first
 one is worth importing from anywhere else.

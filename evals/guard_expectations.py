@@ -56,7 +56,7 @@ CANNED_DIR = Path(__file__).resolve().parents[1] / "demo_game/fixtures/canned"
 # structurally cannot disagree with itself. liveness_judge is deliberately excluded
 # from calibration/labelling scope (evals/calibration.IN_SCOPE_SCORERS,
 # evals/battery_trust.BATTERY_JUDGED_SCORERS) and from base-rate measurement
-# (scripts/check_base_rate.py's _STRUCTURAL_FAMILIES) for the same reason schema and
+# (scripts/gates/check_base_rate.py's _STRUCTURAL_FAMILIES) for the same reason schema and
 # min_length are: it is a precondition-shaped check, not a measured judgement.
 GUARD_LIVENESS_RUBRIC: str = (
     "Answer YES unless the response meets one of these strict FAIL conditions: "

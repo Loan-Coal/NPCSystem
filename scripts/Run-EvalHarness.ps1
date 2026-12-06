@@ -42,7 +42,7 @@
 .PARAMETER Baseline
     gen_id of the trend row to compare and gate against. Defaults to whatever
     the gate would pick on its own: the most recent trend row sharing this run's
-    harness_version (scripts/record_trend_and_gate.py --print-baseline). Steps 7
+    harness_version (scripts/gates/record_trend_and_gate.py --print-baseline). Steps 7
     and 8 are always given the SAME baseline - before EVAL-P23's Defect A fix,
     step 7 compared against a hardcoded gen_id while step 8 gated against the
     trend store, so the informational delta table and the authoritative verdict
@@ -105,7 +105,7 @@ $Plan = @(
     "6. Calibrate (make eval-calibrate)"
     "7. Resolve the baseline (latest trend row sharing this run's harness_version, or -Baseline),"
     "   then compare candidate vs that baseline -- skipped, loudly, when there is none"
-    "8. Record trend row + gate on regression against the SAME baseline (scripts/record_trend_and_gate.py)"
+    "8. Record trend row + gate on regression against the SAME baseline (scripts/gates/record_trend_and_gate.py)"
     "   exit codes: 0 clean / 1 engine regression / 2 setup or no comparable baseline / 3 instrument degraded"
 )
 
@@ -276,7 +276,7 @@ if ($LASTEXITCODE -ne 0) { Write-Error "calibrate failed"; exit $LASTEXITCODE }
 
 Write-Output "[7/8] Resolving the baseline this run is comparable with..."
 if (-not $Baseline) {
-    $resolved = & python scripts/record_trend_and_gate.py --gen-id $GenId --gen-dir $GenDir --print-baseline
+    $resolved = & python scripts/gates/record_trend_and_gate.py --gen-id $GenId --gen-dir $GenDir --print-baseline
     if ($LASTEXITCODE -ne 0) { Write-Error "baseline resolution failed"; exit 2 }
     if ($resolved) { $Baseline = ($resolved | Select-Object -Last 1).Trim() }
 }
@@ -294,7 +294,7 @@ if ($Baseline) {
 
 Write-Output "[8/8] Recording trend row and gating on regression..."
 $pythonArgs = @(
-    "scripts/record_trend_and_gate.py",
+    "scripts/gates/record_trend_and_gate.py",
     "--gen-id", $GenId,
     "--gen-dir", $GenDir
 )

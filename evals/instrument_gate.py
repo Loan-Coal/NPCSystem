@@ -7,7 +7,7 @@ Purpose: Decide whether the *measuring instrument* degraded between two runs —
          "my ruler got worse" is the point: conflating them sends the maintainer
          debugging the wrong system.
 Dependencies: pydantic; panel_metric_records (PanelKappa), trend_store (TrendRow)
-Used by: scripts/record_trend_and_gate.py (exit code 3)
+Used by: scripts/gates/record_trend_and_gate.py (exit code 3)
 Does NOT: read files, compute kappa (kappa_stats/panel_metrics own the
          arithmetic), or judge the engine's rates (regression_gate does).
 

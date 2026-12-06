@@ -87,7 +87,7 @@ mypy_path = "src"
 strict = true
 ignore_missing_imports = true
 
-# evals/ is checked separately via `make type-evals` (scripts/mypy_evals_ratchet.py)
+# evals/ is checked separately via `make type-evals` (scripts/gates/mypy_evals_ratchet.py)
 # to track its error count independently. Current baseline: 16 errors (.mypy_evals_baseline).
 
 [tool.coverage.run]

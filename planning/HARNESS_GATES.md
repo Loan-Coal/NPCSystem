@@ -41,9 +41,9 @@ then grows invisibly. Instead we commit a **baseline that can only decrease**:
 - `scripts/evals_baseline.txt` — the same, for `evals/`.
 - `contracts/openapi_v1.json` — raw `app.openapi()` dump; the gate extracts its baseline from it; only a deliberate break moves it.
 - `.mypy_baseline` / `.mypy_baseline_demo` — grandfathered mypy error counts.
-- `scripts/integration_baseline.txt` — known-failing integration tests, by node id.
+- `scripts/gates/integration_baseline.txt` — known-failing integration tests, by node id.
 - `scripts/engine_logs_baseline.txt`, `scripts/check_test_quality_baseline.txt`,
-  `scripts/dead_keywords_baseline.txt` — the R1.8 gates' counts.
+  `scripts/gates/dead_keywords_baseline.txt` — the R1.8 gates' counts.
 
 Run `make harness-status` for every current value. They are deliberately not written here.
 

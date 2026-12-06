@@ -2,7 +2,7 @@
 Module: test_mypy_evals_ratchet
 Layer: test (unit)
 Purpose: Pin that the evals/ mypy ratchet keeps its own incremental cache, apart from `make type`.
-Dependencies: pathlib; scripts/mypy_evals_ratchet.py
+Dependencies: pathlib; scripts/gates/mypy_evals_ratchet.py
 Used by: pytest (make test / make check)
 
 Why this exists: `make type` (mypy src/) and `make type-evals` (mypy evals/) shared
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(_REPO_ROOT / "scripts"))
+sys.path.insert(0, str(_REPO_ROOT / "scripts" / "gates"))
 
 from mypy_evals_ratchet import MYPY_COMMAND  # noqa: E402
 

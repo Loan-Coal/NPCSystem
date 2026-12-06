@@ -1,7 +1,7 @@
 """
 Module: tests.unit.scripts.test_record_trend_and_gate
 Layer: tests
-Purpose: Unit tests for scripts/record_trend_and_gate.py — assembling a
+Purpose: Unit tests for scripts/gates/record_trend_and_gate.py — assembling a
          TrendRow from a completed run's artifacts (EVAL-P23.1/P23.3 glue),
          resolving the ONE baseline both the compare step and the gate use
          (DEC-191 Defect A/B), and the four-way exit contract including exit 3,
@@ -19,7 +19,7 @@ import shutil
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "gates"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "evals"))
 
 import pytest  # noqa: E402
