@@ -6,7 +6,6 @@ server start.
 
 ## Belongs here
 
-- `canned/` — per-NPC canned prompts for eval scenarios.
 - `eval/` — judge prompts (`tone_judge.yaml`, etc.).
 - Top-level YAML files — default and per-role system prompts for eval runs.
 

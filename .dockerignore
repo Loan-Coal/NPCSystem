@@ -32,6 +32,7 @@ tests/
 # installed src/ package). Excluding these shrinks the build context and image.
 transcripts/
 demo_game/
+!demo_game/fixtures/canned/
 e2e/
 evals/
 server_ui/

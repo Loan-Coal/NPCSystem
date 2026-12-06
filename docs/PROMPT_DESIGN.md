@@ -249,7 +249,7 @@ Example output: "The tax collector arrived months ago, they say"
 
 ## Fallback Response Format
 
-`prompts/canned/<archetype>.yaml` (`CANNED_RESPONSES_DIR`), read by the degradation ladder
+`demo_game/fixtures/canned/<archetype>.yaml` (`CANNED_RESPONSES_DIR`), read by the degradation ladder
 in `engines/dialogue/degradation.py`, which falls back to `default.yaml`. When the LLM client
 itself fails (timeout, request error, invalid output) it serves the single
 `DEFAULT_FALLBACK_PAYLOAD` defined in the same module (T28.2).

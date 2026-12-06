@@ -748,7 +748,7 @@ Dialogue requests degrade through tiers if upstream components are slow or unava
 |---|---|---|---|
 | `full` | Normal operation | Graph Tier A + RAG Tier B + LLM | `DIALOGUE_FULL_TIMEOUT_SECONDS` (default 30s) |
 | `graph_only` | RAG unavailable or full tier timeout | Graph Tier A + LLM (no RAG) | `DIALOGUE_GRAPH_ONLY_TIMEOUT_SECONDS` (default 15s) |
-| `canned` | Neo4j unavailable or graph_only timeout | Pre-written archetype response from `prompts/canned/<archetype>.yaml` | < 50 ms |
+| `canned` | Neo4j unavailable or graph_only timeout | Pre-written archetype response from `demo_game/fixtures/canned/<archetype>.yaml` | < 50 ms |
 
 The `degradation_level` field is returned in every `DialogueResponse`. When the canned tier fires, relation mutation and emotion updates are skipped (the graph may be unavailable).
 
@@ -764,9 +764,9 @@ Prompt templates live in `prompts/`. Two sub-directories:
 
 | Directory | Contents |
 |---|---|
-| `prompts/canned/` | Per-archetype canned response YAML files (`default.yaml`, `guard.yaml`, etc.) Used by degradation tier 3. |
-| `src/npc_engine/prompts/<engine>/` | Versioned runtime LLM prompt YAML (eval-judge prompts under `src/npc_engine/prompts/eval/`). The root `prompts/` holds canned YAML only. |
+| `demo_game/fixtures/canned/` | Per-archetype canned response YAML files (`default.yaml`, `guard.yaml`, etc.) Used by degradation tier 3. |
+| `src/npc_engine/prompts/<engine>/` | Versioned runtime LLM prompt YAML (eval-judge prompts under `src/npc_engine/prompts/eval/`). The root `prompts/` holds eval judge prompts only. |
 
-**Editing a canned response:** edit the relevant `prompts/canned/<archetype>.yaml` and restart (no code change needed).
+**Editing a canned response:** edit the relevant `demo_game/fixtures/canned/<archetype>.yaml` and restart (no code change needed).
 
-**Adding a new archetype:** create `prompts/canned/<new_archetype>.yaml` following the existing format. The degradation module will pick it up automatically; the handler passes `archetype="default"` for now (TODO: derive archetype from graph at runtime).
+**Adding a new archetype:** create `demo_game/fixtures/canned/<new_archetype>.yaml` following the existing format. The degradation module will pick it up automatically; the handler passes `archetype="default"` for now (TODO: derive archetype from graph at runtime).

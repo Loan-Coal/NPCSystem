@@ -3195,7 +3195,7 @@ Done when:
 
 LOC: 0 non-test (`.spec` is not counted). ✅ AUTO (T35.2, 2026-12-06)
 
-- [ ] **T35.3** Move `prompts/canned/` to `demo_game/fixtures/canned/`
+- [x] **T35.3** Move `prompts/canned/` to `demo_game/fixtures/canned/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv prompts/canned demo_game/fixtures/canned`; `src/npc_engine/config.py` :126
 (`CANNED_RESPONSES_DIR` default); `.env.example`; `.dockerignore` (add `!demo_game/fixtures/canned/` after the
@@ -3223,7 +3223,7 @@ Done when:
 - `git grep -n "prompts/canned" -- . ':!planning/archive' ':!planning/audit-2026-11'` prints nothing;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T35.3, 2026-12-06)
 
 - [ ] **T35.4** Move the six loose evals test files into `tests/unit/evals/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

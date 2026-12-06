@@ -118,7 +118,7 @@ a number here without one of these comments.
 | [src/npc_engine/engines/dialogue/](src/npc_engine/engines/dialogue/) | Dialogue orchestration, degradation tiers |
 | [src/npc_engine/type_registry/](src/npc_engine/type_registry/) | Schema contracts and runtime registry |
 | [src/npc_engine/retrieval/](src/npc_engine/retrieval/) | Context assembly, cache, embedding reconciler |
-| [prompts/canned/](prompts/canned/) | Canned response YAML files per archetype |
+| [demo_game/fixtures/canned/](demo_game/fixtures/canned/) | Canned response YAML files per archetype |
 | [evals/](evals/) | Eval runner, matchers, cases, reports |
 | [e2e/scenarios/](e2e/scenarios/) | E2E story scenarios with transcript output |
 | [docs/overview.md](docs/overview.md) | Repo layout, stack, and where things live |

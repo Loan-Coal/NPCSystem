@@ -37,8 +37,8 @@ import yaml
 #: Pinned by tests/unit/evals/test_guard_prefix_scopes.py.
 GUARD_PREFIXES: tuple[str, ...] = ("case_adv_", "case_neg_")
 
-#: The engine's one canned-fallback store (T28.2): prompts/canned/<archetype>.yaml.
-CANNED_DIR = Path(__file__).resolve().parents[1] / "prompts/canned"
+#: The engine's one canned-fallback store (T28.2): demo_game/fixtures/canned/<archetype>.yaml.
+CANNED_DIR = Path(__file__).resolve().parents[1] / "demo_game/fixtures/canned"
 
 # Rubric for the auto-injected in-character check. Judges npc_response alone, so it
 # targets liveness (catches blank, system-like, or curt over-refusals), while each

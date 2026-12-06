@@ -57,7 +57,7 @@ These rules supplement the layer model and code-style sections above. Rules mark
 - **Never swallow errors** (strict): every `except` block must re-raise, raise a domain
   error, or log-and-re-raise. No `except: pass` or `except Exception: pass`.
 - **Engine boundary fallback contracts** (strict): LLM timeout → serve
-  the canned line (`prompts/canned/*.yaml`, else `DEFAULT_FALLBACK_PAYLOAD`); Neo4j unavailable → raise `GraphUnavailableError` → API 503.
+  the canned line (`demo_game/fixtures/canned/*.yaml`, else `DEFAULT_FALLBACK_PAYLOAD`); Neo4j unavailable → raise `GraphUnavailableError` → API 503.
   Document the fallback in the function docstring.
 - **No try/except around internal invariants** (strict): only validate at system
   boundaries. Internal calls to functions you control are covered by type hints and Pydantic.
