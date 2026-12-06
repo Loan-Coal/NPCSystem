@@ -20,6 +20,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel
 
+import engine_client
 import matchers
 import preconditions
 
@@ -383,17 +384,14 @@ def run(
     """
     effective_admin_url = admin_url if admin_url is not None else base_url
     cases = _load_fixture(fixture_path)
-    # Engine auth middleware accepts only `Authorization: Bearer` (not X-API-Key).
-    headers = {"Authorization": f"Bearer {api_key}"}
     results: list[dict[str, Any]] = []
     outcomes: list[str] = []
 
-    with httpx.Client(headers=headers) as client:
+    with engine_client.make_engine_client(base_url, api_key) as client:
         try:
-            health = client.get(f"{base_url}/health", timeout=5.0)
-            health.raise_for_status()
-        except Exception as exc:
-            print(f"Server not reachable at {base_url}: {exc}", file=sys.stderr)
+            engine_client.check_server_reachable(client, base_url)
+        except engine_client.EngineUnreachableError as exc:
+            print(str(exc), file=sys.stderr)
             return 2
 
         # Clean-state guard: reset world_state to the declared age_of_peace baseline so a
@@ -444,9 +442,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Anti-hallucination eval runner for NPC Engine"
     )
-    parser.add_argument("--base-url", default="http://localhost:8000")
+    engine_client.add_engine_args(parser)
     parser.add_argument("--admin-url", default=None, help="Admin API base URL (default: same as --base-url)")
-    parser.add_argument("--api-key", default="eval-key-change-me")
     parser.add_argument(
         "--fixture",
         default="evals/cases/anti_hallucination_demo.json",

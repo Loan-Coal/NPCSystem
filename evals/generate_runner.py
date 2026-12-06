@@ -18,12 +18,12 @@ from __future__ import annotations
 
 import argparse
 import logging
-import os
 import sys
 from pathlib import Path
 
 import httpx
 
+import engine_client
 from eval_records import write_generation_dir, write_transcript
 from generation_collection import collect_records
 from paired_arms import PairedArmsError, parse_profiles, run_paired
@@ -37,7 +37,6 @@ from runner import _load_cases
 # Constants
 # ---------------------------------------------------------------------------
 
-_DEFAULT_BASE_URL: str = "http://localhost:8000"
 _TRANSCRIPT_STEM: str = "eval_generation"
 
 _logger = logging.getLogger(__name__)
@@ -153,8 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         Exit code (0 on success, 2 on connectivity error).
     """
     parser = argparse.ArgumentParser(description="NPC Engine eval generation pass")
-    parser.add_argument("--base-url", default=_DEFAULT_BASE_URL)
-    parser.add_argument("--api-key", default=os.getenv("API_KEY_SECRET", "eval-key-change-me"))
+    engine_client.add_engine_args(parser)
     parser.add_argument("--cases", default="evals/cases", type=Path)
     parser.add_argument("--fixture", default="evals/cases/anti_hallucination_demo.json", type=Path)
     parser.add_argument("--out", default="evals/generations", type=Path)
@@ -182,12 +180,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     profiles = _validated_profiles(args)
 
-    headers = {"Authorization": f"Bearer {args.api_key}"}
-    with httpx.Client(headers=headers) as client:
+    with engine_client.make_engine_client(args.base_url, args.api_key) as client:
         try:
-            client.get(f"{args.base_url}/health", timeout=5.0).raise_for_status()
-        except Exception as exc:
-            print(f"Server not reachable at {args.base_url}: {exc}", file=sys.stderr)
+            engine_client.check_server_reachable(client, args.base_url)
+        except engine_client.EngineUnreachableError as exc:
+            print(str(exc), file=sys.stderr)
             return 2
 
         yaml_cases = _load_cases(args.cases)

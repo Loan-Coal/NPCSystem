@@ -17,13 +17,13 @@ Exit code 2: configuration or connectivity error.
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
 import httpx
 import yaml
 
+import engine_client
 import preconditions
 from guard_expectations import (
     FALLBACK_LINES,
@@ -231,8 +231,7 @@ def _run_case(case: dict, client: httpx.Client, base_url: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="NPC Engine eval runner")
-    parser.add_argument("--base-url", default="http://localhost:8000")
-    parser.add_argument("--api-key", default=os.getenv("API_KEY_SECRET", "eval-key-change-me"))
+    engine_client.add_engine_args(parser)
     parser.add_argument("--cases", default="evals/cases", type=Path)
     parser.add_argument("--reports", default="evals/reports", type=Path)
     parser.add_argument(
@@ -253,15 +252,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No eval cases found in {args.cases}", file=sys.stderr)
         return 2
 
-    headers = {"Authorization": f"Bearer {args.api_key}"}
     results: list[dict] = []
 
-    with httpx.Client(headers=headers) as client:
+    with engine_client.make_engine_client(args.base_url, args.api_key) as client:
         try:
-            health = client.get(f"{args.base_url}/health", timeout=5.0)
-            health.raise_for_status()
-        except Exception as exc:
-            print(f"Server not reachable at {args.base_url}: {exc}", file=sys.stderr)
+            engine_client.check_server_reachable(client, args.base_url)
+        except engine_client.EngineUnreachableError as exc:
+            print(str(exc), file=sys.stderr)
             return 2
 
         if args.reset_world:

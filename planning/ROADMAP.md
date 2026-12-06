@@ -3393,7 +3393,7 @@ duplication that grew with it is gone. Runs after T17, T24.1 and T30.2, which de
   `make check-evals-rules-update` and the matching mypy update; the count of entries must not rise.
 - Each new package gets an `__init__.py` with a module docstring.
 
-- [ ] **T36.1** One engine-client helper for the four eval runners
+- [x] **T36.1** One engine-client helper for the four eval runners
 Files: a new `evals/engine_client.py`; `evals/runner.py` :256-290; `evals/generate_runner.py` :147-200;
 `evals/anti_hallucination_runner.py` :360-430; `evals/retrieval_runner.py` :272-310; tests in `tests/unit/evals/`.
 Deps: T17, T24.1, T30.2, T32.3b3, T32.3c, T35.4
@@ -3415,7 +3415,7 @@ Done when:
   is 0 for each file;
 - `make check` is green.
 
-LOC: about −40 non-test (evals).
+LOC: about −40 non-test (evals). ✅ AUTO (T36.1, 2026-12-06)
 
 - [ ] **T36.2** Split `runner._run_case`, `runner.main` and `anti_hallucination_runner._classify_case`
 Files: `evals/runner.py` :66-228,256-348; `evals/anti_hallucination_runner.py` :186-290; `scripts/evals_baseline.txt`;
