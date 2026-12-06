@@ -236,3 +236,23 @@ def test_a_lost_session_starts_fresh_on_a_clean_tree(tmp_path: Path) -> None:
                 SEQ_DIR=tmp_path.as_posix(), PY_RUN="true")
     assert "CALL --session-id " in out, out
     assert "rc=0 calls=2 half=" in out.splitlines(), out
+
+
+def test_a_dry_run_lands_resumes_and_tags_nothing(tmp_path: Path) -> None:
+    """2026-12-06: a dry run landed three recovered branches on the loop branch, with no gate."""
+    repo, base = _interrupted_worktree(tmp_path)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "feat: P.1\n\nLoop-Status: TASK_COMPLETE")
+    _git(repo, "checkout", "-q", "--detach", base)
+    before = _git(repo, "for-each-ref")
+    out = _bash(_PRELUDE + r"""
+cd "$TMP_REPO" || exit 9
+DRY_RUN=1; WORKERS=2
+start_worker() { echo "STARTED $*"; }
+echo "P P.1 $SID $BASE 0" > "$LOOP_STATE_DIR/resume-w1"
+recover_pool_branches; resume_interrupted; write_night_tag
+echo "queue=${#LAND_QUEUE[@]} done=$DRY_DONE records=$(ls "$LOOP_STATE_DIR" | grep -c resume-)"
+""", tmp_path, TMP_REPO=repo.as_posix(), BASE=base, SID=_SESSION,
+                ROADMAP_FILE=(repo / "ROADMAP.md").as_posix())
+    assert "queue=0 done=P.1 records=1" in out and "STARTED" not in out, out
+    assert _git(repo, "for-each-ref") == before

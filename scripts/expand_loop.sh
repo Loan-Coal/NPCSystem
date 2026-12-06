@@ -675,6 +675,7 @@ write_night_tag() {
   # Stamps the run's end as a local git tag. Idempotent: -f overwrites a prior tag
   # for the same date so a second run on the same night always moves it to HEAD.
   local tag="loop-night-$(date +%F)"
+  [ "$DRY_RUN" = "1" ] && return 0
   git tag -f "$tag" >/dev/null 2>&1 && log "night tag: $tag" \
     || log "WARN: could not write night tag $tag"
 }

@@ -157,6 +157,7 @@ resume_interrupted() {
   # record that no longer fits is dropped, and the scheduler offers that task fresh. Returns 1
   # while an eval-stack task still waits for its turn: nothing else may start (it runs alone).
   local f k phase task session base stack wt
+  [ "$DRY_RUN" = "1" ] && return 0
   for f in "$LOOP_STATE_DIR"/resume-w*; do
     [ -f "$f" ] || continue
     k="${f##*resume-w}"; wt="$(pool_path "$k")"
@@ -430,12 +431,17 @@ recover_pool_branches() {
     [ -n "$ref" ] || continue
     task="${ref#loop/}"
     if grep -qF -- "- [x] **$task**" "$ROADMAP_FILE"; then
+      [ "$DRY_RUN" = "1" ] && continue
       release_task_branch "$task"; git branch -q -D "$ref" 2>/dev/null || true; continue
     fi
     git merge-base --is-ancestor "$sha" HEAD && continue
     git log -1 --format=%B "$sha" | grep -q '^Loop-Status: TASK_COMPLETE' || continue
     # The loop branch only fast-forwards, so the merge-base is the tip the task started on.
     if is_finished_commit "$sha" "$(git merge-base "$sha" HEAD)"; then
+      # A dry run gates nothing, so it must land nothing: count the task as done and move on.
+      if [ "$DRY_RUN" = "1" ]; then
+        log "dry run: would gate and land recovered $task"; DRY_DONE="$(_csv_add "$DRY_DONE" "$task")"; continue
+      fi
       LAND_QUEUE+=("$task $sha"); log "recovered finished work from a previous run: $task"
     else
       flag_for_human "loop/$task not recovered" \
