@@ -9687,6 +9687,8 @@ ratchet had 4 lines of headroom and the funding deletions waited on all of T33 (
 **Not changed.** `MAX_BLOCKED_TASKS`; the owner may pass `--max-blocked` per night. A live-check task that is not
 exclusive can still overlap a T2 rebuild of the eval stack; the next night shows whether that happens.
 
+---
+
 ## DEC-376: The overnight loop shares the machine: a cross-repo GPU lock and reset-aware usage sleeps
 **Date:** 2026-12-04 · **Status:** ✅ ACCEPTED (owner)
 
@@ -9708,3 +9710,19 @@ T10.1, 2026-09-18) was not recognised, so tasks were resumed and blocked instead
 
 **Not changed.** Docker services stay up as before (they hold no VRAM). The worktree guard still stops the night if
 `../npc-engine-release` changes during a task: the demo's night work never touches it.
+
+---
+
+## DEC-377: Only an eval-stack task takes the GPU lock
+**Date:** 2026-12-06 · **Status:** ✅ ACCEPTED (owner request)
+
+**Context.** DEC-376 took the cross-repo GPU lock for every *exclusive* task. Exclusive means "ledger file or eval
+stack" (`is_exclusive`); only the eval stack drives Ollama. A ledger-only task (docs, baselines) held the lock for its
+whole run and kept AssetLab/Hunyuan3D off an idle GPU.
+
+**Decision.** `roadmap_cursor.py --ready` rows gain `STACK=<0|1>` (`needs_stack`); `loop_pool.sh` calls
+`compat_gpu_lock_try` only when `STACK=1`. Exclusivity (no parallel workers) is unchanged.
+
+**Not changed.** The lock is advisory and never blocked other apps (Chrome, games). A `STACK=1` task still holds it for
+its whole run, not per Ollama call: its Ollama use is spread across the worker, so per-call locking would add churn and
+mid-task model reloads. The end-of-night live demo already holds it only for the demo.
