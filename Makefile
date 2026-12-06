@@ -36,7 +36,7 @@ install:
 # Requires: pip install -e .[packaging]  (build-time only, not a runtime or dev dep).
 # Output:   dist/npc_engine_server/npc_engine_server[.exe]
 package:
-	$(PYTHON) -m PyInstaller packaging/npc_engine.spec --distpath dist/npc_engine_server --workpath build/pyinstaller --noconfirm
+	$(PYTHON) -m PyInstaller scripts/npc_engine.spec --distpath dist/npc_engine_server --workpath build/pyinstaller --noconfirm
 
 run:
 	uvicorn npc_engine.main:app --reload --reload-include="*.yaml" --reload-include="*.json"

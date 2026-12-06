@@ -7,7 +7,7 @@ Purpose: Full-stack launcher for the packaged NPC Engine (SHIP-04). Starts Neo4j
          that the Unity game process spawns on startup and kills on exit.
 Dependencies: npc_engine.setup.stack_launcher, npc_engine.setup.neo4j_manager,
               npc_engine.setup.ollama_manager; stdlib asyncio/sys.
-Used by: PyInstaller packaging (packaging/npc_engine.spec); direct dev invocation.
+Used by: PyInstaller packaging (scripts/npc_engine.spec); direct dev invocation.
 """
 from __future__ import annotations
 

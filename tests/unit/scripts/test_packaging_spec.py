@@ -2,7 +2,7 @@
 Module: tests.unit.scripts.test_packaging_spec
 Layer: tests
 Purpose: Pin the PyInstaller spec's bundled-asset list (R5.3, CR-L12-02) — every source
-         path in packaging/npc_engine.spec must exist, and the spec must bundle every
+         path in scripts/npc_engine.spec must exist, and the spec must bundle every
          runtime asset pattern that pyproject.toml's package-data declares.
 Dependencies: ast, pathlib, tomllib, pytest
 Used by: make test (pytest discovery), make check via test-cov
@@ -27,7 +27,7 @@ from pathlib import Path
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_SPEC_PATH = _REPO_ROOT / "packaging" / "npc_engine.spec"
+_SPEC_PATH = _REPO_ROOT / "scripts" / "npc_engine.spec"
 _PYPROJECT_PATH = _REPO_ROOT / "pyproject.toml"
 _PACKAGE_ROOT = _REPO_ROOT / "src" / "npc_engine"
 _ANALYSIS_CALL = "Analysis"
@@ -39,7 +39,7 @@ def _path_bindings() -> dict[str, Path]:
 
     The bindings are read from the spec source rather than assumed, because the spec
     derives them from SPECPATH — which PyInstaller sets to the directory CONTAINING
-    the spec (packaging/), not the repo root. Assuming the intended value here would
+    the spec (scripts/), not the repo root. Assuming the intended value here would
     make this gate green while the build was broken.
     """
     bindings: dict[str, Path] = {"SPECPATH": _SPEC_PATH.parent}
@@ -145,7 +145,7 @@ def _is_bundled(asset: Path, sources: list[Path]) -> bool:
 def test_every_bundled_path_exists() -> None:
     missing = [source for source, _ in read_spec_datas() if not source.exists()]
     assert not missing, (
-        "packaging/npc_engine.spec bundles paths that do not exist:\n"
+        "scripts/npc_engine.spec bundles paths that do not exist:\n"
         + "\n".join(f"  {path.relative_to(_REPO_ROOT).as_posix()}" for path in missing)
     )
 
@@ -167,7 +167,7 @@ def test_spec_bundles_every_package_data_pattern() -> None:
 def test_entry_script_exists() -> None:
     script = read_spec_entry_script()
     assert script.exists(), (
-        "packaging/npc_engine.spec's Analysis() entry script does not resolve: "
+        "scripts/npc_engine.spec's Analysis() entry script does not resolve: "
         f"{script} — SPECPATH is the spec's own directory, not the repo root."
     )
 

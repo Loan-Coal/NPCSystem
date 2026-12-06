@@ -23,9 +23,7 @@ LINE_CAP = 30
 # Each entry maps a folder name to the reason it is exempt.
 # Hidden directories (names starting with ".") are excluded automatically and
 # are not listed here — the loop below skips them before reaching this dict.
-_EXCLUSIONS: dict[str, str] = {
-    "packaging": "T35.2 (DEC-329) will delete this folder; T35.2 removes this exclusion.",
-}
+_EXCLUSIONS: dict[str, str] = {}
 
 
 def _tracked_top_level_folders(repo_root: Path) -> list[str]:

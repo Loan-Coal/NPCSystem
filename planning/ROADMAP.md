@@ -3171,7 +3171,7 @@ Done when:
 
 LOC: about −30 non-test (scripts). ✅ AUTO (T35.1, 2026-12-03)
 
-- [ ] **T35.2** Move `packaging/npc_engine.spec` into `scripts/`
+- [x] **T35.2** Move `packaging/npc_engine.spec` into `scripts/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv packaging/npc_engine.spec scripts/npc_engine.spec`; `Makefile` :33-37; `pyproject.toml` :36;
 `tests/unit/scripts/test_packaging_spec.py` :5,30; `README.md` and `docs/` lines naming the old path;
@@ -3193,7 +3193,7 @@ Done when:
 - `git grep -n "packaging/npc_engine.spec" -- . ':!planning/archive' ':!planning/audit-2026-11'` prints nothing;
 - `make check` is green.
 
-LOC: 0 non-test (`.spec` is not counted).
+LOC: 0 non-test (`.spec` is not counted). ✅ AUTO (T35.2, 2026-12-06)
 
 - [ ] **T35.3** Move `prompts/canned/` to `demo_game/fixtures/canned/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

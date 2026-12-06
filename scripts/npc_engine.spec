@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller spec for the NPC Engine packaged server (SHIP-04).
 #
-# Build with:  pyinstaller packaging/npc_engine.spec
+# Build with:  pyinstaller scripts/npc_engine.spec
 #              (run from the repo root; pyinstaller must be installed)
 #
 # Output:  dist/npc_engine/npc_engine_server[.exe]
@@ -17,8 +17,8 @@
 
 from pathlib import Path
 
-# SPECPATH is the directory CONTAINING this spec (packaging/), not the repo root.
-# Without .parent every path below resolved under packaging/ and the build died on
+# SPECPATH is the directory CONTAINING this spec (scripts/), not the repo root.
+# Without .parent every path below resolved under scripts/ and the build died on
 # the entry script before it ever read datas (R5.3, CR-L12-02).
 REPO_ROOT = Path(SPECPATH).parent
 SRC_ROOT = REPO_ROOT / "src"
