@@ -3765,7 +3765,7 @@ Done when:
 
 LOC: about +20 non-test (src). ✅ AUTO (T37.6, 2026-12-06)
 
-- [ ] **T37.7** Gossip pair selection fetches goal data concurrently, at depth 3
+- [x] **T37.7** Gossip pair selection fetches goal data concurrently, at depth 3
 Files: `src/npc_engine/engines/gossip/pair_selector.py` :78-100; `tests/unit/engines/test_gossip_n_plus_one.py` or a
 new test; `scripts/rules_baseline.txt`.
 Deps: none
@@ -3789,7 +3789,7 @@ Done when:
   longer violates;
 - `make check` is green.
 
-LOC: about −5 non-test (src).
+LOC: about −5 non-test (src). ✅ AUTO (T37.7, 2026-12-06)
 
 - [x] **T37.8** Tick-loop small fixes
 Files: `src/npc_engine/scheduler/tick_scheduler.py` (`_advance_ticks`, and the `_max_per_minute` read);
