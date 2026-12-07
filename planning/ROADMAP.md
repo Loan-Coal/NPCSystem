@@ -4280,7 +4280,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T39.8, 2026-12-07)
 
-- [ ] **T39.9** Cover the quest repositories' write paths
+- [x] **T39.9** Cover the quest repositories' write paths
 Files: new or extended tests under `tests/unit/graph/` for `quest_reward_repository.py`, `quest_repository.py`
 and `quest_generation_repository.py`.
 Deps: T39.1c, T39.1d
@@ -4298,7 +4298,7 @@ Done when:
 - each of the three files reports 80% or more in the coverage command;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T39.9, 2026-12-07)
 
 - [x] **T39.10** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*
