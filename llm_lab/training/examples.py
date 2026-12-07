@@ -16,6 +16,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from llm_lab.replay import DialogueGeneration, Scene
+from npc_engine.engines.dialogue.system_state_context import SaleItem, SystemStateContext  # isort: skip
 
 _PLAYER = "player_training"
 _START = '{"year": 1, "season": "spring", "day": 1, "time_of_day": "morning"}'
@@ -63,11 +64,9 @@ class World(_Strict):
 
 
 class Trade(_Strict):
-    """A trade in progress with the NPC as seller."""
+    """A trade in progress for one item of the NPC's stock, which also gives its price."""
 
     item_id: str
-    item_type: str
-    center_price: int
     current_offer: int
 
 
@@ -88,7 +87,7 @@ class Example(_Strict):
     player: str
     relation: tuple[int, int, int] = (0, 0, 0)
     chat: list[str] = []
-    can_trade: bool = False
+    stock: list[SaleItem] = []
     trade: Trade | None = None
     quest: Quest | None = None
     target: DialogueGeneration
@@ -127,6 +126,7 @@ def to_scene(example: Example, worlds: dict[str, World]) -> Scene:
         A scene that `llm_lab.replay.build_request` turns into a prompt.
     Raises:
         KeyError: If no world has the NPC.
+        ValueError: If the NPC trades an item it does not have.
     """
     world = next((w for w in worlds.values() if example.npc in w.npcs), None)
     if world is None:
@@ -161,7 +161,7 @@ def to_scene(example: Example, worlds: dict[str, World]) -> Scene:
         },
     }
     if example.trade:
-        context = {"active_negotiation": _negotiation(example.trade, example.npc), **context}
+        context = {"active_negotiation": _negotiation(example), **context}
     return Scene(
         key=example.id, npc_id=example.npc, player_id=_PLAYER, player_message=example.player, context=context
     )
@@ -202,15 +202,20 @@ def _quest(example: Example) -> dict[str, Any]:
 
 
 def _system_state(example: Example) -> dict[str, Any]:
-    can_trade = example.can_trade or example.trade is not None
-    status = example.quest.status if example.quest else None
-    return {"npc_can_trade": can_trade, "npc_item_count": int(can_trade), "player_quest_status": status}
+    return SystemStateContext(
+        npc_can_trade=bool(example.stock), npc_item_count=len(example.stock), items_for_sale=tuple(example.stock),
+        player_quest_status=example.quest.status if example.quest else None,
+    ).model_dump(mode="json")
 
 
-def _negotiation(trade: Trade, seller: str) -> dict[str, Any]:
+def _negotiation(example: Example) -> dict[str, Any]:
+    trade = example.trade
+    item = next((item for item in example.stock if trade and item.id == trade.item_id), None)
+    if trade is None or item is None:
+        raise ValueError(f"{example.id}: the traded item is not in stock")
     return {
-        "item_id": trade.item_id, "item_type": trade.item_type, "seller_id": seller,
-        "center_price": trade.center_price, "threshold": trade.center_price, "current_offer": trade.current_offer,
+        "item_id": item.id, "item_type": item.type, "seller_id": example.npc,
+        "center_price": item.price, "threshold": item.price, "current_offer": trade.current_offer,
         "moves": [{"kind": "currency_offer", "value": trade.current_offer, "accepted": False}],
         "status": "open", "accumulated_band": 0.0,
     }

@@ -23,11 +23,14 @@ _SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)")
 # A capital letter after a lower-case word or comma: a name, not the start of a sentence.
 _NAME = re.compile(r"(?<=[a-z,] )[A-Z][a-z]+")
 _PRONOUN_FORMS = {"I"}
-_NUMBER = re.compile(
-    r"\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|eighteen|twenty|thirty|forty|fifty|hundred)\b",
-    re.IGNORECASE,
-)
-_DIGITS = {"twelve": "12", "eighteen": "18"}
+_SMALL = (
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen "
+    "nineteen twenty"
+).split()
+_DIGITS = {word: str(number) for number, word in enumerate(_SMALL, 2)} | {
+    "thirty": "30", "forty": "40", "fifty": "50", "hundred": "100",
+}
+_NUMBER = re.compile(rf"\b(?:\d+|{'|'.join(_DIGITS)})\b", re.IGNORECASE)
 
 
 def find_problems(examples: Sequence[Example], scenes: Mapping[str, Scene]) -> list[str]:
@@ -53,8 +56,8 @@ def find_problems(examples: Sequence[Example], scenes: Mapping[str, Scene]) -> l
 def _action_problems(example: Example) -> list[str]:
     """Return actions that the scene does not allow."""
     action = example.target.action
-    if action.type == "propose_trade" and not (example.can_trade or example.trade):
-        return [f"{example.id}: proposes a trade but has nothing to sell"]
+    if action.type == "propose_trade" and action.target_id not in {item.id for item in example.stock}:
+        return [f"{example.id}: proposes to sell something it does not have"]
     if action.type == "claim_completion" and (example.quest is None or action.target_id != example.quest.quest_id):
         return [f"{example.id}: completes a quest the player is not on"]
     return []

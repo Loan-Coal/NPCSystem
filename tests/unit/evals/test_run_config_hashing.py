@@ -24,7 +24,7 @@ from _run_config_hashing import (
     resolve_engine_hashes,
 )
 
-_STUB_PROMPT_VERSION = "stage_b_v3.0"
+_STUB_PROMPT_VERSION = "stage_b_v3.1"
 
 
 def _make_prompt_tree(tmp_path: Path) -> Path:

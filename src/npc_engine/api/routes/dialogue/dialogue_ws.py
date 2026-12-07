@@ -22,10 +22,11 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from npc_engine.api.rate_limit import _TokenBucket
 from npc_engine.api.dependencies import (
     build_dialogue_handler,
+    get_db_session,
     get_llm_client,
     get_llm_config,
 )
-from npc_engine.api.dependencies_engines import get_proactive_queue
+from npc_engine.api.dependencies_engines import get_pricing_engine, get_proactive_queue
 from npc_engine.api.dependencies_infra import get_dialogue_engine_model_config
 from npc_engine.api.routes.dialogue.ws_frames import (
     DoneFrame,
@@ -33,9 +34,11 @@ from npc_engine.api.routes.dialogue.ws_frames import (
     ProactiveLineFrame,
     TokenFrame,
 )
-from npc_engine.api.schemas import DialogueRequest
+from npc_engine.api.schemas import DialogueRequest, DialogueResponse
 from npc_engine.auth.api_key import resolve_scope_from_authorization
 from npc_engine.config import get_settings
+from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
+from npc_engine.engines.dialogue.system_state_context import resolve_system_state
 from npc_engine.engines.proactive_dialogue.models import ProactiveLine
 from npc_engine.engines.proactive_dialogue.proactive_queue import ProactiveQueue
 from npc_engine.utils.errors import AuthError
@@ -281,6 +284,15 @@ async def _await_handle_or_disconnect(
     return handle_task.result()
 
 
+async def _handle_with_state(handler: DialogueHandler, request: DialogueRequest) -> DialogueResponse:
+    """Run the turn with the same live trade and quest facts as POST /dialogue."""
+    async with contextlib.asynccontextmanager(get_db_session)() as session:
+        state = await resolve_system_state(
+            session=session, npc_id=request.npc_id, player_id=request.player_id, pricing_engine=get_pricing_engine(),
+        )
+    return await handler.handle(request=request, system_state_context=state)
+
+
 async def _run_first_turn(websocket: WebSocket, settings: Any) -> str:
     """Execute the first-turn dialogue exchange and return the player_id.
 
@@ -310,7 +322,7 @@ async def _run_first_turn(websocket: WebSocket, settings: Any) -> str:
         llm_config=get_llm_config(),
         engine_model_config=engine_model_config,
     )
-    handle_task = asyncio.create_task(handler.handle(request=request))
+    handle_task = asyncio.create_task(_handle_with_state(handler, request))
     final_response = await _await_handle_or_disconnect(handle_task, websocket)
     for chunk in _iter_token_chunks(final_response.npc_response):
         await websocket.send_json(TokenFrame(data=chunk).model_dump())

@@ -7782,3 +7782,12 @@ Deleting the file requires `Pre-approved: file-deletion`.
 **To fix:**
 - retry a bare `Execution error` with backoff (for example 1, 5 and 15 minutes) before halting;
 - treat a guard that crashed (exit code above 1, or a traceback) as "guard failed", not as a leak, and say so in the report.
+
+## [FIXED] ISSUE-500: A trader cannot see what it sells, so it must refuse or invent
+**Found:** 2026-12-07, while writing the LLM lab training pilot. Numbered from 500 so it cannot collide with ids the loop allocates.
+**Fixed:** 2026-12-07, in DEC-402
+**Severity:** P2 (annoying)
+**Where:** `src/npc_engine/retrieval/context/context_slots.py` (`owned_items`, `default_enabled=False`); `system_v1.yaml` Rule 11
+**Description:** The prompt tells an NPC that it can trade and how many items it has, but never which. Rule 11 asks for the first item id "from `items`", which is in no context. "What goods do you have?" therefore has no good answer, with any model. Only a trade already in progress names its item.
+**Why deferred:** it changes what every prompt contains and spends context tokens, so it is the owner's choice.
+**To fix:** enable the `owned_items` slot with name, id, type and price only, point Rule 11 at it, then add trade examples to `llm_lab/training/`.

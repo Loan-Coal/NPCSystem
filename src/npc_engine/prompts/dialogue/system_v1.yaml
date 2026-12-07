@@ -169,8 +169,8 @@ system: >-
       naturally in your response and set the `action` field accordingly.
       - kind = "propose_trade": If the player asks about buying, trading, or
         item prices, set `action.type = "propose_trade"`,
-        `action.target_id` = the first item id from `items`,
-        `action.parameters.item_type` = the item type.
+        `action.target_id` = the `id` of the item in `system_state.items_for_sale`
+        that fits best, `action.parameters.item_type` = its `type`.
       - kind = "propose_quest": If the player asks about work, errands, or
         you have a task to offer, set `action.type = "propose_quest"`,
         `action.target_id` = the quest_id.

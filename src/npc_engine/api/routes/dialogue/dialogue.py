@@ -11,6 +11,7 @@ from neo4j import AsyncSession
 from fastapi import APIRouter, Depends, HTTPException
 
 from npc_engine.api.dependencies import get_db_session, get_dialogue_handler, get_settings
+from npc_engine.api.dependencies_engines import get_pricing_engine
 from npc_engine.api.helpers.route_helpers import OkEnvelope, ok_response
 from npc_engine.api.schemas import ConversationIntentResponse, DialogueRequest, DialogueResponse
 from npc_engine.config import Settings
@@ -70,7 +71,6 @@ async def dialogue(
     request: DialogueRequest,
     handler: DialogueHandler = Depends(get_dialogue_handler),
     session: AsyncSession = Depends(get_db_session),
-    settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     """Run one dialogue turn and return final structured response.
 
@@ -81,7 +81,7 @@ async def dialogue(
         session=session,
         npc_id=request.npc_id,
         player_id=request.player_id,
-        settings=settings,
+        pricing_engine=get_pricing_engine(),
     )
     try:
         result = await handler.handle(request=request, system_state_context=system_ctx)

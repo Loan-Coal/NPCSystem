@@ -9949,3 +9949,18 @@ least 20 words, and ignorance about any topic without a known event, even when a
 human or certified judge has scored these replies.
 
 **Training pilot.** `llm_lab/training/` stores scenes and complete target outputs without the prompt, in worlds used for nothing else.
+
+## DEC-402: A trader sees its stock, at the price the trade opens at
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Fixes:** ISSUE-500 · **Task:** LLM lab
+
+**Context.** The prompt said that an NPC can trade and how many items it has, never which. `POST /dialogue` passed even that;
+`/ws/dialogue` passed nothing. An item's stored `value` is not its price: a trade opens at the pricing rules' price for its type.
+
+**Decision.** `system_state.items_for_sale` lists at most five items with id, name, type and opening price, on both routes. The price
+comes from the same function as the trade. Rules 11 and 18 point at the list. The prompt version is `stage_b_v3.1`.
+
+**Rejected.** *Enabling the `owned_items` slot*: it carries `value`, so an NPC would quote a price the trade contradicts, and the
+context budget may drop it.
+
+**Accepted gaps.** `pricing_rules.yaml` prices only swords, potions and maps. Everything else opens at 5 coins, so Aldric quotes 5 for
+spice whose `value` is 120. Prices are a balance choice for the owner.

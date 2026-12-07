@@ -36,8 +36,8 @@ def _problems(*examples: Example) -> list[str]:
     return find_problems(examples, {example.id: to_scene(example, _WORLDS) for example in examples})
 
 
-def test_the_pilot_has_thirty_different_examples_without_findings() -> None:
-    assert len({example.id for example in _PILOT}) == len(_PILOT) == 30
+def test_the_pilot_has_different_examples_without_findings() -> None:
+    assert len({example.id for example in _PILOT}) == len(_PILOT) == 32
     assert _problems(*_PILOT) == []
 
 
@@ -88,17 +88,25 @@ def test_training_and_test_worlds_share_no_npc() -> None:
 
 
 def test_the_engine_prompt_carries_relation_rumour_chat_and_trade() -> None:
-    trade = {"item_id": "i", "item_type": "rope", "center_price": 18, "current_offer": 12}
-    example = _example("Aye.", npc="brannoc_tull", relation=(-40, 5, -35), chat=["player: A", "npc: B"], trade=trade)
+    stock = [{"id": "i", "name": "Old Rope", "type": "rope", "price": 18}]
+    example = _example(
+        "Aye.", npc="brannoc_tull", relation=(-40, 5, -35), chat=["player: A", "npc: B"], stock=stock,
+        trade={"item_id": "i", "current_offer": 12},
+    )
     prompt = build_request(to_scene(example, _WORLDS), "m")["prompt"]
     for part in ("STANDING=HOSTILE", "HEARSAY_1=They say the lighthouse", "MY_ACCOUNT_1=The Grey Gull", '"npc: B"',
-                 '"center_price":18'):
+                 '"center_price":18', '"name":"Old Rope"'):
         assert part in prompt
 
 
 def test_an_unknown_npc_is_refused() -> None:
     with pytest.raises(KeyError, match="nobody"):
         to_scene(_example("Aye.", npc="nobody"), _WORLDS)
+
+
+def test_a_trade_for_an_item_that_is_not_in_stock_is_refused() -> None:
+    with pytest.raises(ValueError, match="not in stock"):
+        to_scene(_example("Aye.", trade={"item_id": "i", "current_offer": 1}), _WORLDS)
 
 
 def test_a_misspelt_field_is_refused() -> None:

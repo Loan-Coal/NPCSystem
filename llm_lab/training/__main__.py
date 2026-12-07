@@ -57,9 +57,10 @@ def build_document(examples: Sequence[Example], scenes: dict[str, Scene]) -> str
 def _turn_facts(example: Example) -> dict[str, list[str]]:
     trust, fear, affection = example.relation
     facts = {"Testing": [example.tests], "Feels about player": [f"trust {trust}, fear {fear}, affection {affection}"]}
+    if example.stock:
+        facts["For sale"] = [f"{item.name}, {item.price} coins" for item in example.stock]
     if example.trade:
-        facts["Trade"] = [f"{example.trade.item_type}, fair price {example.trade.center_price}, "
-                          f"player offered {example.trade.current_offer}, not accepted"]
+        facts["Trade"] = [f"{example.trade.item_id}: player offered {example.trade.current_offer}, not accepted"]
     if example.quest:
         facts["Player's quest"] = [f"{example.quest.title} ({example.quest.status.replace('_', ' ')})"]
     if example.chat:

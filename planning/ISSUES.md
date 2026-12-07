@@ -682,11 +682,3 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** T45.13 gives a `definition` only to the amulet quest and its four follow-ups. Accepting any other seeded quest will return 409 `QUEST_HAS_NO_DEFINITION`.
 **Why deferred:** the Unity slice needs only the amulet chain, and each definition is a content choice.
 **To fix:** write a `definition` for each side quest, or remove the quests the game will not use.
-
-## ISSUE-500: A trader cannot see what it sells, so it must refuse or invent
-**Found:** 2026-12-07, while writing the LLM lab training pilot. Numbered from 500 so it cannot collide with ids the loop allocates.
-**Severity:** P2 (annoying)
-**Where:** `src/npc_engine/retrieval/context/context_slots.py` (`owned_items`, `default_enabled=False`); `system_v1.yaml` Rule 11
-**Description:** The prompt tells an NPC that it can trade and how many items it has, but never which. Rule 11 asks for the first item id "from `items`", which is in no context. "What goods do you have?" therefore has no good answer, with any model. Only a trade already in progress names its item.
-**Why deferred:** it changes what every prompt contains and spends context tokens, so it is the owner's choice.
-**To fix:** enable the `owned_items` slot with name, id, type and price only, point Rule 11 at it, then add trade examples to `llm_lab/training/`.

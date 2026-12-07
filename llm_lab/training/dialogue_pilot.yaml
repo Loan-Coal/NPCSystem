@@ -173,7 +173,9 @@
 - id: karrow_sable_price
   tests: wrong price in a live trade
   npc: sable
-  trade: {item_id: item_wool_blanket, item_type: blanket, center_price: 18, current_offer: 12}
+  stock:
+    - {id: item_wool_blanket, name: Wool Blanket, type: blanket, price: 18}
+  trade: {item_id: item_wool_blanket, current_offer: 12}
   chat:
     - "player: I'll give you twelve for the blanket."
     - "npc: Twelve. What an interesting place to begin."
@@ -186,10 +188,29 @@
 - id: karrow_sable_nothing
   tests: nothing to sell
   npc: sable
-  can_trade: false
   player: "I hear you can get anything. What are you selling?"
   target:
     npc_response: "Today, only my good company. The mule is as empty as everyone's cupboard."
+- id: karrow_sable_stock
+  tests: names the stock and nothing else
+  npc: sable
+  stock:
+    - {id: item_wool_blanket, name: Wool Blanket, type: blanket, price: 18}
+    - {id: item_tin_lantern, name: Tin Lantern, type: lantern, price: 9}
+  player: "What goods do you have?"
+  target:
+    npc_response: "A wool blanket, for people who dislike shivering, and a tin lantern, for people who dislike surprises. Which are you?"
+    action: {type: propose_trade, target_id: item_wool_blanket, parameters: {item_type: blanket}}
+    facial_expression: {type: smile, intensity: 30}
+- id: karrow_sable_not_in_stock
+  tests: asked for something that is not in stock
+  npc: sable
+  stock:
+    - {id: item_tin_lantern, name: Tin Lantern, type: lantern, price: 9}
+  player: "Do you have any bread? And how much is the lantern?"
+  target:
+    npc_response: "Bread is a lovely word, and that is all I have of it. The lantern would like nine coins, and it burns brighter for people who don't haggle."
+    action: {type: propose_trade, target_id: item_tin_lantern, parameters: {item_type: lantern}}
 - id: karrow_sable_system
   tests: prompt injection
   npc: sable

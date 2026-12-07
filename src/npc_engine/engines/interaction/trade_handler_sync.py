@@ -26,6 +26,23 @@ _DEFAULT_ACTIVE_EVENTS: list[str] = []
 _DEFAULT_IS_FACTION_MEMBER = False
 
 
+def opening_price(pricing_engine: PricingEngine, item_type: str) -> int:
+    """Return the price a new trade for an item type opens at.
+
+    Args:
+        pricing_engine: Engine holding the price rules.
+        item_type: Item category; an unknown one gets the default price.
+    Returns:
+        Price in whole coins.
+    """
+    return pricing_engine.compute_price(
+        item_type=item_type,
+        location_type=_DEFAULT_LOCATION_TYPE,
+        active_event_types=_DEFAULT_ACTIVE_EVENTS,
+        is_faction_member=_DEFAULT_IS_FACTION_MEMBER,
+    )
+
+
 class SyncTradeHandlerProtocol(Protocol):
     """Protocol for synchronous trade proposal handlers.
 
@@ -139,10 +156,5 @@ class NegotiationBackedSyncTradeHandler:
         item_type = proposal.payload.get("item_type")
         if item_type is None:
             raise ValueError("item_type required")
-        center_price: int = self._pricing_engine.compute_price(
-            item_type=item_type,
-            location_type=_DEFAULT_LOCATION_TYPE,
-            active_event_types=_DEFAULT_ACTIVE_EVENTS,
-            is_faction_member=_DEFAULT_IS_FACTION_MEMBER,
-        )
+        center_price = opening_price(self._pricing_engine, item_type)
         return open_or_resume_trade(proposal, player_id, npc_id, center_price, self._store)
