@@ -9773,3 +9773,17 @@ interrupted task.
 
 **Accepted gaps.** Nothing stops the LOC total from growing until someone reads the report. A test that fails in the full
 run but passes alone lands, so an order-dependent failure is caught by the slow gate (T2), not T1.
+
+## DEC-380: Loop sessions run at medium effort, without auto-memory, and with no default stop time
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner asked) · **Amends:** DEC-379
+
+**Context.** The loop still used more of the plan than the owner expected. Measured first-call context in a worker
+worktree: 21.3k tokens, of which auto-memory is 3.6k. Disabling skills saves nothing: they were already not loaded.
+
+**Decision.**
+- `EFFORT` defaults to `medium` (was `high`). There is no fallback to `high`.
+- `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` for every loop session. First call: 17.7k tokens.
+- `--stop-at` defaults to `none` (was 08:00).
+
+**Not done.** Replacing the CLI's default system prompt saves about 6.5k more, but drops its tool-use and safety
+instructions from unattended sessions. `planning/CLAUDE.md` stays: it holds the binding rules.

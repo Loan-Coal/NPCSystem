@@ -274,7 +274,7 @@ and a log holding only `Execution error` (re-run fresh once instead, ISSUE-370).
 On a limit the pool drains, lands what is finished, and waits **in the same process** until the reset the
 message names, plus 5 minutes. Flags, stop time, blocked list and attempt counts are kept. Each cut-off session
 then continues with `--resume` in its own worktree (`.loop-state/resume-w<k>`); it starts fresh only if that
-is impossible. There is no cap on the number of waits: `--stop-at` bounds the run. If the reset falls past the
+is impossible. There is no cap on the number of waits: only `--stop-at` bounds the run, and it defaults to `none` (DEC-380). If the reset falls past the
 stop time the run ends, and the next launch continues the sessions. A second limit within
 `MIN_SECS_BETWEEN_USAGE_WAITS` of a wait stops the run.
 
@@ -282,7 +282,7 @@ stop time the run ends, and the next launch continues the sessions. A second lim
 
 The contract, the sprint goal, the phase intro and its one task (`roadmap_cursor.py --brief <task>`), on stdin.
 `CLAUDE_LEAN_ARGS` in `loop.config.sh` drops user plugins, rules, hooks, MCP servers and the Skill and Agent
-tools. The exact prompt is kept beside each log as `task-*.log.prompt`.
+tools; auto-memory is off and effort is `medium` (DEC-380). The exact prompt is kept beside each log as `task-*.log.prompt`.
 
 ## Owner-run: judge agreement (T31.4c/d, DEC-360) — not loop work
 

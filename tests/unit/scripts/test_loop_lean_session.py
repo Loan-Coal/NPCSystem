@@ -34,8 +34,12 @@ ROADMAP = (
     "SPEC-TWO\n<!-- LOOP:QUEUE end -->\n"
 )
 
-# A `claude` that records its arguments and its stdin, then completes.
-_FAKE_CLAUDE = '#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$SEQ_DIR/args"\ncat > "$SEQ_DIR/stdin"\necho "AUTO_STATUS: TASK_COMPLETE"\n'
+# A `claude` that records its arguments, its auto-memory switch and its stdin, then completes.
+_FAKE_CLAUDE = (
+    '#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$SEQ_DIR/args"\n'
+    'echo "${CLAUDE_CODE_DISABLE_AUTO_MEMORY:-unset}" > "$SEQ_DIR/memory"\n'
+    'cat > "$SEQ_DIR/stdin"\necho "AUTO_STATUS: TASK_COMPLETE"\n'
+)
 
 
 def _run_task(tmp_path: Path, note: str = "", task: str = "P.1") -> str:
@@ -81,7 +85,8 @@ def test_a_worker_session_loads_no_user_settings_mcp_or_extra_tools(tmp_path: Pa
     args = (tmp_path / "args").read_text(encoding="utf-8").splitlines()
     assert args[args.index("--setting-sources") + 1] == "project,local"
     assert args[args.index("--tools") + 1] == "Bash,Read,Edit,Write,Glob,Grep"
-    assert args[args.index("--model") + 1] == "sonnet" and args[args.index("--effort") + 1] == "high"
+    assert args[args.index("--model") + 1] == "sonnet" and args[args.index("--effort") + 1] == "medium"
+    assert (tmp_path / "memory").read_text(encoding="utf-8").strip() == "1", "auto-memory costs 3.6k tokens a call"
     assert "--strict-mcp-config" in args
     assert args[args.index("--disallowedTools") + 1] == "Bash(git stash:*)"
 
