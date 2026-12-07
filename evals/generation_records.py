@@ -22,7 +22,7 @@ import deterministic_records
 from eval_records import GenerationRecord
 from anti_hallucination_runner import _AH_REFUSAL_RUBRIC
 from matchers import _AFFIRMATION_CRITERIA_TMPL
-from runner import _expected_with_guards
+from guard_expectations import expected_with_guards
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -122,7 +122,7 @@ def build_yaml_case_records(
     player_message: str = case.get("input", {}).get("player_message", "")
     npc_response: str = response.get("npc_response", "") or ""
 
-    for i, exp in enumerate(_expected_with_guards(case)):
+    for i, exp in enumerate(expected_with_guards(case)):
         kind = exp.get("kind", "")
         if kind in LLM_JUDGE_KINDS:
             records.append(

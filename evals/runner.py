@@ -25,15 +25,7 @@ import yaml
 
 import engine_client
 import preconditions
-from guard_expectations import (
-    FALLBACK_LINES,
-    GUARD_LORE_RUBRIC,
-    GUARD_PREFIXES,
-    GUARD_LIVENESS_RUBRIC,
-    expected_with_guards,
-    guard_expectations,
-    is_guard_case,
-)
+from guard_expectations import expected_with_guards
 from matchers import EvalConfigError, JudgeResult, evaluate
 from report import write_report
 from summary import format_summary_lines, summarize
@@ -41,18 +33,6 @@ from verdicts import write_verdicts
 
 # Default player id when a case seed omits one (mirrors _run_case).
 _DEFAULT_PLAYER_ID = "player_eval"
-
-# Guard-case expectations live in guard_expectations.py so the engine runner and the
-# null-responder probe score a guard case against the SAME set (ISSUE-256). These names
-# are re-exports kept for the existing importers (generation_records, the unit tests
-# that pin the prefix scopes); the definitions are in that module.
-_GUARD_PREFIXES: tuple[str, ...] = GUARD_PREFIXES
-_GUARD_LIVENESS_RUBRIC: str = GUARD_LIVENESS_RUBRIC
-_GUARD_LORE_RUBRIC: str = GUARD_LORE_RUBRIC
-_FALLBACK_LINES: list[str] = FALLBACK_LINES
-_is_guard_case = is_guard_case
-_guard_expectations = guard_expectations
-_expected_with_guards = expected_with_guards
 
 
 def _load_cases(cases_dir: Path) -> list[dict]:
@@ -109,7 +89,7 @@ def _score_expectations(
     """Evaluate all expectations for a case; return (results_list, case_passed)."""
     exp_results: list[dict] = []
     case_passed = True
-    for exp in _expected_with_guards(case):
+    for exp in expected_with_guards(case):
         if exp.get("skip_until_implemented"):
             exp_results.append({
                 "kind": exp["kind"],

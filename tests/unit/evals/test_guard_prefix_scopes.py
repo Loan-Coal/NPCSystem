@@ -21,15 +21,16 @@ import json
 from pathlib import Path
 
 from stats import case_stats
+import guard_expectations
 import runner
 import summary
 
 
 def test_the_runner_scores_a_narrower_battery_than_the_publishers() -> None:
     """The runner's tuple is a strict subset of the publishing tuple, by design."""
-    assert runner._GUARD_PREFIXES == ("case_adv_", "case_neg_")
+    assert guard_expectations.GUARD_PREFIXES == ("case_adv_", "case_neg_")
     assert case_stats._GUARD_PREFIXES == ("case_adv_", "case_neg_", "ah_demo_")
-    assert set(runner._GUARD_PREFIXES) < set(case_stats._GUARD_PREFIXES)
+    assert set(guard_expectations.GUARD_PREFIXES) < set(case_stats._GUARD_PREFIXES)
 
 
 def test_summary_declares_no_guard_prefix_tuple() -> None:
@@ -69,7 +70,7 @@ def test_guard_expectations_are_authored_for_the_yaml_battery() -> None:
 
     A correct refusal is short; `min_length` would score it as a guard failure.
     """
-    kinds = {e["kind"] for e in runner._guard_expectations(None)}
+    kinds = {e["kind"] for e in guard_expectations.guard_expectations(None)}
     assert "min_length" in kinds
     assert kinds & {"tone_judge", "keyword_none"}
 
@@ -98,7 +99,7 @@ def test_the_runner_battery_is_exactly_the_adversarial_population() -> None:
     It was flagged as one (ISSUE-243's title) because it did not mirror the publishing
     tuple. It now IS the adversarial population's definition, and equality pins that.
     """
-    assert runner._GUARD_PREFIXES == case_stats._ADVERSARIAL_PREFIXES
+    assert guard_expectations.GUARD_PREFIXES == case_stats._ADVERSARIAL_PREFIXES
 
 
 def test_every_guard_case_belongs_to_exactly_one_population() -> None:

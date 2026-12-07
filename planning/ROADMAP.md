@@ -4326,7 +4326,7 @@ describes the repo, and the dependency manifest says what a studio installs and 
 
 ### Phase T40
 
-- [ ] **T40.1** Delete the private re-export aliases in `evals/runner.py`
+- [x] **T40.1** Delete the private re-export aliases in `evals/runner.py`
 Files: `evals/runner.py` :28-55; `evals/generation_records.py` :25; `tests/unit/evals/test_guard_prefix_scopes.py`
 :30-101; `tests/unit/engines/test_eval_runner_guards.py` :16-65.
 Deps: T32.3b3, T36.1, T36.2, T36.7
@@ -4344,7 +4344,7 @@ Done when:
 - the grep prints 0;
 - `make check` is green.
 
-LOC: about −15 non-test (evals).
+LOC: about −15 non-test (evals). ✅ AUTO (T40.1, 2026-12-07)
 
 - [ ] **T40.2** Add `make help`; use Docker Compose v2 everywhere
 Files: `Makefile` (a `help` target, `.PHONY`, :83, and the remaining `docker-compose` lines); `README.md` :57.

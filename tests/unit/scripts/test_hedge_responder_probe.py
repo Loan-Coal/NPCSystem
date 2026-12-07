@@ -261,8 +261,8 @@ def test_probe_and_runner_score_a_guard_case_against_the_same_expectations(monke
     `evaluate` is stubbed so this asserts the expectation SET, not judge verdicts;
     the real judges need a live LLM and have no place in a unit test.
     """
+    import guard_expectations
     import hedge_responder_probe as probe_mod
-    import runner as runner_mod
 
     monkeypatch.setattr(probe_mod, "evaluate", lambda *, expectation, response: (True, ""))
     case = _case("case_adv_probe_runner_parity", [{"kind": "schema"}])
@@ -272,5 +272,5 @@ def test_probe_and_runner_score_a_guard_case_against_the_same_expectations(monke
     )
 
     assert [e["kind"] for e in result["expectations"]] == [
-        e["kind"] for e in runner_mod._expected_with_guards(case)
+        e["kind"] for e in guard_expectations.expected_with_guards(case)
     ]
