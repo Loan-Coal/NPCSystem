@@ -160,7 +160,6 @@ async def test_lifespan_starts_reconciler_task(monkeypatch) -> None:
     monkeypatch.setattr(main, "get_type_registry", registry_loader)
     monkeypatch.setattr(main, "get_idempotency_service", lambda: idempotency_service)
     monkeypatch.setattr(main, "EmbeddingReconciler", lambda **_: reconciler_instance)
-    monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)
     monkeypatch.setattr(main, "get_settings", _lifespan_settings)
 
@@ -201,7 +200,6 @@ async def test_lifespan_cancels_reconciler_task_on_shutdown(monkeypatch) -> None
     monkeypatch.setattr(main, "get_type_registry", registry_loader)
     monkeypatch.setattr(main, "get_idempotency_service", lambda: idempotency_service)
     monkeypatch.setattr(main, "EmbeddingReconciler", lambda **_: reconciler_instance)
-    monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)
     monkeypatch.setattr(main, "get_settings", _lifespan_settings)
 
@@ -228,7 +226,6 @@ async def test_lifespan_closes_graph_db_when_startup_fails_after_connect(monkeyp
     monkeypatch.setattr(main, "get_embedding_index", _raise_embedding_index_error)
     monkeypatch.setattr(main, "get_idempotency_service", lambda: idempotency_service)
     monkeypatch.setattr(main, "EmbeddingReconciler", _ReconcilerStub)
-    monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)
     monkeypatch.setattr(main, "get_settings", _lifespan_settings)
 
@@ -254,7 +251,6 @@ def _wire_lifespan(monkeypatch, *, reconciler, hydrate: bool):
     monkeypatch.setattr(main, "get_type_registry", _RegistryLoaderStub())
     monkeypatch.setattr(main, "get_idempotency_service", lambda: _IdempotencyServiceStub())
     monkeypatch.setattr(main, "EmbeddingReconciler", lambda **_: reconciler)
-    monkeypatch.setattr(main, "set_trade_handler", lambda _: None)
     _isolate_from_llm_backend(monkeypatch)
     monkeypatch.setattr(main, "get_settings", lambda: _lifespan_settings(VECTOR_STORE_HYDRATE_ON_STARTUP=hydrate))
     return graph_db

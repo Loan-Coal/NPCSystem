@@ -4551,7 +4551,7 @@ Validation:
 Done when: the grep prints nothing, the migration exists, and `make check` is green.
 LOC: about −330 non-test. ✅ AUTO (T41.3, 2026-12-07)
 
-- [ ] **T41.4** Delete the unused synchronous trade-dispatch path
+- [x] **T41.4** Delete the unused synchronous trade-dispatch path
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-364
 Files: `src/npc_engine/engines/interaction/dispatch.py` (delete); `src/npc_engine/engines/interaction/trade_handler_sync.py`
 (delete); `src/npc_engine/engines/interaction/__init__.py`; `src/npc_engine/api/dependencies.py`
@@ -4572,7 +4572,7 @@ Validation:
 - `make check`.
 
 Done when: both greps print nothing and `make check` is green.
-LOC: about −250 non-test.
+LOC: about −250 non-test. ✅ AUTO (T41.4, 2026-12-07)
 
 - [x] **T41.5** Fold `mutation/` into `graph/relations/`
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-365
