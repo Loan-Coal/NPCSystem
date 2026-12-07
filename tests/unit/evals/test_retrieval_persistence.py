@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "evals"))
 
-from retrieval_summary import (  # noqa: E402
+from retrieval_eval.retrieval_summary import (  # noqa: E402
     RETRIEVAL_METRICS_FILE,
     RetrievalSummary,
     write_retrieval_metrics,

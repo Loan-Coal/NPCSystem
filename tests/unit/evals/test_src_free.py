@@ -106,8 +106,10 @@ def _evals_py_files() -> list[Path]:
 def test_scan_covers_known_modules() -> None:
     """Guard the guard: if the glob returns nothing, all tests pass vacuously."""
     names = {p.name for p in _evals_py_files()}
-    for expected in ("retrieval_runner.py", "runner.py", "matchers.py"):
+    for expected in ("runner.py", "matchers.py"):
         assert expected in names, f"{expected} not found in evals/ — glob is wrong"
+    retrieval_runner = _EVALS_DIR / "retrieval_eval" / "retrieval_runner.py"
+    assert retrieval_runner.exists(), "retrieval_eval/retrieval_runner.py not found in evals/"
 
 
 # ── the real scan ──────────────────────────────────────────────────────────────

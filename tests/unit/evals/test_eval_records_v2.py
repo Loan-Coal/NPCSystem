@@ -24,7 +24,7 @@ from eval_records import (
     read_transcript,
     write_generation_dir,
 )
-from retrieved_item import RetrievedItem
+from retrieval_eval.retrieved_item import RetrievedItem
 from run_config import RunConfig
 
 _MINIMAL_RUN_CONFIG = RunConfig(

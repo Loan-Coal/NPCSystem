@@ -3492,7 +3492,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T36.3b, 2026-12-07)
 
-- [ ] **T36.4** Move the sequence and retrieval-eval modules into `evals/sequences/` and `evals/retrieval_eval/`
+- [x] **T36.4** Move the sequence and retrieval-eval modules into `evals/sequences/` and `evals/retrieval_eval/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/sequences/`: `sequence_fidelity.py`, `sequence_order_effect.py`, `sequence_rates.py`,
 `sequence_records.py`, `sequence_reset.py`, `sequence_runner.py`; into a new `evals/retrieval_eval/`:
@@ -3514,7 +3514,7 @@ Done when:
   shows only the new package paths;
 - `make check` is green.
 
-LOC: about +16 non-test (two package docstrings).
+LOC: about +16 non-test (two package docstrings). ✅ AUTO (T36.4, 2026-12-07)
 
 - [ ] **T36.5a** Move the judge modules into `evals/judging/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

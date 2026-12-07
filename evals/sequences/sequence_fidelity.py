@@ -26,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from stats.case_stats import Classification, classify
 from stats.rate_stats import pass_rate, wilson_interval
 from reset_fidelity_record import FidelityTier, assign_tier
-from sequence_records import ResetReceipt
+from sequences.sequence_records import ResetReceipt
 
 # ---------------------------------------------------------------------------
 # Fidelity derivation

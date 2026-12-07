@@ -21,7 +21,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from context_receipt_record import ContextReceiptRecord
-from retrieved_item import RetrievedItem
+from retrieval_eval.retrieved_item import RetrievedItem
 from run_config import RunConfig
 
 

@@ -196,7 +196,7 @@ def test_generate_runner_stores_the_receipt_on_every_record(mock_ensure: MagicMo
 
 def test_the_approximation_is_marked_deprecated_where_a_reader_will_see_it() -> None:
     """A caveat only in a commit message is a caveat nobody reads."""
-    source = Path("evals/retrieved_item.py").read_text(encoding="utf-8")
+    source = Path("evals/retrieval_eval/retrieved_item.py").read_text(encoding="utf-8")
 
     assert "DEPRECATED" in source
     assert "context_receipt" in source

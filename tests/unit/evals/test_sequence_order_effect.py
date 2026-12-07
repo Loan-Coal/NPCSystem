@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from sequence_order_effect import order_effect_check
+from sequences.sequence_order_effect import order_effect_check
 
 _T, _F = True, False
 

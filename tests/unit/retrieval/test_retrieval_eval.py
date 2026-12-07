@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from evals.retrieval_matchers import mrr, precision_at_k, recall_at_k
+from evals.retrieval_eval.retrieval_matchers import mrr, precision_at_k, recall_at_k
 
 
 # ---------------------------------------------------------------------------

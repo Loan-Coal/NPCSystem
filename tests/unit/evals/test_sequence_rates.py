@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import pytest
 
-from sequence_fidelity import SequenceStat
-from sequence_order_effect import order_effect_check
-from sequence_rates import _format_metrics_summary, _format_stat_line, pooled_order_effect, render_report
-from sequence_records import ResetReceipt
-from sequence_runner import RepetitionRecord, SequenceResult
+from sequences.sequence_fidelity import SequenceStat
+from sequences.sequence_order_effect import order_effect_check
+from sequences.sequence_rates import _format_metrics_summary, _format_stat_line, pooled_order_effect, render_report
+from sequences.sequence_records import ResetReceipt
+from sequences.sequence_runner import RepetitionRecord, SequenceResult
 
 _FULL_RECEIPT = ResetReceipt(cleared=("world_state.epoch",), surviving=(), duration_ms=1)
 _PARTIAL_RECEIPT = ResetReceipt(
@@ -34,7 +34,7 @@ def _result(scenario_id: str, outcomes: tuple[bool, ...], receipt: ResetReceipt)
         for i, passed in enumerate(outcomes)
     )
     passes = sum(outcomes)
-    from sequence_fidelity import sequence_stat
+    from sequences.sequence_fidelity import sequence_stat
 
     stat = sequence_stat(scenario_id, passes, tuple(r.reset_receipt for r in reps))
     return SequenceResult(scenario_id=scenario_id, k=k, repetitions=reps, stat=stat)

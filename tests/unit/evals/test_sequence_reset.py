@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from reset_fidelity_record import ResetFidelityReport
-from sequence_reset import load_reset_fidelity_report, make_reset_fn
+from sequences.sequence_reset import load_reset_fidelity_report, make_reset_fn
 
 
 class _FakeResponse:

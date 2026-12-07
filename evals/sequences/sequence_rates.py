@@ -21,10 +21,10 @@ from typing import Sequence
 import httpx
 
 from scenario_adapters import SCENARIO_ADAPTER_FACTORIES
-from sequence_fidelity import SequenceStat
-from sequence_order_effect import OrderEffectResult, order_effect_check
-from sequence_reset import make_reset_fn
-from sequence_runner import SequenceResult, run_sequence
+from sequences.sequence_fidelity import SequenceStat
+from sequences.sequence_order_effect import OrderEffectResult, order_effect_check
+from sequences.sequence_reset import make_reset_fn
+from sequences.sequence_runner import SequenceResult, run_sequence
 from world_map import PROMOTED_SCENARIO_IDS
 
 _DEFAULT_K: int = 3

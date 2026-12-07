@@ -54,9 +54,9 @@ from typing import Any
 from pydantic import BaseModel
 
 from evals import engine_adapter
-from evals.retrieval_matchers import mrr, precision_at_k, recall_at_k
-from evals.retrieval_ranking import retrieve_ranked_ids
-from evals.retrieval_summary import (
+from evals.retrieval_eval.retrieval_matchers import mrr, precision_at_k, recall_at_k
+from evals.retrieval_eval.retrieval_ranking import retrieve_ranked_ids
+from evals.retrieval_eval.retrieval_summary import (
     RetrievalSummary,
     format_retrieval_summary_lines,
     summarize_retrieval,

@@ -27,9 +27,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "evals"))
 
-import retrieval_ranking  # noqa: E402
-import retrieval_runner  # noqa: E402
-from retrieval_runner import RetrievalCase  # noqa: E402
+from retrieval_eval import retrieval_ranking  # noqa: E402
+from retrieval_eval import retrieval_runner  # noqa: E402
+from retrieval_eval.retrieval_runner import RetrievalCase  # noqa: E402
 
 from npc_engine.schema.retrieval_profile_models import RetrievalProfile  # noqa: E402
 

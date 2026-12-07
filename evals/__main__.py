@@ -86,7 +86,7 @@ VERBS: dict[str, VerbTarget] = {
         "runner", "main", "Run the YAML case suite live and write a markdown report."
     ),
     "retrieval": VerbTarget(
-        "retrieval_runner", "main", "Retrieval precision@k / recall@k / MRR over the demo world."
+        "retrieval_eval.retrieval_runner", "main", "Retrieval precision@k / recall@k / MRR over the demo world."
     ),
     "calibrate": VerbTarget(
         "calibration", "main", "Per-scorer confusion matrices and Cohen's kappa with CI."
@@ -108,7 +108,7 @@ VERBS: dict[str, VerbTarget] = {
         "Re-score selected calibration rows against a new criteria file (no full judge pass).",
     ),
     "sequence": VerbTarget(
-        "sequence_rates",
+        "sequences.sequence_rates",
         "main",
         "Run the 6 promoted multi-turn scenarios live and print the fidelity-conditional report (EVAL-P12.4).",
     ),

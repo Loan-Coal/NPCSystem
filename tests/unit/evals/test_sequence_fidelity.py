@@ -13,8 +13,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from sequence_fidelity import SequenceStat, derive_fidelity, sequence_stat
-from sequence_records import ResetReceipt
+from sequences.sequence_fidelity import SequenceStat, derive_fidelity, sequence_stat
+from sequences.sequence_records import ResetReceipt
 
 _FULL_RECEIPT = ResetReceipt(cleared=("world_state.epoch",), surviving=(), duration_ms=54)
 _PARTIAL_RECEIPT = ResetReceipt(

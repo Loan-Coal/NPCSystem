@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from sequence_records import (
+from sequences.sequence_records import (
     Repetition,
     ResetReceipt,
     SequenceRun,

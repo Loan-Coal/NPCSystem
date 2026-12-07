@@ -25,7 +25,7 @@ from reset_fidelity_record import (
     assign_tier,
     mark_unknown,
 )
-from sequence_records import ResetReceipt
+from sequences.sequence_records import ResetReceipt
 
 _CLEARED = ("world_state.epoch", "world_state.active_conditions")
 _MEASURED_AT = "2026-08-10T12:00:00+00:00"

@@ -13,9 +13,9 @@ R002|evals/deterministic_verdicts.py
 R002|evals/generate_runner.py
 R002|evals/judge_run_artifacts.py
 R002|evals/judge_runner.py
-R002|evals/retrieval_runner.py
+R002|evals/retrieval_eval/retrieval_runner.py
 R002|evals/runner.py
-R002|evals/sequence_rates.py
+R002|evals/sequences/sequence_rates.py
 R003|evals/__main__.py
 R003|evals/dashboard/app.py
 R003|evals/dashboard/detail.py

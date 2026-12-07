@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from stats.battery_trust import load_current_scorer_kappas
-from retrieval_summary import RetrievalSummary, format_retrieval_summary_markdown
+from retrieval_eval.retrieval_summary import RetrievalSummary, format_retrieval_summary_markdown
 from summary import format_summary_markdown, summarize
 
 

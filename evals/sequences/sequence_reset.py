@@ -27,10 +27,10 @@ from typing import Any
 
 from preconditions import WorldBaseline, reset_world
 from reset_fidelity_record import ResetFidelityReport
-from sequence_records import ResetReceipt
+from sequences.sequence_records import ResetReceipt
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-RESET_FIDELITY_JSON = _REPO_ROOT / "evals" / "reset_fidelity.json"
+_EVALS_DIR = Path(__file__).resolve().parent.parent
+RESET_FIDELITY_JSON = _EVALS_DIR / "reset_fidelity.json"
 
 _MS_PER_S: int = 1000
 

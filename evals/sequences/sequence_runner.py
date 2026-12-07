@@ -25,8 +25,8 @@ from typing import Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from sequence_fidelity import SequenceStat, sequence_stat
-from sequence_records import ResetReceipt
+from sequences.sequence_fidelity import SequenceStat, sequence_stat
+from sequences.sequence_records import ResetReceipt
 
 # ---------------------------------------------------------------------------
 # Types

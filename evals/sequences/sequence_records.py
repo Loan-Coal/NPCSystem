@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
-from retrieved_item import RetrievedItem
+from retrieval_eval.retrieved_item import RetrievedItem
 
 
 class ResetReceipt(BaseModel):
