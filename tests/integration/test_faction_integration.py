@@ -8,7 +8,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -20,15 +19,6 @@ from npc_engine.utils.errors import FactionMembershipError, FactionNotFoundError
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 class _MinimalFaction:
@@ -90,8 +80,8 @@ async def _cleanup(session, *node_ids: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_faction_and_read_back() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_create_faction_and_read_back(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     faction_id = _uid("faction")
     try:
@@ -110,8 +100,8 @@ async def test_create_faction_and_read_back() -> None:
 
 
 @pytest.mark.asyncio
-async def test_add_member_list_members_remove_member() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_add_member_list_members_remove_member(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     faction_id = _uid("faction")
     char_id = _uid("char")
@@ -139,8 +129,8 @@ async def test_add_member_list_members_remove_member() -> None:
 
 
 @pytest.mark.asyncio
-async def test_remove_member_raises_when_not_a_member() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_remove_member_raises_when_not_a_member(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     faction_id = _uid("faction")
     char_id = _uid("char")
@@ -159,8 +149,8 @@ async def test_remove_member_raises_when_not_a_member() -> None:
 
 
 @pytest.mark.asyncio
-async def test_set_standing_independent_directions() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_set_standing_independent_directions(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     faction_a = _uid("faction")
     faction_b = _uid("faction")
@@ -185,8 +175,8 @@ async def test_set_standing_independent_directions() -> None:
 
 
 @pytest.mark.asyncio
-async def test_set_and_remove_controls() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_set_and_remove_controls(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     faction_id = _uid("faction")
     loc_id = _uid("loc")
@@ -213,8 +203,8 @@ async def test_set_and_remove_controls() -> None:
 
 
 @pytest.mark.asyncio
-async def test_remove_controls_raises_when_no_edge() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_remove_controls_raises_when_no_edge(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     faction_id = _uid("faction")
     loc_id = _uid("loc")
@@ -233,8 +223,8 @@ async def test_remove_controls_raises_when_no_edge() -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_factions_and_filter_by_active() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_list_factions_and_filter_by_active(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     active_id = _uid("faction")
     inactive_id = _uid("faction")

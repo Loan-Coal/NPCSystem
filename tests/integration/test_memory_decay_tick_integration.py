@@ -9,7 +9,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -24,15 +23,6 @@ from npc_engine.graph.repositories.memory_repository import Neo4jMemoryRepositor
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 async def _create_memory(tx, mem_id: str, vividness: int) -> None:
@@ -53,9 +43,9 @@ async def _cleanup(tx, mem_id: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_low_salience_memory_decays_over_ticks() -> None:
+async def test_low_salience_memory_decays_over_ticks(neo4j_credentials: tuple[str, str, str]) -> None:
     """A low-charge memory's vividness strictly decreases across two on-interval decay ticks."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     mem_id = _uid("mem")
     start_vividness = 80

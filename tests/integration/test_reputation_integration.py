@@ -8,7 +8,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -20,15 +19,6 @@ from npc_engine.utils.errors import ReputationNotFoundError
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 async def _create_character(tx, char_id: str) -> None:
@@ -51,9 +41,9 @@ async def _cleanup(tx, *ids: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_set_and_read_reputation() -> None:
+async def test_set_and_read_reputation(neo4j_credentials: tuple[str, str, str]) -> None:
     """set_reputation → get_reputation returns the correct standing."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     char_id = _uid("chr")
     faction_id = _uid("fac")
@@ -81,9 +71,9 @@ async def test_set_and_read_reputation() -> None:
 
 
 @pytest.mark.asyncio
-async def test_adjust_reputation_clamps_correctly() -> None:
+async def test_adjust_reputation_clamps_correctly(neo4j_credentials: tuple[str, str, str]) -> None:
     """adjust_reputation clamps values that exceed [-100, 100]."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     char_id = _uid("chr")
     faction_id = _uid("fac")
@@ -116,9 +106,9 @@ async def test_adjust_reputation_clamps_correctly() -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_reputations_returns_all_edges() -> None:
+async def test_list_reputations_returns_all_edges(neo4j_credentials: tuple[str, str, str]) -> None:
     """list_reputations returns all HAS_REPUTATION_WITH edges for a character."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     char_id = _uid("chr")
     fac_a = _uid("fac")
@@ -150,9 +140,9 @@ async def test_list_reputations_returns_all_edges() -> None:
 
 
 @pytest.mark.asyncio
-async def test_set_reputation_raises_when_faction_missing() -> None:
+async def test_set_reputation_raises_when_faction_missing(neo4j_credentials: tuple[str, str, str]) -> None:
     """set_reputation raises ReputationNotFoundError when faction does not exist."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     char_id = _uid("chr")
 
@@ -177,9 +167,9 @@ async def test_set_reputation_raises_when_faction_missing() -> None:
 
 
 @pytest.mark.asyncio
-async def test_reputation_context_included_above_threshold() -> None:
+async def test_reputation_context_included_above_threshold(neo4j_credentials: tuple[str, str, str]) -> None:
     """get_reputation_context_for_npc returns items when |standing| >= threshold."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     player_id = _uid("player")
     npc_id = _uid("npc")

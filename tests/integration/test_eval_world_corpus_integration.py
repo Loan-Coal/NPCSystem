@@ -60,15 +60,6 @@ _CYPHER_LABEL_CENSUS = "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS coun
 _CYPHER_WORLD_TICK = "MATCH (w:WorldState {id: $world_id}) RETURN w.tick_id AS tick_id"
 
 
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
-
-
 def _tick_wait_timeout_s() -> float:
     """Return how long to wait for MIN_TICKS_OBSERVED ticks, from the configured interval."""
     interval = int(os.getenv("EVENT_TICK_INTERVAL", str(DEFAULT_EVENT_TICK_INTERVAL_S)))
@@ -117,8 +108,8 @@ async def _await_ticks(session: AsyncSession, *, start_tick: int) -> int:
     )
 
 
-async def test_corpus_node_census_is_under_ceiling() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_corpus_node_census_is_under_ceiling(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     try:
         async with driver.session() as session:
@@ -133,8 +124,8 @@ async def test_corpus_node_census_is_under_ceiling() -> None:
     )
 
 
-async def test_corpus_has_no_lowercase_node_labels() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_corpus_has_no_lowercase_node_labels(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     try:
         async with driver.session() as session:
@@ -149,8 +140,8 @@ async def test_corpus_has_no_lowercase_node_labels() -> None:
     )
 
 
-async def test_rag_scope_is_quiescent_while_ticks_flow() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_rag_scope_is_quiescent_while_ticks_flow(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     if not await _read_autopilot_enabled():
         message = (
             "tick autopilot is DISABLED, so no ticks will flow and scope stability here "
@@ -181,8 +172,8 @@ async def test_rag_scope_is_quiescent_while_ticks_flow() -> None:
     )
 
 
-async def test_rag_scope_is_empty_for_unknown_npc() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_rag_scope_is_empty_for_unknown_npc(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     driver = AsyncGraphDatabase.driver(uri, auth=(user, password))
     try:
         async with driver.session() as session:
@@ -218,8 +209,8 @@ async def _read_autopilot_enabled() -> bool:
     return bool(response.json()["data"]["tick_autopilot_enabled"])
 
 
-async def test_corpus_does_not_grow_while_autopilot_is_frozen() -> None:
-    uri, user, password = _skip_if_no_neo4j()
+async def test_corpus_does_not_grow_while_autopilot_is_frozen(neo4j_credentials: tuple[str, str, str]) -> None:
+    uri, user, password = neo4j_credentials
     required = os.getenv(REQUIRE_FROZEN_ENV) == "1"
     autopilot_on = await _read_autopilot_enabled()
     if autopilot_on:

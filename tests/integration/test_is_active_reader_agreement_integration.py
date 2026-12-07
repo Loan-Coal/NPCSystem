@@ -10,7 +10,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -22,15 +21,6 @@ from npc_engine.graph.graph_reader import get_npc_location_id
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 CYPHER_MERGE_WITHOUT_IS_ACTIVE = """
@@ -60,7 +50,7 @@ MATCH (l:Location {id: $location_id}) DETACH DELETE l
 
 
 @pytest.mark.asyncio
-async def test_a_character_without_is_active_is_invisible_to_every_reader() -> None:
+async def test_a_character_without_is_active_is_invisible_to_every_reader(neo4j_credentials: tuple[str, str, str]) -> None:
     """An absent `is_active` means not active, in the roster reader as well as the rest.
 
     Before DEC-252, `character_reader.get_npc_ids` used
@@ -70,7 +60,7 @@ async def test_a_character_without_is_active_is_invisible_to_every_reader() -> N
     for a whole programme phase, because the failing read logged at DEBUG and said
     nothing. This test fails on the `coalesce` reader and passes on the bare predicate.
     """
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
     missing_id = _uid("npc-no-flag")
     present_id = _uid("npc-with-flag")
     location_id = _uid("loc")

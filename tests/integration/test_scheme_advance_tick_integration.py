@@ -10,7 +10,6 @@ Dependencies injected: Neo4j test environment via env vars; the real TypeRegistr
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -27,15 +26,6 @@ from npc_engine.graph.intrigue.scheme_writer import upsert_scheme
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 async def _setup(tx, npc_id: str, loc_id: str) -> None:
@@ -72,9 +62,9 @@ async def _cleanup(tx, npc_id: str, loc_id: str, scheme_id: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_advance_creates_covert_event_and_step() -> None:
+async def test_advance_creates_covert_event_and_step(neo4j_credentials: tuple[str, str, str]) -> None:
     """run_tick mints a covert Event (is_public=false) + SCHEME_STEP for an active scheme."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     npc_id = _uid("npc")
     loc_id = _uid("loc")

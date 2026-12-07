@@ -10,7 +10,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -29,15 +28,6 @@ from npc_engine.graph.repositories.relation_read_repository import (
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 class _FakeLocationReader:
@@ -63,9 +53,9 @@ async def _cleanup(tx, *ids: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_player_model_node_updates_on_tick() -> None:
+async def test_player_model_node_updates_on_tick(neo4j_credentials: tuple[str, str, str]) -> None:
     """run_tick derives and upserts a PlayerModel node readable via get_player_model."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     npc_id = _uid("npc")
     player_id = _uid("plr")

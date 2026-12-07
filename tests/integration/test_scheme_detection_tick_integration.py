@@ -11,7 +11,6 @@ Uses Neo4jSchemingRepository (DEC-122 / SEV-24 Wave 5 — no session passed to t
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -26,15 +25,6 @@ from npc_engine.graph.intrigue.scheme_writer import upsert_scheme
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 # _setup was one function, and the test called it AFTER upsert_scheme. That order
@@ -83,9 +73,9 @@ async def _cleanup(tx, schemer: str, witness: str, loc_id: str, scheme_id: str) 
 
 
 @pytest.mark.asyncio
-async def test_witnessed_scheme_is_discovered() -> None:
+async def test_witnessed_scheme_is_discovered(neo4j_credentials: tuple[str, str, str]) -> None:
     """A co-located, 2-step active scheme flips to 'discovered' on a detection tick."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     schemer = _uid("npc")
     witness = _uid("wit")

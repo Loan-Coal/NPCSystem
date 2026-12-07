@@ -9,7 +9,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -20,15 +19,6 @@ from npc_engine.graph.knowledge.belief_queries import get_beliefs_for_character
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 async def _create_belief(tx, char_id: str, belief_id: str, *, confidence: int, deception: bool) -> None:
@@ -48,9 +38,9 @@ async def _cleanup(tx, char_id: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_read_surfaces_is_deception_flag() -> None:
+async def test_read_surfaces_is_deception_flag(neo4j_credentials: tuple[str, str, str]) -> None:
     """get_beliefs_for_character returns the per-edge is_deception flag (True/False)."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     char_id = _uid("chr")
     deceptive_id = _uid("lie")

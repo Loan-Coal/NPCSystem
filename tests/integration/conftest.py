@@ -1,8 +1,9 @@
 """
 conftest.py — Neo4j integration test fixtures.
 
-Provides neo4j_rollback: a per-test snapshot/restore fixture that ensures
-each integration test starts from a consistent Neo4j baseline.
+Provides neo4j_credentials: session-scoped credentials fixture that skips when
+env vars are absent, and neo4j_rollback: a per-test snapshot/restore fixture that
+ensures each integration test starts from a consistent Neo4j baseline.
 
 Mechanism: snapshot
   Before the test: collect all node internal IDs present in the graph.
@@ -28,6 +29,17 @@ from typing import AsyncIterator
 import pytest
 import pytest_asyncio
 from neo4j import AsyncDriver, AsyncGraphDatabase
+
+
+@pytest.fixture(scope="session")
+def neo4j_credentials() -> tuple[str, str, str]:
+    """Return (uri, user, password) from env vars; skip the test if any is missing."""
+    uri = os.getenv("NEO4J_URI", "")
+    user = os.getenv("NEO4J_USER", "")
+    password = os.getenv("NEO4J_PASSWORD", "")
+    if not uri or not user or not password:
+        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
+    return uri, user, password
 
 
 def _neo4j_credentials() -> tuple[str, str, str] | None:

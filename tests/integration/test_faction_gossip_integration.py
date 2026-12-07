@@ -8,7 +8,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from unittest.mock import MagicMock
 from uuid import uuid4
 
@@ -23,15 +22,6 @@ from npc_engine.graph.repositories.gossip_repository import Neo4jGossipRepositor
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 def _make_repo(uri: str, user: str, password: str) -> Neo4jGossipRepository:
@@ -105,9 +95,9 @@ async def _cleanup(tx, *ids: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_same_faction_pairs_rank_higher_than_strangers() -> None:
+async def test_same_faction_pairs_rank_higher_than_strangers(neo4j_credentials: tuple[str, str, str]) -> None:
     """Same-faction pairs must appear before unfactioned pairs at equal gossipy."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     loc = _uid("loc")
     char_a = _uid("chr")
@@ -158,9 +148,9 @@ async def test_same_faction_pairs_rank_higher_than_strangers() -> None:
 
 
 @pytest.mark.asyncio
-async def test_hostile_pairs_rank_lower_than_neutral_pairs() -> None:
+async def test_hostile_pairs_rank_lower_than_neutral_pairs(neo4j_credentials: tuple[str, str, str]) -> None:
     """Hostile-faction pairs must rank below neutral pairs at equal gossipy."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     loc = _uid("loc")
     char_a = _uid("chr")
@@ -211,9 +201,9 @@ async def test_hostile_pairs_rank_lower_than_neutral_pairs() -> None:
 
 
 @pytest.mark.asyncio
-async def test_faction_context_included_in_pair_tuples() -> None:
+async def test_faction_context_included_in_pair_tuples(neo4j_credentials: tuple[str, str, str]) -> None:
     """select_pairs must return 4-tuples with faction_ctx containing expected keys."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     loc = _uid("loc")
     char_a = _uid("chr")

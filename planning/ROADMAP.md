@@ -4209,7 +4209,7 @@ Done when:
 
 LOC: 0 non-test; about −150 test.
 
-- [ ] **T39.6** Shared integration-test helpers: one Neo4j skip fixture, a registered `integration` mark
+- [x] **T39.6** Shared integration-test helpers: one Neo4j skip fixture, a registered `integration` mark
 Files: `tests/integration/conftest.py`; the 12 files under `tests/integration/` defining `_skip_if_no_neo4j`;
 `tests/unit/scripts/test_check_dead_surface.py` :303-330; a new `tests/integration/test_check_dead_surface_live.py`;
 `pyproject.toml` (`[tool.pytest.ini_options].markers`).
@@ -4233,7 +4233,7 @@ Done when:
 - the grep prints 0 and the warning is gone;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T39.6, 2026-12-07)
 
 - [x] **T39.7** A test that every cached singleton is cleared between tests
 Files: `tests/conftest.py` :14-88; a new `tests/unit/conformance/test_singleton_cleanup.py`.

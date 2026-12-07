@@ -11,7 +11,6 @@ Dependencies injected: Neo4j test environment via env vars.
 
 from __future__ import annotations
 
-import os
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -31,15 +30,6 @@ from npc_engine.graph.repositories.relation_read_repository import (
 
 def _uid(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
-
-
-def _skip_if_no_neo4j() -> tuple[str, str, str]:
-    uri = os.getenv("NEO4J_URI", "")
-    user = os.getenv("NEO4J_USER", "")
-    password = os.getenv("NEO4J_PASSWORD", "")
-    if not uri or not user or not password:
-        pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
-    return uri, user, password
 
 
 async def _create_edge(tx, src_id: str, dst_id: str, *, trust: int, fear: int, affection: int) -> None:
@@ -69,9 +59,9 @@ async def _cleanup(tx, *ids: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_phase_transition_persisted_after_delta() -> None:
+async def test_phase_transition_persisted_after_delta(neo4j_credentials: tuple[str, str, str]) -> None:
     """High affinity scalars on the edge persist a CLOSE phase via apply_phase_transition."""
-    uri, user, password = _skip_if_no_neo4j()
+    uri, user, password = neo4j_credentials
 
     npc_id = _uid("npc")
     player_id = _uid("plr")
