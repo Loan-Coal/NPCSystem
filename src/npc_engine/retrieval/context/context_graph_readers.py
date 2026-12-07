@@ -48,7 +48,7 @@ from npc_engine.schema.npc_profile_data_models import NpcProfileData
 from npc_engine.schema.retrieval_profile_models import RetrievalProfile
 from npc_engine.world.time_utils import TimePoint
 
-from .context_builder_helpers import expand_query
+from .context_builder_helpers import expand_query, rerank_by_keyword
 from .context_merger import ContextItem
 from .context_need_models import NEED_UNMET_LEVEL_THRESHOLD, NeedSnapshot
 from .context_profile_policy import tier_enabled
@@ -235,6 +235,34 @@ async def _fetch_player_data(
         _read(session_factory, lambda s: get_propagated_reputation_for_npc(s, npc_id=npc_id, player_id=player_id)),
     )
     return trust_scores, second_hop_events, active_quest, player_relation_edge, propagated_reputation
+
+
+async def _resolve_npc_context(
+    session_factory: SessionFactory,
+    npc_id: str,
+    settings: Settings,
+    player_id: str | None,
+    location_id: str | None,
+    player_message: str,
+    retrieval_profile: RetrievalProfile,
+) -> tuple[NpcProfileData, Any, Any, Any, Any]:
+    """Fetch profile and beliefs/goals concurrently; return ranked beliefs/goals/secrets/obligations.
+
+    Always fetches both — no cache branches. Rerank_by_keyword is applied to
+    beliefs, goals and secrets before returning.
+    """
+    profile_data, bg_data = await asyncio.gather(
+        _fetch_npc_profile_data(session_factory, npc_id, settings, player_id, location_id, retrieval_profile),
+        _fetch_beliefs_goals_data(session_factory, npc_id),
+    )
+    beliefs, goals, secrets, obligations = bg_data
+    return (
+        profile_data,
+        rerank_by_keyword(beliefs, "content", player_message, top_k=3),
+        rerank_by_keyword(goals, "objective", player_message, top_k=3),
+        rerank_by_keyword(secrets, "content", player_message, top_k=3),
+        obligations,
+    )
 
 
 _TOP_NEED_TIER_B_PRIORITY = 55

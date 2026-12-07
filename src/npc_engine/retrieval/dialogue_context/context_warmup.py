@@ -37,7 +37,6 @@ async def warm_up_context(context: Neo4jDialogueContextAdapter, npc_ids: list[st
             session_id=None,
             skip_rag=False,
             explicit_node_ids=frozenset(),
-            context_cache=None,
         )
         duration_ms = (time.monotonic() - start) * 1000
         _logger.info("context.warmup_complete duration_ms=%.0f", duration_ms)

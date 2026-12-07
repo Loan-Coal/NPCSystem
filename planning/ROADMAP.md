@@ -4877,7 +4877,7 @@ Validation:
 Done when: unit tests cover one build, no NPCs, and an adapter that raises; `make check` is green.
 LOC: about +45 non-test. ✅ AUTO (T42.4, 2026-12-07)
 
-- [ ] **T42.5** Delete the dialogue context cache
+- [x] **T42.5** Delete the dialogue context cache
 Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-386
 Files: `src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` (delete);
 `src/npc_engine/retrieval/context/context_cache_state.py` (delete); `src/npc_engine/retrieval/dialogue_context/__init__.py`;
@@ -4907,7 +4907,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing, the new test passes, and `make check` is green.
-LOC: about −230 non-test.
+LOC: about −230 non-test. ✅ AUTO (T42.5, 2026-12-07)
 
 ### Phase T43
 

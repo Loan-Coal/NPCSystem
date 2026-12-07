@@ -22,8 +22,6 @@ CONTEXT_ITEMS_SELECTED_METRIC = "context_items_selected_total"
 CONTEXT_TIER_TOKENS_METRIC = "context_tier_tokens"
 CONTEXT_ITEMS_DROPPED_METRIC = "context_items_dropped_total"
 LLM_COMPRESSIONS_METRIC = "llm_compressions_total"
-CONTEXT_CACHE_HITS_METRIC = "dialogue_context_cache_hits_total"
-CONTEXT_CACHE_MISSES_METRIC = "dialogue_context_cache_misses_total"
 
 ContextDropReason = Literal["tier_soft_cap", "prompt_budget", "final_trim"]
 """Why a context item did not reach the prompt.

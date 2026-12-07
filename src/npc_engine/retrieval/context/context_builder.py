@@ -4,11 +4,11 @@ Purpose: Orchestrates context merge, relevance scoring, budget enforcement, and 
 Does NOT: call LLM adapters.
 
 This module is now ORCHESTRATOR ONLY (CLAUDE.md SRP: one module, one category).
-The reader, builder, model, protocol and cache-state categories it used to hold live in
-context_graph_readers, context_tier_builders, context_need_models, context_protocols and
-context_cache_state respectively. build_serialized_context_with_receipt is one cohesive async
-pipeline whose stages are those modules; keep new stages there, not here. No length is quoted on
-purpose - a number in prose rots, and `make check-rules` owns the limits (DEC-226, DEC-249).
+The reader, builder, model and protocol categories it used to hold live in
+context_graph_readers, context_tier_builders, context_need_models and context_protocols
+respectively. build_serialized_context_with_receipt is one cohesive async pipeline whose stages
+are those modules; keep new stages there, not here. No length is quoted on purpose - a number in
+prose rots, and `make check-rules` owns the limits (DEC-226, DEC-249).
 """
 
 from __future__ import annotations
@@ -28,10 +28,6 @@ from .context_budget_enforcer import ContextCompressionCache, fill_to_budget_wit
 from .context_profile_resolver import resolve_profile_for_turn, resolved_profile_name
 from .context_receipt import ContextReceipt, build_context_receipt
 from .context_profile_policy import apply_slot_policy, tier_enabled
-from .context_cache_state import (
-    _get_partial_cache_state,
-    _resolve_npc_context_with_cache,
-)
 from .context_tier_builders import (
     _build_event_trust_map,
     _build_tier0_items,
@@ -47,6 +43,7 @@ from .context_graph_readers import (
     _fetch_player_memory_item,
     _fetch_rag_results,
     _fetch_top_unmet_need,
+    _resolve_npc_context,
 )
 from .context_protocols import EmbeddingIndexProtocol, SessionFactory
 from .context_builder_helpers import (
@@ -61,7 +58,6 @@ from .context_metrics import (
 from .context_scoring import rank_tier_items
 from npc_engine.retrieval.embedding.topic_classifier import detect_dialogue_profile
 from npc_engine.world.time_utils import TimePoint
-from npc_engine.retrieval.dialogue_context.dialogue_context_cache import PartialDialogueContextCache
 from npc_engine.schema.context_config_models import LLMConfig
 
 
@@ -97,8 +93,8 @@ def _resolve_initial_state(
     character_bundle: dict[str, Any],
     emotion_state: dict[str, Any] | None,
     world_state: Any,
-) -> tuple[dict[str, Any], TimePoint, str, str]:
-    """Derive emotion snapshot, game time, and cache-key timestamps from fetched data."""
+) -> tuple[dict[str, Any], TimePoint]:
+    """Derive emotion snapshot and game time from fetched data."""
     character_payload = character_bundle.get("character")
     emotion_snapshot = emotion_state or {"current_mood": "neutral"}
     if emotion_state is None and isinstance(character_payload, dict):
@@ -107,9 +103,7 @@ def _resolve_initial_state(
         year=world_state.year, season=world_state.season,
         day=world_state.day, time_of_day=world_state.time_of_day,
     )
-    npc_ts = str(character_payload.get("last_graph_updated_at", "")) if isinstance(character_payload, dict) else ""
-    world_ts = world_state.last_updated_at.isoformat() if world_state.last_updated_at else ""
-    return emotion_snapshot, current_game_time, npc_ts, world_ts
+    return emotion_snapshot, current_game_time
 
 
 async def _maybe_cross_encode(
@@ -271,7 +265,6 @@ async def build_serialized_context_with_receipt(
     session_turns: list[str],
     emotion_state: dict[str, Any] | None = None,
     compression_cache: ContextCompressionCache | None = None,
-    context_cache: PartialDialogueContextCache | None = None,
     session_id: str | None = None,
     skip_rag: bool = False,
     player_id: str | None = None,
@@ -283,7 +276,7 @@ async def build_serialized_context_with_receipt(
     """Build one turn's serialized context plus its receipt.
 
     Every graph read has its own session, and at most _CONTEXT_READ_CONCURRENCY are open at
-    once. Only real dependencies wait: the base reads feed the cache check, location_id feeds
+    once. Only real dependencies wait: the base reads feed location_id, which feeds
     the profile reads, and the profile's events feed the trust-score read.
     """
     active_profile = _validated_profile_for_turn(settings, llm_config, retrieval_profile)
@@ -291,16 +284,15 @@ async def build_serialized_context_with_receipt(
     bounded = _make_bounded_factory(session_factory, sem)
 
     character_bundle, world_state, known_event_ids = await _fetch_base_graph_data(bounded, npc_id)
-    emotion_snapshot, current_game_time, npc_ts, world_ts = _resolve_initial_state(character_bundle, emotion_state, world_state)
+    emotion_snapshot, current_game_time = _resolve_initial_state(character_bundle, emotion_state, world_state)
     active_profile_name = resolved_profile_name(settings=settings, requested=retrieval_profile)
-    partial_cache, profile_key, bg_key, cached_profile, cached_bg = _get_partial_cache_state(context_cache, npc_id, npc_ts, active_profile_name)
 
     location_id, tier_b_results = await asyncio.gather(
         _fetch_location_id(bounded, npc_id),
         _fetch_rag_results(bounded, embedding_index, settings, player_message, session_turns, known_event_ids, npc_id, current_game_time, skip_rag, active_profile),
     )
-    profile_data, beliefs, goals, secrets, obligations = await _resolve_npc_context_with_cache(
-        bounded, npc_id, settings, player_id, location_id, partial_cache, profile_key, bg_key, cached_profile, cached_bg, player_message, active_profile,
+    profile_data, beliefs, goals, secrets, obligations = await _resolve_npc_context(
+        bounded, npc_id, settings, player_id, location_id, player_message, active_profile,
     )
     player_data, player_memory_item, top_need_item = await asyncio.gather(
         _fetch_player_data(bounded, npc_id, player_id, profile_data.events),

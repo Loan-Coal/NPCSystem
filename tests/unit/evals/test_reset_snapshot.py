@@ -146,8 +146,7 @@ def test_unknown_entries_cover_every_unobservable_store() -> None:
         assert f"unknown:{name}" in entries
 
 
-def test_the_session_and_dialogue_caches_are_among_the_unobservable() -> None:
-    """Named explicitly: these two are the ones whose omission would turn a
-    PARTIAL reset into a false FULL."""
+def test_session_store_is_among_the_unobservable() -> None:
+    """Named explicitly: its omission would turn a PARTIAL reset into a false FULL."""
     names = {name for name, _ in UNOBSERVABLE_STORES}
-    assert {"session_store", "dialogue_context_cache"} <= names
+    assert "session_store" in names

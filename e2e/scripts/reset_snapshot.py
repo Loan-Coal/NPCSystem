@@ -37,7 +37,6 @@ RESET_TARGET_PROPERTIES: tuple[str, ...] = ("epoch", "active_conditions")
 UNOBSERVABLE_STORES: tuple[tuple[str, str], ...] = (
     ("session_store", "GET /v1/dialogue/pending is per-player and returns only queued "
                       "items; there is no endpoint that dumps session history or turn state"),
-    ("dialogue_context_cache", "PartialDialogueContextCache has no route at all"),
     ("embedding_index", "no KEEP route enumerates the vector index; "
                         "debug/retrieval was removed in T30.4c"),
     ("idempotency_service", "no route"),

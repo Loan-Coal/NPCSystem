@@ -42,7 +42,6 @@ from npc_engine.engines.tts.protocols import TTSClientProtocol
 from npc_engine.engines.tts.voice_modulator import modulate as modulate_voice
 from npc_engine.engines.tts.voice_params import VoiceParams
 from npc_engine.retrieval.context.context_receipt import ContextReceipt
-from npc_engine.retrieval.dialogue_context import PartialDialogueContextCache
 from npc_engine.schema.context_config_models import LLMConfig
 from npc_engine.utils.metrics import increment_metric
 from npc_engine.engines.knowledge_learning.knowledge_extraction_engine import (
@@ -127,7 +126,6 @@ class DialogueHandler:
         dialogue_context: Neo4jDialogueContextAdapter,
         clock: ClockPort,
         effective_rating: ContentRating = "mature",
-        context_cache: PartialDialogueContextCache | None = None,
         tts_client: TTSClientProtocol | None = None,
         knowledge_engine: KnowledgeExtractionEngine | None = None,
         negotiation_store: NegotiationStore | None = None,
@@ -154,7 +152,6 @@ class DialogueHandler:
         self._engine_model_config = engine_model_config
         self._session_store = session_store
         self._emotion_updater = emotion_updater
-        self._context_cache = context_cache
         self._tts_client = tts_client
         self._knowledge_engine = knowledge_engine
         self._input_mod = input_mod
@@ -425,7 +422,6 @@ class DialogueHandler:
             player_message=request.player_message,
             session_turns=turns,
             emotion_state={"current_mood": current_emotion.label},
-            context_cache=self._context_cache,
             session_id=session_id,
             skip_rag=skip_rag,
             player_id=request.player_id,

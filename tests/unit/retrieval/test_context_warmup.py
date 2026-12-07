@@ -39,7 +39,6 @@ async def test_warm_up_calls_build_context_with_first_npc() -> None:
         session_id=None,
         skip_rag=False,
         explicit_node_ids=frozenset(),
-        context_cache=None,
     )
 
 

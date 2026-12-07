@@ -1,7 +1,7 @@
 """
 Layer: api
 Purpose: Singleton factory providers for in-process store and index dependencies —
-         session store, emotion store, embedding index, game clock, caches, idempotency.
+         session store, emotion store, embedding index, game clock, idempotency.
 Does NOT: create session-scoped or per-request dependencies.
 """
 
@@ -31,7 +31,6 @@ from npc_engine.graph.repositories.relation_read_repository import (
 from npc_engine.retrieval.dialogue_context import Neo4jDialogueContextAdapter
 from npc_engine.engines.idempotency.service import IdempotencyService
 from npc_engine.graph.repositories.idempotency_repository import Neo4jIdempotencyRepository
-from npc_engine.retrieval.dialogue_context import PartialDialogueContextCache
 from npc_engine.retrieval.embedding import EmbeddingIndex
 from npc_engine.retrieval.embedding import create_vector_store
 from npc_engine.scheduler.engine_status_store import EngineStatusStore
@@ -163,16 +162,4 @@ def get_idempotency_service() -> IdempotencyService:
         settings=get_settings(),
         store=Neo4jIdempotencyRepository(graph_db=get_graph_db()),
     )
-
-
-@lru_cache
-def get_context_cache() -> PartialDialogueContextCache:
-    """Create singleton dialogue context cache.
-
-    Returns:
-        PartialDialogueContextCache configured with the session TTL from application settings.
-    """
-    settings = get_settings()
-    return PartialDialogueContextCache(ttl_seconds=settings.DIALOGUE_SESSION_TTL)
-
 

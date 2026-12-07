@@ -8,16 +8,13 @@ Does NOT: implement tier logic; import from engines layer.
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from npc_engine.config import Settings
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.retrieval.context.context_receipt import ContextReceipt
 from npc_engine.retrieval.context.context_protocols import EmbeddingIndexProtocol
 from npc_engine.schema.context_config_models import LLMConfig
-
-if TYPE_CHECKING:
-    from .dialogue_context_cache import PartialDialogueContextCache
 
 
 def _extract_used_memory_ids(context_str: str) -> list[str]:
@@ -84,7 +81,6 @@ class Neo4jDialogueContextAdapter:
         player_message: str,
         session_turns: list[str],
         emotion_state: dict[str, Any] | None,
-        context_cache: PartialDialogueContextCache | None,
         session_id: str | None,
         skip_rag: bool,
         player_id: str | None,
@@ -99,16 +95,14 @@ class Neo4jDialogueContextAdapter:
             player_message: Raw player utterance.
             session_turns: Prior session turns.
             emotion_state: Current emotion snapshot.
-            context_cache: Optional partial or full dialogue context cache.
-            session_id: Session identifier for legacy cache keying.
+            session_id: Session identifier (unused; kept for call-site compat during transition).
             skip_rag: Skip RAG tier-B fetch when True.
             player_id: Player identifier.
             explicit_node_ids: Additional node IDs to force-include.
             system_state_context: Optional engine-resolved live state; typed Any to avoid
                 upward layer import (SystemStateContext lives in engines layer).
         Returns:
-            (serialized_context_str, used_memory_ids, receipt). receipt is None on a
-            cached-context turn, which performed no assembly to report.
+            (serialized_context_str, used_memory_ids, receipt).
         Raises:
             ValueError: If RAG_TOP_K <= 0.
         """
@@ -123,7 +117,6 @@ class Neo4jDialogueContextAdapter:
             player_message=player_message,
             session_turns=session_turns,
             emotion_state=emotion_state,
-            context_cache=context_cache,
             session_id=session_id,
             skip_rag=skip_rag,
             player_id=player_id,

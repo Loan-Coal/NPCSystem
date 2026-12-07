@@ -2,8 +2,7 @@
 Package: context
 Layer: retrieval
 Purpose: Context assembly, scoring, compression, serialisation, and budget enforcement for LLM prompts.
-Public surface: ContextItem, MergedContext, merge_context, estimate_tokens, serialize_json, parse_node_identity, CHARS_PER_TOKEN_ESTIMATE, _LOW_VALUE_FIELDS, COMPRESSION_SUFFIX, ContextCompressionCache, fill_to_budget, EmbeddingIndexProtocol, SessionFactory, build_serialized_context_with_receipt,
-ContextRelevanceCandidate, rank_context_candidates, rank_tier_items, serialize_context, enforce_final_serialized_budget_with_context, ContextReceipt, TierSpend, build_context_receipt.
+Public surface: ContextItem, MergedContext, merge_context, estimate_tokens, serialize_json, parse_node_identity, CHARS_PER_TOKEN_ESTIMATE, _LOW_VALUE_FIELDS, COMPRESSION_SUFFIX, ContextCompressionCache, fill_to_budget, EmbeddingIndexProtocol, SessionFactory, build_serialized_context_with_receipt, ContextRelevanceCandidate, rank_context_candidates, rank_tier_items, serialize_context, enforce_final_serialized_budget_with_context, ContextReceipt, TierSpend, build_context_receipt.
 Does NOT: access Neo4j directly or call LLMs.
 """
 
@@ -17,8 +16,6 @@ from .context_compression import (
 )
 from .context_budget_enforcer import ContextBudgetError, fill_to_budget
 from .context_metrics import (
-    CONTEXT_CACHE_HITS_METRIC,
-    CONTEXT_CACHE_MISSES_METRIC,
     record_compression_metrics,
     record_context_metrics,
 )
@@ -48,8 +45,6 @@ __all__ = [
     'MIN_COMPRESSED_CHARS',
     'ContextBudgetError',
     'fill_to_budget',
-    'CONTEXT_CACHE_HITS_METRIC',
-    'CONTEXT_CACHE_MISSES_METRIC',
     'record_compression_metrics',
     'record_context_metrics',
     'ContextRelevanceCandidate',

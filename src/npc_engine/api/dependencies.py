@@ -22,7 +22,6 @@ from npc_engine.api.dependencies_infra import (
     get_type_registry as get_type_registry,  # re-exported for api.routes.system
 )
 from npc_engine.api.dependencies_stores import (
-    get_context_cache,
     get_dialogue_graph_ports,
     get_embedding_index as get_embedding_index,  # re-exported for api.routes.graph_admin + debug_retrieval
     get_emotion_store as get_emotion_store,  # re-exported for api.routes.npc_state
@@ -167,7 +166,6 @@ def build_dialogue_handler(
         input_mod=get_input_guard(),
         output_mod=get_output_guard(),
         effective_rating=get_settings().CONTENT_RATING,
-        context_cache=get_context_cache(),
         tts_client=tts_client,
         negotiation_store=get_negotiation_store(),
         clock=get_game_clock(),
