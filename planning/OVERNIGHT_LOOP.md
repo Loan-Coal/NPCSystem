@@ -71,9 +71,10 @@ bash scripts/expand_loop.sh --status                  # queue, what could start,
   (`make check-fast` + `make test`) and fast-forwards the loop branch. Failed tests are rerun
   alone once. A conflict or a red gate sends the task back, starting from its failed commit with the
   failure text. LOC growth never blocks; each change is a row in `planning/loc_log.csv` (DEC-379).
-- **The slow tier** (`make check` + `make test-integration`) runs every `T2_EVERY` landings,
+- **The slow tier** (`make check` + `make test-integration-fresh`) runs every `T2_EVERY` landings,
   before each exclusive task, and at the end, in the background. Red freezes landings and
-  lists the suspect commits in the morning report.
+  lists the suspect commits in the morning report. Integration tests that skipped are red too
+  (DEC-387), so Docker must stay up: the loop starts it at launch, or refuses to run.
 - **Failures block dependents, not the night**, up to `MAX_BLOCKED_TASKS`. An edit to a frozen path blocks its
   task and is kept on `loop-failed/<task>-frozen`; a rewritten history still halts the night.
 - **Crash recovery** needs nothing: a relaunch lands any `loop/<task>` branch whose tip says
@@ -210,7 +211,8 @@ Widen the list when a new long run appears; do not loosen it to silence a findin
 2. `git log --oneline` — one commit per landed task. A red gate never lands: blocked
    tasks are in the report, their work on `loop/<task>` branches (`--status` lists them).
 3. A `slow gate (T2) red` entry lists the commits since the last green slow gate: one of
-   them broke `make check` or the integration tests, and landings stopped there.
+   them broke `make check` or the integration tests, and landings stopped there. A `slow gate
+   (T2) could not run` entry is Docker or the eval stack, not a commit: fix it and relaunch.
 4. The session log's two end-of-run reports. Neither is a gate: neither fails a task nor
    turns anything red, and both always let the run finish.
    - `deferred work (end):` — flagged tasks the loop never dispatches (`make roadmap-audit`).
@@ -247,10 +249,8 @@ control-only (act and exit): `--pause` · `--resume` · `--pause-status` · `--s
 
 ## Services (`--with-services`, default OFF)
 
-Boots Docker + Neo4j once at startup so the 31 Neo4j-gated integration tests run instead
-of skipping, then re-seeds the baseline. **A failed boot degrades to skipping and is
-logged — it never turns the gate red.** Leave off for EVAL-P0..P7 (nearly pure Python);
-turn on when a program touches `graph/`.
+Boots the dev Neo4j once at startup, and stops the loop's containers at exit. The slow tier does
+not need it: it runs the integration tests on the eval stack's Neo4j (DEC-387).
 
 The mixtral judge is deliberately NOT loop work: 26.44 GB on a 12 GB GPU means CPU
 inference. Judging is a deliberate batch (see `OVERNIGHT_LOOP_PLAN.md` §6.4), run by the
@@ -267,7 +267,9 @@ the same post-session guards (frozen paths, worktree leak, timeout) run
 again after it. The task is blocked only if the resume is also tokenless.
 
 Not resumed this way: a usage-limit log (next section), a timeout (rc 124, blocked),
-and a log holding only `Execution error` (re-run fresh once instead, ISSUE-370).
+and a transient failure. After each wait in `TRANSIENT_RETRY_SLEEP_SECS` (1, 5 and 15 minutes), a log
+holding only `Execution error` is re-run fresh (ISSUE-370), and one holding only `API Error: Unable to
+connect to API` continues its session (ISSUE-388). Then the task is blocked.
 
 ## Waiting out a usage limit (DEC-379)
 

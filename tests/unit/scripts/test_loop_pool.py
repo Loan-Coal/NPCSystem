@@ -258,3 +258,45 @@ def test_the_slow_gate_reseeds_the_eval_stack_before_integration_tests(tmp_path:
     out = _bash(script, {"TMP_REPO": repo.as_posix(), "SHA": sha}, tmp_path)
     ran = next(line for line in out.splitlines() if line.startswith("RAN: "))
     assert "make --no-print-directory test-integration-fresh" in ran, ran
+
+
+@pytest.mark.parametrize(
+    ("gate_log", "gate_rc", "frozen", "flag"),
+    [
+        ("all good", 0, 0, None),
+        ("1 failed", 2, 1, "FLAG: slow gate (T2) red"),
+        ("test-integration-fresh: FAIL - no integration test ran", 2, 1, "FLAG: slow gate (T2) could not run"),
+        ("check-integration-baseline: FAIL - only 11 test(s) executed", 2, 1, "FLAG: slow gate (T2) could not run"),
+    ],
+)
+def test_a_slow_gate_that_could_not_run_freezes_landings_and_says_why(
+    tmp_path: Path, gate_log: str, gate_rc: int, frozen: int, flag: str | None
+) -> None:
+    """DEC-387: skipped integration tests are not GREEN, and no commit is accused of them."""
+    repo, _base, sha = _finished_worker_repo(tmp_path)
+    script = (
+        "source scripts/expand_loop.sh\n"
+        'cd "$TMP_REPO"\n'
+        'log() { echo "LOG: $*"; }\n'
+        'flag_for_human() { echo "FLAG: $1"; }\n'
+        'push_verified() { echo "PUSHED"; }\n'
+        'T2_SHA="$SHA"; LAST_GREEN_T2="$SHA"; T2_LOG="$TMP_REPO/t2.log"; FROZEN=0\n'
+        'echo "$GATE_LOG" > "$T2_LOG"\n'
+        '(exit "$GATE_RC") & T2_PID=$!\n'
+        'while kill -0 "$T2_PID" 2>/dev/null; do sleep 0.1; done\n'
+        'reap_t2; echo "frozen=$FROZEN"\n'
+    )
+    env = {"TMP_REPO": repo.as_posix(), "SHA": sha, "GATE_LOG": gate_log, "GATE_RC": str(gate_rc)}
+    out = _bash(script, env, tmp_path)
+    assert f"frozen={frozen}" in out, out
+    assert (flag in out and "PUSHED" not in out) if flag else ("PUSHED" in out), out
+
+
+def test_the_fresh_integration_target_fails_when_the_stack_cannot_be_built() -> None:
+    """DEC-387: no fallback that skips the suite, and the suite runs on the eval Neo4j."""
+    makefile = (Path(__file__).resolve().parents[3] / "Makefile").read_text(encoding="utf-8")
+    recipe = makefile.split("\ntest-integration-fresh:", 1)[1].split("\n\n", 1)[0]
+    assert "exit 1" in recipe
+    assert "NEO4J_URI=$(EVAL_NEO4J_URI)" in recipe
+    assert "check_integration_baseline.py" in recipe
+    assert "127.0.0.1:9" not in recipe

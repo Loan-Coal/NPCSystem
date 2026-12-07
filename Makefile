@@ -281,16 +281,15 @@ test-integration:
 
 # test-integration-fresh: the loop's slow gate (T2). Rebuilds the isolated eval stack at HEAD
 # from scratch and seeds it, so the eval-stack tests never meet a stack a worker reset and left
-# unseeded (ISSUE-410). Docker down or the rebuild failing is not a red: the eval-stack tests
-# are pointed at a closed port and skip, and the rest of the suite still runs.
+# unseeded (ISSUE-410). The whole suite runs on that stack's Neo4j, never the dev one, and a
+# suite that skipped is red: Docker down, a failed rebuild, or too few tests executed (DEC-387).
 test-integration-fresh:
-	@if docker info >/dev/null 2>&1 && bash scripts/eval_stack_at.sh HEAD --reset \
-	    && $(MAKE) --no-print-directory eval-stack-seed; then \
-	  $(MAKE) --no-print-directory test-integration; \
-	else \
-	  echo "test-integration-fresh: eval stack not rebuilt/seeded - eval-stack tests skip"; \
-	  EVAL_BASE_URL=http://127.0.0.1:9 EVAL_NEO4J_URI=bolt://127.0.0.1:9 $(MAKE) --no-print-directory test-integration; \
-	fi
+	@docker info >/dev/null 2>&1 && bash scripts/eval_stack_at.sh HEAD --reset \
+	  && $(MAKE) --no-print-directory eval-stack-seed \
+	  || { echo "test-integration-fresh: FAIL - eval stack not rebuilt and seeded; no integration test ran"; exit 1; }
+	@env_value() { sed -n "s/^$$1=//p" .env | head -1 | tr -d '\r"'; }; \
+	  NEO4J_URI=$(EVAL_NEO4J_URI) NEO4J_USER="$$(env_value NEO4J_USER)" NEO4J_PASSWORD="$$(env_value NEO4J_PASSWORD)" \
+	  $(PYTHON) scripts/gates/check_integration_baseline.py
 
 # check-integration-baseline: ratchet the integration suite against the committed
 # allowlist of known-failing node ids in scripts/gates/integration_baseline.txt (R2.2).

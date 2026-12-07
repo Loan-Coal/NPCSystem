@@ -1,6 +1,6 @@
 // engines.js — S12.4 engine cadence + cost inspector over /v1/admin/system/config and
 // /v1/admin/system/engines. Read-only: live mutation of cadence/budget is deferred
-// (see ISSUES.md) because it requires runtime settings mutation.
+// (WONTFIX, ISSUE-051, DEC-055) because it requires runtime settings mutation.
 "use strict";
 
 const NpcEngines = (() => {

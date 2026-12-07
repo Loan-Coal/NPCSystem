@@ -51,8 +51,9 @@ REVIEW_SESSION_TIMEOUT="${REVIEW_SESSION_TIMEOUT:-600}"
 # to log a "still paused" heartbeat.
 PAUSE_POLL_SECS="${PAUSE_POLL_SECS:-30}"
 PAUSE_HEARTBEAT_SECS="${PAUSE_HEARTBEAT_SECS:-600}"
-# Wait before the single retry of a session that printed only "Execution error" (ISSUE-370).
-TRANSIENT_RETRY_SLEEP_SECS="${TRANSIENT_RETRY_SLEEP_SECS:-60}"
+# Waits before each retry of a session that printed only "Execution error" or "Unable to connect
+# to API": one retry per number, then the task is blocked (ISSUE-370, ISSUE-388).
+TRANSIENT_RETRY_SLEEP_SECS="${TRANSIENT_RETRY_SLEEP_SECS:-60 300 900}"
 
 # ── models ────────────────────────────────────────────────────────────────────────────
 # Decided 2026-07-31: pin implementation sessions to Sonnet. Roadmap tasks carry
@@ -99,9 +100,8 @@ SOFT_REVIEW_ENABLED="${SOFT_REVIEW_ENABLED:-1}"
 ACK_UNVERIFIED="${ACK_UNVERIFIED:-0}"
 
 # ── services (--with-services; default OFF) ───────────────────────────────────────────
-# When enabled, Docker + Neo4j are brought up ONCE at startup so the 31 Neo4j-gated
-# integration tests run instead of skipping. A failed boot degrades to skipping and is
-# logged; it must NEVER turn the gate red.
+# When enabled, the dev Neo4j is brought up once at startup. The slow gate does not need it:
+# T2 runs the integration tests on the eval stack's own Neo4j (DEC-387).
 WITH_SERVICES="${WITH_SERVICES:-0}"
 SERVICES_HEALTH_TIMEOUT="${SERVICES_HEALTH_TIMEOUT:-240}"
 

@@ -9884,3 +9884,19 @@ DEC-359 labelled its slow first turn a cache miss; first-time queries are the li
 graph database for latency*: it could only shorten the same 1-2%.
 
 **Accepted gaps.** If Neo4j restarts while the engine keeps running, the next turn pays the 6.8 s. Measured on a 15-character world.
+
+## DEC-387: A slow gate whose integration tests skipped is not green
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Amends:** DEC-375 · **Task:** release plan, loop safety
+
+**Context.** Most T2 runs since 2026-12-04 logged GREEN with 132 to 135 of 146 integration tests skipped. DEC-375 let a missing
+eval stack skip. Even with Docker up, the other tests skipped, because T2 set no `NEO4J_URI` unless `--with-services` was passed.
+
+**Decision.**
+- `make test-integration-fresh` runs the whole suite on the eval stack's Neo4j it has just rebuilt and seeded, through
+  `check_integration_baseline.py` (at least 100 tests executed, no failure outside the known list). It never uses the dev database.
+- A stack that cannot be built, or too few tests executed, is red. Landings freeze, and the report says the gate could not run
+  instead of accusing commits.
+- The loop starts Docker at launch, and refuses to run if it does not come up.
+
+**Accepted gaps.** Two corpus tests need the dev app on `:8000` and still skip. Two faction gossip tests are on the known-failing
+list, and fail on the seeded world.

@@ -110,9 +110,8 @@ compat_run_timeout() {
 }
 
 # --- optional service preflight (--with-services) ------------------------------------
-# Contract: returns 0 when Neo4j is reachable, 1 otherwise. A caller MUST treat 1 as
-# "run degraded, integration tests skip" and NEVER as a red gate — an unreachable
-# daemon at 2am is infrastructure, not a code regression.
+# Contract: returns 0 when the dev Neo4j is reachable, 1 otherwise. 1 is never a red gate: the
+# slow gate uses the eval stack's Neo4j and reports its own failure to start (DEC-387).
 
 compat_docker_ready() {
   docker info >/dev/null 2>&1

@@ -7769,3 +7769,16 @@ Deleting the file requires `Pre-approved: file-deletion`.
 **To fix:** Delete `political_title_writer.py` after confirming no live callers remain
 (succession engine was never implemented per DEC-311 context).
 **Fixed:** 2026-12-07, in `388f7696` (T41.2): `political_title_writer.py` is deleted.
+
+## [FIXED] ISSUE-388: An overnight loop loses its night to a short network outage, then false-flags a leak
+**Found:** 2026-11-16, reviewing the 2026-10-22 night
+**Fixed:** 2026-12-07, with DEC-387: transient failures wait 1, 5 and 15 minutes, and a crashed guard is reported as one
+**Severity:** P2 (annoying)
+**Where:** `scripts/expand_loop.sh` (ISSUE-370 retry, `worktree_guard.py` check)
+**Description:**
+- On 2026-10-22, T25.6's session ended with a bare `Execution error` when the connection dropped. The loop retried once after 60 s, the network was still down, and the night ended.
+- The operator's Ctrl+C then crashed `worktree_guard.py` at import (`KeyboardInterrupt`). Its non-zero exit was read as "task changed another worktree", a false flag in the report.
+**Why deferred:** the driver is outside the drain fence (T21.4 frozen paths); changing it is owner work.
+**To fix:**
+- retry a bare `Execution error` with backoff (for example 1, 5 and 15 minutes) before halting;
+- treat a guard that crashed (exit code above 1, or a traceback) as "guard failed", not as a leak, and say so in the report.

@@ -131,8 +131,9 @@ STOP_AT="$MORNING_STOP_HOUR_LOCAL"
 # --- run state (in memory only; the roadmap is the durable state) ----------------------
 TASKS_DONE=0
 PHASES_DONE=0
-# ISSUE-370: the one task already retried after a bare "Execution error" (one retry each).
-TRANSIENT_RETRIED_TASK=""
+# Transient-failure retries used so far. Each task runs in its own worker subshell, so this
+# counts one task's retries (ISSUE-370, ISSUE-388).
+TRANSIENT_RETRIES=0
 ACK_UNVERIFIED=0
 START_BRANCH=""
 SESSION_LOG=""
@@ -346,17 +347,19 @@ preflight() {
 
   if [ "$WITH_SERVICES" = "1" ]; then
     if compat_services_up "$SERVICES_HEALTH_TIMEOUT"; then
-      log "preflight: services healthy — integration tests will RUN this night"
+      log "preflight: services healthy (dev Neo4j)"
     else
       # Never red: an unreachable daemon is infrastructure, not a code regression.
-      log "preflight: services unavailable — integration tests will SKIP (degraded, not red)"
+      log "preflight: dev Neo4j unavailable (not red: T2 uses the eval stack's own)"
     fi
   fi
   compat_ollama_ready && log "preflight: ollama reachable" || log "preflight: ollama not reachable (fine unless a live task runs)"
-  # Live-check tasks rebuild the isolated eval stack (scripts/eval_stack_at.sh); without Docker
-  # they halt blocked-prerequisite, which skips their phase. Logged, never fatal.
-  docker info >/dev/null 2>&1 && log "preflight: docker reachable — live checks can rebuild the eval stack" \
-    || log "preflight: docker NOT reachable — live-check tasks will halt and skip their phase"
+  # The slow gate and the live-check tasks rebuild the eval stack (scripts/eval_stack_at.sh).
+  # Without Docker the first slow gate would freeze landings, so refuse now (DEC-387).
+  if [ "$DRY_RUN" != "1" ]; then
+    compat_start_docker 180 || fatal "docker is not running and did not start: the slow gate (T2) needs it"
+    log "preflight: docker reachable"
+  fi
 
   log "preflight OK | branch=$START_BRANCH model=$MODEL push=$PUSH_ENABLED services=$WITH_SERVICES"
   log "queue: $(cursor --status | tail -1)"
@@ -583,6 +586,19 @@ is_bare_execution_error() {
   [ "$(tr -d '[:space:]' < "$1" 2>/dev/null)" = "Executionerror" ]
 }
 
+# ISSUE-388: the CLI prints only its last message, so a log that is just this line can still
+# be a session with work in it. It is continued, not re-run.
+is_api_unreachable() {
+  [[ "$(tr -d '[:space:]' < "$1" 2>/dev/null)" =~ ^APIError:UnabletoconnecttoAPI(\([A-Za-z]*\))?\.?$ ]]
+}
+
+next_transient_wait() {
+  # Prints the wait before the next retry, or nothing when every retry is used.
+  local waits
+  read -ra waits <<< "$TRANSIENT_RETRY_SLEEP_SECS"
+  echo "${waits[$TRANSIENT_RETRIES]:-}"
+}
+
 # ======================================================================================
 # usage limit: wait in this process, then carry on (DEC-379)
 # ======================================================================================
@@ -707,7 +723,7 @@ handle_task_result() {
       looks_like_usage_limit "$tasklog" && { cp "$tasklog" "$LOOP_STATE_DIR/last_usage.log" 2>/dev/null; return "$TASK_RC_USAGE"; }
       flag_for_human "no status token from task $task" \
         "The session ended without a bare AUTO_STATUS line, and so did its one resume
-(DEC-361; a usage limit or a bare 'Execution error' is never resumed). Log: $tasklog"
+(DEC-361), or a transient failure outlasted every retry (ISSUE-388). Log: $tasklog"
       return "$TASK_RC_BLOCKED" ;;
     *)
       flag_for_human "unknown status token from task $task" "token=$token"
@@ -719,13 +735,21 @@ post_session_checks() {
   # Usage: post_session_checks <phase> <task> <rc> <before_sha> <wt_before>
   # The guards after ANY session of a task (first run or resume): 0 carry on, 2 halt the
   # night, 5 block the task. Re-run after a resume: it can write as much as a fresh session.
-  local phase="$1" task="$2" rc="$3" before_sha="$4" wt_before="$5" leaks
+  local phase="$1" task="$2" rc="$3" before_sha="$4" wt_before="$5" leaks="" guard_rc=0
   check_frozen_paths "$phase" "$task" "$before_sha" || return $?
 
   # A task that writes into ANOTHER worktree (the 2026-09-17 T3.2 leak) halts the run. This
   # also trips on your own interactive commits/edits in another worktree during the task.
-  # shellcheck disable=SC2046
-  if [ -s "$wt_before" ] && ! leaks="$($PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" check "$wt_before" $(guard_ignore_args))"; then
+  # The guard prints one line per changed worktree. A non-zero exit that prints nothing is a
+  # crash (Python exits 1 for that too), not a leak (ISSUE-388).
+  if [ -s "$wt_before" ]; then
+    # shellcheck disable=SC2046
+    leaks="$($PY_RUN "$REPO_ROOT/scripts/worktree_guard.py" check "$wt_before" $(guard_ignore_args))" || guard_rc=$?
+  fi
+  if [ "$guard_rc" -ne 0 ] && [ -z "$leaks" ]; then
+    flag_for_human "worktree guard failed after task $task" \
+      "It exited $guard_rc without naming a worktree, so this task was not checked for leaks. The run carried on."
+  elif [ "$guard_rc" -ne 0 ]; then
     flag_for_human "task $task changed another worktree" \
       "$leaks
 If that was your own interactive work, restart the loop. Otherwise the task leaked: its
@@ -744,11 +768,12 @@ changes are NOT on $(git rev-parse --abbrev-ref HEAD) — reconcile before resum
 }
 
 run_one_task() {
-  # Usage: run_one_task <phase> <task> [<log-suffix>] [<session-to-continue> <base-sha>]
-  # The suffix marks the retry's log. The last two continue a session a usage limit cut off.
+  # Usage: run_one_task <phase> <task> [<log-suffix>] [<session-to-continue> <base-sha> [<why>]]
+  # The suffix marks the retry's log. The last three continue a session that was cut off, by a
+  # usage limit unless <why> says otherwise.
   local phase="$1" task="$2" suffix="${3:-}" continue_id="${4:-}"
   local tasklog="$LOOP_LOG_DIR/task-$task$suffix-$(date +%s).log"
-  local rc token session_id
+  local rc token session_id wait_secs
 
   local wt_before="$LOOP_STATE_DIR/worktrees-before-$task.json"
   local before_sha
@@ -762,7 +787,7 @@ run_one_task() {
   local session_args="--session-id $session_id"
   if [ -n "$continue_id" ]; then
     session_args="--resume $session_id"
-    write_resume_prompt "$task" "$tasklog.prompt" "The usage limit cut your last turn off. It has reset."
+    write_resume_prompt "$task" "$tasklog.prompt" "${6:-The usage limit cut your last turn off. It has reset.}"
   elif ! write_task_prompt "$phase" "$task" "$tasklog.prompt"; then
     flag_for_human "no brief for task $task" "roadmap_cursor.py --brief $task failed; no session was started."
     return "$TASK_RC_BLOCKED"
@@ -783,18 +808,24 @@ run_one_task() {
     return $?
   fi
 
-  # ISSUE-370: retry a bare "Execution error" once per task, then halt as before.
-  if [ -z "$token" ] && [ "$TRANSIENT_RETRIED_TASK" != "$task" ] && is_bare_execution_error "$tasklog"; then
-    TRANSIENT_RETRIED_TASK="$task"
-    log "task $task: session printed only 'Execution error'; retrying once in ${TRANSIENT_RETRY_SLEEP_SECS}s"
-    sleep "$TRANSIENT_RETRY_SLEEP_SECS"
-    run_one_task "$phase" "$task" "-retry"
-    return $?
-  fi
-
+  # ISSUE-370, ISSUE-388: wait out a transient failure, longer each time, then block the task.
+  if [ -z "$token" ] && { is_bare_execution_error "$tasklog" || is_api_unreachable "$tasklog"; }; then
+    wait_secs="$(next_transient_wait)"
+    if [ -n "$wait_secs" ]; then
+      TRANSIENT_RETRIES=$((TRANSIENT_RETRIES + 1))
+      log "task $task: session printed only '$(head -1 "$tasklog")'; retry $TRANSIENT_RETRIES in ${wait_secs}s"
+      sleep "$wait_secs"
+      if is_api_unreachable "$tasklog"; then
+        run_one_task "$phase" "$task" "-retry" "$session_id" "$before_sha" \
+          "The API was unreachable and cut your last turn off."
+      else
+        run_one_task "$phase" "$task" "-retry"
+      fi
+      return $?
+    fi
   # DEC-361: resume the same session once. Never for a usage limit (its own restart path) or
-  # a bare "Execution error" (no work to resume; ISSUE-370 above re-runs it fresh).
-  if [ -z "$token" ] && ! looks_like_usage_limit "$tasklog" && ! is_bare_execution_error "$tasklog"; then
+  # a transient failure (handled above).
+  elif [ -z "$token" ] && ! looks_like_usage_limit "$tasklog"; then
     tasklog="$LOOP_LOG_DIR/task-$task$suffix-resume-$(date +%s).log"
     log "task $task: no status token; resuming session $session_id once -> $tasklog"
     write_resume_prompt "$task" "$tasklog.prompt" "Your last turn ended without a status token."

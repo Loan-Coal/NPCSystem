@@ -542,18 +542,6 @@ The constrained grammar (DEC-356) makes these unlikely from Ollama, but other ba
 **Why deferred:** found while diagnosing T25.11. Fixing it means moving an import or splitting a module.
 **To fix:** break the cycle. Make `dialogue_context_adapter` import `context_builder` lazily inside the function, or move `build_serialized_context_with_receipt` below `context_cache_state`. Add a test that imports each `npc_engine` package in a fresh interpreter (`importlib` in a subprocess).
 
-## ISSUE-388: An overnight loop loses its night to a short network outage, then false-flags a leak
-**Found:** 2026-11-16, reviewing the 2026-10-22 night
-**Severity:** P2 (annoying)
-**Where:** `scripts/expand_loop.sh` (ISSUE-370 retry, `worktree_guard.py` check)
-**Description:**
-- On 2026-10-22, T25.6's session ended with a bare `Execution error` when the connection dropped. The loop retried once after 60 s, the network was still down, and the night ended.
-- The operator's Ctrl+C then crashed `worktree_guard.py` at import (`KeyboardInterrupt`). Its non-zero exit was read as "task changed another worktree", a false flag in the report.
-**Why deferred:** the driver is outside the drain fence (T21.4 frozen paths); changing it is owner work.
-**To fix:**
-- retry a bare `Execution error` with backoff (for example 1, 5 and 15 minutes) before halting;
-- treat a guard that crashed (exit code above 1, or a traceback) as "guard failed", not as a leak, and say so in the report.
-
 ## ISSUE-390: Scheduler-level dedup misses engine crash mid-write (partial-write gap)
 *Renumbered from ISSUE-378 on 2026-11-17: audit-2026-11 allocated the same id in parallel. Commits before the merge cite ISSUE-378.*
 

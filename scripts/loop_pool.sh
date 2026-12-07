@@ -454,6 +454,10 @@ integrator lands one commit. Squash it (or land it by hand), or delete the branc
 # ======================================================================================
 # slow tier (T2)
 # ======================================================================================
+# What make test-integration-fresh prints when the suite did not really run (DEC-387): no eval
+# stack, or fewer tests than check_integration_baseline.py's floor.
+T2_NOT_RUN_RE='no integration test ran|FAIL - only [0-9]+ test\(s\) executed'
+
 start_t2() {
   if [ "$DRY_RUN" = "1" ]; then LANDINGS_SINCE_T2=0; log "dry run: T2 skipped"; return 0; fi
   T2_SHA="$LOOP_TIP"
@@ -485,6 +489,14 @@ reap_t2() {
     return 0
   fi
   FROZEN=1
+  if grep -qaE "$T2_NOT_RUN_RE" "$T2_LOG"; then
+    flag_for_human "slow gate (T2) could not run at $(git rev-parse --short "$T2_SHA") — landings frozen" \
+      "The integration tests did not run, so no commit is accused. Check Docker and the eval stack, then relaunch.
+Log: $T2_LOG
+$(tail -30 "$T2_LOG")"
+    log "T2 DID NOT RUN — landings frozen; workers finish and park their branches"
+    return 0
+  fi
   flag_for_human "slow gate (T2) red at $(git rev-parse --short "$T2_SHA") — landings frozen" \
     "Task commits since the last green T2 ($(git rev-parse --short "$LAST_GREEN_T2")); one of them broke it:
 $(git log --oneline "$LAST_GREEN_T2..$T2_SHA")
