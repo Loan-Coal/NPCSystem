@@ -3937,7 +3937,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T38.4, 2026-12-07)
 
-- [ ] **T38.5** Split the two seeders' `seed_all`
+- [x] **T38.5** Split the two seeders' `seed_all`
 Files: `demo_game/seeds/seed.py` :128 (`seed_all`); `demo_game/seeds/worlds/seed_village_world.py` (`seed_all`, moved
 there by T30.5); tests under `demo_game/tests/` and `tests/unit/seeds/`.
 Deps: T30.5, T38.1, T38.6
@@ -3959,7 +3959,7 @@ Done when:
 - the seed tests pass unchanged;
 - `make check` is green.
 
-LOC: about +10 non-test (demo_game).
+LOC: about +10 non-test (demo_game). ✅ AUTO (T38.5, 2026-12-07)
 
 - [x] **T38.6** Depth 3 in `check_dead_surface` and `check_migrations`
 Files: `scripts/check_dead_surface.py` :176-215; `check_migrations.py` :64-83 (in `scripts/gates/` after T35.7b); their

@@ -121,6 +121,255 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
+# Private section helpers — one per numbered dependency section in seed_all
+# ---------------------------------------------------------------------------
+
+
+def _seed_locations(client: EngineClient) -> tuple[int, int]:
+    """Step 1: Seed all location nodes (original + H2.3 venues)."""
+    logger.info("[seed] Locations")
+    results = [
+        _seed_node(client, "Location", build_location_payload(lid, nm, tg, dc))
+        for lid, nm, tg, dc in [*_LOCATIONS, *H2_LOCATIONS]
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_factions(client: EngineClient) -> tuple[int, int]:
+    """Step 2: Seed faction nodes (original + military + H2.4) and H2 STANDS_WITH edges."""
+    logger.info("[seed] Factions")
+    results = [
+        _seed_node(client, "Faction", build_faction_payload(fid, nm, ar, dc))
+        for fid, nm, ar, dc in [*_FACTIONS, *_MILITARY_FACTIONS]
+    ]
+    c = results.count("created")
+    h2_c = _seed_h2_factions(client)
+    return c + h2_c, len(results) - c
+
+
+def _seed_characters(client: EngineClient) -> tuple[int, int]:
+    """Step 3: Seed original and H2 character nodes."""
+    logger.info("[seed] Characters")
+    created = 0
+    skipped = 0
+    for npc_id, name, archetype, fid, lid, bio, gossipy, cred, honesty, vd in _NPCS:
+        payload = build_npc_payload(npc_id, name, archetype, fid, lid, bio, gossipy, cred, honesty, vd)
+        if npc_id == "aldric_merchant":
+            payload["currency_balance"] = 200
+        if _seed_node(client, "Character", payload) == "created":
+            created += 1
+        else:
+            skipped += 1
+    logger.info("[seed] H2 Characters + inner life + MEMBER_OF + LOCATED_AT + Needs")
+    created += _seed_h2_npcs(client)
+    return created, skipped
+
+
+def _seed_member_of_edges(client: EngineClient) -> tuple[int, int]:
+    """Step 4: Seed NPC MEMBER_OF faction edges."""
+    logger.info("[seed] MEMBER_OF edges")
+    results = [
+        _seed_edge(client, "MEMBER_OF", npc_id, fid, {"role": role, "status": "active", "joined_at": _now()})
+        for npc_id, fid, role in _NPC_MEMBER_OF
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_faction_stands_with(client: EngineClient) -> tuple[int, int]:
+    """Step 5: Seed faction STANDS_WITH edges."""
+    logger.info("[seed] Faction STANDS_WITH edges")
+    results = [
+        _seed_edge(client, "STANDS_WITH", src, dst, {"standing": standing, "last_changed_at": "tick_0"})
+        for src, dst, standing in _FACTION_STANDS_WITH
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_inner_life(client: EngineClient) -> tuple[int, int]:
+    """Step 6: Seed NPC inner life (beliefs, goals, memories, secrets)."""
+    logger.info("[seed] NPC inner life")
+    created = 0
+    skipped = 0
+    for npc_id, life in _NPC_INNER_LIFE.items():
+        n = _seed_npc_inner_life(
+            client, npc_id,
+            beliefs=life["beliefs"],
+            goals=life["goals"],
+            memories=life["memories"],
+            secret=life["secret"],
+        )
+        created += n
+        if n == 0:
+            skipped += len(life["beliefs"]) + len(life["goals"]) + len(life["memories"]) + 1
+    return created, skipped
+
+
+def _seed_events(client: EngineClient) -> tuple[int, int]:
+    """Step 7: Seed event nodes."""
+    logger.info("[seed] Events")
+    results = [
+        _seed_node(client, "Event", build_event_payload(
+            id="northern_war_begins",
+            summary="The northern armies have crossed the border",
+            event_type="conflict",
+            location_id="loc_guard_barracks",
+            severity=90,
+            is_public=False,
+        )),
+        _seed_node(client, "Event", build_event_payload(
+            id="market_fire",
+            summary="Fire breaks out in Market Square",
+            event_type="disaster",
+            location_id="loc_market_square",
+            severity=60,
+            is_public=True,
+        )),
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_world_state(client: EngineClient) -> tuple[int, int]:
+    """Step 8: Seed world_state node and force-patch epoch."""
+    logger.info("[seed] world_state")
+    _seed_node(client, "world_state", build_world_state_payload("war", ["northern_war"]).model_dump())
+    _force_patch_world_state(client)
+    return 1, 0
+
+
+def _seed_npc_npc_edges(client: EngineClient) -> tuple[int, int]:
+    """Step 9: Seed NPC-NPC structural edges (RELATES_TO, OPPOSES, KNOWS_ABOUT)."""
+    logger.info("[seed] NPC-NPC edges")
+    results = [
+        _seed_edge(client, edge_type, src_id, dst_id, props)
+        for edge_type, src_id, dst_id, props in _NPC_NPC_EDGES
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_located_at(client: EngineClient) -> tuple[int, int]:
+    """Step 10: Seed NPC LOCATED_AT edges."""
+    logger.info("[seed] LOCATED_AT edges")
+    results = [
+        _seed_edge(client, "LOCATED_AT", npc_id, loc_id, {"is_permanent_resident": True, "arrived_at": _now()})
+        for npc_id, loc_id in _NPC_LOCATED_AT
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_player_phase(client: EngineClient) -> tuple[int, int]:
+    """Steps 11-11c: Seed player character, items, KNOWS_ABOUT edges, and deception belief."""
+    logger.info("[seed] Player + items")
+    created = _seed_player_and_items(client)
+    logger.info("[seed] Player KNOWS_ABOUT edges")
+    ka_results = [
+        _seed_edge(client, "KNOWS_ABOUT", _PLAYER_ID, event_id, props)
+        for event_id, props in _PLAYER_KNOWS_ABOUT
+    ]
+    ka_c = ka_results.count("created")
+    created += ka_c
+    skipped = len(ka_results) - ka_c
+    logger.info("[seed] Deception belief")
+    created += _seed_deception_belief(client)
+    return created, skipped
+
+
+def _seed_aldric_phase(client: EngineClient) -> tuple[int, int]:
+    """Steps 12-13: Seed Aldric inventory and currency balance."""
+    logger.info("[seed] Aldric inventory")
+    created = _seed_aldric_inventory(client)
+    logger.info("[seed] Aldric currency")
+    _seed_aldric_currency(client)
+    return created, 0
+
+
+def _seed_quests_phase(client: EngineClient) -> tuple[int, int]:
+    """Steps 14-14c: Seed Aldric quest, source chain quests, and chain-target quests."""
+    logger.info("[seed] Quests")
+    _seed_quests(client)
+    logger.info("[seed] Source chain quests")
+    created = _seed_source_chain_quests(client)
+    logger.info("[seed] Chain quests")
+    created += _seed_chain_quests(client)
+    return created, 0
+
+
+def _seed_needs_phase(client: EngineClient) -> tuple[int, int]:
+    """Step 15: Seed NPC Need nodes and HAS_NEED / SATISFIES_NEED edges."""
+    logger.info("[seed] NPC Needs")
+    return _seed_needs(client), 0
+
+
+def _seed_leverage_pledges(client: EngineClient) -> tuple[int, int]:
+    """Step 16: Seed Leverage nodes, HAS_LEVERAGE edges, and Pledges."""
+    logger.info("[seed] Leverage nodes")
+    created = 0
+    skipped = 0
+    for lv_id, demand, status, created_at_tick in _LEVERAGE_NODES:
+        r = _seed_node(client, "Leverage", {"id": lv_id, "demand": demand, "status": status, "created_at_tick": created_at_tick})
+        if r == "created":
+            created += 1
+        else:
+            skipped += 1
+    logger.info("[seed] HAS_LEVERAGE edges")
+    for holder_id, lv_id in _HAS_LEVERAGE_EDGES:
+        _seed_edge(client, "HAS_LEVERAGE", holder_id, lv_id, {})
+        created += 1
+    logger.info("[seed] Pledges")
+    for pledger_id, pledgee_id, pledge_type, tick in _PLEDGE_SEED:
+        try:
+            existing = client.get_pledges_for_npc(pledger_id)
+            already_exists = any(
+                p.get("pledgee_id") == pledgee_id and p.get("pledge_type") == pledge_type
+                for p in existing
+            )
+            if already_exists:
+                skipped += 1
+                continue
+            client.post_pledge(pledger_id, pledgee_id, pledge_type, tick)
+            created += 1
+        except Exception as exc:
+            logger.warning("[seed] Pledge %s→%s skipped: %s", pledger_id, pledgee_id, exc)
+            skipped += 1
+    return created, skipped
+
+
+def _seed_armies(client: EngineClient) -> tuple[int, int]:
+    """Step 17: Seed Army nodes and OCCUPIES edges."""
+    logger.info("[seed] Armies")
+    army_results = [
+        _seed_node(client, "Army", {"id": aid, "faction_id": fid, "strength": strength, "current_location_id": lid, "composition": comp})
+        for aid, fid, strength, lid, comp in _ARMIES
+    ]
+    logger.info("[seed] OCCUPIES edges")
+    occ_results = [
+        _seed_edge(client, "OCCUPIES", aid, lid, {"since_tick": since_tick})
+        for aid, lid, since_tick in _ARMY_OCCUPIES
+    ]
+    all_results = army_results + occ_results
+    c = all_results.count("created")
+    return c, len(all_results) - c
+
+
+def _seed_completion_phase(client: EngineClient) -> tuple[int, int]:
+    """Steps 19-21: Seed location hierarchy, quest UNLOCKS chains, H2 quests, and schedules."""
+    logger.info("[seed] Location hierarchy")
+    created = _seed_location_hierarchy(client)
+    logger.info("[seed] Quest UNLOCKS chains")
+    created += _seed_quest_unlocks_chains(client)
+    logger.info("[seed] H2 quests + chains")
+    created += _seed_h2_quests(client)
+    logger.info("[seed] Schedules + FOLLOWS_SCHEDULE edges")
+    created += _seed_schedules(client)
+    return created, 0
+
+
+# ---------------------------------------------------------------------------
 # seed_all
 # ---------------------------------------------------------------------------
 
@@ -165,221 +414,28 @@ def seed_all(client: EngineClient) -> dict:
     Returns:
         Summary dict with "created" and "skipped" integer counts.
     """
-    created = 0
-    skipped = 0
-
-    def _tally(result: str) -> None:
-        nonlocal created, skipped
-        if result == "created":
-            created += 1
-        else:
-            skipped += 1
-
-    # 1. Locations (original + H2.3 new venues)
-    logger.info("[seed] Locations")
-    for loc_id, name, tag, descriptor in _LOCATIONS:
-        _tally(_seed_node(client, "Location", build_location_payload(loc_id, name, tag, descriptor)))
-    for loc_id, name, tag, descriptor in H2_LOCATIONS:
-        _tally(_seed_node(client, "Location", build_location_payload(loc_id, name, tag, descriptor)))
-
-    # 2. Factions (original + military + H2.4 new factions)
-    # iron_legion must be created before _seed_h2_factions() which seeds a
-    # STANDS_WITH edge from crown_loyalists → iron_legion.
-    logger.info("[seed] Factions")
-    for faction_id, name, archetype, description in _FACTIONS:
-        _tally(_seed_node(client, "Faction", build_faction_payload(faction_id, name, archetype, description)))
-    for faction_id, name, archetype, description in _MILITARY_FACTIONS:
-        _tally(_seed_node(client, "Faction", build_faction_payload(faction_id, name, archetype, description)))
-    created += _seed_h2_factions(client)
-
-    # 3. Characters (original 8 + H2.2 6 new)
-    logger.info("[seed] Characters")
-    for npc_id, name, archetype, faction_id, location_id, biography, gossipy, credulity, honesty, voice_descriptor in _NPCS:
-        payload = build_npc_payload(npc_id, name, archetype, faction_id, location_id, biography, gossipy, credulity, honesty, voice_descriptor)
-        if npc_id == "aldric_merchant":
-            payload["currency_balance"] = 200
-        _tally(_seed_node(client, "Character", payload))
-    # H2.2 new NPCs (seeded via dedicated helper to keep seed_all manageable)
-    logger.info("[seed] H2 Characters + inner life + MEMBER_OF + LOCATED_AT + Needs")
-    created += _seed_h2_npcs(client)
-
-    # 4. MEMBER_OF edges
-    logger.info("[seed] MEMBER_OF edges")
-    for npc_id, faction_id, role in _NPC_MEMBER_OF:
-        _tally(_seed_edge(client, "MEMBER_OF", npc_id, faction_id, {
-            "role": role,
-            "status": "active",
-            "joined_at": _now(),
-        }))
-
-    # 5. Faction-faction STANDS_WITH edges (negative standing = antagonism)
-    logger.info("[seed] Faction STANDS_WITH edges")
-    for src_faction, dst_faction, standing in _FACTION_STANDS_WITH:
-        _tally(_seed_edge(client, "STANDS_WITH", src_faction, dst_faction, {
-            "standing": standing,
-            "last_changed_at": "tick_0",
-        }))
-
-    # 6. NPC inner life (beliefs, goals, memories, secrets)
-    logger.info("[seed] NPC inner life")
-    for npc_id, life in _NPC_INNER_LIFE.items():
-        n = _seed_npc_inner_life(
-            client,
-            npc_id,
-            beliefs=life["beliefs"],
-            goals=life["goals"],
-            memories=life["memories"],
-            secret=life["secret"],
-        )
-        created += n
-        if n == 0:
-            skipped += len(life["beliefs"]) + len(life["goals"]) + len(life["memories"]) + 1
-
-    # 7. Events
-    logger.info("[seed] Events")
-    _tally(_seed_node(
-        client,
-        "Event",
-        build_event_payload(
-            id="northern_war_begins",
-            summary="The northern armies have crossed the border",
-            event_type="conflict",
-            location_id="loc_guard_barracks",
-            severity=90,
-            is_public=False,
-        ),
-    ))
-    _tally(_seed_node(
-        client,
-        "Event",
-        build_event_payload(
-            id="market_fire",
-            summary="Fire breaks out in Market Square",
-            event_type="disaster",
-            location_id="loc_market_square",
-            severity=60,
-            is_public=True,
-        ),
-    ))
-
-    # 8. world_state (id="world" — canonical; see DEC-022)
-    logger.info("[seed] world_state")
-    _tally(_seed_node(client, "world_state", build_world_state_payload("war", ["northern_war"]).model_dump()))
-    _force_patch_world_state(client)  # always correct epoch even if node was skipped
-
-    # 9. NPC-NPC structural edges
-    logger.info("[seed] NPC-NPC edges")
-    for edge_type, src_id, dst_id, props in _NPC_NPC_EDGES:
-        _tally(_seed_edge(client, edge_type, src_id, dst_id, props))
-
-    # 10. LOCATED_AT edges (required for gossip pair selection and game_window)
-    logger.info("[seed] LOCATED_AT edges")
-    for npc_id, loc_id in _NPC_LOCATED_AT:
-        _tally(_seed_edge(client, "LOCATED_AT", npc_id, loc_id, {
-            "is_permanent_resident": True,
-            "arrived_at": _now(),
-        }))
-
-    # 11. Player character + items (ancient_amulet + HAS_ITEM edge)
-    logger.info("[seed] Player + items")
-    created += _seed_player_and_items(client)
-
-    # 11b. Player KNOWS_ABOUT edges (F3.6) — after the player exists, so /player/{id}/events returns data
-    logger.info("[seed] Player KNOWS_ABOUT edges")
-    for event_id, props in _PLAYER_KNOWS_ABOUT:
-        _tally(_seed_edge(client, "KNOWS_ABOUT", _PLAYER_ID, event_id, props))
-
-    # 11c. Planted deception belief (G3.2) — gives the deception "tell" + intrigue arc data
-    logger.info("[seed] Deception belief")
-    created += _seed_deception_belief(client)
-
-    # 12. Aldric inventory (northern_spice_bundle + OWNS edge)
-    logger.info("[seed] Aldric inventory")
-    created += _seed_aldric_inventory(client)
-
-    # 13. Aldric currency balance (ensure NPC purse covers quest reward)
-    logger.info("[seed] Aldric currency")
-    _seed_aldric_currency(client)
-
-    # 14. Quests (non-fatal — requires quest engine)
-    logger.info("[seed] Quests")
-    _seed_quests(client)
-
-    # 14b. Source chain Quest nodes (EXP-19 slice-4) — trigger quests players complete to fire chains
-    logger.info("[seed] Source chain quests")
-    created += _seed_source_chain_quests(client)
-
-    # 14c. Chain-target Quest nodes (EXP-19 slice-3) — must exist before UNLOCKS edges (step 13/end)
-    logger.info("[seed] Chain quests")
-    created += _seed_chain_quests(client)
-
-    # 15. NPC Needs (original NPCs): Need nodes + HAS_NEED + SATISFIES_NEED edges
-    logger.info("[seed] NPC Needs")
-    created += _seed_needs(client)
-
-    # 16. Political layer — Leverage nodes + HAS_LEVERAGE edges + Pledges
-    logger.info("[seed] Leverage nodes")
-    for lv_id, demand, status, created_at_tick in _LEVERAGE_NODES:
-        _tally(_seed_node(client, "Leverage", {
-            "id": lv_id,
-            "demand": demand,
-            "status": status,
-            "created_at_tick": created_at_tick,
-        }))
-
-    logger.info("[seed] HAS_LEVERAGE edges")
-    for holder_id, lv_id in _HAS_LEVERAGE_EDGES:
-        _tally(_seed_edge(client, "HAS_LEVERAGE", holder_id, lv_id, {}))
-
-    logger.info("[seed] Pledges")
-    for pledger_id, pledgee_id, pledge_type, tick in _PLEDGE_SEED:
-        try:
-            existing = client.get_pledges_for_npc(pledger_id)
-            already_exists = any(
-                p.get("pledgee_id") == pledgee_id and p.get("pledge_type") == pledge_type
-                for p in existing
-            )
-            if already_exists:
-                skipped += 1
-                continue
-            client.post_pledge(pledger_id, pledgee_id, pledge_type, tick)
-            created += 1
-        except Exception as exc:
-            logger.warning("[seed] Pledge %s→%s skipped: %s", pledger_id, pledgee_id, exc)
-            skipped += 1
-
-    # 17. Military layer — armies + OCCUPIES edges (iron_legion faction seeded at step 2)
-    logger.info("[seed] Armies")
-    for army_id, faction_id, strength, location_id, composition in _ARMIES:
-        _tally(_seed_node(client, "Army", {
-            "id": army_id,
-            "faction_id": faction_id,
-            "strength": strength,
-            "current_location_id": location_id,
-            "composition": composition,
-        }))
-
-    logger.info("[seed] OCCUPIES edges")
-    for army_id, location_id, since_tick in _ARMY_OCCUPIES:
-        _tally(_seed_edge(client, "OCCUPIES", army_id, location_id, {"since_tick": since_tick}))
-
-    # 19. Location hierarchy (EXP-87)
-    logger.info("[seed] Location hierarchy")
-    hierarchy_created = _seed_location_hierarchy(client)
-    created += hierarchy_created
-
-    # 20. Quest UNLOCKS chains (EXP-19, original 2 chains)
-    logger.info("[seed] Quest UNLOCKS chains")
-    created += _seed_quest_unlocks_chains(client)
-
-    # 18. H2.5: 12 new quests across 6 new chains
-    logger.info("[seed] H2 quests + chains")
-    created += _seed_h2_quests(client)
-
-    # 21. Schedules (T5.1) — after all Characters and Locations exist
-    logger.info("[seed] Schedules + FOLLOWS_SCHEDULE edges")
-    created += _seed_schedules(client)
-
+    created = skipped = 0
+    for c, s in [
+        _seed_locations(client),
+        _seed_factions(client),
+        _seed_characters(client),
+        _seed_member_of_edges(client),
+        _seed_faction_stands_with(client),
+        _seed_inner_life(client),
+        _seed_events(client),
+        _seed_world_state(client),
+        _seed_npc_npc_edges(client),
+        _seed_located_at(client),
+        _seed_player_phase(client),
+        _seed_aldric_phase(client),
+        _seed_quests_phase(client),
+        _seed_needs_phase(client),
+        _seed_leverage_pledges(client),
+        _seed_armies(client),
+        _seed_completion_phase(client),
+    ]:
+        created += c
+        skipped += s
     logger.info("[seed] Done — created=%d skipped=%d", created, skipped)
     return {"created": created, "skipped": skipped}
 

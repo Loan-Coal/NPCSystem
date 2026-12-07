@@ -466,6 +466,143 @@ _NPC_LOCATED_AT = [
 
 
 # ---------------------------------------------------------------------------
+# Private section helpers — one per numbered dependency section in seed_all
+# ---------------------------------------------------------------------------
+
+
+def _seed_locations(client: EngineClient) -> tuple[int, int]:
+    """Step 1: Seed village location nodes."""
+    logger.info("[seed-village] Locations")
+    results = [
+        _seed_node(client, "Location", build_location_payload(lid, nm, tg, dc))
+        for lid, nm, tg, dc in _LOCATIONS
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_factions(client: EngineClient) -> tuple[int, int]:
+    """Step 2: Seed village faction nodes."""
+    logger.info("[seed-village] Factions")
+    results = [
+        _seed_node(client, "Faction", build_faction_payload(fid, nm, ar, dc))
+        for fid, nm, ar, dc in _FACTIONS
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_characters(client: EngineClient) -> tuple[int, int]:
+    """Step 3: Seed village character nodes."""
+    logger.info("[seed-village] Characters")
+    results = [
+        _seed_node(client, "Character", build_npc_payload(npc_id, nm, ar, fid, lid, bio, gossipy, cred, hon, vd))
+        for npc_id, nm, ar, fid, lid, bio, gossipy, cred, hon, vd in _NPCS
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_member_of(client: EngineClient) -> tuple[int, int]:
+    """Step 4: Seed MEMBER_OF edges."""
+    logger.info("[seed-village] MEMBER_OF edges")
+    results = [
+        _seed_edge(client, "MEMBER_OF", npc_id, fid, {"role": role, "status": "active", "joined_at": _now()})
+        for npc_id, fid, role in _NPC_MEMBER_OF
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_inner_life(client: EngineClient) -> tuple[int, int]:
+    """Step 5: Seed NPC inner life (beliefs, goals, memories, secrets)."""
+    logger.info("[seed-village] NPC inner life")
+    created = sum(
+        _seed_npc_inner_life(
+            client, npc_id,
+            beliefs=life["beliefs"],
+            goals=life["goals"],
+            memories=life["memories"],
+            secret=life["secret"],
+        )
+        for npc_id, life in _NPC_INNER_LIFE.items()
+    )
+    return created, 0
+
+
+def _seed_events(client: EngineClient) -> tuple[int, int]:
+    """Step 6: Seed event nodes and reputation-change event nodes."""
+    logger.info("[seed-village] Events")
+    results = [
+        _seed_node(client, "Event", build_event_payload(
+            id=eid, summary=summary, event_type=et,
+            location_id=lid, severity=sev, is_public=ip,
+        ))
+        for eid, summary, et, lid, sev, ip in _EVENTS
+    ]
+    logger.info("[seed-village] reputation_change Events")
+    results += [
+        _seed_node(client, "Event", build_event_payload(
+            id=eid, summary=summary, event_type=_REPUTATION_EVENT_TYPE,
+            location_id=lid, severity=sev, is_public=True,
+            src_character_id=_REPUTATION_PLAYER_ID, faction_id=fid, reputation_delta=delta,
+        ))
+        for eid, summary, lid, sev, fid, delta in _REPUTATION_EVENTS
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_world_state(client: EngineClient) -> tuple[int, int]:
+    """Step 7: Seed world_state node."""
+    logger.info("[seed-village] world_state")
+    client.upsert_node("world_state", build_world_state_payload("age_of_peace", ["crop_blight"]))
+    logger.info("  upserted world_state/%s", _WORLD_STATE_ID)
+    return 1, 0
+
+
+def _seed_knows_about(client: EngineClient) -> tuple[int, int]:
+    """Step 8: Seed KNOWS_ABOUT edges for events and reputation acts."""
+    logger.info("[seed-village] KNOWS_ABOUT edges")
+    results = [
+        _seed_edge(client, "KNOWS_ABOUT", npc_id, event_id, {
+            "knowledge_state": ks,
+            "distortion_type": dt,
+            "distortion_level": dl,
+            "distorted_summary": ds,
+            "learned_at_tick": 0,
+            "source_character_id": None,
+        })
+        for npc_id, event_id, ks, dt, dl, ds in _KNOWS_ABOUT
+    ]
+    logger.info("[seed-village] KNOWS_ABOUT edges for the reputation acts")
+    results += [
+        _seed_edge(client, "KNOWS_ABOUT", npc_id, event_id, {
+            "knowledge_state": ks,
+            "distortion_type": None,
+            "distortion_level": 0,
+            "distorted_summary": ds,
+            "learned_at_tick": 0,
+            "source_character_id": None,
+        })
+        for npc_id, event_id, ks, ds in _REPUTATION_KNOWS_ABOUT
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+def _seed_located_at(client: EngineClient) -> tuple[int, int]:
+    """Step 9: Seed LOCATED_AT edges."""
+    logger.info("[seed-village] LOCATED_AT edges")
+    results = [
+        _seed_edge(client, "LOCATED_AT", npc_id, loc_id, {"is_permanent_resident": True, "arrived_at": _now()})
+        for npc_id, loc_id in _NPC_LOCATED_AT
+    ]
+    c = results.count("created")
+    return c, len(results) - c
+
+
+# ---------------------------------------------------------------------------
 # seed_all
 # ---------------------------------------------------------------------------
 
@@ -487,122 +624,20 @@ def seed_all(client: EngineClient) -> dict:
     Returns:
         Summary dict with "created" and "skipped" integer counts.
     """
-    created = 0
-    skipped = 0
-
-    def _tally(result: str) -> None:
-        nonlocal created, skipped
-        if result == "created":
-            created += 1
-        else:
-            skipped += 1
-
-    logger.info("[seed-village] Locations")
-    for loc_id, name, tag, descriptor in _LOCATIONS:
-        _tally(_seed_node(client, "Location", build_location_payload(loc_id, name, tag, descriptor)))
-
-    logger.info("[seed-village] Factions")
-    for faction_id, name, archetype, description in _FACTIONS:
-        _tally(_seed_node(client, "Faction", build_faction_payload(faction_id, name, archetype, description)))
-
-    logger.info("[seed-village] Characters")
-    for npc_id, name, archetype, faction_id, location_id, biography, gossipy, credulity, honesty, voice_descriptor in _NPCS:
-        _tally(_seed_node(
-            client,
-            "Character",
-            build_npc_payload(npc_id, name, archetype, faction_id, location_id, biography, gossipy, credulity, honesty, voice_descriptor),
-        ))
-
-    logger.info("[seed-village] MEMBER_OF edges")
-    for npc_id, faction_id, role in _NPC_MEMBER_OF:
-        _tally(_seed_edge(client, "MEMBER_OF", npc_id, faction_id, {
-            "role": role,
-            "status": "active",
-            "joined_at": _now(),
-        }))
-
-    logger.info("[seed-village] NPC inner life")
-    for npc_id, life in _NPC_INNER_LIFE.items():
-        n = _seed_npc_inner_life(
-            client,
-            npc_id,
-            beliefs=life["beliefs"],
-            goals=life["goals"],
-            memories=life["memories"],
-            secret=life["secret"],
-        )
-        created += n
-
-    logger.info("[seed-village] Events")
-    for evt_id, summary, event_type, location_id, severity, is_public in _EVENTS:
-        _tally(_seed_node(
-            client,
-            "Event",
-            build_event_payload(
-                id=evt_id,
-                summary=summary,
-                event_type=event_type,
-                location_id=location_id,
-                severity=severity,
-                is_public=is_public,
-            ),
-        ))
-
-    logger.info("[seed-village] reputation_change Events")
-    for evt_id, summary, location_id, severity, faction_id, delta in _REPUTATION_EVENTS:
-        _tally(_seed_node(
-            client,
-            "Event",
-            build_event_payload(
-                id=evt_id,
-                summary=summary,
-                event_type=_REPUTATION_EVENT_TYPE,
-                location_id=location_id,
-                severity=severity,
-                is_public=True,
-                src_character_id=_REPUTATION_PLAYER_ID,
-                faction_id=faction_id,
-                reputation_delta=delta,
-            ),
-        ))
-
-    logger.info("[seed-village] world_state")
-    client.upsert_node("world_state", build_world_state_payload(
-        "age_of_peace",
-        ["crop_blight"],
-    ))
-    created += 1
-    logger.info("  upserted world_state/%s", _WORLD_STATE_ID)
-
-    logger.info("[seed-village] KNOWS_ABOUT edges")
-    for npc_id, event_id, knowledge_state, distortion_type, distortion_level, distorted_summary in _KNOWS_ABOUT:
-        _tally(_seed_edge(client, "KNOWS_ABOUT", npc_id, event_id, {
-            "knowledge_state": knowledge_state,
-            "distortion_type": distortion_type,
-            "distortion_level": distortion_level,
-            "distorted_summary": distorted_summary,
-            "learned_at_tick": 0,
-            "source_character_id": None,
-        }))
-
-    logger.info("[seed-village] KNOWS_ABOUT edges for the reputation acts")
-    for npc_id, event_id, knowledge_state, distorted_summary in _REPUTATION_KNOWS_ABOUT:
-        _tally(_seed_edge(client, "KNOWS_ABOUT", npc_id, event_id, {
-            "knowledge_state": knowledge_state,
-            "distortion_type": None,
-            "distortion_level": 0,
-            "distorted_summary": distorted_summary,
-            "learned_at_tick": 0,
-            "source_character_id": None,
-        }))
-
-    logger.info("[seed-village] LOCATED_AT edges")
-    for npc_id, loc_id in _NPC_LOCATED_AT:
-        _tally(_seed_edge(client, "LOCATED_AT", npc_id, loc_id, {
-            "is_permanent_resident": True,
-            "arrived_at": _now(),
-        }))
-
+    created = skipped = 0
+    for c, s in [
+        _seed_locations(client),
+        _seed_factions(client),
+        _seed_characters(client),
+        _seed_member_of(client),
+        _seed_inner_life(client),
+        _seed_events(client),
+        _seed_world_state(client),
+        _seed_knows_about(client),
+        _seed_located_at(client),
+    ]:
+        created += c
+        skipped += s
     logger.info("[seed-village] Done — created=%d skipped=%d", created, skipped)
     return {"created": created, "skipped": skipped}
 
