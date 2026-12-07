@@ -216,7 +216,7 @@ async def test_emotion_valence_below_threshold_triggers_override() -> None:
     final_response.npc_response = "..."
     final_response.session_id = None
 
-    with patch("npc_engine.engines.dialogue.dialogue_handler.execute_with_degradation", new=AsyncMock(return_value=(final_response, "full"))), \
+    with patch.object(handler, "_run_llm_pipeline", new=AsyncMock(return_value=final_response)), \
          patch("npc_engine.engines.dialogue.dialogue_handler.resolve_action", return_value=final_response.action), \
          patch("npc_engine.engines.dialogue.dialogue_handler.apply_phase_transition", new=AsyncMock()):
         await handler.handle(request)
@@ -246,7 +246,7 @@ async def test_emotion_valence_at_threshold_does_not_trigger_override() -> None:
     final_response.npc_response = "..."
     final_response.session_id = None
 
-    with patch("npc_engine.engines.dialogue.dialogue_handler.execute_with_degradation", new=AsyncMock(return_value=(final_response, "full"))), \
+    with patch.object(handler, "_run_llm_pipeline", new=AsyncMock(return_value=final_response)), \
          patch("npc_engine.engines.dialogue.dialogue_handler.resolve_action", return_value=final_response.action), \
          patch("npc_engine.engines.dialogue.dialogue_handler.apply_phase_transition", new=AsyncMock()):
         await handler.handle(request)
@@ -314,7 +314,7 @@ async def test_emotion_valence_positive_does_not_trigger_override() -> None:
     final_response.npc_response = "Indeed!"
     final_response.session_id = None
 
-    with patch("npc_engine.engines.dialogue.dialogue_handler.execute_with_degradation", new=AsyncMock(return_value=(final_response, "full"))), \
+    with patch.object(handler, "_run_llm_pipeline", new=AsyncMock(return_value=final_response)), \
          patch("npc_engine.engines.dialogue.dialogue_handler.resolve_action", return_value=final_response.action), \
          patch("npc_engine.engines.dialogue.dialogue_handler.apply_phase_transition", new=AsyncMock()):
         await handler.handle(request)

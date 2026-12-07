@@ -4971,7 +4971,7 @@ Validation:
 Done when: tests cover timeout, request error, non-JSON then valid (one retry, success) and invalid twice; `make check` is green.
 LOC: about −35 non-test. ✅ AUTO (T43.2, 2026-12-07)
 
-- [ ] **T43.3a** A failed dialogue turn raises and saves nothing
+- [x] **T43.3a** A failed dialogue turn raises and saves nothing
 Pre-approved: public-interface · owner 2026-12-07 · DEC-381
 Files: `src/npc_engine/engines/dialogue/dialogue_handler.py`; tests `tests/unit/engines/test_dialogue_handler_fallback_v14.py`,
 `tests/unit/engines/test_dialogue_archetype_fallback.py`, `tests/unit/engines/test_dialogue_context_receipt.py`,
@@ -4997,7 +4997,7 @@ Validation:
 - `make check`.
 
 Done when: the "saves nothing" test runs for timeout, request error, invalid output and blocked output; `make check` is green.
-LOC: about −60 non-test.
+LOC: about −60 non-test. ✅ AUTO (T43.3a, 2026-12-07)
 
 - [ ] **T43.3b** Delete the degradation ladder and `degradation_level`
 Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-381

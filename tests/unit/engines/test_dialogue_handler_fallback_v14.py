@@ -1,5 +1,5 @@
 """
-test_dialogue_handler_fallback_v14.py - Unit test for dialogue handler fallback recovery.
+test_dialogue_handler_fallback_v14.py - Unit test for dialogue handler error propagation.
 
 Does NOT: call live LLM services; open Neo4j sessions.
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -30,6 +30,7 @@ from npc_engine.engines.llm_config_models import (
     EnginePromptRef,
     EngineTimeoutsMs,
 )
+from npc_engine.utils.errors import LLMOutputError, LLMRequestError, LLMTimeoutError
 from npc_engine.utils.metrics import get_counter_value, reset_metrics_registry
 
 
@@ -138,12 +139,12 @@ def setup_function() -> None:
 
 
 @pytest.mark.asyncio
-async def test_dialogue_handler_recovers_from_validation_failure(
+async def test_dialogue_handler_raises_on_validation_failure(
     mock_dialogue_repo,
     mock_dialogue_context,
     monkeypatch,
 ) -> None:
-    """Dialogue handler should return fallback response when parser validation fails."""
+    """Dialogue handler raises LLMOutputError when parser validation fails (DEC-381)."""
     monkeypatch.setattr(
         "npc_engine.engines.dialogue.dialogue_handler.build_dialogue_prompt",
         lambda request, serialized_context: "prompt",
@@ -154,31 +155,27 @@ async def test_dialogue_handler_recovers_from_validation_failure(
     )
     handler._llm.generate_response = AsyncMock(return_value={"bad": "payload"})
 
-    response = await handler.handle(
-        DialogueRequest(
-            player_id="player_1",
-            npc_id="npc_1",
-            player_message="hello",
-            location_id="loc_1",
-            session_id="session_1",
+    with pytest.raises(LLMOutputError):
+        await handler.handle(
+            DialogueRequest(
+                player_id="player_1",
+                npc_id="npc_1",
+                player_message="hello",
+                location_id="loc_1",
+                session_id="session_1",
+            )
         )
-    )
 
-    assert response.npc_response == "I need a moment to think."
-    assert response.session_id == "session_1"
-    # Both full and graph_only tiers fail (mocked generate_response returns bad payload),
-    # so the metric is incremented once per tier before degrading to canned (DEC-381).
-    assert get_counter_value(LLM_VALIDATION_FAILURES_METRIC, labels={"engine": "dialogue"}) == 2.0
+    assert get_counter_value(LLM_VALIDATION_FAILURES_METRIC, labels={"engine": "dialogue"}) == 1.0
 
 
 @pytest.mark.asyncio
-async def test_validation_fallback_returns_unified_default(
+async def test_validation_error_propagates_regardless_of_archetype(
     mock_dialogue_repo,
     mock_dialogue_context,
     monkeypatch,
 ) -> None:
-    """Validation fallback always returns DEFAULT_FALLBACK_PAYLOAD regardless of archetype."""
-    from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD
+    """Invalid output raises LLMOutputError for any NPC archetype (DEC-381)."""
     mock_dialogue_repo.get_npc_archetype = AsyncMock(return_value="guard")
     monkeypatch.setattr(
         "npc_engine.engines.dialogue.dialogue_handler.build_dialogue_prompt",
@@ -190,14 +187,13 @@ async def test_validation_fallback_returns_unified_default(
     )
     handler._llm.generate_response = AsyncMock(return_value={"bad": "payload"})
 
-    response = await handler.handle(
-        DialogueRequest(
-            player_id="player_1", npc_id="captain_sorn", player_message="hello",
-            location_id="loc_1", session_id="session_1",
+    with pytest.raises(LLMOutputError):
+        await handler.handle(
+            DialogueRequest(
+                player_id="player_1", npc_id="captain_sorn", player_message="hello",
+                location_id="loc_1", session_id="session_1",
+            )
         )
-    )
-
-    assert response.npc_response == DEFAULT_FALLBACK_PAYLOAD["npc_response"]
 
 
 @pytest.mark.asyncio
@@ -235,3 +231,145 @@ async def test_apply_relation_and_emotion_passes_tick(
         "apply_dialogue_mood must receive the injected GameClock tick, not a wall-clock "
         "timestamp (ISSUE-165)"
     )
+
+
+# ---------------------------------------------------------------------------
+# DEC-381: failed turns raise and save nothing
+# ---------------------------------------------------------------------------
+
+
+def _make_write_tracking_handler(
+    *,
+    monkeypatch,
+    mock_dialogue_repo,
+    mock_dialogue_context,
+):
+    """Build a handler with write-tracking mocks; return (handler, writes_list)."""
+    writes: list[str] = []
+
+    monkeypatch.setattr(
+        "npc_engine.engines.dialogue.dialogue_handler.build_dialogue_prompt",
+        lambda request, serialized_context: "prompt",
+    )
+
+    async def _apply_relation_spy(**kwargs):
+        writes.append("relation")
+
+    async def _apply_mood_spy(npc_id, mood_update, tick=0):
+        writes.append("emotion")
+        return SimpleNamespace(label=mood_update or "neutral", valence=0, arousal=0)
+
+    mock_dialogue_repo.apply_relation_deltas = AsyncMock(side_effect=_apply_relation_spy)
+
+    emotion_updater = SimpleNamespace(
+        get_state=AsyncMock(return_value=SimpleNamespace(label="neutral")),
+        apply_dialogue_mood=AsyncMock(side_effect=_apply_mood_spy),
+    )
+
+    mock_session_store = AsyncMock(spec=SessionStore)
+    mock_session_store.get_turns = AsyncMock(return_value=[])
+    mock_session_store.append_turns = AsyncMock(side_effect=lambda **kwargs: writes.append("session"))
+
+    mock_memory_engine = AsyncMock()
+    mock_memory_engine.create_from_arousal = AsyncMock(
+        side_effect=lambda **kwargs: writes.append("memory")
+    )
+
+    mock_knowledge_engine = AsyncMock()
+    mock_knowledge_engine.process = AsyncMock(
+        side_effect=lambda **kwargs: writes.append("knowledge")
+    )
+
+    handler = _make_handler(
+        emotion_updater=emotion_updater,
+        mock_dialogue_repo=mock_dialogue_repo,
+        mock_dialogue_context=mock_dialogue_context,
+    )
+    handler._session_store = mock_session_store
+    handler._memory_engine = mock_memory_engine
+    handler._knowledge_engine = mock_knowledge_engine
+
+    return handler, writes
+
+
+_REQUEST = DialogueRequest(
+    player_id="player_1", npc_id="npc_1", player_message="hello",
+    location_id="loc_1", session_id="session_1",
+)
+
+
+@pytest.mark.asyncio
+async def test_llm_timeout_raises_and_saves_nothing(
+    mock_dialogue_repo, mock_dialogue_context, monkeypatch,
+) -> None:
+    """RED anchor (T43.3a): LLMTimeoutError from LLM must propagate; no writes may happen."""
+    handler, writes = _make_write_tracking_handler(
+        monkeypatch=monkeypatch,
+        mock_dialogue_repo=mock_dialogue_repo,
+        mock_dialogue_context=mock_dialogue_context,
+    )
+    handler._llm.generate_response = AsyncMock(
+        side_effect=LLMTimeoutError(model="mock", timeout_s=30.0)
+    )
+
+    with pytest.raises(LLMTimeoutError):
+        await handler.handle(_REQUEST)
+
+    assert writes == [], f"Expected no writes on LLMTimeoutError, got: {writes}"
+
+
+@pytest.mark.asyncio
+async def test_llm_request_error_raises_and_saves_nothing(
+    mock_dialogue_repo, mock_dialogue_context, monkeypatch,
+) -> None:
+    """LLMRequestError from LLM must propagate; no writes may happen."""
+    handler, writes = _make_write_tracking_handler(
+        monkeypatch=monkeypatch,
+        mock_dialogue_repo=mock_dialogue_repo,
+        mock_dialogue_context=mock_dialogue_context,
+    )
+    handler._llm.generate_response = AsyncMock(
+        side_effect=LLMRequestError(model="mock", detail="transport_error")
+    )
+
+    with pytest.raises(LLMRequestError):
+        await handler.handle(_REQUEST)
+
+    assert writes == [], f"Expected no writes on LLMRequestError, got: {writes}"
+
+
+@pytest.mark.asyncio
+async def test_invalid_output_raises_and_saves_nothing(
+    mock_dialogue_repo, mock_dialogue_context, monkeypatch,
+) -> None:
+    """LLMOutputError from invalid output must propagate; no writes may happen."""
+    handler, writes = _make_write_tracking_handler(
+        monkeypatch=monkeypatch,
+        mock_dialogue_repo=mock_dialogue_repo,
+        mock_dialogue_context=mock_dialogue_context,
+    )
+    handler._llm.generate_response = AsyncMock(return_value={"bad": "payload"})
+
+    with pytest.raises(LLMOutputError):
+        await handler.handle(_REQUEST)
+
+    assert writes == [], f"Expected no writes on invalid output, got: {writes}"
+
+
+@pytest.mark.asyncio
+async def test_blocked_output_raises_and_saves_nothing(
+    mock_dialogue_repo, mock_dialogue_context, monkeypatch,
+) -> None:
+    """LLMOutputError(reason='blocked') must be raised when output exceeds ceiling; no writes."""
+    handler, writes = _make_write_tracking_handler(
+        monkeypatch=monkeypatch,
+        mock_dialogue_repo=mock_dialogue_repo,
+        mock_dialogue_context=mock_dialogue_context,
+    )
+
+    with patch.object(handler._output_mod, "is_over_ceiling", return_value=True):
+        with pytest.raises(LLMOutputError) as exc_info:
+            await handler.handle(_REQUEST)
+
+    assert exc_info.value.reason == "blocked"
+    assert writes == [], f"Expected no writes on blocked output, got: {writes}"

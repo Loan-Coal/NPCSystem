@@ -682,3 +682,11 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** T45.13 gives a `definition` only to the amulet quest and its four follow-ups. Accepting any other seeded quest will return 409 `QUEST_HAS_NO_DEFINITION`.
 **Why deferred:** the Unity slice needs only the amulet chain, and each definition is a content choice.
 **To fix:** write a `definition` for each side quest, or remove the quests the game will not use.
+
+## ISSUE-422: test_builtin_order_survives_importing_a_strategy_module_first fails in subprocess
+**Found:** 2026-12-07, during T43.3a
+**Severity:** P3 (nice-to-fix)
+**Where:** tests/unit/engines/test_distortion_strategy_registry.py
+**Description:** The test runs a subprocess with `python.exe` that imports `npc_engine`, but the subprocess cannot find the package because `src/` is not on its path. Fails with `ModuleNotFoundError: No module named 'npc_engine'`. Pre-existing; not introduced by T43.3a.
+**Why deferred:** Outside T43.3a scope; test does not test dialogue handler.
+**To fix:** Either install the package in the venv (`pip install -e .`) so the subprocess can find it, or add `src/` to `PYTHONPATH` in the subprocess call.

@@ -125,7 +125,6 @@ class Settings(BaseSettings):
     # Must be >= 2. Raise if more background concurrency is needed once T8.2 per-engine timeouts
     # are in place — longer background timeouts are only safe after shedding is wired (T8.1).
     LLM_ADMISSION_MAX_CONCURRENT: int = 2
-    CANNED_RESPONSES_DIR: str = "demo_game/fixtures/canned"
     OLLAMA_API_URL: str = "http://localhost:11434"
     # SHIP-02 / DEC-126: BYO-API-key path. OpenAI-compatible /chat/completions base URL
     # (provider choice = base_url: OpenAI, OpenRouter, Groq, Together, LM Studio, …).

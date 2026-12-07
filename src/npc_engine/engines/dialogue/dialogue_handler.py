@@ -15,8 +15,8 @@ Ref: DECISIONS.md (DEC-072 OCP note).
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
@@ -24,7 +24,6 @@ from pydantic import ValidationError
 from npc_engine.engines.dialogue.dialogue_models import DialogueRequest, DialogueResponse
 from npc_engine.config import Settings
 from npc_engine.engines.dialogue.action_resolver import resolve_action
-from npc_engine.engines.dialogue.degradation import DegradationLevel, execute_with_degradation, get_canned_response
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.dialogue.prompt_builder import build_dialogue_prompt, build_system_prompt
 from npc_engine.engines.dialogue.response_parser import parse_dialogue_response
@@ -35,7 +34,7 @@ from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.engines.llm_config_models import EngineModelConfig
 from npc_engine.engines.ports.clock_port import ClockPort
 from npc_engine.engines.routine.routine_engine import HOME_LOCATION
-from npc_engine.utils.errors import LLMOutputError
+from npc_engine.utils.errors import LLMOutputError, LLMTimeoutError
 from npc_engine.graph.repositories.dialogue_repository import Neo4jDialogueRepository
 from npc_engine.retrieval.dialogue_context.dialogue_context_adapter import Neo4jDialogueContextAdapter
 from npc_engine.engines.relationship.phase_transition_applier import apply_phase_transition
@@ -76,24 +75,21 @@ LOW_VALENCE_ROUTINE_OVERRIDE_TICKS = 5
 
 
 def _selected_receipt(
-    request: DialogueRequest, receipts: list[ContextReceipt],
+    request: DialogueRequest, receipt: ContextReceipt | None,
 ) -> ContextReceipt | None:
-    """Pick the receipt to publish on the response, or None.
+    """Return the receipt when the request opts in, or None.
 
-    The last entry is the assembly that produced the served reply: the degradation ladder
-    may build context twice (full, then graph_only), and reporting the first would describe
-    context the caller never received. Withheld entirely unless the request asked for it,
-    so an ordinary response is unchanged.
+    Withheld entirely unless the request asked for it, so an ordinary response is unchanged.
 
     Args:
         request: The dialogue request, carrying the opt-in flag.
-        receipts: Receipts captured across this turn's degradation tiers, in order.
+        receipt: The context receipt from this turn's single assembly, or None on cache hit.
     Returns:
-        The final receipt, or None when not requested or when no assembly happened.
+        The receipt, or None when not requested or when no assembly happened.
     """
-    if not request.include_context_receipt or not receipts:
+    if not request.include_context_receipt:
         return None
-    return receipts[-1]
+    return receipt
 
 
 def resolve_log_prompts(settings: Settings) -> bool:
@@ -179,23 +175,31 @@ class DialogueHandler:
             seed=cfg.seed,
         )
 
-    def _apply_output_ceiling(
-        self, parsed: DialogueResponse, level: DegradationLevel, canned_dir: Path, npc_id: str, archetype: str,
-    ) -> tuple[DialogueResponse, DegradationLevel]:
-        """Return a canned fallback when NPC output exceeds the content ceiling."""
+    def _check_output_ceiling(self, parsed: DialogueResponse, npc_id: str) -> None:
+        """Raise LLMOutputError when NPC output exceeds the content ceiling (DEC-381)."""
         if not self._output_mod.is_over_ceiling(parsed.npc_response):
-            return parsed, level
+            return
         _logger.warning("output_ceiling_violation", extra={"npc_id": npc_id, "rating": self._effective_rating})
-        return get_canned_response(archetype=archetype, canned_dir=canned_dir), "canned"
+        raise LLMOutputError(
+            model=self._llm._llm_client.model_name(),
+            detail="over_ceiling",
+            reason="blocked",
+        )
 
     async def handle(
         self,
         request: DialogueRequest,
         system_state_context: SystemStateContext | None = None,
     ) -> DialogueResponse:
-        """Execute the full dialogue flow with tiered degradation and return the response.
+        """Execute the full dialogue turn and return the response (DEC-381).
 
-        Raises ContentRatingViolationError (→ HTTP 422) when input exceeds the ceiling.
+        A failed turn raises; nothing is written to any store on error.
+
+        Raises:
+            ContentRatingViolationError: When input exceeds the content ceiling (→ HTTP 422).
+            LLMTimeoutError: When the pipeline exceeds its full-tier timeout.
+            LLMRequestError: On LLM transport or HTTP error.
+            LLMOutputError: When the LLM output is invalid or blocked by content policy.
 
         Args:
             request: Incoming dialogue request from the player.
@@ -211,49 +215,41 @@ class DialogueHandler:
         )
         turns = await self._session_store.get_turns(player_id=request.player_id, npc_id=request.npc_id)
         current_emotion = await self._emotion_updater.get_state(npc_id=request.npc_id)
-        archetype = await self._dialogue_repo.get_npc_archetype(request.npc_id) or "default"
-        canned_dir = Path(self._settings.CANNED_RESPONSES_DIR)
         memory_ids_captured: list[str] = []
-        receipts_captured: list[ContextReceipt] = []
+        receipt_captured: list[ContextReceipt] = []
+        timeout_s = self._engine_model_config.timeouts_ms.full / 1000.0
 
-        async def _full() -> DialogueResponse:
-            return await self._run_llm_pipeline(
-                request=request, turns=turns, current_emotion=current_emotion,
-                skip_rag=False, archetype=archetype,
-                system_state_context=system_state_context,
-                memory_ids_out=memory_ids_captured,
-                receipt_out=receipts_captured,
+        try:
+            parsed_response = await asyncio.wait_for(
+                self._run_llm_pipeline(
+                    request=request,
+                    turns=turns,
+                    current_emotion=current_emotion,
+                    system_state_context=system_state_context,
+                    memory_ids_out=memory_ids_captured,
+                    receipt_out=receipt_captured,
+                ),
+                timeout=timeout_s,
+            )
+        except TimeoutError:
+            raise LLMTimeoutError(
+                model=self._llm._llm_client.model_name(),
+                timeout_s=timeout_s,
             )
 
-        async def _graph_only() -> DialogueResponse:
-            return await self._run_llm_pipeline(
-                request=request, turns=turns, current_emotion=current_emotion,
-                skip_rag=True, archetype=archetype,
-                system_state_context=system_state_context,
-                memory_ids_out=memory_ids_captured,
-                receipt_out=receipts_captured,
-            )
-
-        parsed_response, level = await execute_with_degradation(
-            full_factory=_full,
-            graph_only_factory=_graph_only,
-            archetype=archetype,
-            canned_dir=canned_dir,
-            full_timeout=self._engine_model_config.timeouts_ms.full / 1000.0,
-            graph_only_timeout=(self._engine_model_config.timeouts_ms.graph_only or 0) / 1000.0,
-        )
-        parsed_response, level = self._apply_output_ceiling(parsed_response, level, canned_dir, request.npc_id, archetype)
+        self._check_output_ceiling(parsed_response, request.npc_id)
         resolved_action = resolve_action(action=parsed_response.action)
+        receipt = receipt_captured[0] if receipt_captured else None
         final_response = parsed_response.model_copy(update={
             "action": resolved_action,
             "session_id": request.session_id or f"{request.player_id}:{request.npc_id}",
-            "cached": False, "degradation_level": level,
+            "cached": False, "degradation_level": "full",
             "memories_recalled": tuple(memory_ids_captured),
-            "context_receipt": _selected_receipt(request, receipts_captured),
+            "context_receipt": _selected_receipt(request, receipt),
         })
         tick_id = self._clock.current_tick
         new_emotion = await self._apply_relation_and_emotion(
-            request=request, response=final_response, level=level, tick_id=tick_id,
+            request=request, response=final_response, tick_id=tick_id,
         )
         world_state = await self._maybe_load_world_state(response=final_response, new_emotion=new_emotion)
         await self._apply_arousal_memory(request=request, response=final_response, new_emotion=new_emotion, world_state=world_state)
@@ -262,22 +258,21 @@ class DialogueHandler:
             final_response = await self._synthesize_audio(response=final_response, npc_id=request.npc_id)
         return final_response
 
-    async def _apply_relation_and_emotion(self, *, request: DialogueRequest, response: DialogueResponse, level: str, tick_id: int) -> EmotionState:
-        """Apply relation deltas (if not canned) and update NPC emotion; return new emotion state."""
-        if level != "canned":
-            await self._dialogue_repo.apply_relation_deltas(
-                npc_id=request.npc_id,
-                player_id=request.player_id,
-                relation_deltas=response.relation_deltas,
-                cause_id=f"dialogue:{request.player_id}:{request.npc_id}",
-                tick_id=tick_id,
-                settings=self._settings,
+    async def _apply_relation_and_emotion(self, *, request: DialogueRequest, response: DialogueResponse, tick_id: int) -> EmotionState:
+        """Apply relation deltas and update NPC emotion; return new emotion state."""
+        await self._dialogue_repo.apply_relation_deltas(
+            npc_id=request.npc_id,
+            player_id=request.player_id,
+            relation_deltas=response.relation_deltas,
+            cause_id=f"dialogue:{request.player_id}:{request.npc_id}",
+            tick_id=tick_id,
+            settings=self._settings,
+        )
+        if self._relation_reader is not None and self._relation_phase_writer is not None:
+            await apply_phase_transition(
+                self._relation_reader, self._relation_phase_writer,
+                src_id=request.npc_id, dst_id=request.player_id, tick=tick_id,
             )
-            if self._relation_reader is not None and self._relation_phase_writer is not None:
-                await apply_phase_transition(
-                    self._relation_reader, self._relation_phase_writer,
-                    src_id=request.npc_id, dst_id=request.player_id, tick=tick_id,
-                )
         return await self._emotion_updater.apply_dialogue_mood(
             npc_id=request.npc_id,
             mood_update=response.mood_update,
@@ -368,26 +363,21 @@ class DialogueHandler:
         request: DialogueRequest,
         turns: list[str],
         current_emotion: EmotionState,
-        skip_rag: bool,
-        archetype: str = "default",
         system_state_context: SystemStateContext | None = None,
         memory_ids_out: list[str] | None = None,
         receipt_out: list[ContextReceipt] | None = None,
     ) -> DialogueResponse:
-        """Build context, call LLM, and parse response for one degradation tier.
+        """Build context, call LLM, and parse response.
 
         Args:
             memory_ids_out: When provided, populated in-place with the Memory node IDs
                 that made it into the final context (ISSUE-107).
-            receipt_out: When provided, appended in-place with this tier's context
-                receipt. The degradation ladder may assemble context more than once, so
-                the LAST entry is the assembly that produced the served reply.
+            receipt_out: When provided, appended in-place with this turn's context receipt.
         """
         prompt, memory_ids, receipt = await self._build_dialogue_prompt(
             request=request,
             turns=turns,
             current_emotion=current_emotion,
-            skip_rag=skip_rag,
             system_state_context=system_state_context,
         )
         if memory_ids_out is not None:
