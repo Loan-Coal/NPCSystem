@@ -3,7 +3,9 @@ Module: conftest (tests/unit)
 Layer: test (unit)
 Purpose: Enforce the "unit tests do no I/O, no DB, no network" rule for everything
          under tests/unit/ by blocking real socket connects for the whole session.
-Dependencies: pytest, socket, threading.
+         Also provides the shared `patch_graph_calls` factory fixture for context
+         assembly tests in retrieval/ and engines/.
+Dependencies: pytest, socket, threading, unittest.mock.
 Used by: pytest — collected automatically for every test under tests/unit/.
 
 Why a socket patch and not an httpx patch: httpx is imported lazily inside three
@@ -23,7 +25,9 @@ from __future__ import annotations
 
 import socket
 import threading
+from collections.abc import Callable
 from typing import Any, Iterator
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -62,6 +66,129 @@ def _permitted_socketpair(*args: Any, **kwargs: Any) -> Any:
         return _REAL_SOCKETPAIR(*args, **kwargs)
     finally:
         _permitted.socketpair = False
+
+
+@pytest.fixture
+def patch_graph_calls(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
+    """Factory fixture: patch all graph calls used by build_serialized_context.
+
+    Call the returned function with optional `tier_a_items` to configure what
+    `assemble_tier_a_context` returns.  Individual tests may override specific
+    patches afterwards.
+    """
+    from npc_engine.world.world_state import WorldState
+
+    def _apply(tier_a_items: list | None = None) -> None:
+        _items = tier_a_items if tier_a_items is not None else []
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_world_state",
+            AsyncMock(return_value=WorldState(epoch="age_of_peace")),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_character_with_relations",
+            AsyncMock(side_effect=lambda session, npc_id: {
+                "character": {"id": npc_id, "current_mood": "anxious"},
+                "relations": [],
+            }),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_builder.get_npc_location_id",
+            AsyncMock(return_value=""),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_location_context",
+            AsyncMock(return_value={}),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_events_for_npc",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_reputation_context_for_npc",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_known_event_ids_for_npc",
+            AsyncMock(return_value=set()),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_rag_scope_ids_for_npc",
+            AsyncMock(return_value={"scope_node_1"}),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_tier_builders.assemble_tier_a_context",
+            MagicMock(return_value=_items),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_memories_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_beliefs_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_goals_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_items_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_secrets_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_debts_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_groups_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_traits",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_trust_scores_for_events",
+            AsyncMock(return_value={}),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_second_hop_events",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_active_quest_for_player",
+            AsyncMock(return_value=None),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_propagated_reputation_for_npc",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_npc_player_edge",
+            AsyncMock(return_value=None),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_needs_for_character",
+            AsyncMock(return_value=[]),
+        )
+        monkeypatch.setattr(
+            "npc_engine.retrieval.context.context_graph_readers.get_player_memories_for_npc",
+            AsyncMock(return_value=[]),
+        )
+
+    return _apply
 
 
 @pytest.fixture(scope="session", autouse=True)

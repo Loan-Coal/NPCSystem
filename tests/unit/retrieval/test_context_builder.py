@@ -7,6 +7,7 @@ Dependencies injected: Monkeypatched retrieval and world readers.
 """
 
 import json
+from collections.abc import Callable
 
 import pytest
 
@@ -17,7 +18,6 @@ from npc_engine.retrieval.context import ContextItem, MergedContext
 from npc_engine.retrieval.context import serialize_context
 from npc_engine.retrieval.embedding import VectorSearchResult
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
-from npc_engine.world.world_state import WorldState
 
 
 class FakeEmbeddingIndex:
@@ -51,125 +51,11 @@ def _llm_config() -> LLMConfig:
     )
 
 
-def _patch_graph_calls(monkeypatch, tier_a_items=None) -> None:
-    """Patch all graph calls used by build_serialized_context."""
-
-    async def fake_world_reader(session, world_id: str = "world"):
-        return WorldState(epoch="age_of_peace")
-
-    async def fake_character_reader(session, npc_id):
-        return {"character": {"id": npc_id, "current_mood": "anxious"}, "relations": []}
-
-    async def fake_location_id(session, npc_id):
-        return ""
-
-    async def fake_location_context(session, location_id):
-        return {}
-
-    async def fake_events(session, npc_id, limit):
-        return []
-
-    async def fake_reputation(session, npc_id, player_id, threshold):
-        return []
-
-    async def fake_known_event_ids(session, npc_id):
-        return set()
-
-    async def fake_rag_scope(session, *, npc_id):
-        return {"scope_node_1"}
-
-    async def fake_memories(session, *, character_id, k):
-        return []
-
-    async def fake_beliefs(session, *, character_id, k):
-        return []
-
-    async def fake_goals(session, *, character_id, k, status_filter="active"):
-        return []
-
-    async def fake_items(session, *, character_id, k=10):
-        return []
-
-    async def fake_secrets(session, *, character_id, k):
-        return []
-
-    async def fake_obligations(session, *, character_id, k):
-        return []
-
-    async def fake_group_memberships(session, *, character_id, include_dissolved=False):
-        return []
-
-    _items = tier_a_items or []
-
-    def fake_assemble(*, npc_id, character_bundle, events, location_id, location_context, group_memberships=None, believed_rumors=None, traits=None, active_pledges=None):
-        return _items
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_world_state", fake_world_reader)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_character_with_relations", fake_character_reader)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_known_event_ids_for_npc", fake_known_event_ids)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rag_scope_ids_for_npc", fake_rag_scope)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_builder.get_npc_location_id", fake_location_id)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_location_context", fake_location_context)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_events_for_npc", fake_events)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_reputation_context_for_npc", fake_reputation)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_tier_builders.assemble_tier_a_context", fake_assemble)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_memories_for_character", fake_memories)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_beliefs_for_character", fake_beliefs)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_goals_for_character", fake_goals)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_items_for_character", fake_items)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_secrets_for_character", fake_secrets)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_debts_for_character", fake_obligations)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_groups_for_character", fake_group_memberships)
-
-    async def fake_believed_rumors(session, *, character_id, min_confidence=0):
-        return []
-
-    async def fake_traits(session, character_id):
-        return []
-
-    async def fake_pledges(session, character_id, active_only=True):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character", fake_believed_rumors)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits", fake_traits)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character", fake_pledges)
-
-    async def fake_needs(session, character_id):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_needs_for_character", fake_needs)
-
-    async def fake_trust_scores(session, *, npc_id, event_ids):
-        return {}
-
-    async def fake_second_hop(session, *, npc_id, trust_threshold=50, limit=5):
-        return []
-
-    async def fake_active_quest(session, *, player_id):
-        return None
-
-    async def fake_propagated_reputation(session, *, npc_id, player_id, limit=5):
-        return []
-
-    async def fake_npc_player_edge(session, *, npc_id, player_id):
-        return None
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_trust_scores_for_events", fake_trust_scores)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_second_hop_events", fake_second_hop)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_active_quest_for_player", fake_active_quest)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_propagated_reputation_for_npc", fake_propagated_reputation)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_npc_player_edge", fake_npc_player_edge)
-
-    async def fake_player_memories(session, *, npc_id, player_id, k=5):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_player_memories_for_npc", fake_player_memories)
-
-
 @pytest.mark.asyncio
-async def test_builder_outputs_fixed_schema_with_emotion(monkeypatch) -> None:
-    _patch_graph_calls(
-        monkeypatch,
+async def test_builder_outputs_fixed_schema_with_emotion(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
+    patch_graph_calls(
         tier_a_items=[
             ContextItem(
                 key="character:npc_1",
@@ -203,11 +89,12 @@ async def test_builder_outputs_fixed_schema_with_emotion(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_builder_surfaces_canonical_emotion_store_mood(monkeypatch) -> None:
+async def test_builder_surfaces_canonical_emotion_store_mood(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """F3.2/DEC-099: a canonical EmotionStore mood (emotion_state) wins over the stale
     character.current_mood graph property and is carried as the dialogue-context mood line."""
-    _patch_graph_calls(
-        monkeypatch,
+    patch_graph_calls(
         tier_a_items=[
             ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
                         tier="tierA", priority=100),
@@ -231,9 +118,10 @@ async def test_builder_surfaces_canonical_emotion_store_mood(monkeypatch) -> Non
 
 
 @pytest.mark.asyncio
-async def test_builder_enforces_final_serialized_budget(monkeypatch) -> None:
-    _patch_graph_calls(
-        monkeypatch,
+async def test_builder_enforces_final_serialized_budget(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
+    patch_graph_calls(
         tier_a_items=[
             ContextItem(key="event:0", text='{"summary":"x"}', tier="tierA", priority=10),
             ContextItem(key="event:1", text='{"summary":"y"}', tier="tierA", priority=9),
@@ -263,7 +151,9 @@ async def test_builder_enforces_final_serialized_budget(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_builder_passes_the_scope_minus_known_events_as_filter_to_embedding_index(monkeypatch) -> None:
+async def test_builder_passes_the_scope_minus_known_events_as_filter_to_embedding_index(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """The filter is the SCOPE minus what the NPC already knows (DEC-209).
 
     Replaces test_builder_passes_known_event_ids_as_filter_to_embedding_index, which
@@ -284,7 +174,7 @@ async def test_builder_passes_the_scope_minus_known_events_as_filter_to_embeddin
     async def fake_scope(session, *, npc_id):
         return {"evt_1", "evt_2", "evt_unknown", "loc_market"}
 
-    _patch_graph_calls(monkeypatch)
+    patch_graph_calls()
     monkeypatch.setattr(
         "npc_engine.retrieval.context.context_graph_readers.get_known_event_ids_for_npc",
         fake_known_event_ids_non_empty,
@@ -316,7 +206,9 @@ async def test_builder_passes_the_scope_minus_known_events_as_filter_to_embeddin
 
 
 @pytest.mark.asyncio
-async def test_builder_never_searches_at_all_when_the_scope_is_empty(monkeypatch) -> None:
+async def test_builder_never_searches_at_all_when_the_scope_is_empty(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """An empty scope means NO RAG (DEC-209).
 
     Replaces test_builder_passes_no_filter_when_known_event_ids_empty, which pinned
@@ -334,7 +226,7 @@ async def test_builder_never_searches_at_all_when_the_scope_is_empty(monkeypatch
     async def fake_empty_scope(session, *, npc_id):
         return set()
 
-    _patch_graph_calls(monkeypatch)
+    patch_graph_calls()
     monkeypatch.setattr(
         "npc_engine.retrieval.context.context_graph_readers.get_rag_scope_ids_for_npc",
         fake_empty_scope,
@@ -388,7 +280,9 @@ def test_final_serialized_budget_drops_tier_c_before_tier_b_when_over_budget() -
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_top_unmet_need_appears_in_context(monkeypatch) -> None:
+async def test_top_unmet_need_appears_in_context(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """An NPC with an urgent unmet need gets a 'top_need' key in the serialized context.
 
     The need line is a Tier B optional item (trim-first). With a generous budget
@@ -405,7 +299,7 @@ async def test_top_unmet_need_appears_in_context(monkeypatch) -> None:
     async def fake_needs(session, character_id):
         return [urgent_need]
 
-    _patch_graph_calls(monkeypatch)
+    patch_graph_calls()
     monkeypatch.setattr(
         "npc_engine.retrieval.context.context_graph_readers.get_needs_for_character",
         fake_needs,
@@ -438,13 +332,15 @@ async def test_top_unmet_need_appears_in_context(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_no_top_need_when_npc_has_no_needs(monkeypatch) -> None:
+async def test_no_top_need_when_npc_has_no_needs(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """When get_needs_for_character returns [], 'top_need' must be absent (or None)."""
 
     async def fake_no_needs(session, character_id):
         return []
 
-    _patch_graph_calls(monkeypatch)
+    patch_graph_calls()
     monkeypatch.setattr(
         "npc_engine.retrieval.context.context_graph_readers.get_needs_for_character",
         fake_no_needs,
@@ -481,7 +377,9 @@ async def test_no_top_need_when_npc_has_no_needs(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_player_scoped_memory_in_context(monkeypatch) -> None:
+async def test_player_scoped_memory_in_context(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """Memories tagged with the requesting player_id must appear under 'player_memories'
     in the serialized context; memories for a different player must not appear there."""
     player_memory = {
@@ -500,7 +398,7 @@ async def test_player_scoped_memory_in_context(monkeypatch) -> None:
             return [player_memory]
         return []
 
-    _patch_graph_calls(monkeypatch)
+    patch_graph_calls()
     monkeypatch.setattr(
         "npc_engine.retrieval.context.context_graph_readers.get_player_memories_for_npc",
         fake_player_memories,
@@ -565,9 +463,8 @@ def _profile_settings():
     )
 
 
-async def _build(monkeypatch, **kwargs) -> str:
-    _patch_graph_calls(
-        monkeypatch,
+async def _build(patch_graph_calls: Callable, **kwargs) -> str:
+    patch_graph_calls(
         tier_a_items=[
             ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
                         tier="tierA", priority=100),
@@ -586,7 +483,9 @@ async def _build(monkeypatch, **kwargs) -> str:
 
 
 @pytest.mark.asyncio
-async def test_no_profile_and_explicit_default_profile_are_byte_identical(monkeypatch) -> None:
+async def test_no_profile_and_explicit_default_profile_are_byte_identical(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """THE guard for the whole A/B feature.
 
     Introducing profiles must not itself be an engine change. If the default path moves
@@ -594,23 +493,27 @@ async def test_no_profile_and_explicit_default_profile_are_byte_identical(monkey
     and the A/B machinery would be measuring its own plumbing. Asserted byte-for-byte, the
     same standard EVAL-P0.2 held the src-free adapter refactor to.
     """
-    without = await _build(monkeypatch)
-    with_default = await _build(monkeypatch, retrieval_profile="default")
+    without = await _build(patch_graph_calls)
+    with_default = await _build(patch_graph_calls, retrieval_profile="default")
 
     assert without == with_default
 
 
 @pytest.mark.asyncio
-async def test_unknown_profile_raises_rather_than_silently_using_the_default(monkeypatch) -> None:
+async def test_unknown_profile_raises_rather_than_silently_using_the_default(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """A typo must not produce a run that records a profile it never used."""
     from npc_engine.utils.errors import RetrievalProfileNotFoundError
 
     with pytest.raises(RetrievalProfileNotFoundError):
-        await _build(monkeypatch, retrieval_profile="no_such_profile")
+        await _build(patch_graph_calls, retrieval_profile="no_such_profile")
 
 
 @pytest.mark.asyncio
-async def test_profile_can_disable_rag_independently_of_the_skip_rag_argument(monkeypatch) -> None:
+async def test_profile_can_disable_rag_independently_of_the_skip_rag_argument(
+    monkeypatch: pytest.MonkeyPatch, patch_graph_calls: Callable
+) -> None:
     """skip_rag has been a call-site argument; a profile must be able to set it too,
     or 'no RAG' cannot be an A/B arm."""
     from npc_engine.schema.context_config_models import LLMConfig
@@ -625,7 +528,7 @@ async def test_profile_can_disable_rag_independently_of_the_skip_rag_argument(mo
             )
         }}
     )
-    _patch_graph_calls(monkeypatch, tier_a_items=[
+    patch_graph_calls(tier_a_items=[
         ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
                     tier="tierA", priority=100)])
 

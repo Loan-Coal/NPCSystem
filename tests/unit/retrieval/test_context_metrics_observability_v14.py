@@ -6,6 +6,10 @@ Does NOT: execute real Neo4j queries.
 Dependencies injected: Monkeypatched readers and embedding index.
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable
+
 import pytest
 
 from npc_engine.config import Settings
@@ -13,7 +17,6 @@ from npc_engine.retrieval.context import build_serialized_context
 from npc_engine.retrieval.context import ContextItem
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
 from npc_engine.utils.metrics import get_counter_value, reset_metrics_registry
-from npc_engine.world.world_state import WorldState
 
 
 class FakeEmbeddingIndex:
@@ -46,114 +49,14 @@ def setup_function() -> None:
 
 
 @pytest.mark.asyncio
-async def test_context_builder_emits_tier_item_and_token_metrics(monkeypatch) -> None:
-    """Context build should emit selected-item and token counters for tiers."""
-
-    async def fake_world_reader(session, world_id: str = "world"):
-        return WorldState(epoch="age_of_peace")
-
-    async def fake_character_reader(session, npc_id):
-        return {"character": {"id": npc_id, "current_mood": "neutral"}, "relations": []}
-
-    async def fake_location_id(session, npc_id):
-        return ""
-
-    async def fake_location_context(session, location_id):
-        return {}
-
-    async def fake_events(session, npc_id, limit):
-        return []
-
-    async def fake_reputation(session, npc_id, player_id, threshold):
-        return []
-
-    async def fake_known_event_ids(session, npc_id):
-        return set()
-
-    def fake_assemble(*, npc_id, character_bundle, events, location_id, location_context, group_memberships=None, believed_rumors=None, traits=None, active_pledges=None):
-        return [ContextItem(key=f"character:{npc_id}", text='{"id":"npc_1"}', tier="tierA", priority=80)]
-
-    async def fake_memories(session, *, character_id, k):
-        return []
-
-    async def fake_beliefs(session, *, character_id, k):
-        return []
-
-    async def fake_goals(session, *, character_id, k, status_filter="active"):
-        return []
-
-    async def fake_items(session, *, character_id, k=10):
-        return []
-
-    async def fake_secrets(session, *, character_id, k):
-        return []
-
-    async def fake_obligations(session, *, character_id, k):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_world_state", fake_world_reader)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_character_with_relations", fake_character_reader)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_known_event_ids_for_npc", fake_known_event_ids)
-
-    async def fake_rag_scope(session, *, npc_id):
-        return {"scope_node_1"}
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rag_scope_ids_for_npc", fake_rag_scope)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_builder.get_npc_location_id", fake_location_id)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_location_context", fake_location_context)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_events_for_npc", fake_events)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_reputation_context_for_npc", fake_reputation)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_tier_builders.assemble_tier_a_context", fake_assemble)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_memories_for_character", fake_memories)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_beliefs_for_character", fake_beliefs)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_goals_for_character", fake_goals)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_items_for_character", fake_items)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_secrets_for_character", fake_secrets)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_debts_for_character", fake_obligations)
-
-    async def fake_group_memberships(session, *, character_id, include_dissolved=False):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_groups_for_character", fake_group_memberships)
-
-    async def fake_believed_rumors(session, *, character_id, min_confidence=0):
-        return []
-
-    async def fake_traits(session, character_id):
-        return []
-
-    async def fake_pledges(session, character_id, active_only=True):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_rumors_for_character", fake_believed_rumors)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_traits", fake_traits)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_pledges_for_character", fake_pledges)
-
-    async def fake_trust_scores(session, *, npc_id, event_ids):
-        return {}
-
-    async def fake_second_hop(session, *, npc_id, trust_threshold=50, limit=5):
-        return []
-
-    async def fake_active_quest(session, *, player_id):
-        return None
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_trust_scores_for_events", fake_trust_scores)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_second_hop_events", fake_second_hop)
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_active_quest_for_player", fake_active_quest)
-
-    async def fake_needs(session, character_id):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_needs_for_character", fake_needs)
-
-    async def fake_player_memories(session, *, npc_id, player_id, k=5):
-        return []
-
-    monkeypatch.setattr("npc_engine.retrieval.context.context_graph_readers.get_player_memories_for_npc", fake_player_memories)
-
+async def test_context_builder_emits_tier_item_count_metric(
+    patch_graph_calls: Callable,
+) -> None:
+    """Context build emits context_items_selected_total for tier A."""
+    patch_graph_calls(tier_a_items=[
+        ContextItem(key="character:npc_1", text='{"id":"npc_1"}', tier="tierA", priority=80)
+    ])
     settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")
-
     await build_serialized_context(
         session=None,  # type: ignore[arg-type]
         settings=settings,
@@ -163,9 +66,27 @@ async def test_context_builder_emits_tier_item_and_token_metrics(monkeypatch) ->
         player_message="hello",
         session_turns=["player: hi"],
     )
-
     tier_a_items = get_counter_value("context_items_selected_total", labels={"tier": "tiera"})
-    tier_b_tokens = get_counter_value("context_tier_tokens", labels={"tier": "tierb"})
-
     assert tier_a_items >= 1.0
+
+
+@pytest.mark.asyncio
+async def test_context_builder_emits_tier_token_metric(
+    patch_graph_calls: Callable,
+) -> None:
+    """Context build emits context_tier_tokens for tier B."""
+    patch_graph_calls(tier_a_items=[
+        ContextItem(key="character:npc_1", text='{"id":"npc_1"}', tier="tierA", priority=80)
+    ])
+    settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")
+    await build_serialized_context(
+        session=None,  # type: ignore[arg-type]
+        settings=settings,
+        llm_config=_llm_config(),
+        embedding_index=FakeEmbeddingIndex(),
+        npc_id="npc_1",
+        player_message="hello",
+        session_turns=["player: hi"],
+    )
+    tier_b_tokens = get_counter_value("context_tier_tokens", labels={"tier": "tierb"})
     assert tier_b_tokens > 0.0

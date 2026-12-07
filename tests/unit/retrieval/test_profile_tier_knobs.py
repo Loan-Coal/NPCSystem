@@ -23,7 +23,7 @@ from npc_engine.retrieval.embedding import VectorSearchResult
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
 from npc_engine.schema.retrieval_profile_models import RetrievalProfile
 
-from tests.unit.retrieval.test_context_builder import _patch_graph_calls
+from collections.abc import Callable
 
 
 class FakeIndex:
@@ -80,8 +80,8 @@ def _rag_rows(count: int) -> list[VectorSearchResult]:
     ]
 
 
-async def _build(monkeypatch, profile: RetrievalProfile, index: FakeIndex) -> dict:
-    _patch_graph_calls(monkeypatch)
+async def _build(patch_graph_calls: Callable, monkeypatch, profile: RetrievalProfile, index: FakeIndex) -> dict:
+    patch_graph_calls()
     serialized = await build_serialized_context(
         session=None,  # type: ignore[arg-type]
         settings=_settings(),
@@ -96,11 +96,11 @@ async def _build(monkeypatch, profile: RetrievalProfile, index: FakeIndex) -> di
 
 
 @pytest.mark.asyncio
-async def test_disabling_tier_b_stops_retrieval_without_changing_the_schema(monkeypatch) -> None:
+async def test_disabling_tier_b_stops_retrieval_without_changing_the_schema(monkeypatch, patch_graph_calls: Callable) -> None:
     index = FakeIndex(_rag_rows(4))
 
-    with_b = await _build(monkeypatch, _profile(), FakeIndex(_rag_rows(4)))
-    without_b = await _build(monkeypatch, _profile(enabled_tiers={"tier0", "tierA"}), index)
+    with_b = await _build(patch_graph_calls, monkeypatch, _profile(), FakeIndex(_rag_rows(4)))
+    without_b = await _build(patch_graph_calls, monkeypatch, _profile(enabled_tiers={"tier0", "tierA"}), index)
 
     assert with_b["retrieved_context"], "control arm must actually carry tier B"
     assert without_b["retrieved_context"] == []
@@ -109,15 +109,15 @@ async def test_disabling_tier_b_stops_retrieval_without_changing_the_schema(monk
 
 
 @pytest.mark.asyncio
-async def test_a_disabled_slot_empties_its_key_but_keeps_it(monkeypatch) -> None:
-    payload = await _build(monkeypatch, _profile(disabled_slots={"rag:"}), FakeIndex(_rag_rows(4)))
+async def test_a_disabled_slot_empties_its_key_but_keeps_it(monkeypatch, patch_graph_calls: Callable) -> None:
+    payload = await _build(patch_graph_calls, monkeypatch, _profile(disabled_slots={"rag:"}), FakeIndex(_rag_rows(4)))
 
     assert "retrieved_context" in payload
     assert payload["retrieved_context"] == []
 
 
 @pytest.mark.asyncio
-async def test_a_slot_cap_bounds_one_slot_without_bounding_the_others(monkeypatch) -> None:
+async def test_a_slot_cap_bounds_one_slot_without_bounding_the_others(monkeypatch, patch_graph_calls: Callable) -> None:
     """RAG payloads are whole node property dicts.
 
     'Measure the ceiling' must not mean 'let one slot define it' — `embedding` is
@@ -130,8 +130,8 @@ async def test_a_slot_cap_bounds_one_slot_without_bounding_the_others(monkeypatc
         )
     ]
 
-    uncapped = await _build(monkeypatch, _profile(), FakeIndex(list(fat)))
-    capped = await _build(monkeypatch, _profile(slot_cap_overrides={"rag:": 40}), FakeIndex(list(fat)))
+    uncapped = await _build(patch_graph_calls, monkeypatch, _profile(), FakeIndex(list(fat)))
+    capped = await _build(patch_graph_calls, monkeypatch, _profile(slot_cap_overrides={"rag:": 40}), FakeIndex(list(fat)))
 
     assert len(json.dumps(capped["retrieved_context"])) < len(json.dumps(uncapped["retrieved_context"]))
     assert capped["npc"]["emotion"] == uncapped["npc"]["emotion"], "other slots untouched"

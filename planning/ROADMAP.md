@@ -4183,7 +4183,7 @@ Validation:
 Done when: `.mypy_baseline_demo` meets the anchor (state both values in the commit body), and `make check` is green.
 LOC: about 0 non-test (demo_game). ✅ AUTO (T39.4b, 2026-12-07)
 
-- [ ] **T39.5** Shared unit-test helpers: one `_patch_graph_calls`, one long test split, depth 3
+- [x] **T39.5** Shared unit-test helpers: one `_patch_graph_calls`, one long test split, depth 3
 Files: `tests/unit/retrieval/test_context_builder.py` :53-165; `tests/unit/engines/test_player_relation_context.py`
 :58-164; `tests/unit/retrieval/conftest.py` or `tests/unit/conftest.py`;
 `tests/unit/retrieval/test_context_metrics_observability_v14.py` :49-172;
@@ -4207,7 +4207,7 @@ Done when:
 - the grep prints 0 and the same tests pass (count them before and after);
 - `make check` is green.
 
-LOC: 0 non-test; about −150 test.
+LOC: 0 non-test; about −150 test. ✅ AUTO (T39.5, 2026-12-07)
 
 - [x] **T39.6** Shared integration-test helpers: one Neo4j skip fixture, a registered `integration` mark
 Files: `tests/integration/conftest.py`; the 12 files under `tests/integration/` defining `_skip_if_no_neo4j`;

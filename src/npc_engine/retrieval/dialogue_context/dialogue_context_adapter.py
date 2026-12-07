@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Any
 
 from npc_engine.config import Settings
 from npc_engine.graph.infra.db import GraphDB
-from npc_engine.retrieval.context.context_builder import build_serialized_context_with_receipt
 from npc_engine.retrieval.context.context_receipt import ContextReceipt
 from npc_engine.retrieval.context.context_protocols import EmbeddingIndexProtocol
 from npc_engine.schema.context_config_models import LLMConfig
@@ -114,6 +113,7 @@ class Neo4jDialogueContextAdapter:
             ValueError: If RAG_TOP_K <= 0.
         """
         await self._graph_db.connect()
+        from npc_engine.retrieval.context.context_builder import build_serialized_context_with_receipt
         async with self._graph_db.get_session() as session:
             context_str, receipt = await build_serialized_context_with_receipt(
                 session=session,

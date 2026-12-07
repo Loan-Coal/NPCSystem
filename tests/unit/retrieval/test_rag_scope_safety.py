@@ -11,6 +11,7 @@ Dependencies injected: monkeypatched graph readers, a fake embedding index.
 """
 
 import json
+from collections.abc import Callable
 
 import pytest
 
@@ -19,8 +20,6 @@ from npc_engine.retrieval.context import build_serialized_context
 from npc_engine.retrieval.context import ContextItem
 from npc_engine.retrieval.embedding import InMemoryVectorStore, VectorSearchResult
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
-
-from tests.unit.retrieval.test_context_builder import _patch_graph_calls
 
 
 _KNOWN_EVENT_ID = "evt_known"
@@ -114,8 +113,8 @@ async def _build(monkeypatch, index, *, tier_a_items=None) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_a_rag_hit_never_appears_in_npc_known_events(monkeypatch) -> None:
-    _patch_graph_calls(monkeypatch, tier_a_items=[_known_event_item()])
+async def test_a_rag_hit_never_appears_in_npc_known_events(monkeypatch, patch_graph_calls: Callable) -> None:
+    patch_graph_calls(tier_a_items=[_known_event_item()])
     _patch_scope(monkeypatch, scope_ids={_SCOPE_EVENT_ID}, known_ids={_KNOWN_EVENT_ID})
     index = ScopedFakeIndex(rows=[_rag_row(_SCOPE_EVENT_ID)])
 
@@ -127,14 +126,14 @@ async def test_a_rag_hit_never_appears_in_npc_known_events(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_an_npc_with_no_known_events_gets_no_rag_results_at_all(monkeypatch) -> None:
+async def test_an_npc_with_no_known_events_gets_no_rag_results_at_all(monkeypatch, patch_graph_calls: Callable) -> None:
     """An empty scope means NO RAG, never 'all of it'.
 
     The NPC here knows nothing and neighbours nothing, so its scope is empty. The old
     `else` branch handed that NPC an unfiltered sweep of the whole store — 7 of 22 NPCs
     in the eval world, retrieving other characters' profiles as if they were their own.
     """
-    _patch_graph_calls(monkeypatch)
+    patch_graph_calls()
     _patch_scope(monkeypatch, scope_ids=set(), known_ids=set())
     index = ScopedFakeIndex(rows=[_rag_row(_OUT_OF_SCOPE_ID)])
 
@@ -145,9 +144,9 @@ async def test_an_npc_with_no_known_events_gets_no_rag_results_at_all(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_a_rag_hit_is_never_an_event_the_npc_already_knows(monkeypatch) -> None:
+async def test_a_rag_hit_is_never_an_event_the_npc_already_knows(monkeypatch, patch_graph_calls: Callable) -> None:
     """Tier B must carry what tier A structurally cannot, or it is charged twice."""
-    _patch_graph_calls(monkeypatch, tier_a_items=[_known_event_item()])
+    patch_graph_calls(tier_a_items=[_known_event_item()])
     _patch_scope(
         monkeypatch,
         scope_ids={_KNOWN_EVENT_ID, _SCOPE_EVENT_ID},

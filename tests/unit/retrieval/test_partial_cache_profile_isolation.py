@@ -30,10 +30,11 @@ from npc_engine.retrieval.dialogue_context.dialogue_context_cache import (
     PartialDialogueContextCache,
 )
 
-from .test_context_builder import (  # reuse the one harness that stubs the whole read set
+from collections.abc import Callable
+
+from .test_context_builder import (
     FakeEmbeddingIndex,
     _llm_config,
-    _patch_graph_calls,
 )
 from npc_engine.config import Settings
 from npc_engine.retrieval.context import ContextItem, build_serialized_context
@@ -72,15 +73,15 @@ def _config_with_wide_events() -> LLMConfig:
 
 
 async def _build(
-    monkeypatch, cache: PartialDialogueContextCache, seen: list[int] | None = None, **kwargs: Any
+    patch_graph_calls: Callable, monkeypatch, cache: PartialDialogueContextCache,
+    seen: list[int] | None = None, **kwargs: Any
 ) -> str:
     """One turn against a shared cache, optionally recording the events limit asked for.
 
-    The recorder is installed AFTER `_patch_graph_calls`, which stubs the whole read set --
+    The recorder is installed AFTER `patch_graph_calls`, which stubs the whole read set --
     installing it first is silently overwritten and the test then asserts on an empty list.
     """
-    _patch_graph_calls(
-        monkeypatch,
+    patch_graph_calls(
         tier_a_items=[
             ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
                         tier="tierA", priority=100),
@@ -159,7 +160,7 @@ def test_the_beliefs_goals_key_deliberately_ignores_the_profile() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_wide_events_turn_does_not_serve_the_default_arms_event_list(monkeypatch) -> None:
+async def test_a_wide_events_turn_does_not_serve_the_default_arms_event_list(monkeypatch, patch_graph_calls: Callable) -> None:
     """RED before the fix: the second build never reaches the reader at all.
 
     Two builds, one shared cache, two different arms. The reader must be asked TWICE, with
@@ -168,8 +169,8 @@ async def test_a_wide_events_turn_does_not_serve_the_default_arms_event_list(mon
     cache = PartialDialogueContextCache(ttl_seconds=300)
     seen: list[int] = []
 
-    await _build(monkeypatch, cache, seen, retrieval_profile=None)
-    await _build(monkeypatch, cache, seen, retrieval_profile="wide_events")
+    await _build(patch_graph_calls, monkeypatch, cache, seen, retrieval_profile=None)
+    await _build(patch_graph_calls, monkeypatch, cache, seen, retrieval_profile="wide_events")
 
     assert seen == [_DEFAULT_EVENTS_LIMIT, _WIDE_EVENTS_LIMIT], (
         f"expected the reader to be asked for {_DEFAULT_EVENTS_LIMIT} then "
@@ -178,7 +179,7 @@ async def test_a_wide_events_turn_does_not_serve_the_default_arms_event_list(mon
 
 
 @pytest.mark.asyncio
-async def test_the_same_profile_twice_still_hits_the_cache(monkeypatch) -> None:
+async def test_the_same_profile_twice_still_hits_the_cache(monkeypatch, patch_graph_calls: Callable) -> None:
     """The guard against fixing isolation by disabling the cache.
 
     Two identical turns must reach the reader ONCE. Without this, adding the profile to the
@@ -187,8 +188,8 @@ async def test_the_same_profile_twice_still_hits_the_cache(monkeypatch) -> None:
     cache = PartialDialogueContextCache(ttl_seconds=300)
     seen: list[int] = []
 
-    await _build(monkeypatch, cache, seen, retrieval_profile="wide_events")
-    await _build(monkeypatch, cache, seen, retrieval_profile="wide_events")
+    await _build(patch_graph_calls, monkeypatch, cache, seen, retrieval_profile="wide_events")
+    await _build(patch_graph_calls, monkeypatch, cache, seen, retrieval_profile="wide_events")
 
     assert seen == [_WIDE_EVENTS_LIMIT], (
         f"the second identical turn should have been a cache hit; reader saw {seen}"

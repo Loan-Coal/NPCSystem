@@ -60,6 +60,13 @@ def _key_literal(node: ast.AST) -> str | None:
     return None
 
 
+def _extract_key_from_keyword(kw: ast.keyword) -> str | None:
+    """Return the ContextItem key literal for a ``key=...`` keyword, or None."""
+    if kw.arg != "key":
+        return None
+    return _key_literal(kw.value)
+
+
 def _producer_keys() -> set[str]:
     """Every key literal passed to ``ContextItem(key=...)`` across the producer modules."""
     found: set[str] = set()
@@ -73,10 +80,9 @@ def _producer_keys() -> set[str]:
             if name not in PRODUCER_FACTORIES:
                 continue
             for kw in node.keywords:
-                if kw.arg == "key":
-                    key = _key_literal(kw.value)
-                    if key is not None:
-                        found.add(key)
+                key = _extract_key_from_keyword(kw)
+                if key is not None:
+                    found.add(key)
     return found
 
 

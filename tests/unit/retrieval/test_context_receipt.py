@@ -19,10 +19,11 @@ from npc_engine.retrieval.context.context_receipt import (
     build_context_receipt,
 )
 
+from collections.abc import Callable
+
 from tests.unit.retrieval.test_context_builder import (
     FakeEmbeddingIndex,
     _llm_config,
-    _patch_graph_calls,
 )
 
 
@@ -132,11 +133,10 @@ def test_receipt_is_frozen() -> None:
 # ---------------------------------------------------------------------------
 
 
-async def _build_with_receipt(monkeypatch, **kwargs):
+async def _build_with_receipt(patch_graph_calls: Callable, **kwargs):
     from npc_engine.retrieval.context.context_builder import build_serialized_context_with_receipt
 
-    _patch_graph_calls(
-        monkeypatch,
+    patch_graph_calls(
         tier_a_items=[
             ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
                         tier="tierA", priority=100),
@@ -155,18 +155,18 @@ async def _build_with_receipt(monkeypatch, **kwargs):
 
 
 @pytest.mark.asyncio
-async def test_pipeline_returns_a_receipt_naming_the_resolved_profile(monkeypatch) -> None:
+async def test_pipeline_returns_a_receipt_naming_the_resolved_profile(monkeypatch, patch_graph_calls: Callable) -> None:
     """With no override the receipt must name the deployment default, not None."""
-    _serialized, receipt = await _build_with_receipt(monkeypatch)
+    _serialized, receipt = await _build_with_receipt(patch_graph_calls)
 
     assert isinstance(receipt, ContextReceipt)
     assert receipt.retrieval_profile == _settings().RETRIEVAL_PROFILE
 
 
 @pytest.mark.asyncio
-async def test_pipeline_receipt_keys_are_the_keys_that_reached_the_prompt(monkeypatch) -> None:
+async def test_pipeline_receipt_keys_are_the_keys_that_reached_the_prompt(monkeypatch, patch_graph_calls: Callable) -> None:
     """The character item is assembled, so it must appear in the receipt's key list."""
-    _serialized, receipt = await _build_with_receipt(monkeypatch)
+    _serialized, receipt = await _build_with_receipt(patch_graph_calls)
 
     assert receipt is not None
     assert "character:npc_1" in receipt.item_keys
@@ -174,14 +174,13 @@ async def test_pipeline_receipt_keys_are_the_keys_that_reached_the_prompt(monkey
 
 
 @pytest.mark.asyncio
-async def test_receipt_variant_serializes_identically_to_the_plain_builder(monkeypatch) -> None:
+async def test_receipt_variant_serializes_identically_to_the_plain_builder(monkeypatch, patch_graph_calls: Callable) -> None:
     """THE guard: asking for a receipt must not change one byte of assembled context."""
     from npc_engine.retrieval.context.context_builder import build_serialized_context
 
-    with_receipt, _receipt = await _build_with_receipt(monkeypatch)
+    with_receipt, _receipt = await _build_with_receipt(patch_graph_calls)
 
-    _patch_graph_calls(
-        monkeypatch,
+    patch_graph_calls(
         tier_a_items=[
             ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
                         tier="tierA", priority=100),
@@ -201,9 +200,9 @@ async def test_receipt_variant_serializes_identically_to_the_plain_builder(monke
 
 
 @pytest.mark.asyncio
-async def test_pipeline_receipt_records_the_overridden_profile_name(monkeypatch) -> None:
+async def test_pipeline_receipt_records_the_overridden_profile_name(monkeypatch, patch_graph_calls: Callable) -> None:
     """An arm must be able to prove from the receipt which arm it was."""
-    _serialized, receipt = await _build_with_receipt(monkeypatch, retrieval_profile="default")
+    _serialized, receipt = await _build_with_receipt(patch_graph_calls, retrieval_profile="default")
 
     assert receipt is not None
     assert receipt.retrieval_profile == "default"
