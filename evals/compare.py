@@ -33,7 +33,7 @@ from stats.paired_stats import PairedResult, paired_compare
 from stats.rate_stats import pass_rate, wilson_interval
 from context_receipt_record import TierSpendRecord
 from tier_attribution import format_tier_spend, read_tier_spend
-from verdict_sources import VerdictRow, load_unified_rows, source_counts
+from judging.verdict_sources import VerdictRow, load_unified_rows, source_counts
 
 # ---------------------------------------------------------------------------
 # Constants

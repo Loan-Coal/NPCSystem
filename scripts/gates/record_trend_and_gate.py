@@ -39,7 +39,7 @@ from baseline_selection import (  # noqa: E402
     select_named_baseline,
 )
 from stats.comparability import ComparabilityKey, key_for  # noqa: E402
-from instrument_gate import check_instrument, format_instrument_report  # noqa: E402
+from judging.instrument_gate import check_instrument, format_instrument_report  # noqa: E402
 from regression_gate import check_regression, format_regression_report  # noqa: E402
 from trend_row_builder import (  # noqa: E402
     TRANSCRIPT_FILENAME,

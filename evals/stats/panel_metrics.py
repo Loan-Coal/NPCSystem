@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 from judging.judge_panel import AgreementResult, PanelScoredRecord, pairwise_agreement
-from judged_persistence import apply_polarity
+from judging.judged_persistence import apply_polarity
 from stats.kappa_stats import KappaResult, bootstrap_kappa_ci, fleiss_kappa, rateable
 
 # record_id is '<case>:<judge_kind>:<index>'; the case prefix is the bootstrap

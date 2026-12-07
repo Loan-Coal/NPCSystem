@@ -3542,7 +3542,7 @@ Done when:
 
 LOC: about +8 non-test. ✅ AUTO (T36.5a, 2026-12-07)
 
-- [ ] **T36.5b** Move the verdict and criteria modules into `evals/judging/`
+- [x] **T36.5b** Move the verdict and criteria modules into `evals/judging/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into `evals/judging/`, each only if it exists and is not run as a script:
 `judged_persistence.py`, `headline_refusal.py`, `scorer_trust_policy.py`, `verdict_sources.py`,
@@ -3566,7 +3566,7 @@ Done when:
 - `git ls-files evals/judging/` lists the moved files and `__init__.py`;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T36.5b, 2026-12-07)
 
 - [ ] **T36.6** Move the labelling and arm-probe modules into `evals/labelling/` and `evals/arms/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

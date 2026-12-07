@@ -33,7 +33,7 @@ from calibration_records import (
 )
 from label_adequacy import check_label_adequacy
 from stats.paired_stats import boundary_ci_note, is_boundary_ci
-from scorer_trust_policy import PUBLISH_THRESHOLD, check_publication
+from judging.scorer_trust_policy import PUBLISH_THRESHOLD, check_publication
 
 # ---------------------------------------------------------------------------
 # Constants

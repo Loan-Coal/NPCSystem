@@ -33,7 +33,7 @@ from judging.judge_panel import (
     consensus_verdict,
     run_panel,
 )
-from judged_persistence import apply_polarity
+from judging.judged_persistence import apply_polarity
 from matchers import JudgeResult
 
 

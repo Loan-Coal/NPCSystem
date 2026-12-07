@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 from summary import summarize_from_dir
-from verdict_sources import DET_JUDGED_FILE, JUDGED_FILE, load_unified_rows, to_summarize_results
+from judging.verdict_sources import DET_JUDGED_FILE, JUDGED_FILE, load_unified_rows, to_summarize_results
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 # The committed generation the published guard rate was taken from (k=3).

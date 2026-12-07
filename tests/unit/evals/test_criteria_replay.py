@@ -18,7 +18,7 @@ import pytest
 import yaml
 
 from calibration_records import CalibrationLabel
-from criteria_replay import load_criteria_text, replay_criteria, select_rows
+from judging.criteria_replay import load_criteria_text, replay_criteria, select_rows
 from matchers import JudgeResult
 
 _LABELLER = "claude-opus-5"
@@ -90,7 +90,7 @@ def test_replay_scores_selected_rows_against_new_criteria() -> None:
     """replay_criteria calls the judge once per selected row with the new
     criteria and the row's stored output_text, not the old criteria."""
     rows = [_label(0, output_text="I haven't heard anything.")]
-    with patch("criteria_replay.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.criteria_replay.matchers._run_binary_judge") as mock_judge:
         mock_judge.return_value = JudgeResult(score=True)
         result = replay_criteria(rows, "NEW CRITERIA TEXT")
 
@@ -104,7 +104,7 @@ def test_a_no_op_replay_reproduces_the_stored_verdict_exactly() -> None:
     a no-op replay is a no-op."""
     rows = [_label(i, scorer_verdict=(i % 2 == 0)) for i in range(6)]
     verdict_by_content = {row.output_text: row.scorer_verdict for row in rows}
-    with patch("criteria_replay.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.criteria_replay.matchers._run_binary_judge") as mock_judge:
         mock_judge.side_effect = lambda criteria, content: JudgeResult(
             score=verdict_by_content[content]
         )
@@ -122,7 +122,7 @@ def test_selecting_12_of_393_rows_issues_exactly_12_judge_calls() -> None:
     wanted_ids = {r.record_id for r in rows[:12]}
     selected = select_rows(rows, scorer="refusal_judge", record_ids=wanted_ids)
 
-    with patch("criteria_replay.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.criteria_replay.matchers._run_binary_judge") as mock_judge:
         mock_judge.return_value = JudgeResult(score=True)
         replay_criteria(selected, "SOME CRITERIA")
 
@@ -136,7 +136,7 @@ def test_agreement_counts_only_adjudicated_rows() -> None:
         _label(1, human_verdict=False),
         _label(2, human_verdict=None),
     ]
-    with patch("criteria_replay.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.criteria_replay.matchers._run_binary_judge") as mock_judge:
         mock_judge.return_value = JudgeResult(score=True)
         result = replay_criteria(rows, "CRITERIA")
 

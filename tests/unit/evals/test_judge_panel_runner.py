@@ -33,7 +33,7 @@ from judging.judge_panel_runner import (
     _score_record_panel,
     judge_transcript_panel,
 )
-from judged_persistence import write_seat_votes_jsonl
+from judging.judged_persistence import write_seat_votes_jsonl
 from matchers import JudgeResult
 from stats.panel_metrics import compute_panel_metrics
 

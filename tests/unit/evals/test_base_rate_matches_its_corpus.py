@@ -15,7 +15,7 @@ from pathlib import Path
 
 from stats.mde import KAPPA_GENERATION, RECORDED_BASE_RATE
 from stats.rate_stats import pass_rate
-from verdict_sources import judged_rows
+from judging.verdict_sources import judged_rows
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

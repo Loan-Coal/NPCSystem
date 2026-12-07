@@ -15,7 +15,7 @@ import json
 
 from eval_records import GenerationRecord, JudgedRecord
 from judging.judge_panel import PanelScoredRecord, PanelVerdict
-from judged_persistence import (
+from judging.judged_persistence import (
     consensus_rows,
     judged_rows,
     seat_rows,

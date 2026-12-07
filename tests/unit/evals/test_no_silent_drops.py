@@ -20,7 +20,7 @@ import httpx
 import pytest
 
 from calibration_records import CalibrationLabel
-from verdict_sources import load_unified_rows
+from judging.verdict_sources import load_unified_rows
 
 
 # ---------------------------------------------------------------------------

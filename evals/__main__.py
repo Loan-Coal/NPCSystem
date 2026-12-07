@@ -103,7 +103,7 @@ VERBS: dict[str, VerbTarget] = {
         "compare", "main", "McNemar paired comparison of two generation directories."
     ),
     "replay-criteria": VerbTarget(
-        "criteria_replay",
+        "judging.criteria_replay",
         "main",
         "Re-score selected calibration rows against a new criteria file (no full judge pass).",
     ),

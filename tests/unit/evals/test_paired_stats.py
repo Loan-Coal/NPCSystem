@@ -13,7 +13,7 @@ import pytest
 from stats.case_stats import CaseStat
 from compare import _build_case_stats
 from stats.paired_stats import PairedResult, boundary_ci_note, is_boundary_ci, mcnemar_exact, paired_compare
-from verdict_sources import VerdictRow
+from judging.verdict_sources import VerdictRow
 
 
 # ---------------------------------------------------------------------------

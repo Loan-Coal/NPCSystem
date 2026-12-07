@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from headline_refusal import refusal_for_battery
+from judging.headline_refusal import refusal_for_battery
 from stats.null_baseline import NULL_BASELINE_PATH, load_null_baseline
 
 

@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evals"))
 from stats.case_stats import classify_battery  # noqa: E402
-from verdict_sources import load_unified_rows  # noqa: E402
+from judging.verdict_sources import load_unified_rows  # noqa: E402
 
 _OUTPUTS_FILE = "outputs.jsonl"
 _DEFAULT_GEN_DIR = (

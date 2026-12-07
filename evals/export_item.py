@@ -17,7 +17,7 @@ from typing import Any, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from criteria_rendering import observed_fields, render_criteria
+from judging.criteria_rendering import observed_fields, render_criteria
 from eval_records import GenerationRecord
 from record_identity import composite_item_id
 

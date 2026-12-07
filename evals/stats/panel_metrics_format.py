@@ -13,7 +13,7 @@ Does NOT: compute statistics — panel_metrics owns that.
 from __future__ import annotations
 
 from stats.panel_metrics import KappaResult, PanelMetrics
-from scorer_trust_policy import HIDDEN_THRESHOLD
+from judging.scorer_trust_policy import HIDDEN_THRESHOLD
 
 # Landis & Koch (1977) descriptive bands, printed beside kappa so the number is
 # not read as if it were a percentage. Ordered high to low; first match wins.

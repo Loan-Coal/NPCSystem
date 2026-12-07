@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from scorer_trust_policy import PolicyRefusal, TrustLevel, check_publication
+from judging.scorer_trust_policy import PolicyRefusal, TrustLevel, check_publication
 
 # ---------------------------------------------------------------------------
 # RED anchor — must fail before the policy is implemented

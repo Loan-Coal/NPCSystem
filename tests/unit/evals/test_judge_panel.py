@@ -25,7 +25,7 @@ from judging.judge_panel import (
 )
 from eval_records import GenerationRecord
 from judging.judge_panel import PanelScoredRecord
-from judged_persistence import seat_rows
+from judging.judged_persistence import seat_rows
 
 _PANEL = ("mixtral:8x7b", "qwen2.5:14b", "llama3.1:8b")
 
