@@ -28,6 +28,7 @@ def _session(*, seller_id: str = "mira_innkeeper", threshold: int = 27) -> Negot
         item_type="drink",
         seller_id=seller_id,
         center_price=30,
+        lowest_price=22,
         threshold=threshold,
         current_offer=25,
         moves=(),

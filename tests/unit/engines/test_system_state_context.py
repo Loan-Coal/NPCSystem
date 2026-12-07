@@ -13,9 +13,6 @@ from pydantic import ValidationError
 
 from npc_engine.api.dependencies_engines import get_pricing_engine
 from npc_engine.engines.economy.pricing_engine import PricingEngine
-from npc_engine.engines.interaction.models import InteractionProposal
-from npc_engine.engines.interaction.negotiation_store import NegotiationStore
-from npc_engine.engines.interaction.trade_handler_sync import NegotiationBackedSyncTradeHandler
 from npc_engine.engines.dialogue.system_state_context import (
     MAX_ITEMS_SHOWN,
     SystemStateContext,
@@ -57,9 +54,9 @@ def test_system_state_context_serializes_to_json() -> None:
 # resolve_system_state integration-style unit tests (mocked graph)
 # ---------------------------------------------------------------------------
 
-def _item(item_id: str, item_type: str, *, value: int) -> dict[str, Any]:
+def _item(item_id: str, item_type: str, *, value: int | None, rarity: str = "common") -> dict[str, Any]:
     """One row as get_items_for_character returns it."""
-    return {"id": item_id, "name": f"The {item_id}", "type": item_type, "value": value, "description": "d"}
+    return {"id": item_id, "name": f"The {item_id}", "type": item_type, "value": value, "rarity": rarity, "description": "d"}
 
 
 def _make_session(items: list[Any], quest: dict[str, Any] | None) -> AsyncMock:
@@ -94,7 +91,7 @@ async def test_resolve_system_state_no_items_no_quest(pricing: PricingEngine, mo
 async def test_resolve_system_state_with_items(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "npc_engine.graph.economy.item_queries.get_items_for_character",
-        AsyncMock(return_value=[_item("blade", "sword", value=900), _item("spice", "spice", value=120)]),
+        AsyncMock(return_value=[_item("blade", "sword", value=900, rarity="rare"), _item("spice", "spice", value=120)]),
     )
     monkeypatch.setattr(
         "npc_engine.graph.quest.quest_queries.get_active_quest_for_player",
@@ -105,25 +102,20 @@ async def test_resolve_system_state_with_items(pricing: PricingEngine, monkeypat
     assert result.npc_can_trade is True
     assert result.npc_item_count == 2
     assert [item.model_dump() for item in result.items_for_sale] == [
-        {"id": "blade", "name": "The blade", "type": "sword", "price": 50},
-        {"id": "spice", "name": "The spice", "type": "spice", "price": 5},
+        {"id": "blade", "name": "The blade", "type": "sword", "price": 1575},
+        {"id": "spice", "name": "The spice", "type": "spice", "price": 180},
     ]
 
 
 @pytest.mark.asyncio
-async def test_listed_price_is_the_price_the_trade_opens_at(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
-    """An item's stored value is not its price; an NPC quoting it would contradict the trade screen."""
+async def test_an_npc_with_only_worthless_items_cannot_trade(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A quest item has value 0, and a granted reward has no value or type at all."""
     monkeypatch.setattr(
         "npc_engine.graph.economy.item_queries.get_items_for_character",
-        AsyncMock(return_value=[_item("blade", "sword", value=900)]),
+        AsyncMock(return_value=[_item("amulet", "artifact", value=0), {**_item("gift", "", value=None), "type": None}]),
     )
     state = await resolve_system_state(session=AsyncMock(), npc_id="n", player_id=None, pricing_engine=pricing)
-    store = NegotiationStore()
-    proposal = InteractionProposal(kind="propose_trade", target_id="blade", payload={"item_type": "sword"})
-    NegotiationBackedSyncTradeHandler(store, pricing).handle(proposal, "p", "n")
-    session = store.get("p")
-    assert session is not None
-    assert state.items_for_sale[0].price == session.center_price
+    assert (state.npc_can_trade, state.npc_item_count, state.items_for_sale) == (False, 0, ())
 
 
 @pytest.mark.asyncio

@@ -1,7 +1,7 @@
 """
 dependencies.py - FastAPI dependency composition root for session-scoped and composed services.
 Layer: api
-Purpose: Per-request dependency wiring and singleton trade-handler wiring for dispatch.
+Purpose: Per-request dependency wiring for dialogue, graph, and engine services.
 
 Does NOT: define the main lifespan. Singleton lifecycle is managed in main.py.
 
@@ -14,7 +14,6 @@ from typing import AsyncGenerator
 from fastapi import Depends
 from neo4j import AsyncSession
 
-from npc_engine.engines.interaction.dispatch import set_trade_handler
 from npc_engine.api.dependencies_infra import (
     get_dialogue_engine_model_config,
     get_game_schema as get_game_schema,  # re-exported for api.routes.system
@@ -35,12 +34,10 @@ from npc_engine.api.dependencies_stores import (
 from npc_engine.api.dependencies_engines import (
     get_event_handler as get_event_handler,  # re-exported for api.routes.batch
     get_gossip_handler as get_gossip_handler,  # re-exported for api.routes.batch
-    get_pricing_engine,
     get_quest_lifecycle_engine as get_quest_lifecycle_engine,  # re-exported for api.routes.quest
     get_tick_scheduler as get_tick_scheduler,  # re-exported for api.routes.clock + system
 )
 from npc_engine.engines.interaction.negotiation_store import NegotiationStore
-from npc_engine.engines.interaction.trade_handler_sync import NegotiationBackedSyncTradeHandler
 from npc_engine.config import Settings, get_settings as get_settings
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
 from npc_engine.services.input_moderation import InputModerationService, build_input_moderation_service
@@ -67,25 +64,6 @@ def get_negotiation_store() -> NegotiationStore:
         Shared NegotiationStore instance (one active session per player).
     """
     return NegotiationStore()
-
-
-@lru_cache
-def get_sync_trade_handler() -> NegotiationBackedSyncTradeHandler:
-    """Return the singleton NegotiationBackedSyncTradeHandler and wire it into dispatch.
-
-    Side-effect: calls set_trade_handler so dispatch_interaction immediately routes
-    propose_trade through NegotiationBackedSyncTradeHandler without requiring a
-    separate lifespan call. Idempotent — lru_cache ensures one construction.
-
-    Returns:
-        Handler wired with the shared NegotiationStore and PricingEngine.
-    """
-    handler = NegotiationBackedSyncTradeHandler(
-        store=get_negotiation_store(),
-        pricing_engine=get_pricing_engine(),
-    )
-    set_trade_handler(handler)
-    return handler
 
 
 @lru_cache

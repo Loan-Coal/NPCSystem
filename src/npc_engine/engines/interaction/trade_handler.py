@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 import logging
 
+from npc_engine.engines.economy.pricing_engine import PriceRange
 from npc_engine.engines.interaction.models import (
     InteractionProposal,
     InteractionState,
@@ -37,7 +38,7 @@ def open_or_resume_trade(
     proposal: InteractionProposal,
     player_id: str,
     seller_id: str,
-    center_price: int,
+    prices: PriceRange,
     store: NegotiationStore,
 ) -> InteractionState:
     """Open a new NegotiationSession or resume an existing one for propose_trade.
@@ -50,7 +51,7 @@ def open_or_resume_trade(
         proposal: InteractionProposal with kind="propose_trade".
         player_id: Player character ID.
         seller_id: NPC character ID acting as seller.
-        center_price: Deterministic fair price from the pricing engine.
+        prices: Opening and lowest price from the pricing engine.
         store: Active NegotiationStore (single instance per app).
 
     Returns:
@@ -66,15 +67,16 @@ def open_or_resume_trade(
             item_id=item_id,
             item_type=item_type,
             seller_id=seller_id,
-            center_price=center_price,
-            threshold=center_price,
+            center_price=prices.opening,
+            lowest_price=prices.lowest,
+            threshold=prices.opening,
             current_offer=None,
             moves=(),
             status=STATUS_OPEN,
             accumulated_band=0.0,
         )
         store.put(player_id, session)
-        _logger.info("trade session opened: player=%s item=%s center=%d", player_id, item_id, center_price)
+        _logger.info("trade session opened: player=%s item=%s center=%d", player_id, item_id, prices.opening)
     else:
         session = existing
 

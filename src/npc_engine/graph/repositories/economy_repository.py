@@ -9,8 +9,11 @@ Does NOT: compute fair prices, contain engine logic, call LLMs, or import the en
 
 from __future__ import annotations
 
+from typing import Any
+
 from npc_engine.graph.economy.currency_writer import transfer_currency_atomic
 from npc_engine.graph.infra.db import GraphDB
+from npc_engine.graph.economy.item_queries import get_item_by_id
 from npc_engine.graph.economy.item_writer import transfer_item_atomic
 from npc_engine.graph.economy.pricing_queries import (
     check_faction_membership,
@@ -31,6 +34,11 @@ class Neo4jEconomyRepository(Neo4jRepositoryBase):
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
         super().__init__(graph_db)
+
+    async def get_item(self, *, item_id: str) -> dict[str, Any] | None:
+        """Open a session and return the stored item's properties, or None."""
+        async with self._session() as session:
+            return await get_item_by_id(session, item_id=item_id)
 
     async def get_character_location_type(self, *, character_id: str) -> str | None:
         """Open a session and return the character's location TYPE, or None."""

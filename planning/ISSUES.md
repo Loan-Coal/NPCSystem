@@ -682,3 +682,11 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** T45.13 gives a `definition` only to the amulet quest and its four follow-ups. Accepting any other seeded quest will return 409 `QUEST_HAS_NO_DEFINITION`.
 **Why deferred:** the Unity slice needs only the amulet chain, and each definition is a content choice.
 **To fix:** write a `definition` for each side quest, or remove the quests the game will not use.
+
+## ISSUE-501: War and location never change a price
+**Found:** 2026-12-07, during DEC-403. Numbered from 500 so it cannot collide with ids the loop allocates.
+**Severity:** P2 (annoying)
+**Where:** `src/npc_engine/graph/economy/pricing_queries.py`; `src/npc_engine/engines/economy/pricing_rules.yaml`; `src/npc_engine/engines/dialogue/system_state_context.py`
+**Description:** The queries read `Location.location_type`, `Event.type` and `Event.tick`. The graph stores `location_tag`, `event_type` and `tick_id`, so no modifier ever matches. The dialogue quote does not pass a location or events at all. The demo world also has no `war` event: its war is the world's epoch, and its battle is a `conflict` event.
+**Why deferred:** which events count as war, and which location tags count as a market or frontier, is a balance choice for the owner.
+**To fix:** correct the three property names, match the rules to the tags and event types the worlds use, and pass the same location, events and faction to the quote and to the trade.

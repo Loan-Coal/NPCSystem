@@ -9964,3 +9964,24 @@ context budget may drop it.
 
 **Accepted gaps.** `pricing_rules.yaml` prices only swords, potions and maps. Everything else opens at 5 coins, so Aldric quotes 5 for
 spice whose `value` is 120. Prices are a balance choice for the owner.
+
+## DEC-403: An item's price comes from its value, and bargaining has fixed limits
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-383, DEC-402 · **Tasks:** LLM lab, T47.1, T47.2
+
+**Context.** `pricing_rules.yaml` listed prices for three item types, and everything else cost 5 coins.
+
+**Decision.**
+- The player buys at 1.5 times the item's value (common), 1.75 (rare) or 2 (unique), and can bargain down to 1.1 times. Rarity raises
+  only the opening price, because a rare item's value is already high. Uncommon opens like common, epic like rare, legendary like unique.
+- The player sells at 0.5 times the value and can bargain up to 0.9 times (T47.2). The gap stops a player from buying and reselling in
+  one place at a profit.
+- Location, event and faction change the value first, so they move both limits.
+- An asking price stays between the opening price and the limit. A rude turn takes back a discount, but never adds a surcharge.
+- Value 0 means not for sale.
+- The engine reads the value from the graph. It never trusts a price from the model or the game, so T47.1 replaces DEC-383's `buy` and
+  `sell`, where the game sets the price.
+
+**Also here.** T41.4's deletion of the synchronous trade path is copied from `auto/roadmap-night`, because that path priced by item type.
+
+**Accepted gaps.** An NPC quotes only the opening price until T47.1, because nothing starts a bargain yet. Location and events do not
+change a live price (ISSUE-501).

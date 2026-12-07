@@ -9,14 +9,10 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from npc_engine.engines.interaction.trade_handler_sync import opening_price
-
 if TYPE_CHECKING:
     from neo4j import AsyncSession
     from npc_engine.engines.economy.pricing_engine import PricingEngine
 
-# Minimum item count for an NPC to be considered able to trade.
-_MIN_TRADE_ITEM_COUNT: int = 1
 # This block is pinned into every prompt, so a large stock is shortened; the query returns the most valuable first.
 MAX_ITEMS_SHOWN: int = 5
 
@@ -66,7 +62,7 @@ async def resolve_system_state(
         session: Active Neo4j async session (caller-managed).
         npc_id: NPC character node ID.
         player_id: Player character node ID; when None, quest state is skipped.
-        pricing_engine: Engine that also prices the trade itself, so the NPC quotes the same number.
+        pricing_engine: Turns an item's stored value into the price the NPC quotes.
 
     Returns:
         SystemStateContext populated with live engine facts.
@@ -75,8 +71,13 @@ async def resolve_system_state(
     from npc_engine.graph.quest.quest_queries import get_active_quest_for_player
 
     items = await get_items_for_character(session=session, character_id=npc_id)
-    item_count = len(items) if isinstance(items, list) else 0
-    can_trade = item_count >= _MIN_TRADE_ITEM_COUNT
+    for_sale = tuple(
+        SaleItem(id=item["id"], name=item["name"], type=item["type"], price=prices.opening)
+        for item in items
+        if (prices := pricing_engine.price_range(
+            value=item["value"], item_type=item["type"], rarity=item["rarity"],
+        ))
+    )
 
     quest_status: str | None = None
     if player_id:
@@ -85,14 +86,8 @@ async def resolve_system_state(
             quest_status = str(active_quest.get("status", ""))
 
     return SystemStateContext(
-        npc_can_trade=can_trade,
-        npc_item_count=item_count,
-        items_for_sale=tuple(
-            SaleItem(
-                id=item["id"], name=item["name"], type=item["type"],
-                price=opening_price(pricing_engine, item["type"]),
-            )
-            for item in items[:MAX_ITEMS_SHOWN]
-        ),
+        npc_can_trade=bool(for_sale),
+        npc_item_count=len(for_sale),
+        items_for_sale=for_sale[:MAX_ITEMS_SHOWN],
         player_quest_status=quest_status or None,
     )

@@ -1,8 +1,15 @@
-base_prices:
-  sword: 50
-  potion: 20
-  map: 10
-  default: 5
+# Prices are multiples of the item's stored value. Location, event and faction change the value first.
+# Rarity raises only the opening price; a rarity that is not listed opens like common.
+opening_multipliers:
+  common: 1.5
+  uncommon: 1.5
+  rare: 1.75
+  epic: 1.75
+  legendary: 2.0
+  unique: 2.0
+
+# The best price a player can bargain for.
+lowest_multiplier: 1.1
 
 location_modifiers:
   - location_type: frontier

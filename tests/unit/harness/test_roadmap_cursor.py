@@ -180,10 +180,11 @@ EXPECTED_FLAGS: dict[str, list[str]] = {
 # and planning/archive/ROADMAP_M-programme_2026-09-08.md.
 # 2026-11-26: T41 added (S6b owner answers D-027..D-042, DEC-362..DEC-368, commit 9123666e).
 # 2026-12-07: T42-T46 added (release to the Unity game, DEC-381..DEC-386).
+# 2026-12-07: T47 added (bargaining and selling, DEC-403).
 _EXPECTED_PHASE_IDS: list[str] = [
     "T21", "T22", "T23", "T24", "T25", "T26", "T28", "T17", "T19", "T29",
     "T30", "T31", "T32", "T33", "T34", "T35", "T36", "T37", "T38", "T39", "T40", "T41",
-    "T42", "T43", "T44", "T45", "T46",
+    "T42", "T43", "T44", "T45", "T46", "T47",
 ]
 
 

@@ -52,8 +52,6 @@ from npc_engine.engines.emotion.emotion_bootstrap import EmotionBootstrapper
 from npc_engine.graph.character.character_reader import get_npc_ids
 from npc_engine.graph.world_state.world_state_reader import get_world_state
 from npc_engine.graph.repositories.emotion_bootstrap_repository import Neo4jEmotionBootstrapRepository
-from npc_engine.api.dependencies import get_sync_trade_handler
-from npc_engine.engines.interaction.dispatch import set_trade_handler
 from npc_engine.config import get_settings
 from npc_engine.setup.llm_warmup import warm_up_llm
 from npc_engine.retrieval.embedding.sentence_encoder import warm_up_encoder
@@ -124,8 +122,6 @@ def _clear_singleton_caches() -> None:
     get_tick_scheduler.cache_clear()
     get_story_pacing_engine.cache_clear()
     get_pricing_engine.cache_clear()
-    # get_trade_engine is per-request (not lru_cache) since SEV-24 — no cache to clear.
-    set_trade_handler(get_sync_trade_handler())
     get_quest_generation_engine.cache_clear()
     get_routine_engine.cache_clear()
     get_game_schema.cache_clear()

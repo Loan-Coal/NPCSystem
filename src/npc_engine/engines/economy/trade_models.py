@@ -15,12 +15,12 @@ class TradeResult:
 
     Attributes:
         accepted: True if the offer was accepted and the transfer executed.
-        fair_price: The engine-computed fair price for the item.
+        fair_price: The price the engine asks for the item; None when it is not for sale.
         final_price: The agreed price paid; None when the offer was rejected.
         rejection_reason: Human-readable explanation when offer is rejected; None on accept.
     """
 
     accepted: bool
-    fair_price: int
+    fair_price: int | None
     final_price: int | None
     rejection_reason: str | None

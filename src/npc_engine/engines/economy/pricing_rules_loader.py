@@ -12,6 +12,8 @@ from typing import Any
 
 from npc_engine.common.yaml_utils import load_yaml_mapping
 
+DEFAULT_RARITY = "common"
+
 
 @dataclass(frozen=True)
 class LocationModifier:
@@ -48,15 +50,15 @@ class PricingRules:
     """Validated pricing rule set loaded from pricing_rules.yaml.
 
     Attributes:
-        base_prices: Mapping of item_type → base integer price.
-        default_price: Fallback price when item_type is not in base_prices.
+        opening_multipliers: Rarity → opening price as a multiple of the item's value; always has "common".
+        lowest_multiplier: Lowest price after bargaining, as a multiple of the item's value.
         location_modifiers: Ordered list of location-based price multipliers.
         event_modifiers: Ordered list of event-based price multipliers.
         faction_discount: Fractional discount (0–1) for faction members.
     """
 
-    base_prices: dict[str, int]
-    default_price: int
+    opening_multipliers: dict[str, float]
+    lowest_multiplier: float
     location_modifiers: tuple[LocationModifier, ...]
     event_modifiers: tuple[EventModifier, ...]
     faction_discount: float
@@ -72,19 +74,21 @@ def load_pricing_rules(path: Path) -> PricingRules:
         Validated PricingRules instance.
 
     Raises:
-        ValueError: If the YAML is malformed or a required field is missing.
+        ValueError: If the YAML is malformed, a required field is missing, or an item could open below its lowest price.
         FileNotFoundError: If the file does not exist at path.
     """
     raw: dict[str, Any] = load_yaml_mapping(path, "pricing rules must have a mapping root")
 
-    if "base_prices" not in raw:
-        raise ValueError("pricing rules missing required field: 'base_prices'")
-    if "faction_discount" not in raw:
-        raise ValueError("pricing rules missing required field: 'faction_discount'")
+    for field in ("opening_multipliers", "lowest_multiplier", "faction_discount"):
+        if field not in raw:
+            raise ValueError(f"pricing rules missing required field: {field!r}")
 
-    raw_base: dict[str, Any] = raw["base_prices"]
-    default_price = int(raw_base.get("default", 5))
-    base_prices: dict[str, int] = {k: int(v) for k, v in raw_base.items() if k != "default"}
+    opening_multipliers = {str(rarity): float(factor) for rarity, factor in raw["opening_multipliers"].items()}
+    lowest_multiplier = float(raw["lowest_multiplier"])
+    if DEFAULT_RARITY not in opening_multipliers:
+        raise ValueError(f"pricing rules need an opening multiplier for {DEFAULT_RARITY!r}")
+    if min(opening_multipliers.values()) < lowest_multiplier:
+        raise ValueError("pricing rules let an item open below its lowest price")
 
     location_modifiers = tuple(
         LocationModifier(
@@ -105,8 +109,8 @@ def load_pricing_rules(path: Path) -> PricingRules:
     )
 
     return PricingRules(
-        base_prices=base_prices,
-        default_price=default_price,
+        opening_multipliers=opening_multipliers,
+        lowest_multiplier=lowest_multiplier,
         location_modifiers=location_modifiers,
         event_modifiers=event_modifiers,
         faction_discount=float(raw["faction_discount"]),
