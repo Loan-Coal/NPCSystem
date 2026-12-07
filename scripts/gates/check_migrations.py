@@ -61,6 +61,17 @@ def read_node_types(nodes_dir: Path = NODES_DIR) -> dict[str, list[str]]:
     return result
 
 
+def _extract_pair_from_elts(elts: list[ast.expr]) -> tuple[str, str] | None:
+    """Return a (node_type, field) string pair from a 2-element elts list, or None."""
+    if len(elts) != 2:
+        return None
+    a, b = elts
+    if isinstance(a, ast.Constant) and isinstance(b, ast.Constant):
+        if isinstance(a.value, str) and isinstance(b.value, str):
+            return (a.value, b.value)
+    return None
+
+
 def _declared_pairs(source: str) -> set[tuple[str, str]]:
     """Extract the MIGRATES (node_type, field) pairs from one migration's source."""
     try:
@@ -74,12 +85,11 @@ def _declared_pairs(source: str) -> set[tuple[str, str]]:
         if not any(isinstance(t, ast.Name) and t.id == DECLARATION_NAME for t in node.targets):
             continue
         for item in node.value.elts:
-            if not isinstance(item, ast.Tuple) or len(item.elts) != 2:
+            if not isinstance(item, ast.Tuple):
                 continue
-            a, b = item.elts
-            if isinstance(a, ast.Constant) and isinstance(b, ast.Constant):
-                if isinstance(a.value, str) and isinstance(b.value, str):
-                    pairs.add((a.value, b.value))
+            pair = _extract_pair_from_elts(item.elts)
+            if pair is not None:
+                pairs.add(pair)
     return pairs
 
 

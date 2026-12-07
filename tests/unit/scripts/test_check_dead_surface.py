@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
 from check_dead_surface import (  # noqa: E402
     DeadSurfaceItem,
+    _collect_ast_simple_assignments,
     check_dead_surface,
 )
 
@@ -117,6 +118,39 @@ def _make_tree(
     )
 
     return tmp_path
+
+
+# ---------------------------------------------------------------------------
+# _collect_ast_simple_assignments helper
+# ---------------------------------------------------------------------------
+
+
+class TestCollectAstSimpleAssignments:
+    """Unit tests for the _collect_ast_simple_assignments helper."""
+
+    def test_extracts_string_literal_assignment(self) -> None:
+        import ast
+
+        tree = ast.parse('x = "prompts"')
+        assert _collect_ast_simple_assignments(tree) == {"x": "prompts"}
+
+    def test_extracts_path_div_rhs(self) -> None:
+        import ast
+
+        tree = ast.parse('templates_dir = base_dir / "templates"')
+        result = _collect_ast_simple_assignments(tree)
+        assert result["templates_dir"] == "templates"
+
+    def test_ignores_non_path_integer_assign(self) -> None:
+        import ast
+
+        result = _collect_ast_simple_assignments(ast.parse("x = 42"))
+        assert "x" not in result
+
+    def test_empty_tree_returns_empty_dict(self) -> None:
+        import ast
+
+        assert _collect_ast_simple_assignments(ast.parse("")) == {}
 
 
 # ---------------------------------------------------------------------------

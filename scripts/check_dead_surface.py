@@ -168,9 +168,23 @@ def _extract_last_path_component(node: ast.expr) -> str | None:
     return None
 
 
+def _collect_ast_simple_assignments(tree: ast.AST) -> dict[str, str]:
+    """Return variable → last-path-component for simple single-target assignments."""
+    assignments: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if not isinstance(target, ast.Name):
+                continue
+            comp = _extract_last_path_component(node.value)
+            if comp is not None:
+                assignments[target.id] = comp
+    return assignments
+
+
 def _scan_glob_call_dirs(text: str, func_names: frozenset[str]) -> list[str]:
     """Return the last path component of arguments passed to glob-loading functions."""
-    # Quick pre-filter: skip if none of the function names appear in the file
     if not any(fn in text for fn in func_names):
         return []
     try:
@@ -178,15 +192,7 @@ def _scan_glob_call_dirs(text: str, func_names: frozenset[str]) -> list[str]:
     except SyntaxError:
         return []
 
-    # Build a variable → last-path-component map for simple assignments in any scope
-    assignments: dict[str, str] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    comp = _extract_last_path_component(node.value)
-                    if comp is not None:
-                        assignments[target.id] = comp
+    assignments = _collect_ast_simple_assignments(tree)
 
     result: list[str] = []
     for node in ast.walk(tree):

@@ -3961,7 +3961,7 @@ Done when:
 
 LOC: about +10 non-test (demo_game).
 
-- [ ] **T38.6** Depth 3 in `check_dead_surface` and `check_migrations`
+- [x] **T38.6** Depth 3 in `check_dead_surface` and `check_migrations`
 Files: `scripts/check_dead_surface.py` :176-215; `check_migrations.py` :64-83 (in `scripts/gates/` after T35.7b); their
 tests under `tests/unit/scripts/`.
 Deps: T35.7b
@@ -3980,7 +3980,7 @@ Done when:
 - both counters print 3 or less;
 - `make check` is green.
 
-LOC: about −10 non-test (scripts).
+LOC: about −10 non-test (scripts). ✅ AUTO (T38.6, 2026-12-07)
 
 - [ ] **T38.7** Split the two e2e story scenarios into acts
 Files: `e2e/scenarios/scenario_demo_video.py` :79; `e2e/scenarios/scenario_demo.py` :70.

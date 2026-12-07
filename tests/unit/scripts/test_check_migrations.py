@@ -18,12 +18,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "gates"
 
 from check_migrations import (  # noqa: E402
     UnmigratedField,
+    _declared_pairs,
+    _extract_pair_from_elts,
     detect_unmigrated,
     format_report,
     main,
     read_migrated_pairs,
     read_node_types,
-    _declared_pairs,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -54,6 +55,30 @@ def _argv(w: dict[str, Path]) -> list[str]:
         "--migrations-dir", str(w["migrations"]),
         "--snapshot", str(w["snapshot"]),
     ]
+
+
+# --- _extract_pair_from_elts helper ----------------------------------------
+
+
+def test_extract_pair_from_elts_returns_string_pair() -> None:
+    import ast
+
+    elts = ast.parse('("character", "voice")').body[0].value.elts  # type: ignore[attr-defined]
+    assert _extract_pair_from_elts(elts) == ("character", "voice")
+
+
+def test_extract_pair_from_elts_returns_none_for_wrong_length() -> None:
+    import ast
+
+    elts = ast.parse('("only_one",)').body[0].value.elts  # type: ignore[attr-defined]
+    assert _extract_pair_from_elts(elts) is None
+
+
+def test_extract_pair_from_elts_returns_none_for_non_string_element() -> None:
+    import ast
+
+    elts = ast.parse('("character", 42)').body[0].value.elts  # type: ignore[attr-defined]
+    assert _extract_pair_from_elts(elts) is None
 
 
 # --- the R1.8 counterfactual, both directions ------------------------------
