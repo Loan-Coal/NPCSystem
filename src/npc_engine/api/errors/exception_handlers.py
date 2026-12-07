@@ -13,13 +13,27 @@ from fastapi.exceptions import RequestValidationError
 from starlette.responses import JSONResponse
 
 from .error_envelope import ErrorBody, ErrorDetail, ErrorEnvelope
-from npc_engine.utils.errors import ContentRatingViolationError, GraphUnavailableError
+from .llm_error_codes import llm_error_code
+from npc_engine.utils.errors import (
+    ContentRatingViolationError,
+    GraphUnavailableError,
+    LLMRequestError,
+    LLMTimeoutError,
+)
 from npc_engine.utils.logging import get_logger
 
 _handler_logger = get_logger(__name__)
 
-# Retryable: the request was fine, the graph was not (R3.2).
+# Retryable: the request was fine, the infrastructure was not (R3.2, DEC-381).
 GRAPH_UNAVAILABLE_STATUS: int = 503
+LLM_ERROR_STATUS: int = 503
+
+_LLM_ERROR_MESSAGES: dict[str, str] = {
+    "llm_unavailable": "the language model is unavailable",
+    "llm_timeout": "the language model timed out",
+    "llm_invalid_output": "the language model returned an invalid reply",
+    "llm_output_blocked": "the reply was blocked by the content rating",
+}
 
 
 async def _validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -143,6 +157,30 @@ async def _content_rating_violation_handler(request: Request, exc: ContentRating
     )
 
 
+async def _llm_error_handler(request: Request, exc: LLMTimeoutError | LLMRequestError) -> JSONResponse:
+    """Convert LLMTimeoutError and LLMRequestError to a canonical ErrorEnvelope (503).
+
+    503 so the client can distinguish "retry the LLM call later" from a request bug.
+    The message is fixed per code; str(exc) is never echoed to avoid leaking model
+    internals (same reasoning as _graph_unavailable_handler).
+
+    Args:
+        request: Incoming FastAPI request.
+        exc: LLM timeout or request error raised by an engine.
+
+    Returns:
+        JSONResponse with ErrorEnvelope shape and HTTP 503 status.
+    """
+    code = llm_error_code(exc)
+    _handler_logger.error("llm_error", extra={"code": code, "exc": str(exc)})
+    return JSONResponse(
+        status_code=LLM_ERROR_STATUS,
+        content=ErrorEnvelope(
+            error=ErrorBody(code=code, message=_LLM_ERROR_MESSAGES[code])
+        ).model_dump(),
+    )
+
+
 async def _graph_unavailable_handler(request: Request, exc: GraphUnavailableError) -> JSONResponse:
     """Convert GraphUnavailableError to a canonical ErrorEnvelope (503).
 
@@ -181,4 +219,6 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(HTTPException, _http_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(ContentRatingViolationError, _content_rating_violation_handler)  # type: ignore[arg-type]
     app.add_exception_handler(GraphUnavailableError, _graph_unavailable_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(LLMTimeoutError, _llm_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(LLMRequestError, _llm_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, _internal_error_handler)

@@ -23,6 +23,7 @@ Does NOT: map errors to HTTP responses or log exceptions.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 
 class NPCSystemError(Exception):
@@ -71,6 +72,13 @@ class LLMRequestError(StructuredNPCSystemError):
 
     model: str
     detail: str
+
+
+@dataclass(frozen=True)
+class LLMOutputError(LLMRequestError):
+    """Raised when LLM output is structurally invalid or blocked by content policy."""
+
+    reason: Literal["invalid", "blocked"] = "invalid"
 
 
 @dataclass(frozen=True)

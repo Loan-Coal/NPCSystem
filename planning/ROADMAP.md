@@ -4913,7 +4913,7 @@ LOC: about −230 non-test.
 
 *An LLM failure is an error (DEC-381).*
 
-- [ ] **T43.1** LLM errors become 503 and a WS error code
+- [x] **T43.1** LLM errors become 503 and a WS error code
 Pre-approved: public-interface · owner 2026-12-07 · DEC-381
 Files: `src/npc_engine/utils/errors.py`; a new `src/npc_engine/api/errors/llm_error_codes.py`;
 `src/npc_engine/api/errors/exception_handlers.py`; `src/npc_engine/api/routes/dialogue/dialogue_ws.py`; tests
@@ -4940,7 +4940,7 @@ Validation:
 - `make check`.
 
 Done when: tests cover all four codes over REST and over WS, plus `graph_unavailable` over WS; `make check` is green.
-LOC: about +75 non-test.
+LOC: about +75 non-test. ✅ AUTO (T43.1, 2026-12-07)
 
 - [ ] **T43.2** The LLM adapters and the dialogue client raise instead of returning fallback text
 Pre-approved: public-interface · owner 2026-12-07 · DEC-381

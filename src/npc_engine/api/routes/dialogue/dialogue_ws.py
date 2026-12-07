@@ -38,7 +38,8 @@ from npc_engine.auth.api_key import resolve_scope_from_authorization
 from npc_engine.config import get_settings
 from npc_engine.engines.proactive_dialogue.models import ProactiveLine
 from npc_engine.engines.proactive_dialogue.proactive_queue import ProactiveQueue
-from npc_engine.utils.errors import AuthError
+from npc_engine.api.errors.llm_error_codes import llm_error_code
+from npc_engine.utils.errors import AuthError, GraphUnavailableError, LLMRequestError, LLMTimeoutError
 from npc_engine.utils.logging import get_logger
 
 
@@ -342,6 +343,15 @@ async def dialogue_ws(websocket: WebSocket) -> None:
                 raise WebSocketDisconnect()
     except WebSocketDisconnect:
         return
+    except (LLMTimeoutError, LLMRequestError) as error:
+        code = llm_error_code(error)
+        logger.error("ws_llm_error", extra={"code": code, "detail": str(error)})
+        await websocket.send_json(ErrorFrame(data=code).model_dump())
+        await websocket.close(code=1011)
+    except GraphUnavailableError as error:
+        logger.error("ws_graph_unavailable", extra={"detail": str(error)})
+        await websocket.send_json(ErrorFrame(data="graph_unavailable").model_dump())
+        await websocket.close(code=1011)
     except Exception as error:
         logger.exception("ws_dialogue_error", extra={"detail": str(error)})
         await websocket.send_json(ErrorFrame(data="internal_error").model_dump())
