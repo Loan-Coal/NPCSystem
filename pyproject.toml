@@ -96,6 +96,9 @@ ignore_missing_imports = true
 [tool.coverage.run]
 # Explicit source list so `--cov=evals` measures evals/ correctly in make test-cov-evals.
 source = ["src/npc_engine", "evals"]
+# test-cov-v13 and test-cov-evals filter by --cov-context=test. Python 3.14 defaults to the sysmon
+# core, which loses per-test contexts, so those floors failed at random. ctrace records them.
+core = "ctrace"
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
