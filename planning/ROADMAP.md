@@ -4573,7 +4573,7 @@ Validation:
 Done when: both greps print nothing and `make check` is green.
 LOC: about −250 non-test.
 
-- [ ] **T41.5** Fold `mutation/` into `graph/relations/`
+- [x] **T41.5** Fold `mutation/` into `graph/relations/`
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-365
 Files: `git mv src/npc_engine/mutation/delta_log_manager.py src/npc_engine/mutation/modifier_bounds_validator.py
 src/npc_engine/graph/relations/`; delete `src/npc_engine/mutation/` (with any README T31.6a wrote);
@@ -4591,7 +4591,7 @@ Validation:
 - `make check`.
 
 Done when: the directory is gone, the grep prints nothing, and `make check` is green.
-LOC: about −15 non-test.
+LOC: about −15 non-test. ✅ AUTO (T41.5, 2026-12-07)
 
 - [ ] **T41.6** One moderation module
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-365

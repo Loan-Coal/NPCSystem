@@ -19,8 +19,8 @@ from npc_engine.graph.infra.delta_log_writer import write_delta_log
 from npc_engine.graph.relations.relation_writer import get_relation_values, set_relation_values
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.graph.infra.write_metrics import record_graph_write_metrics
-from npc_engine.mutation.delta_log_manager import RelationDeltaEntry, append_delta
-from npc_engine.mutation.modifier_bounds_validator import DeltaValidationConfig, clamp_relation_values, validate_deltas
+from npc_engine.graph.relations.delta_log_manager import RelationDeltaEntry, append_delta
+from npc_engine.graph.relations.modifier_bounds_validator import DeltaValidationConfig, clamp_relation_values, validate_deltas
 from npc_engine.utils.errors import RelationEdgeNotFoundError
 
 _CYPHER_GET_DELTA_LOG = (

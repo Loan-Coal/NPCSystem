@@ -60,11 +60,10 @@ auth/        → API-key authentication middleware  [api peer, rank 6]
 data/        → admin endpoint schemas + seeders   [api peer, rank 6]
 engines/     → domain logic, LLM orchestration, tick schedulers
 scheduler/   → tick scheduler loop               [engines peer, rank 5]
-services/    → shared domain operations (mutation bounds, context assembly)
+services/    → shared domain operations (content moderation, context assembly)
 cache/       → in-process dialogue context cache  [services peer, rank 4]
 retrieval/   → graph reader, vector store, context builder
 graph/       → Neo4j write operations, schema enforcement
-mutation/    → relation delta validation + logging [graph peer, rank 2]
 world/       → world-state data model + time utils [graph peer, rank 2]
 config/      → settings, environment, schema loader
 common/      → zero-dep shared utilities           [config peer, rank 1]

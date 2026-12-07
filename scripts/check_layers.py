@@ -23,8 +23,8 @@ from typing import List, Tuple
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Higher rank = higher layer (api side). graph may only import config/utils/common.
-# Ranks verified against actual import edges (SEV-31): world/ and mutation/ are
-# imported by graph/ so they are assigned rank 2 (graph peer), not services (4).
+# Ranks verified against actual import edges (SEV-31): world/ is imported by graph/
+# so it is assigned rank 2 (graph peer), not services (4).
 LAYER_RANK: dict[str, int] = {
     "api": 6,
     "auth": 6,
@@ -35,7 +35,6 @@ LAYER_RANK: dict[str, int] = {
     "cache": 4,
     "retrieval": 3,
     "graph": 2,
-    "mutation": 2,
     "world": 2,
     "config": 1,
     "common": 1,

@@ -15,14 +15,14 @@ from pathlib import Path
 
 # Primary layer names from the CLAUDE.md rank model.
 # Each declared layer is the canonical name for one rank group.
-# Peer directories (auth, data, scheduler, cache, mutation, world, common,
+# Peer directories (auth, data, scheduler, cache, world, common,
 # type_registry, schema, utils) use the primary name of their rank group.
 DECLARED_LAYERS: frozenset[str] = frozenset({
     "api",        # rank 6: api/, auth/, data/
     "engines",    # rank 5: engines/, scheduler/
     "services",   # rank 4: services/, cache/
     "retrieval",  # rank 3: retrieval/
-    "graph",      # rank 2: graph/, mutation/, world/
+    "graph",      # rank 2: graph/, world/
     "config",     # rank 1: config/, common/, type_registry/, schema/, utils/
     "evals",      # eval harness: evals/
 })
@@ -35,7 +35,7 @@ DIR_TO_EXPECTED_LAYER: dict[str, str] = {
     "engines": "engines", "scheduler": "engines",
     "services": "services", "cache": "services",
     "retrieval": "retrieval",
-    "graph": "graph", "mutation": "graph", "world": "graph",
+    "graph": "graph", "world": "graph",
     "config": "config", "common": "config",
     "type_registry": "config", "schema": "config", "utils": "config",
 }

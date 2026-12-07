@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from npc_engine.mutation.delta_log_manager import RelationDeltaEntry, compute_window_sum
+from npc_engine.graph.relations.delta_log_manager import RelationDeltaEntry, compute_window_sum
 from npc_engine.utils.errors import RelationDeltaExceededError
 
 

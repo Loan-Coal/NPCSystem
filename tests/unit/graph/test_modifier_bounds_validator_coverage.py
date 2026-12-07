@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from npc_engine.mutation.modifier_bounds_validator import (
+from npc_engine.graph.relations.modifier_bounds_validator import (
     DeltaValidationConfig,
     clamp_relation_values,
     validate_deltas,
@@ -76,7 +76,7 @@ def test_validate_deltas_negative_exceeds_per_turn_raises() -> None:
 
 def test_validate_deltas_exceeds_window_raises() -> None:
     """If window sum + proposed delta exceed max_delta_per_window, must raise."""
-    from npc_engine.mutation.delta_log_manager import RelationDeltaEntry
+    from npc_engine.graph.relations.delta_log_manager import RelationDeltaEntry
     from datetime import datetime, timezone
 
     ts = datetime.now(timezone.utc).isoformat()
