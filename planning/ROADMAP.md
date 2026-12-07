@@ -3982,7 +3982,7 @@ Done when:
 
 LOC: about −10 non-test (scripts). ✅ AUTO (T38.6, 2026-12-07)
 
-- [ ] **T38.7** Split the two e2e story scenarios into acts
+- [x] **T38.7** Split the two e2e story scenarios into acts
 Files: `e2e/scenarios/scenario_demo_video.py` :79; `e2e/scenarios/scenario_demo.py` :70.
 Deps: T30.4, T32.3b3, T32.3c
 Spec: D03-demo-dashboard-e2e-006. `test_demo_video_scenario` is 67 AST statements and `test_demo_phase3_story` 116.
@@ -4000,7 +4000,7 @@ Done when:
 - both counters print 40 or less;
 - `make check` is green.
 
-LOC: 0 non-test (`e2e/` is outside the ratchet).
+LOC: 0 non-test (`e2e/` is outside the ratchet). ✅ AUTO (T38.7, 2026-12-07)
 
 - [x] **T38.8** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*

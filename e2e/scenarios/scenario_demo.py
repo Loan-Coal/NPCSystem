@@ -44,47 +44,49 @@ _WIDTH = 64
 
 
 def _banner(title: str) -> None:
+    """Print a section banner."""
     print(f"\n{'═' * _WIDTH}")
     print(f"  {title}")
     print(f"{'═' * _WIDTH}\n")
 
 
 def _narrate(text: str) -> None:
+    """Print a narration line."""
     print(f"  > {text}")
 
 
 def _step(label: str, ok: bool, detail: str = "") -> None:
+    """Print a step result line."""
     sym = "✓" if ok else "✗"
     pad = max(1, 50 - len(label))
     suffix = f"  {detail}" if detail else ""
     print(f"  {sym} {label} {'.' * pad}{suffix}")
 
 
-@pytest.mark.demo
-def test_demo_phase3_story(http_client: httpx.Client) -> None:
-    """Demonstrate Phase 3 World Depth features across a story arc."""
-    # ── Verify seed data is present ────────────────────────────────────
+# ── Act helpers ──────────────────────────────────────────────────────────────
+
+
+def _verify_seed_chars(client: httpx.Client) -> None:
+    """Verify all seed characters are reachable before the demo runs."""
     _banner("Demo: Phase 3 Story — World Depth")
     _narrate("Verifying seed characters are present…")
     for char_id, name in _SEED_CHARS.items():
-        resp = http_client.get(f"{_ADMIN}/beliefs/{char_id}", params={"k": 1})
+        resp = client.get(f"{_ADMIN}/beliefs/{char_id}", params={"k": 1})
         assert resp.status_code == 200, (
             f"Seed character {name!r} ({char_id}) not reachable. "
             "Run `make seed-api` before the demo."
         )
         _step(f"seed char {name}", True, f"id={char_id}")
 
-    # ══════════════════════════════════════════════════════════════════
-    # ACT 1 — MORNING: Memory creation + belief context
-    # ══════════════════════════════════════════════════════════════════
+
+def _act1_morning_aldric(client: httpx.Client) -> None:
+    """ACT 1 – Memory creation + belief context for Aldric."""
     _banner("ACT 1 — Morning")
     _narrate(
         "Aldric wakes at the Iron Lantern. A memory of the guild fire "
         "surfaces, reinforced by his long-held belief about the guild."
     )
-
-    # Create a fresh demo memory for Aldric (direct POST — KEEP route)
-    resp = http_client.post(
+    resp = client.post(
         f"{_ADMIN}/memories/npc_1",
         json={
             "content": (
@@ -99,9 +101,7 @@ def test_demo_phase3_story(http_client: httpx.Client) -> None:
     demo_memory_id = resp.json()["data"]["memory_id"]
     assert demo_memory_id is not None
     _step("Aldric: memory formed", True, f"id={demo_memory_id}")
-
-    # Fetch seeded belief about the guild (or create a demo belief)
-    resp = http_client.get(f"{_ADMIN}/beliefs/npc_1", params={"k": 5})
+    resp = client.get(f"{_ADMIN}/beliefs/npc_1", params={"k": 5})
     assert resp.status_code == 200
     beliefs = resp.json()["data"]["beliefs"]
     guild_belief = next(
@@ -115,7 +115,7 @@ def test_demo_phase3_story(http_client: httpx.Client) -> None:
         )
         _narrate(f'  Belief: "{guild_belief["content"]}"')
     else:
-        resp = http_client.post(
+        resp = client.post(
             f"{_ADMIN}/beliefs/npc_1",
             json={
                 "content": "The guild will betray the city if it profits them.",
@@ -125,17 +125,15 @@ def test_demo_phase3_story(http_client: httpx.Client) -> None:
         assert resp.status_code == 200, resp.text
         _step("Aldric: demo belief created", True)
 
-    # ══════════════════════════════════════════════════════════════════
-    # ACT 2 — MIDDAY: Sera's secret + goal
-    # ══════════════════════════════════════════════════════════════════
+
+def _act2_midday_sera(client: httpx.Client) -> None:
+    """ACT 2 – Sera's tunnel secret + savings goal."""
     _banner("ACT 2 — Midday")
     _narrate(
         "Sera patrols the market. The secret about the tunnel presses on "
         "her conscience. Her plan to save enough to leave grows sharper."
     )
-
-    # Create Sera's tunnel secret (GET secrets is a DELETE route — always create)
-    resp = http_client.post(
+    resp = client.post(
         f"{_ADMIN}/secrets/npc_2",
         json={
             "content": "There is a secret tunnel from the tavern to the docks.",
@@ -144,9 +142,7 @@ def test_demo_phase3_story(http_client: httpx.Client) -> None:
     )
     assert resp.status_code == 200, resp.text
     _step("Sera: tunnel secret created", True)
-
-    # Create a fresh goal for Sera
-    resp = http_client.post(
+    resp = client.post(
         f"{_ADMIN}/goals/npc_2",
         json={
             "description": "Save 100 gold by end of season to fund departure.",
@@ -156,16 +152,14 @@ def test_demo_phase3_story(http_client: httpx.Client) -> None:
     assert resp.status_code == 200, resp.text
     _step("Sera: savings goal created", True)
 
-    # ══════════════════════════════════════════════════════════════════
-    # ACT 3 — AFTERNOON: Mira's goal
-    # ══════════════════════════════════════════════════════════════════
+
+def _act3_afternoon_mira(client: httpx.Client) -> None:
+    """ACT 3 – Mira's shipment goal and narrative close."""
     _banner("ACT 3 — Afternoon")
     _narrate(
         "Mira's missing shipment presses urgency=85. She finds Garr at the docks."
     )
-
-    # Create Mira's goal (GET goals is a DELETE route — always create)
-    resp = http_client.post(
+    resp = client.post(
         f"{_ADMIN}/goals/npc_3",
         json={
             "description": "Find out what happened to the missing shipment.",
@@ -174,7 +168,6 @@ def test_demo_phase3_story(http_client: httpx.Client) -> None:
     )
     assert resp.status_code == 200, resp.text
     _step("Mira: shipment goal created (urgency=85)", True)
-
     _narrate(
         "Memory, secrets and goals created. "
         "Phase 3 World Depth write paths are fully operational."
@@ -182,3 +175,12 @@ def test_demo_phase3_story(http_client: httpx.Client) -> None:
     print(f"\n{'═' * _WIDTH}")
     print("  [PASS] scenario_demo completed successfully.")
     print(f"{'═' * _WIDTH}\n")
+
+
+@pytest.mark.demo
+def test_demo_phase3_story(http_client: httpx.Client) -> None:
+    """Demonstrate Phase 3 World Depth features across a story arc."""
+    _verify_seed_chars(http_client)
+    _act1_morning_aldric(http_client)
+    _act2_midday_sera(http_client)
+    _act3_afternoon_mira(http_client)
