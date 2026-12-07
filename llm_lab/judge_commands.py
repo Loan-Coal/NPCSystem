@@ -26,7 +26,7 @@ from llm_lab.verdict_store import read_verdicts, run_judge
 _RUNS = Path(__file__).parent / "runs"
 _VERDICT_FILE = _RUNS / "verdicts.jsonl"
 _CHECK_FILE = _RUNS / "checks.jsonl"
-OLLAMA_URL = os.environ.get("LLM_LABOLLAMA_URL", "http://localhost:11434")
+OLLAMA_URL = os.environ.get("LLM_LAB_OLLAMA_URL", "http://localhost:11434")
 TIMEOUT_SECONDS = 600.0  # Covers loading a 20 GB model from disk.
 
 

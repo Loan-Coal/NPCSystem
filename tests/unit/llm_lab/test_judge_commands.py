@@ -8,6 +8,7 @@ Used by: pytest
 
 from __future__ import annotations
 
+import runpy
 from pathlib import Path
 
 import httpx
@@ -96,3 +97,9 @@ def test_busy_gpu_stops_the_run_before_any_question(
     assert judge.asked == 0
     assert judge.unloaded_under_lock == []
     assert "AssetLab" in capsys.readouterr().err
+
+
+def test_the_ollama_address_can_be_overridden(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_LAB_OLLAMA_URL", "http://elsewhere:1")
+    address = runpy.run_path(str(judge_commands.__file__))["OLLAMA_URL"]
+    assert address == "http://elsewhere:1"
