@@ -300,3 +300,19 @@ def test_the_fresh_integration_target_fails_when_the_stack_cannot_be_built() -> 
     assert "NEO4J_URI=$(EVAL_NEO4J_URI)" in recipe
     assert "check_integration_baseline.py" in recipe
     assert "127.0.0.1:9" not in recipe
+
+
+def test_the_leak_guard_skips_the_owners_lab_but_not_the_primary_checkout() -> None:
+    """DEC-388: the owner works in the LLM lab while the loop runs; a leak into the primary still halts."""
+    sys.path.insert(0, str(_REPO_ROOT / "scripts"))
+    from worktree_guard import is_ignored
+
+    harness = "source scripts/expand_loop.sh; POOL_PARENT=C:/repo; guard_ignore_args"
+    env = {key: value for key, value in os.environ.items() if key != "GUARD_IGNORE_NAMES"}
+    done = subprocess.run(
+        [str(_GIT_BASH), "-c", harness], cwd=_REPO_ROOT, env=env,
+        capture_output=True, text=True, timeout=60, check=True,
+    )
+    prefixes = tuple(token for token in done.stdout.split() if token != "--ignore")
+    assert is_ignored("C:/repo/NPCSystem-llm-lab", prefixes)
+    assert not is_ignored("C:/repo/NPCSystem", prefixes)

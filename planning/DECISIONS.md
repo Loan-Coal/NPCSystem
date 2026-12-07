@@ -9900,3 +9900,14 @@ eval stack skip. Even with Docker up, the other tests skipped, because T2 set no
 
 **Accepted gaps.** Two corpus tests need the dev app on `:8000` and still skip. Two faction gossip tests are on the known-failing
 list, and fail on the seeded world.
+
+## DEC-388: The loop's leak guard skips the LLM lab worktree
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-372 · **Task:** loop safety
+
+**Context.** The guard halts the run when another worktree changes during a task. Work in `NPCSystem-llm-lab` tripped it twice
+on 2026-12-07; the second run ended with no task landed.
+
+**Decision.** `GUARD_IGNORE_NAMES` in `scripts/loop.config.sh` names sibling worktrees the guard skips. Default:
+`NPCSystem-llm-lab`. The primary checkout and every other worktree stay guarded.
+
+**Accepted gap.** A task that writes into the lab by mistake is not noticed by the guard.

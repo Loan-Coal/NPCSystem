@@ -91,6 +91,9 @@ MAX_LAND_ATTEMPTS="${MAX_LAND_ATTEMPTS:-2}"
 MAX_FLAKY_RERUN="${MAX_FLAKY_RERUN:-20}"
 # Blocked tasks (halted, no token, scope breach, red after retries) before the night halts.
 MAX_BLOCKED_TASKS="${MAX_BLOCKED_TASKS:-4}"
+# Sibling worktrees the owner works in while the loop runs (space-separated folder names): the
+# leak guard skips them, so a task that writes there by mistake goes unnoticed (DEC-388).
+GUARD_IGNORE_NAMES="${GUARD_IGNORE_NAMES-NPCSystem-llm-lab}"
 # Interpreter that creates a pool worktree's .venv.
 POOL_BOOTSTRAP_PYTHON="${POOL_BOOTSTRAP_PYTHON:-python}"
 

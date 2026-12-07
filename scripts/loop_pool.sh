@@ -52,8 +52,11 @@ LAST_GREEN_T2=""
 pool_path() { echo "$POOL_PARENT/$POOL_NAME-w$1"; }
 
 guard_ignore_args() {
-  # The loop's own worktrees move by design while a task runs; the owner's do not.
+  # The loop's own worktrees move by design while a task runs, and so do the owner's named in
+  # GUARD_IGNORE_NAMES (DEC-388). Any other worktree that moves halts the run.
+  local name
   printf -- '--ignore %s --ignore %s --ignore %s-w' "$REPO_ROOT" "$INT_WT" "$POOL_PARENT/$POOL_NAME"
+  for name in $GUARD_IGNORE_NAMES; do printf -- ' --ignore %s' "$POOL_PARENT/$name"; done
 }
 
 _csv_add() { if [ -n "$1" ]; then echo "$1,$2"; else echo "$2"; fi; }
