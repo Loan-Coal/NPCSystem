@@ -18,9 +18,10 @@ from typing import Any
 from npc_engine.graph.knowledge.belief_queries import find_conflicting_belief
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.knowledge.knowledge_writer import write_belief
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jKnowledgeRepository:
+class Neo4jKnowledgeRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the belief domain (KnowledgeGraphPort).
 
     Holds the long-lived GraphDB driver holder and opens one session per operation,
@@ -33,14 +34,13 @@ class Neo4jKnowledgeRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def find_conflicting_belief(
         self, *, character_id: str, content: str
     ) -> dict[str, Any] | None:
         """Open a session and return an existing duplicate belief, or None."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await find_conflicting_belief(
                 session, character_id=character_id, content=content
             )
@@ -58,8 +58,7 @@ class Neo4jKnowledgeRepository:
         deception_goal_id: str | None = None,
     ) -> str:
         """Open a session and merge a belief node + BELIEVES edge; return the belief id."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await write_belief(
                 session,
                 npc_id=npc_id,

@@ -4048,7 +4048,7 @@ Validation:
 Done when: the grep meets the anchor, and `make check` is green.
 LOC: about −30 non-test (src). ✅ AUTO (T39.1a, 2026-12-07)
 
-- [ ] **T39.1b** Repositories `gossip` to `need` use the session helper
+- [x] **T39.1b** Repositories `gossip` to `need` use the session helper
 Files: `gossip_repository.py`, `idempotency_repository.py`, `intent_repository.py`, `interaction_repository.py`, `investigation_repository.py`, `knowledge_repository.py`, `memory_consolidation_repository.py`, `memory_repository.py`, `need_repository.py` in `src/npc_engine/graph/repositories/`; tests in `tests/unit/graph/`.
 Deps: T39.1a
 Spec: D03-src-graph-001 (rule 7). 31 repository modules repeat `await self._graph_db.connect()` then
@@ -4064,7 +4064,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor, and `make check` is green.
-LOC: about −60 non-test (src).
+LOC: about −60 non-test (src). ✅ AUTO (T39.1b, 2026-12-07)
 
 - [ ] **T39.1c** Repositories `planning` to `quest_generation` use the session helper
 Files: `planning_repository.py`, `player_location_read_repository.py`, `player_model_repository.py`, `political_repository.py`, `proactive_memory_read_repository.py`, `quest_generation_repository.py` in `src/npc_engine/graph/repositories/`; tests in `tests/unit/graph/`.

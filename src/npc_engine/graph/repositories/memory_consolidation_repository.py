@@ -20,12 +20,13 @@ from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.memory.memory_queries import get_memories_for_character
 from npc_engine.graph.memory.memory_service import create_memory
 from npc_engine.graph.knowledge.witnessed_queries import get_undisclosed_witnesses
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 if TYPE_CHECKING:
     from npc_engine.world.time_utils import TimePoint
 
 
-class Neo4jMemoryConsolidationRepository:
+class Neo4jMemoryConsolidationRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for memory consolidation (MemoryConsolidationGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -34,24 +35,21 @@ class Neo4jMemoryConsolidationRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_beliefs(self, *, character_id: str, k: int) -> list[dict[str, Any]]:
         """Open a session and return the character's top-k beliefs."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_beliefs_for_character(session, character_id=character_id, k=k)
 
     async def get_recent_memories(self, *, character_id: str, k: int) -> list[dict[str, Any]]:
         """Open a session and return the character's top-k recent memories."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_memories_for_character(session, character_id=character_id, k=k)
 
     async def get_undisclosed_witnesses(self, *, npc_id: str) -> list[dict[str, Any]]:
         """Open a session and return the NPC's undisclosed WITNESSED observations."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_undisclosed_witnesses(session, npc_id=npc_id)
 
     async def create_memory(
@@ -64,8 +62,7 @@ class Neo4jMemoryConsolidationRepository:
         game_time: TimePoint,
     ) -> str:
         """Open a session and persist a consolidated Memory node; return its id."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await create_memory(
                 session,
                 character_id=character_id,

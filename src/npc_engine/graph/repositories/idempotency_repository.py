@@ -14,9 +14,10 @@ from __future__ import annotations
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.idempotency.idempotency_models import IdempotencyRecord
 from npc_engine.graph.idempotency.idempotency_writer import Neo4jIdempotencyStore
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jIdempotencyRepository:
+class Neo4jIdempotencyRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for idempotency records (IdempotencyStoreProtocol)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -25,13 +26,12 @@ class Neo4jIdempotencyRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
         self._store = Neo4jIdempotencyStore()
 
     async def ensure_constraints(self) -> None:
         """Create the uniqueness constraint on idempotency records if absent."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await self._store.ensure_constraints(session=session)
 
     async def get_record(
@@ -49,8 +49,7 @@ class Neo4jIdempotencyRepository:
         Returns:
             Matching IdempotencyRecord, or None if absent.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await self._store.get_record(
                 session=session,
                 idempotency_key=idempotency_key,
@@ -80,8 +79,7 @@ class Neo4jIdempotencyRepository:
         Returns:
             True if a new record was created, False if one already existed.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await self._store.create_pending_if_absent(
                 session=session,
                 idempotency_key=idempotency_key,
@@ -115,8 +113,7 @@ class Neo4jIdempotencyRepository:
         Returns:
             The upserted IdempotencyRecord.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await self._store.upsert_pending(
                 session=session,
                 idempotency_key=idempotency_key,
@@ -149,8 +146,7 @@ class Neo4jIdempotencyRepository:
             response_hash: SHA-256 hex digest of the response.
             updated_at: ISO-8601 update timestamp.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await self._store.mark_completed(
                 session=session,
                 idempotency_key=idempotency_key,
@@ -184,8 +180,7 @@ class Neo4jIdempotencyRepository:
             response_hash: SHA-256 hex digest of the response.
             updated_at: ISO-8601 update timestamp.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await self._store.mark_failed_terminal(
                 session=session,
                 idempotency_key=idempotency_key,
@@ -206,6 +201,5 @@ class Neo4jIdempotencyRepository:
         Returns:
             Number of records deleted.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await self._store.delete_expired(session=session, now_iso=now_iso)

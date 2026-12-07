@@ -18,9 +18,10 @@ from typing import Any
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.needs_goals.need_queries import get_all_needs_with_location
 from npc_engine.graph.needs_goals.need_writer import set_need_level
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jNeedRepository:
+class Neo4jNeedRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the engine NeedGraphPort.
 
     Holds the long-lived GraphDB driver holder and opens (and closes) one session per
@@ -34,7 +35,7 @@ class Neo4jNeedRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_all_needs_with_location(self) -> list[dict[str, Any]]:
         """Open a session and return all Need rows joined with location + satisfier.
@@ -43,8 +44,7 @@ class Neo4jNeedRepository:
             List of need dicts (need_id, kind, level, decay_rate, character_id,
             location_id, satisfaction_magnitude).
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_all_needs_with_location(session)
 
     async def set_need_level(self, *, need_id: str, level: int) -> None:
@@ -54,6 +54,5 @@ class Neo4jNeedRepository:
             need_id: ID of the Need node to update.
             level: New level (clamped to [0, 100] by the writer).
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await set_need_level(session, need_id=need_id, level=level)

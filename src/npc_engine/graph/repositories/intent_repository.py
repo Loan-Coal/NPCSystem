@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from npc_engine.graph.infra.db import GraphDB
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.intent.intent_queries import (
     get_npc_location,
     get_player_location,
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from npc_engine.config import Settings
 
 
-class Neo4jIntentRepository:
+class Neo4jIntentRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the intent domain (IntentGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -39,50 +40,43 @@ class Neo4jIntentRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_npc_location(self, *, npc_id: str) -> str | None:
         """Open a session and return the NPC's current location id."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_npc_location(session, npc_id)
 
     async def get_player_location(self, *, player_id: str) -> str | None:
         """Open a session and return the player's current location id."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_player_location(session, player_id)
 
     async def get_unmet_needs(self, *, npc_id: str) -> list[dict[str, Any]]:
         """Open a session and return the NPC's unmet Need nodes."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_unmet_needs(session, npc_id)
 
     async def get_witnessed_events(
         self, *, npc_id: str, since_tick: int
     ) -> list[dict[str, Any]]:
         """Open a session and return Event nodes learned at or after since_tick."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_witnessed_events(session, npc_id, since_tick)
 
     async def get_unresolved_goals(self, *, npc_id: str) -> list[dict[str, Any]]:
         """Open a session and return the NPC's unresolved Goal nodes."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_unresolved_goals(session, npc_id)
 
     async def enqueue_intent(
         self, intent: ConversationIntent, *, settings: Settings
     ) -> None:
         """Open a session and enqueue the scored intent (cap-enforced)."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await enqueue_intent(session, intent, settings=settings)
 
     async def expire_old_intents(self, *, cutoff_tick: int) -> int:
         """Open a session and expire intents created before cutoff_tick."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await expire_old_intents(session, cutoff_tick=cutoff_tick)

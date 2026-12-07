@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from npc_engine.common.json_utils import dump_json, parse_json_list
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.needs_goals.goal_queries import get_goals_for_character
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.gossip.gossip_batch_queries import (
     select_batch_event_trust,
     select_gossip_secret,
@@ -38,7 +39,7 @@ _LOG_GOSSIP_TAIL = 20
 _LOG_GOSSIP_CAUSE = "gossip"
 
 
-class Neo4jGossipRepository:
+class Neo4jGossipRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the gossip domain (GossipGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -47,42 +48,37 @@ class Neo4jGossipRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def fetch_gossip_pairs(self) -> list[dict[str, Any]]:
         """Return all co-located active NPC pairs eligible for gossip exchange."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await fetch_gossip_pairs(session)
 
     async def get_goals_for_character(
         self, character_id: str, *, k: int, status_filter: str
     ) -> list[dict[str, Any]]:
         """Return up to k goals for the character filtered by status."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_goals_for_character(
                 session, character_id=character_id, k=k, status_filter=status_filter
             )
 
     async def fetch_known_node_ids(self, character_id: str) -> set[str]:
         """Return node IDs the character knows about via KNOWS_ABOUT."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await fetch_known_node_ids(session, character_id=character_id)
 
     async def select_batch_event_trust(
         self, pairs: list[dict[str, str]]
     ) -> list[dict[str, Any]]:
         """Fetch event and trust data for all sharer/receiver pairs in one query."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await select_batch_event_trust(session, pairs=pairs)
 
     async def write_batch_knowledge_propagation(self, writes: list[dict[str, Any]]) -> None:
         """Merge KNOWS_ABOUT edges for all receiver/event pairs in one query."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await write_batch_knowledge_propagation(session, writes=writes)
 
     async def create_rumor(
@@ -95,8 +91,7 @@ class Neo4jGossipRepository:
         is_fabricated: bool,
     ) -> str:
         """Merge a root Rumor node and return its ID."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await create_rumor(
                 session,
                 content=content,
@@ -116,8 +111,7 @@ class Neo4jGossipRepository:
         from_character_id: str | None,
     ) -> None:
         """Create or update a BELIEVES_RUMOR edge from character to rumor."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await believe_rumor(
                 session,
                 character_id=character_id,
@@ -129,8 +123,7 @@ class Neo4jGossipRepository:
 
     async def select_gossip_secret(self, sharer_id: str) -> dict[str, Any] | None:
         """Return the most severe secret the sharer holds, or None."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await select_gossip_secret(session, sharer_id=sharer_id)
 
     async def log_gossip(
@@ -141,8 +134,7 @@ class Neo4jGossipRepository:
         Up to _LOG_GOSSIP_MAX_RETRIES compare-and-swap attempts are made before
         giving up silently. Missing RELATES_TO edges are silently skipped.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             for _ in range(_LOG_GOSSIP_MAX_RETRIES):
                 current_log = await fetch_relation_log(session, src_id=src_id, dst_id=dst_id)
                 if current_log is None:
@@ -180,8 +172,7 @@ class Neo4jGossipRepository:
         )
 
         knowledge_state = KNOWLEDGE_STATE_RUMOR if distorted else KNOWLEDGE_STATE_KNOWS
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await write_secret_propagation(
                 session,
                 receiver_id=receiver_id,
