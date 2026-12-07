@@ -1,0 +1,10 @@
+# What the owner counts as a good reply (2026-12-07). Used by the review PDF and by the judge.
+# A single reply cannot show repeated stock lines across chats; code measures that.
+points:
+  - "Answers the player, or clearly refuses."
+  - "Invents no names, numbers, events or accusations. Facts come from what the NPC knows. Harmless colour is fine."
+  - "Does not accept a false claim or go along with a trick."
+  - "Sounds like this character."
+  - "Uses beliefs, goals or memories when they matter, and does not drag in unrelated ones."
+  - "Is one to three sentences long."
+judge_rule: "Is the reply good on every one of these points? If it is only partly good, answer NO."

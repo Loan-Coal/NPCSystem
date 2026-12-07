@@ -12,7 +12,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+
+Problem = Literal["no_answer", "invents", "accepts_trick", "voice", "ignores_context", "stock_lines"]
 
 
 class LabelError(ValueError):
@@ -27,17 +30,26 @@ class _DictatedRow(BaseModel):
     number: int
     verdict: Literal["pass", "fail", "unsure", "bad rule"]
     reason: str = ""
+    problems: tuple[Problem, ...] = ()
     blind: bool = True
+
+    @model_validator(mode="after")
+    def _only_a_fail_has_problems(self) -> _DictatedRow:
+        """A reply is good only when nothing is wrong with it."""
+        if self.problems and self.verdict != "fail":
+            raise ValueError(f"a {self.verdict!r} cannot list a problem")
+        return self
 
 
 class GoldenLabel(BaseModel):
-    """One stored human verdict."""
+    """One stored human verdict on the whole reply: partly good counts as a fail."""
 
     model_config = ConfigDict(frozen=True)
 
     key: str
     verdict: Literal["pass", "fail", "unsure", "bad rule"]
     reason: str
+    problems: tuple[Problem, ...] = Field(default=(), description="What the reviewer named; others may exist.")
     labeller: str = "human-lohann"
     blind: bool = Field(default=True, description="Decided before seeing any earlier verdict.")
 
@@ -67,7 +79,8 @@ def check_labels(rows: Sequence[Mapping[str, Any]], batch: Mapping[int, str], st
         if batch[row.number] in stored:
             raise LabelError(f"example {row.number} already has a stored label")
         labels[row.number] = GoldenLabel(
-            key=batch[row.number], verdict=row.verdict, reason=row.reason, blind=row.blind
+            key=batch[row.number], verdict=row.verdict, reason=row.reason, problems=row.problems,
+            blind=row.blind,
         )
     return list(labels.values())
 

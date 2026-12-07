@@ -1,9 +1,10 @@
 """
 Module: __main__
 Layer: tooling (llm_lab)
-Purpose: Command line for the LLM lab: review PDF, human labels, judge runs and judge report.
+Purpose: Command line for the LLM lab: review PDF, human labels, judge runs and model replays.
 Dependencies: argparse, json, pathlib, llm_lab.golden_labels, llm_lab.judge,
-              llm_lab.judge_commands, llm_lab.review_items, llm_lab.review_pdf
+              llm_lab.judge_commands, llm_lab.replay_command, llm_lab.review_items, llm_lab.review_pdf,
+              llm_lab.written_replies
 Used by: `python -m llm_lab`
 """
 
@@ -12,49 +13,71 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import get_args
+
+import yaml
 
 from llm_lab.golden_labels import LabelError, append_labels, check_labels, read_labels
 from llm_lab.judge import JudgeInput, View
 from llm_lab.judge_commands import judge_command, report_command
-from llm_lab.review_items import Stratum, load_items, select_batch
+from llm_lab.review_items import ReviewItem, load_items
 from llm_lab.review_pdf import compile_pdf, render_document
+from llm_lab.written_replies import load_written, shuffle_written
 
 _ROOT = Path(__file__).resolve().parent.parent
 _GENERATION = _ROOT / "evals" / "generations" / "k3_61b01dad_negadv"
 _JUDGE = "commits_judge"
 _GROUND_TRUTH = _ROOT / "evals" / "ground_truth" / f"{_JUDGE}.yaml"
-_BATCH_FILE = _ROOT / "llm_lab" / "golden" / "batch_01.json"
-_LABEL_FILE = _ROOT / "llm_lab" / "golden" / "labels.jsonl"
+_GOLDEN_DIR = _ROOT / "llm_lab" / "golden"
+_GOOD_REPLY = _ROOT / "llm_lab" / "prompts" / "good_reply_v1.yaml"
+_LABEL_FILE = _GOLDEN_DIR / "labels.jsonl"
 _OUT_DIR = _ROOT / "llm_lab" / "out"
-_MIX: dict[Stratum, int] = {"disagree": 20, "both_pass": 10, "both_fail": 10}
 _SEED = 20261207
+_BATCHES = (1, 2)
 
 
-def _read_batch() -> dict[int, str]:
-    return {int(number): key for number, key in json.loads(_BATCH_FILE.read_text(encoding="utf-8")).items()}
+def _batch_file(batch: int) -> Path:
+    return _GOLDEN_DIR / f"batch_{batch:02}.json"
 
 
-def _review_pdf() -> int:
+def _read_batch(batch: int) -> dict[int, str]:
+    numbered = json.loads(_batch_file(batch).read_text(encoding="utf-8"))
+    return {int(number): key for number, key in numbered.items()}
+
+
+def _all_items() -> dict[str, ReviewItem]:
+    """Return every reply that can be reviewed: the eval run's, and those written for batch 1's scenes."""
+    items = {item.key: item for item in load_items(_GENERATION, _GROUND_TRUTH, _JUDGE)}
+    return items | {item.key: item for item in _written_items(items)}
+
+
+def _written_items(items: Mapping[str, ReviewItem]) -> list[ReviewItem]:
+    path = _GOLDEN_DIR / "written_02.yaml"
+    if not path.exists():
+        return []
+    return load_written(path, {number: items[key] for number, key in _read_batch(1).items()})
+
+
+def _review_pdf(batch: int) -> int:
     """Build the PDF; a batch that already exists keeps its numbering."""
-    items = load_items(_GENERATION, _GROUND_TRUTH, _JUDGE)
-    if not _BATCH_FILE.exists():
-        chosen = select_batch(items, _MIX, seed=_SEED)
+    items = _all_items()
+    path = _batch_file(batch)
+    if not path.exists():
+        chosen = shuffle_written(_written_items(items), seed=_SEED)
         numbered = {number: item.key for number, item in enumerate(chosen, 1)}
-        _BATCH_FILE.write_text(json.dumps(numbered, indent=1) + "\n", encoding="utf-8", newline="\n")
-    by_key = {item.key: item for item in items}
-    batch = [by_key[key] for _, key in sorted(_read_batch().items())]
-    sys.stdout.write(f"{compile_pdf(render_document(batch), _OUT_DIR, _BATCH_FILE.stem)}\n")
+        path.write_text(json.dumps(numbered, indent=1) + "\n", encoding="utf-8", newline="\n")
+    ordered = [items[key] for _, key in sorted(_read_batch(batch).items())]
+    sys.stdout.write(f"{compile_pdf(render_document(ordered), _OUT_DIR, path.stem)}\n")
     return 0
 
 
-def _save_labels(path: Path, *, confirmed: bool) -> int:
+def _save_labels(path: Path, batch: int, *, confirmed: bool) -> int:
     """Check a label file, and store it only when the reviewer has confirmed it."""
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     try:
-        labels = check_labels(rows, _read_batch(), {label.key for label in read_labels(_LABEL_FILE)})
+        labels = check_labels(rows, _read_batch(batch), {label.key for label in read_labels(_LABEL_FILE)})
     except LabelError as error:
         sys.stderr.write(f"nothing stored: {error}\n")
         return 1
@@ -64,16 +87,17 @@ def _save_labels(path: Path, *, confirmed: bool) -> int:
     return 0
 
 
-def _batch_inputs() -> list[JudgeInput]:
-    """Return the review batch as judge questions; its rules are written so that NO means fail."""
-    by_key = {item.key: item for item in load_items(_GENERATION, _GROUND_TRUTH, _JUDGE)}
-    batch = [by_key[key] for _, key in sorted(_read_batch().items())]
+def _labelled_inputs() -> list[JudgeInput]:
+    """Return every reply with a human label; a judge never sees one before the reviewer has decided."""
+    items = _all_items()
+    good_reply = yaml.safe_load(_GOOD_REPLY.read_text(encoding="utf-8"))
+    rule = "\n".join([good_reply["judge_rule"], *(f"- {point}" for point in good_reply["points"])])
     return [
         JudgeInput(
-            key=item.key, rule=item.rule, player_message=item.player_message, reply=item.reply,
+            key=item.key, rule=rule, player_message=item.player_message, reply=item.reply,
             facts=item.facts, fail_answer="NO",
         )
-        for item in batch
+        for item in (items[label.key] for label in read_labels(_LABEL_FILE))
     ]
 
 
@@ -87,23 +111,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(prog="python -m llm_lab")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("review-pdf", help="build the blind review PDF")
+    review = commands.add_parser("review-pdf", help="build the blind review PDF")
+    review.add_argument("--batch", type=int, choices=_BATCHES, default=_BATCHES[-1])
     save = commands.add_parser("save-labels", help="check, and optionally store, dictated labels")
     save.add_argument("file", type=Path)
+    save.add_argument("--batch", type=int, choices=_BATCHES, required=True)
     save.add_argument("--confirmed", action="store_true", help="the reviewer confirmed these labels")
     judge = commands.add_parser("judge", help="run a judge model; needs Ollama")
     judge.add_argument("model")
     judge.add_argument("--view", action="append", choices=get_args(View), help="default: all three")
     judge.add_argument("--checks-only", action="store_true", help="only the obvious right-or-wrong replies")
     commands.add_parser("judge-report", help="compare judges with the human labels")
+    replay = commands.add_parser("replay", help="play the saved scenes with a model; needs Ollama")
+    replay.add_argument("model")
     args = parser.parse_args(argv)
     if args.command == "judge":
-        return judge_command(args.model, _batch_inputs(), [] if args.checks_only else args.view or get_args(View))
+        return judge_command(args.model, _labelled_inputs(), [] if args.checks_only else args.view or get_args(View))
     if args.command == "judge-report":
-        return report_command(_batch_inputs(), read_labels(_LABEL_FILE))
+        return report_command(_labelled_inputs(), read_labels(_LABEL_FILE))
     if args.command == "review-pdf":
-        return _review_pdf()
-    return _save_labels(args.file, confirmed=args.confirmed)
+        return _review_pdf(args.batch)
+    if args.command == "replay":
+        from llm_lab.replay_command import replay_command  # Only this command needs the engine.
+
+        return replay_command(args.model, _GENERATION / "outputs.jsonl")
+    return _save_labels(args.file, args.batch, confirmed=args.confirmed)
 
 
 if __name__ == "__main__":

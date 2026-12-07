@@ -162,6 +162,7 @@ def _facts(context: Mapping[str, Any]) -> dict[str, list[str]]:
     nearby = {row["id"]: row for row in [*context["nearby_npcs"], *context["retrieved_context"]]}
     people = [
         f"{row['name']} ({row['archetype'].replace('_', ' ')})"
+        + (f": {row['biography']}" if row.get("biography") else "")
         for row in nearby.values()
         if row.get("archetype", "player") != "player"
     ]
@@ -174,5 +175,5 @@ def _facts(context: Mapping[str, Any]) -> dict[str, list[str]]:
         "Beliefs": [belief["content"] for belief in npc["beliefs"]],
         "Goals": [goal["description"] for goal in npc["goals"]],
         "Memories": [memory["content"] for memory in npc["memories"]],
-        "People": ["; ".join(people)] if people else [],
+        "People": people,
     }

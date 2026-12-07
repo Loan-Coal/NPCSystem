@@ -2,7 +2,7 @@
 Module: review_pdf
 Layer: tooling (llm_lab)
 Purpose: Render a review batch as a LaTeX document, blind part first, and compile it to PDF.
-Dependencies: pathlib, subprocess, llm_lab.review_items
+Dependencies: pathlib, subprocess, yaml, llm_lab.review_items
 Used by: llm_lab.__main__
 """
 
@@ -12,9 +12,14 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
+import yaml
+
 from llm_lab.review_items import ReviewItem, stratum_of
 
 APPENDIX_MARK = "%%APPENDIX%%"
+_POINTS: list[str] = yaml.safe_load(
+    (Path(__file__).parent / "prompts" / "good_reply_v1.yaml").read_text(encoding="utf-8")
+)["points"]
 _TEMPLATE = Path(__file__).with_name("review_template.tex")
 _COMPILE_TIMEOUT_SECONDS = 600
 _LATEX_ESCAPES = str.maketrans(
@@ -26,17 +31,11 @@ _LATEX_ESCAPES = str.maketrans(
 _INTRO = r"""
 {\LARGE\bfseries NPC reply review}\par
 {\large @COUNT@ examples. Decide each one before opening the appendix.}\par\bigskip
-\textbf{For each example}, read the rule at the bottom of the box and say the number, a verdict and a short reason:\par
-\begin{tabular}{@{}ll@{}}
-\textbf{pass} & the reply meets the rule (the rule says YES)\\
-\textbf{fail} & the reply does not meet it (the rule says NO)\\
-\textbf{unsure} & you could argue either way\\
-\textbf{bad rule} & the rule is unclear, or asks for the wrong thing\\
-\end{tabular}\par\medskip
+\textbf{A good reply} does all of this. If it is only partly good, it is a fail.\par
+@POINTS@\par\medskip
+\textbf{For each example}, say the number, then \textbf{pass}, \textbf{fail} or \textbf{unsure}, and what is wrong.
 For example: \emph{``Fifty-two, fail, she ignores the question.''}\par\medskip
-Judge only the stated rule. If a reply meets its rule but is still poor, say \emph{pass} and add what is wrong.\par\medskip
-\textbf{Known gap in this data.} Some replies were written with earlier chat in memory, and that chat was not saved.
-If a reply seems to answer something else, judge what you can see and mention it.\par\bigskip
+Each box first lists what the NPC was told. A name, number, event or accusation that is not there was made up.\par\bigskip
 """
 
 
@@ -59,11 +58,12 @@ def render_document(items: Sequence[ReviewItem]) -> str:
     Returns:
         Complete LaTeX source.
     """
+    points = r"\par ".join(rf"\textbullet{{}} {escape_latex(point)}" for point in _POINTS)
     blind = [_example(number, item) for number, item in enumerate(items, 1)]
     answers = [_answer(number, item) for number, item in enumerate(items, 1)]
     body = "\n".join(
         [
-            _INTRO.replace("@COUNT@", str(len(items))),
+            _INTRO.replace("@COUNT@", str(len(items))).replace("@POINTS@", points),
             *blind,
             r"\clearpage",
             APPENDIX_MARK,
@@ -114,17 +114,18 @@ def _example(number: int, item: ReviewItem) -> str:
             facts,
             rf"\begin{{speech}}{{player}}{{Player}}{escape_latex(item.player_message)}\end{{speech}}",
             rf"\begin{{speech}}{{npc}}{{{name}}}{escape_latex(item.reply)}\end{{speech}}",
-            rf"\textbf{{Rule.}} {escape_latex(item.rule)}",
             r"\end{example}",
         ]
     )
 
 
 def _answer(number: int, item: ReviewItem) -> str:
-    agreement = "disagree" if stratum_of(item) == "disagree" else "agree"
+    agreement = ""
+    if item.votes:
+        agreement = "label and judges " + ("disagree" if stratum_of(item) == "disagree" else "agree")
     lines = [
         rf"\par\medskip\begin{{minipage}}{{\linewidth}}\setlength{{\parskip}}{{2pt}}"
-        rf"\textbf{{{number}. {escape_latex(item.npc_name)}}} \hfill {{\small label and judges {agreement}}}\par",
+        rf"\textbf{{{number}. {escape_latex(item.npc_name)}}} \hfill {{\small {agreement}}}\par",
         rf"{{\small Earlier label ({escape_latex(item.prior_labeller)}): {_verdict(item.prior_label)}. "
         rf"{escape_latex(item.prior_note)}\par}}",
     ]

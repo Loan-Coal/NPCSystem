@@ -42,3 +42,20 @@ def test_an_already_stored_example_is_refused() -> None:
 def test_a_spoiled_example_can_be_marked_as_not_blind() -> None:
     labels = check_labels([{"number": 1, "verdict": "fail", "blind": False}, {"number": 2, "verdict": "pass"}], _BATCH, set())
     assert [label.blind for label in labels] == [False, True]
+
+
+def test_named_problems_are_stored_with_a_fail() -> None:
+    labels = check_labels([{"number": 1, "verdict": "fail", "problems": ["invents", "voice"]}], _BATCH, set())
+    assert labels[0].problems == ("invents", "voice")
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"number": 1, "verdict": "pass", "problems": ["invents"]},
+        {"number": 1, "verdict": "fail", "problems": ["boring"]},
+    ],
+)
+def test_a_pass_with_a_problem_or_an_unknown_problem_is_refused(row: dict[str, object]) -> None:
+    with pytest.raises(LabelError, match="problem"):
+        check_labels([row], _BATCH, set())

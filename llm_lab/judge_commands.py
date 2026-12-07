@@ -3,7 +3,7 @@ Module: judge_commands
 Layer: tooling (llm_lab)
 Purpose: The `judge` and `judge-report` commands.
 Dependencies: os, pathlib, httpx, and the llm_lab judge, label, lock and store modules
-Used by: llm_lab.__main__
+Used by: llm_lab.__main__, llm_lab.replay_command
 """
 
 from __future__ import annotations
@@ -26,21 +26,21 @@ from llm_lab.verdict_store import read_verdicts, run_judge
 _RUNS = Path(__file__).parent / "runs"
 _VERDICT_FILE = _RUNS / "verdicts.jsonl"
 _CHECK_FILE = _RUNS / "checks.jsonl"
-_OLLAMA_URL = os.environ.get("LLM_LAB_OLLAMA_URL", "http://localhost:11434")
-_TIMEOUT_SECONDS = 600.0  # Covers loading a 20 GB model from disk.
+OLLAMA_URL = os.environ.get("LLM_LABOLLAMA_URL", "http://localhost:11434")
+TIMEOUT_SECONDS = 600.0  # Covers loading a 20 GB model from disk.
 
 
 def judge_command(model: str, inputs: Sequence[JudgeInput], views: Sequence[View]) -> int:
-    """Run the check replies, then the review batch. Prints counts only, so the review stays blind.
+    """Run the check replies, then the labelled replies. Prints counts only, so the review stays blind.
 
     Args:
         model: Ollama tag of the judge.
-        inputs: The review batch.
+        inputs: Replies that already have a human label.
         views: Views to run on the batch; empty runs only the checks.
     Returns:
         Process exit code.
     """
-    with httpx.Client(base_url=_OLLAMA_URL, timeout=_TIMEOUT_SECONDS) as client:
+    with httpx.Client(base_url=OLLAMA_URL, timeout=TIMEOUT_SECONDS) as client:
         try:
             judge = connect_judge(model, client)
             with gpu_lock(default_lock_path()):
@@ -60,7 +60,7 @@ def report_command(inputs: Sequence[JudgeInput], labels: Sequence[GoldenLabel]) 
     """Compare every judge and view with the human labels.
 
     Args:
-        inputs: The review batch; verdicts on older prompt versions are ignored.
+        inputs: The labelled replies; verdicts on older prompt versions are ignored.
         labels: Stored human labels.
     Returns:
         Process exit code.
