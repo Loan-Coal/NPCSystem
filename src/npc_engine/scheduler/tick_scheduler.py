@@ -18,6 +18,7 @@ Splitting the advance() loop would create artificial coupling. See DEC-042.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 import asyncio
 import logging
@@ -42,6 +43,15 @@ from npc_engine.utils.metrics import get_metric_total
 
 
 LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class _EngineRun:
+    """Result of a single engine invocation inside _run_engine_with_dedup."""
+
+    row: dict[str, Any] | None
+    done: bool
+
 
 # Name must match llm_metrics.LLM_BACKEND_CALLS_METRIC — kept in sync by test_tick_budget_guard_counts_calls.
 _LLM_BACKEND_CALLS_METRIC: str = "llm_backend_calls_total"
@@ -161,42 +171,56 @@ class TickScheduler:
         engine_name: str,
         tick_id: int,
         runner: Callable[[], Awaitable[dict[str, Any]]],
-    ) -> dict[str, Any] | None:
+    ) -> _EngineRun:
         """Run an engine for a tick, skipping if IdempotencyService already recorded it.
 
         Calls runner() only when the preflight decision is "proceed".
         Falls through to _run_engine_safe when no idempotency_service is configured.
+        On crash, releases the idempotency key so the tick can be retried.
 
         Args:
             engine_name: Canonical engine key used for idempotency records.
             tick_id: Current tick ID.
             runner: Zero-arg callable that produces the engine coroutine.
         Returns:
-            Engine result dict, or None if skipped (replay/in_flight) or on error.
+            _EngineRun with row and done flag; done=False on crash or in_flight.
         """
         if self._idempotency_service is None:
-            return await self._run_engine_safe(engine_name, tick_id, runner())
+            row = await self._run_engine_safe(engine_name, tick_id, runner())
+            return _EngineRun(row=row, done=row is not None)
 
+        idem_key = f"tick:{self._scheduler_id}:{tick_id}:{engine_name}"
         preflight = await self._idempotency_service.preflight(
-            idempotency_key=f"tick:{self._scheduler_id}:{tick_id}:{engine_name}",
+            idempotency_key=idem_key,
             method="TICK",
             path=f"/tick/{engine_name}",
             query_string="",
             body_bytes=b"",
         )
-        if preflight.decision in {"replay", "in_flight"}:
-            return None
+        if preflight.decision == "replay":
+            return _EngineRun(row=None, done=True)
+        if preflight.decision == "in_flight":
+            return _EngineRun(row=None, done=False)
 
         row = await self._run_engine_safe(engine_name, tick_id, runner())
+        if row is None:
+            await self._idempotency_service.release(
+                idempotency_key=idem_key,
+                method="TICK",
+                path=f"/tick/{engine_name}",
+                request_hash=preflight.request_hash,
+            )
+            return _EngineRun(row=None, done=False)
+
         await self._idempotency_service.finalize(
-            idempotency_key=f"tick:{self._scheduler_id}:{tick_id}:{engine_name}",
+            idempotency_key=idem_key,
             method="TICK",
             path=f"/tick/{engine_name}",
             request_hash=preflight.request_hash,
             status_code=200,
             response_body="",
         )
-        return row
+        return _EngineRun(row=row, done=True)
 
     async def _run_engine_safe(
         self,
@@ -310,12 +334,13 @@ class TickScheduler:
         response: dict[str, Any],
     ) -> None:
         """Run an interval engine unless SchedulerState has it done or another worker claimed it."""
-        done = await self._is_tick_done(session=session, key=cypher_key, tick_id=tick_id)
-        if not done:
-            row = await self._run_engine_with_dedup(name, tick_id, self._make_tick_runner(engine, tick_id))
-            await self._mark_tick_done(session=session, key=cypher_key, tick_id=tick_id)
-            if row is not None:
-                response[name].append(row)
+        already_done = await self._is_tick_done(session=session, key=cypher_key, tick_id=tick_id)
+        if not already_done:
+            run = await self._run_engine_with_dedup(name, tick_id, self._make_tick_runner(engine, tick_id))
+            if run.done:
+                await self._mark_tick_done(session=session, key=cypher_key, tick_id=tick_id)
+            if run.row is not None:
+                response[name].append(run.row)
 
     async def _run_interval_engine(
         self,
@@ -367,11 +392,11 @@ class TickScheduler:
                 continue
             if skip_llm_engines and name in _QUEST_TRIGGER_NAMES:
                 continue
-            row = await self._run_engine_with_dedup(
+            run = await self._run_engine_with_dedup(
                 name, tick_id, self._make_tick_runner(engine, tick_id)
             )
-            if row is not None:
-                response[name].append(row)
+            if run.row is not None:
+                response[name].append(run.row)
 
     async def _persist_clock(self, session: AsyncSession, *, tick_id: int, game_time_seconds: int) -> None:
         """Write the post-advance clock state onto the singleton WorldState node."""

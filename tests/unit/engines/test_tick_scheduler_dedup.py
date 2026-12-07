@@ -320,3 +320,61 @@ async def test_schedulers_with_different_ids_do_not_block_each_other() -> None:
     await _run_tick(world_b, 3)
 
     assert gossip_a.tick_ids == gossip_b.tick_ids == [3]
+
+
+# ---------------------------------------------------------------------------
+# Test 4 (RED anchor): a crashing interval engine leaves tick unmarked, key released
+# ---------------------------------------------------------------------------
+
+class _CrashingEngine:
+    """Engine that always raises to simulate a mid-tick crash."""
+
+    async def run_tick(self, *, tick_id: int, **kwargs: Any) -> dict[str, Any]:
+        raise RuntimeError("engine exploded")
+
+
+class _TrackingSession:
+    """Session stub that records mark_tick_done calls separately from is_tick_done."""
+
+    def __init__(self) -> None:
+        self.mark_calls: list[str] = []
+
+    async def run(self, query: str, **kwargs: Any) -> _FakeResult:
+        if "WorldState" in query:
+            return _FakeResult(None)
+        if "SET s[$key]" in query:
+            self.mark_calls.append(str(kwargs.get("key", "")))
+            return _FakeResult(None)
+        return _FakeResult({"done": False})
+
+
+@pytest.mark.asyncio
+async def test_crashed_interval_engine_leaves_tick_unmarked_and_key_released() -> None:
+    """Crashing interval engine must not mark the tick done and must release the idempotency key."""
+    store = _StoreStub()
+    service = _build_service(store)
+    crashing = _CrashingEngine()
+    scheduler = TickScheduler(
+        EngineRegistry(gossip_handler=crashing, event_handler=_TrackingEngine()),
+        GameClock(mode="game_driven"),
+        gossip_interval=1,
+        event_interval=1,
+        scheduler_id="main",
+        idempotency_service=service,
+    )
+    tracking_session = _TrackingSession()
+    response = scheduler._build_empty_response()
+
+    await scheduler._run_local_interval(
+        session=tracking_session,
+        name="gossip",
+        cypher_key="gossip_ticks",
+        tick_id=7,
+        engine=crashing,
+        response=response,
+    )
+
+    assert tracking_session.mark_calls == [], "mark_tick_done must not be called after a crash"
+    idem_key = "tick:main:7:gossip"
+    scope = "TICK:/tick/gossip"
+    assert store.records.get((idem_key, scope)) is None, "idempotency key must be released after crash"

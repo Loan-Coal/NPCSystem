@@ -4785,7 +4785,7 @@ Done when: an integration test proves `release_pending` deletes a pending record
 one with another hash; `make check` is green.
 LOC: about −10 non-test. ✅ AUTO (T42.1a, 2026-12-07)
 
-- [ ] **T42.1b** A crashed tick engine is retried, not marked done
+- [x] **T42.1b** A crashed tick engine is retried, not marked done
 Pre-approved: public-interface · owner 2026-12-07 · DEC-383
 Files: `src/npc_engine/scheduler/tick_scheduler.py`; tests `tests/unit/engines/test_tick_scheduler_dedup.py` and
 `tests/unit/scheduler/`.
@@ -4809,7 +4809,7 @@ Validation:
 
 Done when: unit tests cover success, replay, in-flight and crash, and `make check` is green. The commit body says that
 writes an engine committed before it crashed are still applied again (the rest of ISSUE-390).
-LOC: about +15 non-test.
+LOC: about +15 non-test. ✅ AUTO (T42.1b, 2026-12-07)
 
 - [x] **T42.2** An error keeps its own code and details
 Pre-approved: public-interface · owner 2026-12-07 · DEC-383
