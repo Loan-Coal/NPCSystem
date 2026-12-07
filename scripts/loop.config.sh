@@ -61,11 +61,13 @@ TRANSIENT_RETRY_SLEEP_SECS="${TRANSIENT_RETRY_SLEEP_SECS:-60}"
 MODEL="${MODEL:-sonnet}"
 REVIEW_MODEL="${REVIEW_MODEL:-claude-haiku-4-5-20251001}"
 EFFORT="${EFFORT:-medium}"
-# A lean session (DEC-379): no user plugins, rules or hooks, no MCP servers, no Skill or Agent
-# tool. Measured 2026-12-06: 41.5k tokens on the first call without these, 21.3k with them.
+# A lean session (DEC-379, DEC-380): no user plugins or hooks, no MCP servers, no Skill or Agent tool.
+# LOOP_SETTINGS drops the user's ~/.claude/rules (--setting-sources does not) and the CLI's git guide
+# (the worker contract has its own). First call: 41.5k tokens with none of this, 11.8k with all of it.
+LOOP_SETTINGS='{"claudeMdExcludes":["**/.claude/rules/**"],"includeGitInstructions":false,"permissions":{"deny":["Bash(git push:*)"]}}'
 CLAUDE_LEAN_ARGS=(--setting-sources project,local --strict-mcp-config
-                  --tools "Bash,Read,Edit,Write,Glob,Grep" --effort "$EFFORT")
-# No auto-memory in loop sessions: 21.3k tokens on the first call with it, 17.7k without (DEC-380).
+                  --tools "Bash,Read,Edit,Write,Glob,Grep" --effort "$EFFORT" --settings "$LOOP_SETTINGS")
+# No auto-memory in loop sessions: it costs 3.6k tokens on every call (DEC-380).
 export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
 
 # ── parallel pool (DEC-372) ───────────────────────────────────────────────────────────

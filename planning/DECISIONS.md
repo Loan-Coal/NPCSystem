@@ -9778,11 +9778,14 @@ run but passes alone lands, so an order-dependent failure is caught by the slow 
 **Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner asked) · **Amends:** DEC-379
 
 **Context.** The loop still used more of the plan than the owner expected. Measured first-call context in a worker
-worktree: 21.3k tokens, of which auto-memory is 3.6k. Disabling skills saves nothing: they were already not loaded.
+worktree: 21.3k tokens. Auto-memory is 3.6k of it and the owner's global `~/.claude/rules` 4k: `--setting-sources` does
+not drop those, contrary to DEC-379. Disabling skills saves nothing: they were already not loaded.
 
 **Decision.**
 - `EFFORT` defaults to `medium` (was `high`). There is no fallback to `high`.
-- `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` for every loop session. First call: 17.7k tokens.
+- `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` for every loop session.
+- `LOOP_SETTINGS` excludes `~/.claude/rules` and the CLI's own git guide (1.8k; the worker contract has its own commit
+  steps), and denies `git push`, which that guide warned about. First call with all three: 11.8k tokens.
 - `--stop-at` defaults to `none` (was 08:00).
 
 **Not done.** Replacing the CLI's default system prompt saves about 6.5k more, but drops its tool-use and safety

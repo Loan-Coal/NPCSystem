@@ -87,6 +87,10 @@ def test_a_worker_session_loads_no_user_settings_mcp_or_extra_tools(tmp_path: Pa
     assert args[args.index("--tools") + 1] == "Bash,Read,Edit,Write,Glob,Grep"
     assert args[args.index("--model") + 1] == "sonnet" and args[args.index("--effort") + 1] == "medium"
     assert (tmp_path / "memory").read_text(encoding="utf-8").strip() == "1", "auto-memory costs 3.6k tokens a call"
+    settings = json.loads(args[args.index("--settings") + 1])
+    assert "**/.claude/rules/**" in settings["claudeMdExcludes"], "--setting-sources does not drop the user's rules"
+    assert settings["includeGitInstructions"] is False
+    assert "Bash(git push:*)" in settings["permissions"]["deny"]
     assert "--strict-mcp-config" in args
     assert args[args.index("--disallowedTools") + 1] == "Bash(git stash:*)"
 

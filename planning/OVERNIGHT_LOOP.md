@@ -281,8 +281,8 @@ stop time the run ends, and the next launch continues the sessions. A second lim
 ## What a worker session is given (DEC-379)
 
 The contract, the sprint goal, the phase intro and its one task (`roadmap_cursor.py --brief <task>`), on stdin.
-`CLAUDE_LEAN_ARGS` in `loop.config.sh` drops user plugins, rules, hooks, MCP servers and the Skill and Agent
-tools; auto-memory is off and effort is `medium` (DEC-380). The exact prompt is kept beside each log as `task-*.log.prompt`.
+`CLAUDE_LEAN_ARGS` and `LOOP_SETTINGS` in `loop.config.sh` drop user plugins, rules, hooks, MCP servers, the CLI's git
+guide and the Skill and Agent tools; auto-memory is off and effort is `medium` (DEC-380). The exact prompt is kept beside each log as `task-*.log.prompt`.
 
 ## Owner-run: judge agreement (T31.4c/d, DEC-360) — not loop work
 
