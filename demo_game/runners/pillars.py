@@ -18,7 +18,7 @@ import os
 import sys
 import threading
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Sequence, cast
 
 import httpx
 from pydantic import BaseModel, ConfigDict
@@ -285,7 +285,7 @@ def check_determinism(entries: list[TranscriptEntry]) -> tuple[bool, str]:
 
     def _seeds(entry: TranscriptEntry) -> dict:
         body = entry.get("body", {})
-        return (body.get("data") or body).get("seeds_used", {})
+        return cast(dict[Any, Any], (body.get("data") or body).get("seeds_used", {}))
 
     seeds1 = _seeds(tick_entries[0])
     seeds2 = _seeds(tick_entries[1])

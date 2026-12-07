@@ -23,7 +23,7 @@ import json
 import sys
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, cast
 
 from demo_game.client import EngineClient
 from demo_game.config import DemoConfig
@@ -92,7 +92,7 @@ class LLMCache:
             return None
         path = CACHE_DIR / f"{self._key(npc_id, player_input)}.json"
         if path.exists():
-            return json.loads(path.read_text())
+            return cast(dict[str, Any], json.loads(path.read_text()))
         return None
 
     def put(self, npc_id: str, player_input: str, response: dict[str, Any]) -> None:

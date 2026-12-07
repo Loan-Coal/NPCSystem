@@ -128,8 +128,8 @@ class FakeSession:
     def __enter__(self) -> FakeSession:
         return self
 
-    def __exit__(self, *exc: Any) -> bool:
-        return False
+    def __exit__(self, *exc: Any) -> None:
+        return None
 
 
 class FakeDriver:

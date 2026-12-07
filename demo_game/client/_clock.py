@@ -8,6 +8,8 @@ Used by: demo_game.client
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from demo_game.client._base import EngineClientBase
 
 
@@ -42,7 +44,7 @@ class _ClockMixin(EngineClientBase):
             body["advance_time_field"] = advance_time_field
         resp = self._client.post("/v1/clock/advance", json=body, timeout=self._dialogue_timeout)
         self._raise_for_status(resp, "POST /v1/clock/advance")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def get_clock_state(self) -> dict:
         """Return the current clock snapshot.
@@ -55,7 +57,7 @@ class _ClockMixin(EngineClientBase):
         """
         resp = self._client.get("/v1/clock/state", timeout=self._graph_timeout)
         self._raise_for_status(resp, "GET /v1/clock/state")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def get_recent_events(self, limit: int = 20) -> list[dict]:
         """Return the most recent Event nodes ordered by tick descending.
@@ -76,4 +78,4 @@ class _ClockMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, "GET /v1/admin/system/events")
-        return resp.json().get("data", [])
+        return cast(list[dict[Any, Any]], resp.json().get("data", []))

@@ -95,7 +95,7 @@ def test_demo_max_message_chars_constant_exists() -> None:
 
 def test_post_dialogue_caps_player_message() -> None:
     """post_dialogue must truncate player_message to DEMO_MAX_MESSAGE_CHARS."""
-    from demo_game.constants import DEMO_MAX_MESSAGE_CHARS  # type: ignore[attr-defined]
+    from demo_game.constants import DEMO_MAX_MESSAGE_CHARS
     from demo_game.client import EngineClient
 
     mock_http = MagicMock()

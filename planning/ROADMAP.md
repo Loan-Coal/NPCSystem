@@ -4152,7 +4152,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T39.4a** Lower the demo mypy baseline: the first 25
+- [x] **T39.4a** Lower the demo mypy baseline: the first 25
 Files: `demo_game/**/*.py` (not tests); `.mypy_baseline_demo`.
 Deps: T23, T32.3b2, T32.3c, T35.5, T38.5
 Spec: D03-demo-dashboard-e2e-003. `.mypy_baseline_demo` has never moved (70 on 2026-11-19). Fix the cheapest errors
@@ -4166,7 +4166,7 @@ Validation:
 - `make check`.
 
 Done when: `.mypy_baseline_demo` meets the anchor (state both values in the commit body), and `make check` is green.
-LOC: about 0 non-test (demo_game).
+LOC: about 0 non-test (demo_game). ✅ AUTO (T39.4a, 2026-12-07)
 
 - [ ] **T39.4b** Lower the demo mypy baseline: the next 25
 Files: `demo_game/**/*.py` (not tests); `.mypy_baseline_demo`.
