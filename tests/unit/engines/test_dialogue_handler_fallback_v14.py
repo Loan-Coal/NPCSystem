@@ -20,8 +20,7 @@ _CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 from npc_engine.api.schemas import DialogueRequest
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler, LLM_VALIDATION_FAILURES_METRIC
-from npc_engine.services.input_moderation import build_input_moderation_service
-from npc_engine.services.output_moderation import build_output_moderation_service
+from npc_engine.services.moderation import build_input_check, build_output_check
 from npc_engine.engines.dialogue.session_store import SessionStore
 from npc_engine.scheduler.game_clock import GameClock
 from npc_engine.engines.llm_config_models import (
@@ -120,8 +119,8 @@ def _make_handler(
         engine_model_config=_make_engine_model_config(),
         session_store=SessionStore(ttl_seconds=300, max_turns=10),
         emotion_updater=emotion_updater or FakeEmotionUpdater(),
-        input_moderation=build_input_moderation_service("mature"),
-        output_moderation=build_output_moderation_service("mature"),
+        input_mod=build_input_check("mature"),
+        output_mod=build_output_check("mature"),
         dialogue_repo=mock_dialogue_repo or AsyncMock(),
         dialogue_context=mock_dialogue_context or AsyncMock(build_context=AsyncMock(return_value=("{}", [], None))),
         clock=clock or GameClock(mode="game_driven"),

@@ -37,8 +37,7 @@ from npc_engine.engines.llm_config_models import (
 )
 from npc_engine.retrieval.context.context_receipt import ContextReceipt
 from npc_engine.scheduler.game_clock import GameClock
-from npc_engine.services.input_moderation import build_input_moderation_service
-from npc_engine.services.output_moderation import build_output_moderation_service
+from npc_engine.services.moderation import build_input_check, build_output_check
 
 
 _RECEIPT = ContextReceipt(
@@ -115,8 +114,8 @@ def _make_handler(context_port: MagicMock) -> DialogueHandler:
         engine_model_config=_engine_model_config(),
         session_store=SessionStore(ttl_seconds=300, max_turns=10),
         emotion_updater=_FakeEmotionUpdater(),
-        input_moderation=build_input_moderation_service("mature"),
-        output_moderation=build_output_moderation_service("mature"),
+        input_mod=build_input_check("mature"),
+        output_mod=build_output_check("mature"),
         dialogue_repo=repo,
         dialogue_context=context_port,
         clock=GameClock(mode="game_driven"),

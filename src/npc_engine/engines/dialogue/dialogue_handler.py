@@ -49,8 +49,7 @@ from npc_engine.engines.knowledge_learning.knowledge_extraction_engine import (
     KnowledgeExtractionEngine,
 )
 from npc_engine.config import ContentRating
-from npc_engine.services.input_moderation import InputModerationService
-from npc_engine.services.output_moderation import OutputModerationService
+from npc_engine.services.moderation import InputModerationService, OutputModerationService
 from npc_engine.world.time_utils import TimePoint
 from npc_engine.world.world_state import WorldState
 from npc_engine.engines.dialogue.negotiation_context import inject_active_negotiation
@@ -123,7 +122,7 @@ class DialogueHandler:
         self, settings: Settings, llm_client: LLMClientProtocol,
         llm_config: LLMConfig, engine_model_config: EngineModelConfig, session_store: SessionStore,
         emotion_updater: EmotionUpdater,
-        input_moderation: InputModerationService, output_moderation: OutputModerationService,
+        input_mod: InputModerationService, output_mod: OutputModerationService,
         dialogue_repo: Neo4jDialogueRepository,
         dialogue_context: Neo4jDialogueContextAdapter,
         clock: ClockPort,
@@ -144,8 +143,8 @@ class DialogueHandler:
             clock: Read-only game clock; the authoritative tick stamped on every write
                 this turn makes (relation deltas, phase, emotion, knowledge, routine
                 override). Replaces the wall-clock timestamp of ISSUE-165.
-            input_moderation: Checks player input against the content ceiling (S16.2).
-            output_moderation: Flags NPC responses that exceed the content ceiling (S16.3).
+            input_mod: Checks player input against the content ceiling (S16.2).
+            output_mod: Flags NPC responses that exceed the content ceiling (S16.3).
             effective_rating: The active content ceiling; informs the system prompt (S16.3).
             knowledge_engine: Optional; persists player facts as BELIEVES nodes (EXP-53), guarded by KNOWLEDGE_LEARNING_ENABLED.
             negotiation_store: Optional; injects an active barter session into the dialogue context so the NPC reflects live trade reality (S22.4, ISSUE-071).
@@ -158,8 +157,8 @@ class DialogueHandler:
         self._context_cache = context_cache
         self._tts_client = tts_client
         self._knowledge_engine = knowledge_engine
-        self._input_moderation = input_moderation
-        self._output_moderation = output_moderation
+        self._input_mod = input_mod
+        self._output_mod = output_mod
         self._effective_rating = effective_rating
         self._negotiation_store = negotiation_store
         self._dialogue_repo = dialogue_repo
@@ -186,7 +185,7 @@ class DialogueHandler:
         self, parsed: DialogueResponse, level: DegradationLevel, canned_dir: Path, npc_id: str, archetype: str,
     ) -> tuple[DialogueResponse, DegradationLevel]:
         """Return a canned fallback when NPC output exceeds the content ceiling."""
-        if not self._output_moderation.is_over_ceiling(parsed.npc_response):
+        if not self._output_mod.is_over_ceiling(parsed.npc_response):
             return parsed, level
         _logger.warning("output_ceiling_violation", extra={"npc_id": npc_id, "rating": self._effective_rating})
         return get_canned_response(archetype=archetype, canned_dir=canned_dir), "canned"
@@ -208,7 +207,7 @@ class DialogueHandler:
             DialogueResponse with resolved action, updated session_id, degradation level,
             and memories_recalled listing which Memory node IDs appeared in context (ISSUE-107).
         """
-        self._input_moderation.check(
+        self._input_mod.check(
             player_message=request.player_message,
             player_id=request.player_id,
         )

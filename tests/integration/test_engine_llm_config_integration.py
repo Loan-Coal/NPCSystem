@@ -121,8 +121,7 @@ class _FakeEmotionUpdater:
 
 def _build_handler(adapter: _CapturingLLMClient, config: EngineModelConfig) -> DialogueHandler:
     from unittest.mock import AsyncMock
-    from npc_engine.services.input_moderation import build_input_moderation_service
-    from npc_engine.services.output_moderation import build_output_moderation_service
+    from npc_engine.services.moderation import build_input_check, build_output_check
 
     dialogue_repo = AsyncMock()
     dialogue_repo.get_npc_archetype = AsyncMock(return_value=None)
@@ -142,8 +141,8 @@ def _build_handler(adapter: _CapturingLLMClient, config: EngineModelConfig) -> D
         dialogue_repo=dialogue_repo,
         dialogue_context=dialogue_context,
         clock=GameClock(mode="game_driven"),
-        input_moderation=build_input_moderation_service("mature"),
-        output_moderation=build_output_moderation_service("mature"),
+        input_mod=build_input_check("mature"),
+        output_mod=build_output_check("mature"),
     )
 
 

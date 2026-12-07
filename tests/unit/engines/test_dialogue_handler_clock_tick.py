@@ -37,8 +37,7 @@ from npc_engine.engines.llm_config_models import (
     EngineTimeoutsMs,
 )
 from npc_engine.scheduler.game_clock import GameClock
-from npc_engine.services.input_moderation import build_input_moderation_service
-from npc_engine.services.output_moderation import build_output_moderation_service
+from npc_engine.services.moderation import build_input_check, build_output_check
 
 
 def _make_engine_model_config() -> EngineModelConfig:
@@ -112,8 +111,8 @@ def _make_handler(*, clock: GameClock, emotion_updater, repo) -> DialogueHandler
         engine_model_config=_make_engine_model_config(),
         session_store=SessionStore(ttl_seconds=300, max_turns=10),
         emotion_updater=emotion_updater,
-        input_moderation=build_input_moderation_service("mature"),
-        output_moderation=build_output_moderation_service("mature"),
+        input_mod=build_input_check("mature"),
+        output_mod=build_output_check("mature"),
         dialogue_repo=repo,
         dialogue_context=AsyncMock(build_context=AsyncMock(return_value=("{}", [], None))),
         clock=clock,

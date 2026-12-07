@@ -267,8 +267,7 @@ def _make_handler(knowledge_engine=None, knowledge_learning_enabled: bool = Fals
     from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
     from npc_engine.engines.dialogue.session_store import SessionStore
     from npc_engine.scheduler.game_clock import GameClock
-    from npc_engine.services.input_moderation import build_input_moderation_service
-    from npc_engine.services.output_moderation import build_output_moderation_service
+    from npc_engine.services.moderation import build_input_check, build_output_check
 
     settings = SimpleNamespace(
         CANNED_RESPONSES_DIR=_CANNED_DIR,
@@ -295,8 +294,8 @@ def _make_handler(knowledge_engine=None, knowledge_learning_enabled: bool = Fals
         engine_model_config=_make_engine_model_config(),
         session_store=SessionStore(ttl_seconds=300, max_turns=10),
         emotion_updater=_FakeEmotionUpdater(),
-        input_moderation=build_input_moderation_service("mature"),
-        output_moderation=build_output_moderation_service("mature"),
+        input_mod=build_input_check("mature"),
+        output_mod=build_output_check("mature"),
         dialogue_repo=dialogue_repo,
         dialogue_context=dialogue_context,
         clock=GameClock(mode="game_driven"),

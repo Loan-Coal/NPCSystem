@@ -88,8 +88,7 @@ def minimal_handler_with_tts():
     from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
     from npc_engine.engines.dialogue.session_store import SessionStore
     from npc_engine.engines.emotion.emotion_updater import EmotionUpdater
-    from npc_engine.services.input_moderation import build_input_moderation_service
-    from npc_engine.services.output_moderation import build_output_moderation_service
+    from npc_engine.services.moderation import build_input_check, build_output_check
 
     mock_settings = MagicMock()
     mock_settings.TTS_ENABLED = True
@@ -128,8 +127,8 @@ def minimal_handler_with_tts():
         dialogue_repo=mock_dialogue_repo,
         dialogue_context=mock_dialogue_context,
         clock=GameClock(mode="game_driven"),
-        input_moderation=build_input_moderation_service("mature"),
-        output_moderation=build_output_moderation_service("mature"),
+        input_mod=build_input_check("mature"),
+        output_mod=build_output_check("mature"),
         tts_client=tts,
     )
     return handler, tts

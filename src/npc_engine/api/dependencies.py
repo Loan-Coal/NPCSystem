@@ -40,8 +40,12 @@ from npc_engine.api.dependencies_engines import (
 from npc_engine.engines.interaction.negotiation_store import NegotiationStore
 from npc_engine.config import Settings, get_settings as get_settings
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
-from npc_engine.services.input_moderation import InputModerationService, build_input_moderation_service
-from npc_engine.services.output_moderation import OutputModerationService, build_output_moderation_service
+from npc_engine.services.moderation import (
+    InputModerationService,
+    OutputModerationService,
+    build_input_check,
+    build_output_check,
+)
 from npc_engine.engines.llm.factory import create_llm_client_for_engine
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.engines.llm_config_models import EngineModelConfig
@@ -67,23 +71,23 @@ def get_negotiation_store() -> NegotiationStore:
 
 
 @lru_cache
-def get_input_moderation_service() -> InputModerationService:
+def get_input_guard() -> InputModerationService:
     """Return the singleton InputModerationService for the process lifetime.
 
     Returns:
         InputModerationService wired to the global content rating ceiling.
     """
-    return build_input_moderation_service(get_settings().CONTENT_RATING)
+    return build_input_check(get_settings().CONTENT_RATING)
 
 
 @lru_cache
-def get_output_moderation_service() -> OutputModerationService:
+def get_output_guard() -> OutputModerationService:
     """Return the singleton OutputModerationService for the process lifetime.
 
     Returns:
         OutputModerationService wired to the global content rating ceiling.
     """
-    return build_output_moderation_service(get_settings().CONTENT_RATING)
+    return build_output_check(get_settings().CONTENT_RATING)
 
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
@@ -161,8 +165,8 @@ def build_dialogue_handler(
         engine_model_config=engine_model_config,
         session_store=get_session_store(),
         emotion_updater=get_emotion_updater(),
-        input_moderation=get_input_moderation_service(),
-        output_moderation=get_output_moderation_service(),
+        input_mod=get_input_guard(),
+        output_mod=get_output_guard(),
         effective_rating=get_settings().CONTENT_RATING,
         context_cache=get_context_cache(),
         tts_client=tts_client,

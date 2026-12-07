@@ -4594,7 +4594,7 @@ Validation:
 Done when: the directory is gone, the grep prints nothing, and `make check` is green.
 LOC: about −15 non-test. ✅ AUTO (T41.5, 2026-12-07)
 
-- [ ] **T41.6** One moderation module
+- [x] **T41.6** One moderation module
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-365
 Files: a new `src/npc_engine/services/moderation.py`; delete `src/npc_engine/services/input_moderation.py` and
 `src/npc_engine/services/output_moderation.py`; `src/npc_engine/api/dependencies.py`;
@@ -4611,7 +4611,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing and `make check` is green.
-LOC: about −15 non-test.
+LOC: about −15 non-test. ✅ AUTO (T41.6, 2026-12-07)
 
 - [x] **T41.7** Delete the pre-label secondary axis from `evals/calibration.py`
 Pre-approved: file-deletion · owner 2026-11-26 · DEC-366

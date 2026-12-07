@@ -169,7 +169,7 @@ def _make_dialogue_handler(valence_after_mood: int):
     engine_model_config.timeouts_ms.full = 5000
     engine_model_config.timeouts_ms.graph_only = 3000
 
-    from npc_engine.services.input_moderation import build_input_moderation_service
+    from npc_engine.services.moderation import build_input_check, build_output_check
 
     dialogue_repo = AsyncMock()
     dialogue_repo.get_npc_archetype = AsyncMock(return_value=None)
@@ -191,9 +191,8 @@ def _make_dialogue_handler(valence_after_mood: int):
     handler._memory_engine = None
     handler._relation_reader = None
     handler._relation_phase_writer = None
-    handler._input_moderation = build_input_moderation_service("mature")
-    from npc_engine.services.output_moderation import build_output_moderation_service
-    handler._output_moderation = build_output_moderation_service("mature")
+    handler._input_mod = build_input_check("mature")
+    handler._output_mod = build_output_check("mature")
     handler._effective_rating = "mature"
     handler._clock = GameClock(mode="game_driven")
     return handler

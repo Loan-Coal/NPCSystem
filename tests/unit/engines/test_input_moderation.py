@@ -9,9 +9,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from npc_engine.services.input_moderation import (
+from npc_engine.services.moderation import (
     InputModerationService,
-    build_input_moderation_service,
+    build_input_check,
 )
 from npc_engine.utils.errors import ContentRatingViolationError
 
@@ -39,7 +39,7 @@ def test_check_is_case_insensitive() -> None:
 
 
 def test_mature_rating_passes_anything() -> None:
-    svc = build_input_moderation_service("mature")
+    svc = build_input_check("mature")
     assert svc.check(player_message="murder gore pornography", player_id=_PLAYER) is None
 
 

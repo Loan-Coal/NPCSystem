@@ -5,9 +5,9 @@ All pure unit tests — no I/O.
 """
 from __future__ import annotations
 
-from npc_engine.services.output_moderation import (
+from npc_engine.services.moderation import (
     OutputModerationService,
-    build_output_moderation_service,
+    build_output_check,
 )
 
 _EVERYONE_BLOCKLIST: frozenset[str] = frozenset({"murder", "gore", "pornography"})
@@ -29,5 +29,5 @@ def test_is_over_ceiling_case_insensitive() -> None:
 
 
 def test_mature_rating_never_flags() -> None:
-    svc = build_output_moderation_service("mature")
+    svc = build_output_check("mature")
     assert svc.is_over_ceiling("murder gore pornography") is False

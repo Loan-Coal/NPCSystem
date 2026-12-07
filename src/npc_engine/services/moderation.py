@@ -1,7 +1,7 @@
 """
 Layer: services
-Purpose: Checks player input against the effective content rating ceiling before LLM call.
-Does NOT: call the LLM or query Neo4j.
+Purpose: Input and output content-moderation checks against the game's content rating ceiling.
+Does NOT: call the LLM, query Neo4j, or raise exceptions from OutputModerationService.
 """
 
 from __future__ import annotations
@@ -28,6 +28,14 @@ BLOCKLISTS: dict[str, frozenset[str]] = {
 }
 
 
+def _compile_blocklist(blocklist: frozenset[str]) -> re.Pattern[str] | None:
+    """Return a compiled word-boundary pattern for blocklist, or None when empty."""
+    if not blocklist:
+        return None
+    escaped = sorted(re.escape(term) for term in blocklist)
+    return re.compile(r"\b(" + "|".join(escaped) + r")\b", re.IGNORECASE)
+
+
 class InputModerationService:
     """Checks player input against the effective content rating ceiling.
 
@@ -48,14 +56,7 @@ class InputModerationService:
             rating: Content rating label stored in ContentRatingViolationError.
         """
         self._rating = rating
-        if blocklist:
-            escaped = sorted(re.escape(term) for term in blocklist)
-            self._pattern: re.Pattern[str] | None = re.compile(
-                r"\b(" + "|".join(escaped) + r")\b",
-                re.IGNORECASE,
-            )
-        else:
-            self._pattern = None
+        self._pattern = _compile_blocklist(blocklist)
 
     def check(self, player_message: str, player_id: str) -> None:
         """Raise ContentRatingViolationError if message contains a blocked term.
@@ -73,7 +74,40 @@ class InputModerationService:
             raise ContentRatingViolationError(player_id=player_id, rating=self._rating)
 
 
-def build_input_moderation_service(rating: ContentRating) -> InputModerationService:
+class OutputModerationService:
+    """Post-generation check: flags NPC output that violates the content ceiling.
+
+    Uses the same blocklist mechanism as InputModerationService. Returns a bool
+    rather than raising so the handler can substitute a canned response.
+    The regex is compiled once in __init__ for O(n) repeated checks.
+
+    Args:
+        blocklist: Lower-cased terms forbidden in NPC output under the effective rating.
+    """
+
+    def __init__(self, blocklist: frozenset[str]) -> None:
+        """Compile the blocklist into a single regex for fast repeated matching.
+
+        Args:
+            blocklist: Forbidden terms (case-insensitive word-boundary scan).
+        """
+        self._pattern = _compile_blocklist(blocklist)
+
+    def is_over_ceiling(self, npc_response: str) -> bool:
+        """Return True if npc_response contains any blocked term.
+
+        Args:
+            npc_response: The raw NPC response string from the LLM.
+
+        Returns:
+            True when the response violates the ceiling; False otherwise.
+        """
+        if self._pattern is None:
+            return False
+        return bool(self._pattern.search(npc_response))
+
+
+def build_input_check(rating: ContentRating) -> InputModerationService:
     """Construct InputModerationService for the given content rating ceiling.
 
     Args:
@@ -83,3 +117,15 @@ def build_input_moderation_service(rating: ContentRating) -> InputModerationServ
         InputModerationService wired with the appropriate blocklist.
     """
     return InputModerationService(blocklist=BLOCKLISTS[rating], rating=rating)
+
+
+def build_output_check(rating: ContentRating) -> OutputModerationService:
+    """Construct OutputModerationService for the given content rating ceiling.
+
+    Args:
+        rating: Effective content ceiling from Settings.CONTENT_RATING.
+
+    Returns:
+        OutputModerationService wired with the appropriate blocklist.
+    """
+    return OutputModerationService(blocklist=BLOCKLISTS[rating])
