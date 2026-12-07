@@ -1,7 +1,7 @@
 """
 test_dialogue_archetype_fallback.py - Unit tests for archetype-keyed dialogue
-fallbacks (ISSUE-081): the structured-output fallback and the canned/degradation
-tier must use the NPC's real archetype line instead of the hardcoded "default".
+fallbacks (ISSUE-081): the canned/degradation tier must use the NPC's real
+archetype line instead of the hardcoded "default".
 
 Does NOT: hit Neo4j or a real LLM (adapter + session are mocked).
 """
@@ -13,38 +13,7 @@ from typing import cast
 import pytest
 from neo4j import AsyncSession
 
-from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD
-from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
-from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
 from npc_engine.graph.graph_reader import get_npc_archetype
-
-
-def _make_client() -> DialogueLLMClient:
-    return DialogueLLMClient(
-        llm_client=MockLLMAdapter(),
-        max_tokens=256,
-        temperature=0.7,
-        top_p=0.95,
-        stop_sequences=[],
-        log_prompts=False,
-    )
-
-
-def test_fallback_payload_returns_unified_default() -> None:
-    """LLM client fallback always returns DEFAULT_FALLBACK_PAYLOAD regardless of archetype."""
-    client = _make_client()
-    payload = client.fallback_response_payload()
-    assert payload["npc_response"] == DEFAULT_FALLBACK_PAYLOAD["npc_response"]
-    assert payload["relation_deltas"] == DEFAULT_FALLBACK_PAYLOAD["relation_deltas"]
-
-
-def test_fallback_payload_is_a_copy() -> None:
-    """fallback_response_payload must return a copy, not the shared dict."""
-    client = _make_client()
-    p1 = client.fallback_response_payload()
-    p1["npc_response"] = "mutated"
-    p2 = client.fallback_response_payload()
-    assert p2["npc_response"] == DEFAULT_FALLBACK_PAYLOAD["npc_response"]
 
 
 # ---------------------------------------------------------------------------

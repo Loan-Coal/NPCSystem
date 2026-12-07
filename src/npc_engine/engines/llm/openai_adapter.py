@@ -23,7 +23,7 @@ from npc_engine.config import get_settings
 from npc_engine.engines.llm.factory import _resolve_timeout, register_backend as _register_backend
 from npc_engine.engines.llm.http_errors import translate_http_errors
 from npc_engine.engines.llm.protocols import LLMClientProtocol
-from npc_engine.utils.errors import LLMRequestError
+from npc_engine.utils.errors import LLMOutputError, LLMRequestError
 
 if TYPE_CHECKING:
     from npc_engine.config import Settings
@@ -208,9 +208,9 @@ class OpenAICompatibleAdapter(LLMClientProtocol):
         try:
             parsed = json.loads(content)
         except ValueError as error:
-            raise LLMRequestError(model=self.model_name(), detail="invalid_json") from error
+            raise LLMOutputError(model=self.model_name(), detail="invalid_json", reason="invalid") from error
         if not isinstance(parsed, dict):
-            raise LLMRequestError(model=self.model_name(), detail="invalid_json_shape")
+            raise LLMOutputError(model=self.model_name(), detail="invalid_json_shape", reason="invalid")
         return dict(parsed)
 
     def model_name(self) -> str:

@@ -58,7 +58,13 @@ class MinimalLLMClient:
         return "ok"
 
     async def generate_structured(self, prompt: str, schema: dict[str, Any], max_tokens: int, top_p=None, stop_sequences=None, system=None, seed=None) -> dict[str, Any]:
-        return {"bad": "payload"}
+        return {
+            "npc_response": "I need a moment to think.",
+            "relation_deltas": {"trust": 0, "fear": 0, "affection": 0},
+            "mood_update": None,
+            "action": {"type": "speak", "target_id": None, "parameters": {}},
+            "facial_expression": {"type": "neutral", "intensity": 20},
+        }
 
     def model_name(self) -> str:
         return "mock"
@@ -160,7 +166,9 @@ async def test_dialogue_handler_recovers_from_validation_failure(
 
     assert response.npc_response == "I need a moment to think."
     assert response.session_id == "session_1"
-    assert get_counter_value(LLM_VALIDATION_FAILURES_METRIC, labels={"engine": "dialogue"}) == 1.0
+    # Both full and graph_only tiers fail (mocked generate_response returns bad payload),
+    # so the metric is incremented once per tier before degrading to canned (DEC-381).
+    assert get_counter_value(LLM_VALIDATION_FAILURES_METRIC, labels={"engine": "dialogue"}) == 2.0
 
 
 @pytest.mark.asyncio

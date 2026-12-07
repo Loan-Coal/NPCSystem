@@ -55,7 +55,7 @@ def _make_engine_model_config() -> EngineModelConfig:
 
 
 class _MinimalLLMClient:
-    """Minimal fake client — always fails validation so the canned path is deterministic."""
+    """Minimal fake client — returns a valid structured payload for clock-tick propagation tests."""
 
     async def generate(self, prompt: str, max_tokens: int, temperature: float, top_p=None,
                        stop_sequences=None, system=None, seed=None) -> str:
@@ -63,7 +63,13 @@ class _MinimalLLMClient:
 
     async def generate_structured(self, prompt: str, schema: dict[str, Any], max_tokens: int,
                                   top_p=None, stop_sequences=None, system=None, seed=None) -> dict[str, Any]:
-        return {"bad": "payload"}
+        return {
+            "npc_response": "I need a moment to think.",
+            "relation_deltas": {"trust": 0, "fear": 0, "affection": 0},
+            "mood_update": None,
+            "action": {"type": "speak", "target_id": None, "parameters": {}},
+            "facial_expression": {"type": "neutral", "intensity": 20},
+        }
 
     async def stream(self, prompt: str, max_tokens: int, temperature: float, top_p=None,
                      stop_sequences=None, system=None, seed=None) -> AsyncIterator[str]:

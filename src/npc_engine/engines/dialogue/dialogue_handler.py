@@ -35,6 +35,7 @@ from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.engines.llm_config_models import EngineModelConfig
 from npc_engine.engines.ports.clock_port import ClockPort
 from npc_engine.engines.routine.routine_engine import HOME_LOCATION
+from npc_engine.utils.errors import LLMOutputError
 from npc_engine.graph.repositories.dialogue_repository import Neo4jDialogueRepository
 from npc_engine.retrieval.dialogue_context.dialogue_context_adapter import Neo4jDialogueContextAdapter
 from npc_engine.engines.relationship.phase_transition_applier import apply_phase_transition
@@ -398,8 +399,7 @@ class DialogueHandler:
             return parse_dialogue_response(payload=raw_response)
         except ValidationError:
             increment_metric(metric=LLM_VALIDATION_FAILURES_METRIC, labels={"engine": "dialogue"})
-            fallback_payload = self._llm.fallback_response_payload()
-            return parse_dialogue_response(payload=fallback_payload)
+            raise LLMOutputError(model="dialogue", detail="parse_response_validation")
 
     async def _build_dialogue_prompt(
         self,

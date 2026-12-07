@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
-from npc_engine.utils.errors import LLMRequestError
+from npc_engine.utils.errors import LLMOutputError, LLMRequestError, LLMTimeoutError
 from npc_engine.utils.metrics import get_counter_value, reset_metrics_registry
 
 
@@ -79,35 +79,32 @@ async def test_dialogue_llm_client_emits_call_and_token_metrics() -> None:
     assert tokens_out > 0.0
 
 
-@pytest.mark.asyncio
-async def test_dialogue_llm_generate_response_falls_back_on_request_error() -> None:
-    """Structured request failures should produce deterministic fallback payloads."""
+class TimeoutLLMClient(FakeLLMClient):
+    """Fake LLM client that raises LLMTimeoutError on structured calls."""
 
+    async def generate_structured(self, prompt: str, schema: dict[str, Any], max_tokens: int, top_p=None, stop_sequences=None, system=None, seed=None) -> dict[str, Any]:
+        raise LLMTimeoutError(model="mock", timeout_s=1.0)
+
+
+@pytest.mark.asyncio
+async def test_generate_response_raises_llm_timeout_error() -> None:
+    """LLMTimeoutError from the backend must be re-raised from generate_response (DEC-381)."""
+    client = DialogueLLMClient(llm_client=TimeoutLLMClient(), max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
+    with pytest.raises(LLMTimeoutError):
+        await client.generate_response(prompt="player says hello")
+
+
+@pytest.mark.asyncio
+async def test_generate_response_raises_llm_request_error() -> None:
+    """LLMRequestError from the backend must be re-raised from generate_response (DEC-381)."""
     client = DialogueLLMClient(llm_client=RequestErrorLLMClient(), max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
-
-    response = await client.generate_response(prompt="player says hello")
-
-    assert response["npc_response"] == "I need a moment to think."
-    assert response["action"]["type"] == "speak"
-    fallback_tokens = get_counter_value(
-        "llm_tokens_out_total",
-        labels={"engine": "dialogue", "backend": "mock", "mode": "structured", "fallback": "request_error"},
-    )
-    assert fallback_tokens > 0.0
+    with pytest.raises(LLMRequestError):
+        await client.generate_response(prompt="player says hello")
 
 
 @pytest.mark.asyncio
-async def test_dialogue_llm_generate_response_falls_back_on_invalid_structured_payload() -> None:
-    """Invalid structured payloads should degrade to fallback dialogue responses."""
-
+async def test_generate_response_raises_llm_output_error_on_invalid_structured_payload() -> None:
+    """Invalid structured payloads must raise LLMOutputError after both retry attempts (DEC-381)."""
     client = DialogueLLMClient(llm_client=InvalidStructuredLLMClient(), max_tokens=512, temperature=0.7, top_p=0.95, stop_sequences=[])
-
-    response = await client.generate_response(prompt="player says hello")
-
-    assert response["npc_response"] == "I need a moment to think."
-    assert response["facial_expression"]["intensity"] == 20
-    fallback_tokens = get_counter_value(
-        "llm_tokens_out_total",
-        labels={"engine": "dialogue", "backend": "mock", "mode": "structured", "fallback": "validation_error"},
-    )
-    assert fallback_tokens > 0.0
+    with pytest.raises(LLMOutputError):
+        await client.generate_response(prompt="player says hello")

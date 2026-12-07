@@ -1,7 +1,7 @@
 """
-llm_client.py - Thin wrapper for dialogue structured generation with timeout fallback.
+llm_client.py - Thin wrapper for dialogue structured generation with retry.
 Layer: engines
-Purpose: Thin wrapper for dialogue structured generation with timeout fallback.
+Purpose: Thin wrapper for dialogue structured generation with retry.
 
 Does NOT: build prompts or mutate graph state.
 
@@ -14,12 +14,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD
 from npc_engine.engines.dialogue.dialogue_models import DialogueGeneration, generation_json_schema
 from npc_engine.engines.llm.llm_metrics import record_llm_input_tokens
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.retrieval.context import estimate_tokens
-from npc_engine.utils.errors import LLMRequestError, LLMTimeoutError
+from npc_engine.utils.errors import LLMOutputError, LLMRequestError, LLMTimeoutError
 from npc_engine.utils.metrics import increment_metric
 
 
@@ -66,12 +65,11 @@ class DialogueLLMClient:
         self._seed = seed
 
     async def generate_response(self, prompt: str, system: str | None = None) -> dict[str, Any]:
-        """Request a structured dialogue response, falling back on timeout or errors.
+        """Request a structured dialogue response, raising on timeout or errors.
 
-        Attempts structured generation twice before serving the canned fallback.
-        One repair retry is made when ValidationError is raised on the first attempt.
-        Logs WARNING per failed validation attempt and ERROR when the canned fallback
-        is ultimately served.
+        Attempts structured generation twice. ValidationError and LLMOutputError are
+        retried once; after the second failure LLMOutputError is raised. Transport
+        errors (LLMTimeoutError, LLMRequestError) propagate immediately.
 
         Args:
             prompt: Full dialogue prompt string built by prompt_builder.
@@ -79,13 +77,13 @@ class DialogueLLMClient:
 
         Returns:
             Dict conforming to the DialogueGeneration schema, validated by Pydantic.
-            Returns a deterministic fallback dict[str, Any] on LLMTimeoutError, LLMRequestError,
-            or when both validation attempts fail.
+
+        Raises:
+            LLMTimeoutError: If the backend times out.
+            LLMRequestError: If the backend returns a transport or HTTP error.
+            LLMOutputError: If both generation attempts produce invalid output.
         """
 
-        # The generation grammar, not the response contract: DialogueResponse carries seven
-        # further fields the handler overwrites after generation, so constraining the model
-        # to them only buys discarded tokens. See DialogueGeneration.
         schema = generation_json_schema()
         model_name = self._llm_client.model_name()
         labels = {"engine": LLM_ENGINE_LABEL, "backend": model_name, "mode": "structured"}
@@ -101,10 +99,10 @@ class DialogueLLMClient:
             )
         except LLMTimeoutError as exc:
             logger.warning("llm_timeout model=%s exc=%s", self._llm_client.model_name(), exc)
-            return self._fallback_with_metrics(labels=labels, fallback_reason="timeout")
+            raise
         except LLMRequestError as exc:
             logger.warning("llm_request_error model=%s exc=%s", self._llm_client.model_name(), exc)
-            return self._fallback_with_metrics(labels=labels, fallback_reason="request_error")
+            raise
 
     async def _generate_with_retry(
         self,
@@ -113,7 +111,10 @@ class DialogueLLMClient:
         system: str | None,
         labels: dict[str, str],
     ) -> dict[str, Any]:
-        """Attempt structured generation up to two times before serving the canned fallback.
+        """Attempt structured generation up to two times before raising LLMOutputError.
+
+        Catches ValidationError and LLMOutputError per attempt. Transport errors
+        (LLMRequestError, LLMTimeoutError) propagate immediately without retry.
 
         The seed is perturbed by the attempt index. With a single fixed seed the repair
         retry would replay the identical invalid output, making the retry dead code;
@@ -127,6 +128,9 @@ class DialogueLLMClient:
 
         Returns:
             Validated dialogue response dict.
+
+        Raises:
+            LLMOutputError: After both attempts produce invalid output.
         """
         for attempt in range(2):
             attempt_seed = None if self._seed is None else self._seed + attempt
@@ -148,45 +152,21 @@ class DialogueLLMClient:
                 if self._log_prompts:
                     logger.debug("llm_response", extra={"response": normalized_response})
                 return normalized_response
-            except ValidationError as exc:
+            except (ValidationError, LLMOutputError) as exc:
                 logger.warning(
                     "structured_output_validation_failed",
                     extra={"attempt": attempt, "model": self._llm_client.model_name(), "error": str(exc)},
                 )
         logger.error(
-            "structured_output_fallback_served",
+            "structured_output_max_retries",
             extra={"model": self._llm_client.model_name()},
         )
-        return self._fallback_with_metrics(labels=labels, fallback_reason="validation_error")
+        raise LLMOutputError(model=self._llm_client.model_name(), detail="max_retries_exceeded")
 
-    def fallback_response_payload(self) -> dict[str, Any]:
-        """Return the deterministic fallback payload for callers that need safe recovery.
-
-        Returns:
-            DEFAULT_FALLBACK_PAYLOAD — the unified fallback dict shared across all LLM clients.
-        """
-        return dict(DEFAULT_FALLBACK_PAYLOAD)
-
-    def _emit_tokens_out(
-        self, *, text: str, labels: dict[str, str], fallback_reason: str | None = None
-    ) -> None:
-        """Record the output-token metric for one generation, tagging fallback if served."""
-
-        metric_labels = labels if fallback_reason is None else {**labels, "fallback": fallback_reason}
+    def _emit_tokens_out(self, *, text: str, labels: dict[str, str]) -> None:
+        """Record the output-token metric for one generation."""
         increment_metric(
             metric=LLM_TOKENS_OUT_METRIC,
             amount=float(estimate_tokens(text)),
-            labels=metric_labels,
-        )
-
-    def _fallback_with_metrics(self, labels: dict[str, str], fallback_reason: str) -> dict[str, Any]:
-        """Emit fallback token metrics and return DEFAULT_FALLBACK_PAYLOAD."""
-
-        fallback = dict(DEFAULT_FALLBACK_PAYLOAD)
-        self._emit_tokens_out(
-            text=json.dumps(fallback, sort_keys=True, ensure_ascii=True),
             labels=labels,
-            fallback_reason=fallback_reason,
         )
-        return fallback
-

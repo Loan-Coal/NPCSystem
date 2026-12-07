@@ -15,8 +15,11 @@ from unittest.mock import patch
 
 import pytest
 
+import pytest as _pytest
+
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
+from npc_engine.utils.errors import LLMOutputError
 
 
 # ---------------------------------------------------------------------------
@@ -122,8 +125,8 @@ async def test_retry_succeeds_on_first_call_failure() -> None:
 
 
 @pytest.mark.asyncio
-async def test_canned_fallback_served_when_both_attempts_fail() -> None:
-    """return_garbage=True: both attempts return unparseable dict; fallback IS served."""
+async def test_llm_output_error_raised_when_both_attempts_fail() -> None:
+    """return_garbage=True: both attempts return unparseable dict; LLMOutputError raised (DEC-381)."""
     adapter = MockLLMAdapter(
         response=_VALID_STRUCTURED_RESPONSE,
         return_garbage=True,
@@ -131,18 +134,16 @@ async def test_canned_fallback_served_when_both_attempts_fail() -> None:
     client = _make_client(adapter)
 
     with patch("npc_engine.engines.dialogue.llm_client.logger") as mock_logger:
-        result = await client.generate_response(prompt="Hello")
-
-    # Canned fallback payload should be returned.
-    assert result["npc_response"] == "I need a moment to think."
+        with pytest.raises(LLMOutputError):
+            await client.generate_response(prompt="Hello")
 
     # Two WARNINGs — one per failed attempt.
     validation_warnings = [m for m in _msgs(mock_logger.warning.call_args_list) if "structured_output_validation_failed" in m]
     assert len(validation_warnings) == 2, f"Expected 2 validation warnings, got: {_msgs(mock_logger.warning.call_args_list)}"
 
-    # One ERROR — fallback served after exhausting retries.
-    fallback_errors = [m for m in _msgs(mock_logger.error.call_args_list) if "structured_output_fallback_served" in m]
-    assert len(fallback_errors) == 1, f"Expected 1 fallback error, got: {_msgs(mock_logger.error.call_args_list)}"
+    # One ERROR — max retries exhausted.
+    max_retry_errors = [m for m in _msgs(mock_logger.error.call_args_list) if "structured_output_max_retries" in m]
+    assert len(max_retry_errors) == 1, f"Expected 1 max_retries error, got: {_msgs(mock_logger.error.call_args_list)}"
 
 
 # ---------------------------------------------------------------------------

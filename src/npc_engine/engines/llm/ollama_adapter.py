@@ -26,7 +26,7 @@ from npc_engine.engines.llm.llm_metrics import (
 from npc_engine.engines.llm.ollama_payload import build_ollama_options, build_ollama_payload
 from npc_engine.engines.llm.protocols import LLMClientProtocol
 from npc_engine.engines.llm.prompt_eval_log import log_prompt_eval
-from npc_engine.utils.errors import LLMRequestError
+from npc_engine.utils.errors import LLMOutputError, LLMRequestError
 
 if TYPE_CHECKING:
     from npc_engine.config import Settings
@@ -201,16 +201,19 @@ class OllamaAdapter(LLMClientProtocol):
             response.raise_for_status()
         try:
             data = response.json()
-            if not isinstance(data, dict):
-                raise LLMRequestError(model=self.model_name(), detail="invalid_json_shape")
-            if "error" in data:
-                raise LLMRequestError(model=self.model_name(), detail=f"backend_error:{data['error']}")
-            self._record_reply(reply=data, payload=payload, started_at=started_at, mode="structured")
-            parsed = json.loads(str(data.get("response", "")))
         except ValueError as error:
             raise LLMRequestError(model=self.model_name(), detail="invalid_json") from error
-        if not isinstance(parsed, dict):
+        if not isinstance(data, dict):
             raise LLMRequestError(model=self.model_name(), detail="invalid_json_shape")
+        if "error" in data:
+            raise LLMRequestError(model=self.model_name(), detail=f"backend_error:{data['error']}")
+        self._record_reply(reply=data, payload=payload, started_at=started_at, mode="structured")
+        try:
+            parsed = json.loads(str(data.get("response", "")))
+        except ValueError as error:
+            raise LLMOutputError(model=self.model_name(), detail="invalid_json", reason="invalid") from error
+        if not isinstance(parsed, dict):
+            raise LLMOutputError(model=self.model_name(), detail="invalid_json_shape", reason="invalid")
         return dict(parsed)
 
     def model_name(self) -> str:

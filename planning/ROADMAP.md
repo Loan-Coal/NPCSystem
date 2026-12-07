@@ -4942,7 +4942,7 @@ Validation:
 Done when: tests cover all four codes over REST and over WS, plus `graph_unavailable` over WS; `make check` is green.
 LOC: about +75 non-test. ✅ AUTO (T43.1, 2026-12-07)
 
-- [ ] **T43.2** The LLM adapters and the dialogue client raise instead of returning fallback text
+- [x] **T43.2** The LLM adapters and the dialogue client raise instead of returning fallback text
 Pre-approved: public-interface · owner 2026-12-07 · DEC-381
 Files: `src/npc_engine/engines/llm/ollama_adapter.py` (`generate_structured`); `src/npc_engine/engines/llm/openai_adapter.py`
 (`generate_structured`); `src/npc_engine/engines/dialogue/llm_client.py`;
@@ -4969,7 +4969,7 @@ Validation:
 - `make check`.
 
 Done when: tests cover timeout, request error, non-JSON then valid (one retry, success) and invalid twice; `make check` is green.
-LOC: about −35 non-test.
+LOC: about −35 non-test. ✅ AUTO (T43.2, 2026-12-07)
 
 - [ ] **T43.3a** A failed dialogue turn raises and saves nothing
 Pre-approved: public-interface · owner 2026-12-07 · DEC-381

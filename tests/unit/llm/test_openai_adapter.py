@@ -9,7 +9,7 @@ Dependencies injected: Monkeypatched httpx.AsyncClient.
 import pytest
 
 from npc_engine.engines.llm.openai_adapter import OpenAICompatibleAdapter
-from npc_engine.utils.errors import LLMRequestError
+from npc_engine.utils.errors import LLMOutputError, LLMRequestError
 
 
 class _FakeResponse:
@@ -134,7 +134,7 @@ async def test_generate_structured_rejects_invalid_json(monkeypatch) -> None:
         "npc_engine.engines.llm.openai_adapter.httpx.AsyncClient",
         _make_capturing_client(payload),
     )
-    with pytest.raises(LLMRequestError):
+    with pytest.raises(LLMOutputError):
         await _adapter().generate_structured(prompt="p", schema={}, max_tokens=10)
 
 

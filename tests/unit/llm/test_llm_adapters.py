@@ -9,7 +9,7 @@ Dependencies injected: Monkeypatched HTTP client.
 import pytest
 
 from npc_engine.engines.llm.ollama_adapter import OllamaAdapter
-from npc_engine.utils.errors import LLMRequestError
+from npc_engine.utils.errors import LLMOutputError, LLMRequestError
 
 
 class _FakeResponse:
@@ -78,7 +78,7 @@ async def test_ollama_generate_structured_rejects_invalid_json(monkeypatch) -> N
     monkeypatch.setattr("npc_engine.engines.llm.ollama_adapter.httpx.AsyncClient", _FakeOllamaClient)
     adapter = OllamaAdapter(base_url="http://fake", model_name="mixtral:8x7b", timeout_seconds=1.0)
 
-    with pytest.raises(LLMRequestError):
+    with pytest.raises(LLMOutputError):
         await adapter.generate_structured(prompt="p", schema={}, max_tokens=10)
 
 
