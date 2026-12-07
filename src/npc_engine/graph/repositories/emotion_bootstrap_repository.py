@@ -15,9 +15,10 @@ from typing import Any
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.emotion.emotion_reader import get_emotion_fields
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jEmotionBootstrapRepository:
+class Neo4jEmotionBootstrapRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for reading emotion fields at startup."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -26,7 +27,7 @@ class Neo4jEmotionBootstrapRepository:
         Args:
             graph_db: Connected (or connectable) Neo4j driver holder.
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_emotion_fields(self, npc_id: str) -> dict[str, Any] | None:
         """Return the emotion fields stored on the character node, or None.
@@ -38,6 +39,5 @@ class Neo4jEmotionBootstrapRepository:
             Dict with emotion field keys (values may be None), or None when the
             character node does not exist.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_emotion_fields(session, npc_id)

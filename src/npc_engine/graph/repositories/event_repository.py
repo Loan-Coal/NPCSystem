@@ -19,9 +19,10 @@ from npc_engine.graph.event.event_emission_service import RoutineOverridePlan, e
 from npc_engine.graph.event.event_queries import get_characters_at_location, get_locations_by_tag
 from npc_engine.graph.event.event_writer import _EventNode
 from npc_engine.graph.knowledge.witnessed_service import record_witness
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jEventRepository:
+class Neo4jEventRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the event domain (EventGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -30,12 +31,11 @@ class Neo4jEventRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_locations_by_tag(self, *, location_tag: str) -> list[str]:
         """Open a session and return location ids carrying the given tag."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_locations_by_tag(session, location_tag)
 
     async def emit_event_atomic(
@@ -52,8 +52,7 @@ class Neo4jEventRepository:
         world_id: str,
     ) -> None:
         """Open a session and persist the event + side effects atomically."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await emit_event_atomic(
                 session,
                 event=event,
@@ -69,8 +68,7 @@ class Neo4jEventRepository:
 
     async def get_characters_at_location(self, *, location_id: str) -> list[str]:
         """Open a session and return ids of active characters at the location."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_characters_at_location(session, location_id)
 
     async def record_witnesses(
@@ -85,8 +83,7 @@ class Neo4jEventRepository:
         interpretation: str,
     ) -> None:
         """Open one session and record a WITNESSED edge for each witness."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             for witness_id in witness_ids:
                 await record_witness(
                     session,
@@ -110,8 +107,7 @@ class Neo4jEventRepository:
         tick_lag: int,
     ) -> None:
         """Open a session and record a CAUSED_BY edge from effect to cause."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await record_causation(
                 session,
                 effect_node_id=effect_node_id,

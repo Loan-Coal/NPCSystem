@@ -19,6 +19,7 @@ from npc_engine.config import Settings
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.graph_reader import get_npc_archetype, get_npc_voice_descriptor
 from npc_engine.graph.graph_writer import apply_relation_delta, ensure_relation_edge
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.scheduling.routine_queries import set_routine_override as _set_routine_override
 from npc_engine.graph.world_state.world_state_reader import get_world_state as _get_world_state
 from npc_engine.utils.errors import RelationEdgeNotFoundError
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 _logger = logging.getLogger(__name__)
 
 
-class Neo4jDialogueRepository:
+class Neo4jDialogueRepository(Neo4jRepositoryBase):
     """Graph-layer adapter for dialogue graph operations.
 
     Opens one Neo4j session per operation — the engine never holds a session.
@@ -44,7 +45,7 @@ class Neo4jDialogueRepository:
         Args:
             graph_db: Shared database connection pool.
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_npc_archetype(self, npc_id: str) -> str | None:
         """Fetch the archetype string for an NPC node.
@@ -54,8 +55,7 @@ class Neo4jDialogueRepository:
         Returns:
             Archetype string, or None if not set.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_npc_archetype(session, npc_id)
 
     async def get_npc_voice_descriptor(self, npc_id: str) -> str | None:
@@ -66,8 +66,7 @@ class Neo4jDialogueRepository:
         Returns:
             Voice descriptor string, or None if not set.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_npc_voice_descriptor(session, npc_id)
 
     async def get_world_state(self, world_id: str) -> WorldState | None:
@@ -78,8 +77,7 @@ class Neo4jDialogueRepository:
         Returns:
             WorldState model, or None if the node is absent.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await _get_world_state(session=session, world_id=world_id)
 
     async def apply_relation_deltas(
@@ -107,8 +105,7 @@ class Neo4jDialogueRepository:
             settings: Application settings forwarded to the graph writer.
         """
         first_contact = False
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             try:
                 await apply_relation_delta(
                     session=session,
@@ -146,11 +143,9 @@ class Neo4jDialogueRepository:
         settings: Settings,
     ) -> None:
         """Ensure edge exists then re-apply delta — called only on first-contact."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await ensure_relation_edge(session=session, src_id=npc_id, dst_id=player_id)
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await apply_relation_delta(
                 session=session,
                 settings=settings,
@@ -175,8 +170,7 @@ class Neo4jDialogueRepository:
             location_id: Location identifier to override with.
             expires_at_tick: Tick at which the override expires.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await _set_routine_override(
                 session=session,
                 character_id=character_id,

@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.emotion.emotion_writer import EmotionGraphWriter
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jEmotionRepository:
+class Neo4jEmotionRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for emotion write-through (EmotionGraphPort).
 
     Holds the long-lived GraphDB driver holder and opens one session per write, so it
@@ -30,7 +31,7 @@ class Neo4jEmotionRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
         self._writer = EmotionGraphWriter()
 
     async def write_emotion(
@@ -51,8 +52,7 @@ class Neo4jEmotionRepository:
             label: Current mood label string.
             tick: Current world-clock tick at which the update occurred.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await self._writer.write_emotion(
                 session=session,
                 npc_id=npc_id,

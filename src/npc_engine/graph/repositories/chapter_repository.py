@@ -29,9 +29,10 @@ from npc_engine.graph.narrative.chapter_writer import (
 )
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.faction.faction_queries import get_faction_standings_summary
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jChapterRepository:
+class Neo4jChapterRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the chapter domain (ChapterGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -40,46 +41,40 @@ class Neo4jChapterRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_current_chapter(self) -> dict[str, Any] | None:
         """Open a session and return the currently open chapter (or None)."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_current_chapter(session)
 
     async def count_completed_quests_since_tick(self, *, since_tick: int) -> int:
         """Open a session and count quests completed at or after since_tick."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await count_completed_quests_since_tick(session, since_tick=since_tick)
 
     async def get_completed_quests_since_tick(self, *, since_tick: int) -> list[dict[str, Any]]:
         """Open a session and return quests completed at or after since_tick."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_completed_quests_since_tick(session, since_tick=since_tick)
 
     async def get_max_beat_intensity_in_chapter(self, *, chapter_id: str) -> int:
         """Open a session and return the max narrative-beat intensity in a chapter."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_max_beat_intensity_in_chapter(session, chapter_id=chapter_id)
 
     async def get_recent_events_for_chapter(
         self, *, since_tick: int, limit: int = 10
     ) -> list[dict[str, Any]]:
         """Open a session and return recent events at or after since_tick."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_recent_events_for_chapter(
                 session, since_tick=since_tick, limit=limit
             )
 
     async def get_faction_standings_summary(self, *, limit: int = 5) -> list[dict[str, Any]]:
         """Open a session and return the top factions by power_score."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_faction_standings_summary(session, limit=limit)
 
     async def create_chapter(
@@ -92,8 +87,7 @@ class Neo4jChapterRepository:
         status: str = "open",
     ) -> str:
         """Open a session and create/upsert a CHAPTER node; return its id."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await create_chapter(
                 session,
                 chapter_id=chapter_id,
@@ -105,16 +99,14 @@ class Neo4jChapterRepository:
 
     async def close_chapter(self, *, chapter_id: str, ended_at_tick: int) -> None:
         """Open a session and mark a chapter closed."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await close_chapter(session, chapter_id=chapter_id, ended_at_tick=ended_at_tick)
 
     async def link_event_to_chapter(
         self, *, event_id: str, chapter_id: str, tick_id: int
     ) -> None:
         """Open a session and create the PART_OF_CHAPTER edge (idempotent)."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await link_event_to_chapter(
                 session, event_id=event_id, chapter_id=chapter_id, tick_id=tick_id
             )

@@ -4029,7 +4029,7 @@ base class comes first and funds the phase.
 
 ### Phase T39
 
-- [ ] **T39.1a** One session helper for the graph repositories: the base class, and repositories `chapter` to `event`
+- [x] **T39.1a** One session helper for the graph repositories: the base class, and repositories `chapter` to `event`
 Files: a new `src/npc_engine/graph/repositories/repository_base.py`; `chapter_repository.py`, `character_read_repository.py`, `dialogue_repository.py`, `economy_repository.py`, `emotion_bootstrap_repository.py`, `emotion_repository.py`, `event_repository.py` in `src/npc_engine/graph/repositories/`; tests in `tests/unit/graph/`.
 Deps: none
 Spec: D03-src-graph-001 (rule 7). 31 repository modules repeat `await self._graph_db.connect()` then
@@ -4046,7 +4046,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor, and `make check` is green.
-LOC: about −30 non-test (src).
+LOC: about −30 non-test (src). ✅ AUTO (T39.1a, 2026-12-07)
 
 - [ ] **T39.1b** Repositories `gossip` to `need` use the session helper
 Files: `gossip_repository.py`, `idempotency_repository.py`, `intent_repository.py`, `interaction_repository.py`, `investigation_repository.py`, `knowledge_repository.py`, `memory_consolidation_repository.py`, `memory_repository.py`, `need_repository.py` in `src/npc_engine/graph/repositories/`; tests in `tests/unit/graph/`.

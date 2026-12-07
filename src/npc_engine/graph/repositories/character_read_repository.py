@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from npc_engine.graph.character.character_reader import get_npc_ids as get_npc_ids_query
 from npc_engine.graph.infra.db import GraphDB
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jCharacterReadRepository:
+class Neo4jCharacterReadRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for character reads (CharacterReadPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -25,10 +26,9 @@ class Neo4jCharacterReadRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_npc_ids(self) -> list[str]:
         """Open a session and return the IDs of all active non-player Characters."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_npc_ids_query(session)

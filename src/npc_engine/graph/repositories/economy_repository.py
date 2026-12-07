@@ -21,9 +21,10 @@ from npc_engine.graph.economy.pricing_queries import (
     get_character_location_id,
     get_character_location_type,
 )
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jEconomyRepository:
+class Neo4jEconomyRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the economy domain (EconomyGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -32,32 +33,28 @@ class Neo4jEconomyRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_character_location_type(self, *, character_id: str) -> str | None:
         """Open a session and return the character's location TYPE, or None."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_character_location_type(session, character_id)
 
     async def get_character_location_id(self, *, character_id: str) -> str | None:
         """Open a session and return the character's location id, or None."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_character_location_id(session, character_id)
 
     async def get_active_event_types_at_location(
         self, *, location_id: str, since_tick: int
     ) -> list[str]:
         """Open a session and return active event types at a location since a tick."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_active_event_types_at_location(session, location_id, since_tick)
 
     async def check_faction_membership(self, *, buyer_id: str, seller_id: str) -> bool:
         """Open a session and return whether buyer and seller share a faction."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await check_faction_membership(session, buyer_id, seller_id)
 
     async def transfer_item_atomic(
@@ -73,8 +70,7 @@ class Neo4jEconomyRepository:
         transfer_kind: str,
     ) -> None:
         """Open a session and transfer an item atomically."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await transfer_item_atomic(
                 session,
                 source_id=source_id,
@@ -100,8 +96,7 @@ class Neo4jEconomyRepository:
         transfer_kind: str,
     ) -> None:
         """Open a session and transfer currency atomically."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await transfer_currency_atomic(
                 session,
                 source_id=source_id,
