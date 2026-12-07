@@ -155,38 +155,26 @@ class Neo4jIdempotencyRepository(Neo4jRepositoryBase):
                 updated_at=updated_at,
             )
 
-    async def mark_failed_terminal(
+    async def release_pending(
         self,
         *,
         idempotency_key: str,
         resource_scope: str,
         request_hash: str,
-        status_code: int,
-        response_body: str,
-        response_hash: str,
-        updated_at: str,
     ) -> None:
-        """Mark a record as permanently failed.
+        """Delete the pending record so a failed request can be retried.
 
         Args:
             idempotency_key: Client-supplied idempotency key.
             resource_scope: Method+path scope string.
             request_hash: SHA-256 hex digest of the original request.
-            status_code: HTTP status code of the failed response.
-            response_body: Serialised response body string.
-            response_hash: SHA-256 hex digest of the response.
-            updated_at: ISO-8601 update timestamp.
         """
         async with self._session() as session:
-            await self._store.mark_failed_terminal(
+            await self._store.release_pending(
                 session=session,
                 idempotency_key=idempotency_key,
                 resource_scope=resource_scope,
                 request_hash=request_hash,
-                status_code=status_code,
-                response_body=response_body,
-                response_hash=response_hash,
-                updated_at=updated_at,
             )
 
     async def delete_expired(self, *, now_iso: str) -> int:

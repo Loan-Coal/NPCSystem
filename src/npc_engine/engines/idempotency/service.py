@@ -52,6 +52,15 @@ class IdempotencyServiceProtocol(Protocol):
         response_body: str,
     ) -> None: ...
 
+    async def release(
+        self,
+        *,
+        idempotency_key: str,
+        method: str,
+        path: str,
+        request_hash: str,
+    ) -> None: ...
+
     async def cleanup_expired(self) -> int: ...
 
 
@@ -148,9 +157,10 @@ class IdempotencyService:
         status_code: int,
         response_body: str,
     ) -> None:
-        """Persist the final response for a completed or failed-terminal request.
+        """Persist a completed response, or release the key on server error.
 
-        Server errors (5xx) are stored as failed_terminal; all other responses as completed.
+        Server errors (5xx) release the pending record so the client can retry;
+        all other responses are stored as completed.
 
         Args:
             idempotency_key: Client-supplied idempotency key header value.
@@ -160,22 +170,19 @@ class IdempotencyService:
             status_code: HTTP status code of the response.
             response_body: Serialised response body string.
         """
-        now_iso = datetime.now(timezone.utc).isoformat()
-        resp_hash = _response_hash(status_code=status_code, response_body=response_body)
         scope = _resource_scope(method=method, path=path)
 
         if status_code >= STATUS_SERVER_ERROR:
-            await self._store.mark_failed_terminal(
+            await self.release(
                 idempotency_key=idempotency_key,
-                resource_scope=scope,
+                method=method,
+                path=path,
                 request_hash=request_hash,
-                status_code=status_code,
-                response_body=response_body,
-                response_hash=resp_hash,
-                updated_at=now_iso,
             )
             return
 
+        now_iso = datetime.now(timezone.utc).isoformat()
+        resp_hash = _response_hash(status_code=status_code, response_body=response_body)
         await self._store.mark_completed(
             idempotency_key=idempotency_key,
             resource_scope=scope,
@@ -184,6 +191,29 @@ class IdempotencyService:
             response_body=response_body,
             response_hash=resp_hash,
             updated_at=now_iso,
+        )
+
+    async def release(
+        self,
+        *,
+        idempotency_key: str,
+        method: str,
+        path: str,
+        request_hash: str,
+    ) -> None:
+        """Delete the pending record so a failed request can be retried.
+
+        Args:
+            idempotency_key: Client-supplied idempotency key header value.
+            method: HTTP method of the original request.
+            path: Request path of the original request.
+            request_hash: SHA-256 hex digest computed during preflight.
+        """
+        scope = _resource_scope(method=method, path=path)
+        await self._store.release_pending(
+            idempotency_key=idempotency_key,
+            resource_scope=scope,
+            request_hash=request_hash,
         )
 
     async def cleanup_expired(self) -> int:

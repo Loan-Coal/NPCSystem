@@ -1,9 +1,8 @@
 """
 test_idempotency_repository_integration.py — Integration tests for Neo4jIdempotencyRepository.
 
-Covers the 7 public methods that T11.2 identified as having no unit-or-integration path:
-ensure_constraints, get_record, create_pending_if_absent, upsert_pending, mark_completed,
-mark_failed_terminal, delete_expired.
+Covers the public methods: ensure_constraints, get_record, create_pending_if_absent,
+upsert_pending, mark_completed, release_pending, delete_expired.
 
 Does NOT: test IdempotencyService business logic (replay, conflict).
 
@@ -202,32 +201,90 @@ async def test_mark_completed_sets_status() -> None:
 
 
 @pytest.mark.asyncio
-async def test_mark_failed_terminal_sets_status() -> None:
-    """mark_failed_terminal transitions a pending record to failed_terminal status."""
+async def test_release_pending_deletes_pending_record() -> None:
+    """release_pending deletes a pending record so the client can retry."""
     repo = _make_repo()
     key = f"key-{uuid4()}"
-    scope = "POST /fail"
+    scope = "POST /release"
     try:
         await repo.create_pending_if_absent(
             idempotency_key=key,
             resource_scope=scope,
-            request_hash="rhash-f",
+            request_hash="rhash-r",
             created_at=_now_iso(),
             expires_at=_future_iso(),
             pending_timeout_seconds=30,
         )
-        await repo.mark_failed_terminal(
+        await repo.release_pending(
             idempotency_key=key,
             resource_scope=scope,
-            request_hash="rhash-f",
-            status_code=500,
-            response_body='{"error": "server error"}',
-            response_hash="resp-fail-hash",
+            request_hash="rhash-r",
+        )
+        record = await repo.get_record(idempotency_key=key, resource_scope=scope)
+        assert record is None
+    finally:
+        await repo._graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_release_pending_ignores_completed_record() -> None:
+    """release_pending does not delete a completed record (wrong status)."""
+    repo = _make_repo()
+    key = f"key-{uuid4()}"
+    scope = "POST /release-completed"
+    try:
+        await repo.create_pending_if_absent(
+            idempotency_key=key,
+            resource_scope=scope,
+            request_hash="rhash-c",
+            created_at=_now_iso(),
+            expires_at=_future_iso(),
+            pending_timeout_seconds=30,
+        )
+        await repo.mark_completed(
+            idempotency_key=key,
+            resource_scope=scope,
+            request_hash="rhash-c",
+            status_code=200,
+            response_body='{"ok": true}',
+            response_hash="resp-hash",
             updated_at=_now_iso(),
+        )
+        await repo.release_pending(
+            idempotency_key=key,
+            resource_scope=scope,
+            request_hash="rhash-c",
         )
         record = await repo.get_record(idempotency_key=key, resource_scope=scope)
         assert record is not None
-        assert record.status == "failed_terminal"
+        assert record.status == "completed"
+    finally:
+        await repo._graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_release_pending_ignores_pending_record_with_different_hash() -> None:
+    """release_pending does not delete a pending record whose hash does not match."""
+    repo = _make_repo()
+    key = f"key-{uuid4()}"
+    scope = "POST /release-hash"
+    try:
+        await repo.create_pending_if_absent(
+            idempotency_key=key,
+            resource_scope=scope,
+            request_hash="rhash-original",
+            created_at=_now_iso(),
+            expires_at=_future_iso(),
+            pending_timeout_seconds=30,
+        )
+        await repo.release_pending(
+            idempotency_key=key,
+            resource_scope=scope,
+            request_hash="rhash-other",
+        )
+        record = await repo.get_record(idempotency_key=key, resource_scope=scope)
+        assert record is not None
+        assert record.status == "pending"
     finally:
         await repo._graph_db.close()
 

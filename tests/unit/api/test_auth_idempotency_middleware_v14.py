@@ -25,8 +25,10 @@ class _IdempotencyServiceStub:
     def __init__(self, preflight_result: IdempotencyPreflightResult):
         self.preflight_result = preflight_result
         self.finalize_calls = 0
+        self.release_calls = 0
         self.preflight_payloads: list[dict] = []
         self.finalize_payloads: list[dict] = []
+        self.release_payloads: list[dict] = []
 
     async def preflight(self, **kwargs) -> IdempotencyPreflightResult:
         self.preflight_payloads.append(kwargs)
@@ -35,6 +37,10 @@ class _IdempotencyServiceStub:
     async def finalize(self, **kwargs) -> None:
         self.finalize_calls += 1
         self.finalize_payloads.append(kwargs)
+
+    async def release(self, **kwargs) -> None:
+        self.release_calls += 1
+        self.release_payloads.append(kwargs)
 
 
 def _build_app(
@@ -269,3 +275,31 @@ def test_valid_idempotency_key_is_exposed_on_request_state_for_downstream_paths(
     assert response.status_code == 200
     assert response.json()["idempotency_key"] == key
     assert response.json()["idempotency_request_hash"] == "hash-123"
+
+
+def test_unhandled_exception_in_route_calls_release_then_re_raises() -> None:
+    """When call_next raises and preflight was proceed, release must be called."""
+    from fastapi import FastAPI
+
+    service = _IdempotencyServiceStub(
+        preflight_result=IdempotencyPreflightResult(
+            decision="proceed",
+            request_hash="hash-err",
+        )
+    )
+    settings = Settings(
+        API_KEY_SECRET=AUTH_SECRET,
+        IDEMPOTENCY_ENFORCE_HEADER=True,
+    )
+    app = FastAPI()
+    app.add_middleware(ApiKeyMiddleware, settings=settings, idempotency_service=service)
+
+    @app.post("/v1/dialogue")
+    async def boom() -> dict:
+        raise RuntimeError("route error")
+
+    client = TestClient(app, raise_server_exceptions=False)
+    client.post("/v1/dialogue", headers={**AUTH_HEADER, "X-Idempotency-Key": str(uuid4())})
+
+    assert service.release_calls == 1
+    assert service.release_payloads[0]["request_hash"] == "hash-err"

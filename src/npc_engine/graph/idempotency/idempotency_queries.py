@@ -61,6 +61,12 @@ SET r.status = $status,
 RETURN count(r) AS updated_count
 """
 
+CYPHER_RELEASE_PENDING = """
+MATCH (r:IdempotencyRecord {idempotency_key: $idempotency_key, resource_scope: $resource_scope})
+WHERE r.request_hash = $request_hash AND r.status = 'pending'
+DELETE r
+"""
+
 CYPHER_DELETE_EXPIRED = """
 MATCH (r:IdempotencyRecord)
 WHERE r.expires_at < datetime($now_iso)

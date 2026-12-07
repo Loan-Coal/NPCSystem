@@ -17,6 +17,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp
 
 from npc_engine.auth.api_key import resolve_scope_from_authorization
+from npc_engine.utils.logging import get_logger
 from npc_engine.api.errors import ErrorBody, ErrorEnvelope
 from npc_engine.auth.middleware_helpers import (
     HTTP_STATUS_BAD_REQUEST,
@@ -44,6 +45,9 @@ from npc_engine.engines.idempotency.models import IdempotencyPreflightResult
 from npc_engine.engines.idempotency.service import IdempotencyServiceProtocol
 from npc_engine.utils.errors import AuthError, IdempotencyKeyInvalidError, IdempotencyKeyRequiredError
 from npc_engine.utils.metrics import route_label_from_path
+
+
+_LOG = get_logger(__name__)
 
 
 class ApiKeyMiddleware(BaseHTTPMiddleware):
@@ -168,6 +172,14 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
             return replayable_response
         except Exception:
             _record_request_observability(request=request, request_id=request_id, route_label=route_label, status_code=500, started_at=started_at)
+            if preflight_result is not None and preflight_result.decision == "proceed" and self._idempotency_service is not None:
+                try:
+                    await self._idempotency_service.release(
+                        idempotency_key=idempotency_key, method=request.method,
+                        path=request.url.path, request_hash=preflight_result.request_hash,
+                    )
+                except Exception:
+                    _LOG.warning("idempotency release failed after unhandled exception")
             raise
 
     async def dispatch(self, request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:

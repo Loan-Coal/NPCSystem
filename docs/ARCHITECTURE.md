@@ -250,7 +250,7 @@ v1.4 introduces middleware + persistence idempotency behavior in `auth/middlewar
 - Invalid format response: HTTP 422 + `IDEMPOTENCY_KEY_INVALID`
 - Preflight decisions: `proceed`, `replay`, `conflict`, `in_flight`
 - Persistence backend: Neo4j `IdempotencyRecord` keyed by `(idempotency_key, resource_scope)`
-- Finalization stores terminal response (`completed` or `failed_terminal`) for replay safety
+- Finalization stores `completed` responses for replay; server errors (5xx) release the key so the client can retry
 - Expired record cleanup runs in background (`IDEMPOTENCY_CLEANUP_INTERVAL_SECONDS`)
 - Scope/auth behavior is unchanged: auth still resolves before idempotency checks
 - `OPTIONS` preflight requests are always exempt

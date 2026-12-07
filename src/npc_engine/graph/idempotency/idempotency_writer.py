@@ -18,6 +18,7 @@ from npc_engine.graph.idempotency.idempotency_queries import (
     CYPHER_ENSURE_IDEMPOTENCY_CONSTRAINT,
     CYPHER_GET_RECORD,
     CYPHER_MARK_COMPLETE,
+    CYPHER_RELEASE_PENDING,
     CYPHER_UPSERT_PENDING,
 )
 
@@ -184,44 +185,29 @@ class Neo4jIdempotencyStore:
             updated_at=updated_at,
         )
 
-    async def mark_failed_terminal(
+    async def release_pending(
         self,
         session: AsyncSession,
         *,
         idempotency_key: str,
         resource_scope: str,
         request_hash: str,
-        status_code: int,
-        response_body: str,
-        response_hash: str,
-        updated_at: str,
     ) -> None:
-        """Mark an idempotency record as permanently failed.
+        """Delete the pending record for a failed request so the client can retry.
 
         Args:
             session: Active Neo4j async session.
             idempotency_key: Client-supplied idempotency key.
             resource_scope: Method+path scope string.
             request_hash: SHA-256 hex digest of the original request.
-            status_code: HTTP status code of the failed response.
-            response_body: Serialised response body string.
-            response_hash: SHA-256 hex digest of the response.
-            updated_at: ISO-8601 update timestamp.
-
-        Raises:
-            RuntimeError: If no matching record is found to update.
         """
-        await _mark_terminal(
-            session=session,
-            status="failed_terminal",
+        result = await session.run(
+            CYPHER_RELEASE_PENDING,
             idempotency_key=idempotency_key,
             resource_scope=resource_scope,
             request_hash=request_hash,
-            status_code=status_code,
-            response_body=response_body,
-            response_hash=response_hash,
-            updated_at=updated_at,
         )
+        await result.consume()
 
     async def delete_expired(self, session: AsyncSession, *, now_iso: str) -> int:
         """Delete all records whose expires_at is before now_iso.

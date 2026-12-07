@@ -110,27 +110,17 @@ class _StoreStub:
             }
         )
 
-    async def mark_failed_terminal(
+    async def release_pending(
         self,
         *,
         idempotency_key: str,
         resource_scope: str,
         request_hash: str,
-        status_code: int,
-        response_body: str,
-        response_hash: str,
-        updated_at: str,
     ) -> None:
         key = (idempotency_key, resource_scope)
-        self.records[key] = self.records[key].model_copy(
-            update={
-                "status": "failed_terminal",
-                "response_status_code": status_code,
-                "response_body": response_body,
-                "response_hash": response_hash,
-                "updated_at": updated_at,
-            }
-        )
+        record = self.records.get(key)
+        if record is not None and record.request_hash == request_hash and record.status == "pending":
+            del self.records[key]
 
     async def delete_expired(self, *, now_iso: str) -> int:
         now = datetime.fromisoformat(now_iso)

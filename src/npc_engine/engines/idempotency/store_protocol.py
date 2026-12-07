@@ -112,27 +112,19 @@ class IdempotencyStoreProtocol(Protocol):
         """
         ...
 
-    async def mark_failed_terminal(
+    async def release_pending(
         self,
         *,
         idempotency_key: str,
         resource_scope: str,
         request_hash: str,
-        status_code: int,
-        response_body: str,
-        response_hash: str,
-        updated_at: str,
     ) -> None:
-        """Mark a record as permanently failed.
+        """Delete the pending record so a failed request can be retried.
 
         Args:
             idempotency_key: Client-supplied idempotency key.
             resource_scope: Method+path scope string.
             request_hash: SHA-256 hex digest of the original request.
-            status_code: HTTP status code of the failed response.
-            response_body: Serialised response body string.
-            response_hash: SHA-256 hex digest of the response.
-            updated_at: ISO-8601 update timestamp.
         """
         ...
 

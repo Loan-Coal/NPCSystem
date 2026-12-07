@@ -4751,7 +4751,7 @@ Every design choice is made in DEC-381 to DEC-386, and each task block holds wha
 
 *Groundwork.*
 
-- [ ] **T42.1a** A failed request releases its idempotency key
+- [x] **T42.1a** A failed request releases its idempotency key
 Pre-approved: public-interface · owner 2026-12-07 · DEC-383
 Files: `src/npc_engine/engines/idempotency/service.py`; `src/npc_engine/engines/idempotency/store_protocol.py`;
 `src/npc_engine/graph/idempotency/idempotency_writer.py`; `src/npc_engine/graph/repositories/idempotency_repository.py`;
@@ -4783,7 +4783,7 @@ Validation:
 
 Done when: an integration test proves `release_pending` deletes a pending record, and leaves a completed one and a pending
 one with another hash; `make check` is green.
-LOC: about −10 non-test.
+LOC: about −10 non-test. ✅ AUTO (T42.1a, 2026-12-07)
 
 - [ ] **T42.1b** A crashed tick engine is retried, not marked done
 Pre-approved: public-interface · owner 2026-12-07 · DEC-383

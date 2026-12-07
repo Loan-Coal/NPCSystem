@@ -167,7 +167,7 @@ R3 limits and warnings:
 | `idempotency_key` | string (UUIDv4) | yes | Request idempotency key from header |
 | `resource_scope` | string | yes | Method+path scope (`METHOD:/v1/...`) |
 | `request_hash` | string (sha256) | yes | Hash of method/path/query/body |
-| `status` | enum | yes | `pending`, `completed`, `failed_terminal` |
+| `status` | enum | yes | `pending`, `completed` (server errors release the key; `failed_terminal` may appear in legacy records) |
 | `response_status_code` | int | no | Cached terminal HTTP status for replay |
 | `response_body` | string | no | Cached terminal response body for replay |
 | `response_hash` | string (sha256) | no | Integrity hash of status+body |

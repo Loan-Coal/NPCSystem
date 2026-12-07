@@ -96,28 +96,17 @@ class _StoreStub:
             }
         )
 
-    async def mark_failed_terminal(
+    async def release_pending(
         self,
         *,
         idempotency_key: str,
         resource_scope: str,
         request_hash: str,
-        status_code: int,
-        response_body: str,
-        response_hash: str,
-        updated_at: str,
     ) -> None:
         key = (idempotency_key, resource_scope)
-        record = self.records[key]
-        self.records[key] = record.model_copy(
-            update={
-                "status": "failed_terminal",
-                "response_status_code": status_code,
-                "response_body": response_body,
-                "response_hash": response_hash,
-                "updated_at": updated_at,
-            }
-        )
+        record = self.records.get(key)
+        if record is not None and record.request_hash == request_hash and record.status == "pending":
+            del self.records[key]
 
     async def delete_expired(self, *, now_iso: str) -> int:
         now = datetime.fromisoformat(now_iso)
@@ -274,7 +263,8 @@ async def test_preflight_overwrites_pending_when_timeout_expired() -> None:
 
 
 @pytest.mark.asyncio
-async def test_finalize_marks_failed_terminal_for_server_errors() -> None:
+async def test_finalize_server_error_releases_pending_record() -> None:
+    """A 5xx finalize deletes the pending record so the client can retry."""
     store = _StoreStub()
     service = _build_service(store=store)
     key = "01234567-89ab-4def-8123-456789abcdef"
@@ -295,8 +285,41 @@ async def test_finalize_marks_failed_terminal_for_server_errors() -> None:
         response_body='{"detail":"boom"}',
     )
 
-    record = store.records[(key, "POST:/v1/dialogue")]
-    assert record.status == "failed_terminal"
+    assert (key, "POST:/v1/dialogue") not in store.records
+
+
+@pytest.mark.asyncio
+async def test_finalize_5xx_releases_key_so_retry_returns_proceed() -> None:
+    """After a 5xx finalize, a retry with the same key and body must return proceed."""
+    store = _StoreStub()
+    service = _build_service(store=store)
+    key = "01234567-89ab-4def-8123-456789abcdef"
+
+    preflight = await service.preflight(
+        idempotency_key=key,
+        method="POST",
+        path="/v1/dialogue",
+        query_string="",
+        body_bytes=b'{"x":1}',
+    )
+    await service.finalize(
+        idempotency_key=key,
+        method="POST",
+        path="/v1/dialogue",
+        request_hash=preflight.request_hash,
+        status_code=503,
+        response_body='{"error": "timeout"}',
+    )
+
+    retry = await service.preflight(
+        idempotency_key=key,
+        method="POST",
+        path="/v1/dialogue",
+        query_string="",
+        body_bytes=b'{"x":1}',
+    )
+
+    assert retry.decision == "proceed"
 
 
 @pytest.mark.asyncio
