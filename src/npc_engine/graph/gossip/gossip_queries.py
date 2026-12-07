@@ -22,7 +22,6 @@ from npc_engine.graph.infra.relationships import (
 from npc_engine.graph.gossip.gossip_write_queries import (  # noqa: F401
     fetch_relation_log,
     update_relation_log,
-    write_knowledge_propagation,
     write_secret_propagation,
 )
 

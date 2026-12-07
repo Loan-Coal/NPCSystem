@@ -1,0 +1,8 @@
+edge_type: HEARD_ACCOUNT
+src_type: character
+dst_type: event
+fields:
+  source_character_id: { type: str, required: true }
+  account: { type: str, required: true }
+  distortion_level: { type: int, required: true, range: [0, 100] }
+  told_at_tick: { type: int, required: true }

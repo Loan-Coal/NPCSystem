@@ -6,6 +6,7 @@ Does NOT: contain query logic; purely declarative string constants.
 from __future__ import annotations
 
 KNOWS_ABOUT: str = "KNOWS_ABOUT"
+HEARD_ACCOUNT: str = "HEARD_ACCOUNT"
 KNOWS_SECRET: str = "KNOWS_SECRET"
 RELATES_TO: str = "RELATES_TO"
 LOCATED_AT: str = "LOCATED_AT"

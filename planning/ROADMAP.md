@@ -5079,7 +5079,7 @@ LOC: about +3 non-test.
 
 *An NPC holds several versions of an event (DEC-382).*
 
-- [ ] **T44.1** Gossip adds a version and never overwrites what an NPC knows
+- [x] **T44.1** Gossip adds a version and never overwrites what an NPC knows
 Pre-approved: graph-schema, public-interface · owner 2026-12-07 · DEC-382
 Files: `src/npc_engine/graph/gossip/gossip_batch_queries.py`; `src/npc_engine/graph/gossip/gossip_write_queries.py`;
 `src/npc_engine/graph/infra/relationships.py`; a new `src/npc_engine/type_registry/base_edges/heard_account.yaml`;
@@ -5124,7 +5124,7 @@ Validation:
 
 Done when: the integration test proves the witness keeps the truth, two tellers give two `HEARD_ACCOUNT` edges, the same teller
 twice gives one updated edge, and a first-time listener gets both edges; `make check` is green.
-LOC: about −20 non-test.
+LOC: about −20 non-test. ✅ AUTO (T44.1, 2026-12-07)
 
 - [ ] **T44.2** The known-event read returns `firsthand` and `other_accounts`
 Pre-approved: public-interface · owner 2026-12-07 · DEC-382

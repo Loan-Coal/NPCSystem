@@ -485,6 +485,27 @@ Records that a character has knowledge (factual or rumor) about an event.
 
 ---
 
+### HEARD_ACCOUNT (Character → Event)
+
+Records one teller's version of an event as heard by the receiver. Multiple tellers for the
+same event produce multiple `HEARD_ACCOUNT` edges, each keyed by `source_character_id`. The
+same teller re-telling the same event to the same receiver updates the single edge.
+
+This edge is **additive only**: it never overwrites `KNOWS_ABOUT`. A witness who already holds
+direct knowledge (`KNOWS_ABOUT`) may accumulate several `HEARD_ACCOUNT` edges from other NPCs
+without having their direct knowledge mutated.
+
+| Property | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `source_character_id` | string | yes | — | Character who told this version |
+| `account` | string | yes | — | The (possibly distorted) account as told |
+| `distortion_level` | int [0–100] | yes | — | Distortion magnitude of this telling |
+| `told_at_tick` | int | yes | — | Tick when this account was delivered |
+
+**Merge key:** `(receiver, source_character_id, event)` — unique per teller/event pair.
+
+---
+
 ### LOCATED_AT (Character → Location)
 
 Records current location of a character. This edge is the **sole source of truth** for location — there is no scalar `current_location_id` property on Character nodes.

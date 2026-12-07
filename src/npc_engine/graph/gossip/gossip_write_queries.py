@@ -8,23 +8,12 @@ from __future__ import annotations
 
 from neo4j import AsyncSession
 
-from npc_engine.graph.infra.labels import CHARACTER, EVENT, SECRET
-from npc_engine.graph.infra.relationships import KNOWS_ABOUT, KNOWS_SECRET, RELATES_TO
+from npc_engine.graph.infra.labels import CHARACTER, SECRET
+from npc_engine.graph.infra.relationships import KNOWS_SECRET, RELATES_TO
 
 # ---------------------------------------------------------------------------
 # Query constants
 # ---------------------------------------------------------------------------
-
-CYPHER_PROPAGATE_KNOWLEDGE = f"""
-MATCH (receiver:{CHARACTER} {{id: $receiver_id}}), (event:{EVENT} {{id: $event_id}})
-MERGE (receiver)-[k:{KNOWS_ABOUT}]->(event)
-SET k.knowledge_state = $knowledge_state,
-    k.distortion_type = $distortion_type,
-    k.distortion_level = $distortion_level,
-    k.distorted_summary = $distorted_summary,
-    k.learned_at_tick = $tick_id,
-    k.source_character_id = $source_character_id
-"""
 
 CYPHER_PROPAGATE_SECRET = f"""
 MATCH (receiver:{CHARACTER} {{id: $receiver_id}}), (secret:{SECRET} {{id: $secret_id}})
@@ -55,43 +44,6 @@ RETURN 1 AS updated
 # ---------------------------------------------------------------------------
 # Query functions
 # ---------------------------------------------------------------------------
-
-
-async def write_knowledge_propagation(
-    session: AsyncSession,
-    receiver_id: str,
-    event_id: str,
-    knowledge_state: str,
-    distortion_type: str | None,
-    distortion_level: float,
-    distorted_summary: str,
-    tick_id: int,
-    source_character_id: str,
-) -> None:
-    """Merge a KNOWS_ABOUT edge from receiver to event with full distortion metadata.
-
-    Args:
-        session: Active Neo4j async session.
-        receiver_id: Character node ID receiving the knowledge.
-        event_id: Event node ID being propagated.
-        knowledge_state: "knows" or "rumor".
-        distortion_type: Distortion label, or None for clean propagation.
-        distortion_level: Float distortion magnitude.
-        distorted_summary: Possibly distorted event summary.
-        tick_id: Current game tick.
-        source_character_id: Character node ID that shared the knowledge.
-    """
-    await session.run(
-        CYPHER_PROPAGATE_KNOWLEDGE,
-        receiver_id=receiver_id,
-        event_id=event_id,
-        knowledge_state=knowledge_state,
-        distortion_type=distortion_type,
-        distortion_level=distortion_level,
-        distorted_summary=distorted_summary,
-        tick_id=tick_id,
-        source_character_id=source_character_id,
-    )
 
 
 async def write_secret_propagation(

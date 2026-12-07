@@ -9,7 +9,7 @@ const NpcGraph = (() => {
   const NODE_TYPES = ["Character", "Location", "Faction", "Event"];
   // Relationship types whose endpoints are among the four node types above.
   const EDGE_TYPES = [
-    "MEMBER_OF", "LOCATED_AT", "KNOWS_ABOUT", "STANDS_WITH",
+    "MEMBER_OF", "LOCATED_AT", "KNOWS_ABOUT", "HEARD_ACCOUNT", "STANDS_WITH",
     "OPPOSES", "PART_OF", "CONTROLS", "OCCUPIES", "PARTICIPATED_IN",
   ];
   const COLORS = {

@@ -46,6 +46,7 @@ _RAG_RECENCY_DAYS_HARD: float = 72.0   # wall-clock: full decay over N real hour
 # where the neighbor provides semantically related context to the seed node.
 _EXPANSION_EDGE_TYPES = frozenset({
     "KNOWS_ABOUT",
+    "HEARD_ACCOUNT",
     "CAUSED_BY",
     "WITNESSED",
     "BELIEVED_RUMOR",

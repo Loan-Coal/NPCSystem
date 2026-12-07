@@ -14,6 +14,7 @@ _CHARACTER = "Character"
 _EVENT = "Event"
 _SECRET = "Secret"
 _KNOWS_ABOUT = "KNOWS_ABOUT"
+_HEARD_ACCOUNT = "HEARD_ACCOUNT"
 _KNOWS_SECRET = "KNOWS_SECRET"
 _RELATES_TO = "RELATES_TO"
 
@@ -55,15 +56,15 @@ RETURN pair.sharer_id        AS sharer_id,
 
 CYPHER_BATCH_PROPAGATE_KNOWLEDGE = f"""
 UNWIND $writes AS w
-MATCH (receiver:{_CHARACTER} {{id: w.receiver_id}}), (event:{_EVENT} {{id: w.event_id}})
+MATCH (receiver:{_CHARACTER} {{id: w.receiver_id}})
+MATCH (event:{_EVENT} {{id: w.event_id}})
 MERGE (receiver)-[k:{_KNOWS_ABOUT}]->(event)
-ON CREATE SET k.source_character_id = w.source_character_id,
-              k.learned_at_tick = w.tick_id
-SET k.knowledge_state = w.knowledge_state,
-    k.distortion_type = w.distortion_type,
-    k.distortion_level = w.distortion_level,
-    k.distorted_summary = w.distorted_summary,
-    k.learned_at_tick = CASE WHEN k.learned_at_tick IS NULL THEN w.tick_id ELSE k.learned_at_tick END
+ON CREATE SET k.knowledge_state = w.knowledge_state, k.distortion_type = w.distortion_type,
+              k.distortion_level = w.distortion_level, k.distorted_summary = w.distorted_summary,
+              k.learned_at_tick = w.tick_id, k.source_character_id = w.source_character_id
+MERGE (receiver)-[h:{_HEARD_ACCOUNT} {{source_character_id: w.source_character_id}}]->(event)
+SET h.account = coalesce(w.distorted_summary, event.summary, ''),
+    h.distortion_level = toInteger(coalesce(w.distortion_level, 0)), h.told_at_tick = w.tick_id
 """
 
 # ---------------------------------------------------------------------------
