@@ -1,0 +1,23 @@
+Context read latency, with and without PartialDialogueContextCache (DEC-386)
+============================================================================
+Date: 2026-12-07. Stack: npcsystem-eval at acefac06, demo world (15 characters), before T41.8.
+Timed inside the app container. 45 builds per row (3 NPCs x 15), after one warm-up build per NPC.
+
+                        median     p95      queries
+no cache, RAG off       104.8 ms   215.5 ms   24
+cache hit, RAG off       35.1 ms    39.0 ms   10
+no cache, RAG on        106.0 ms   116.0 ms   25
+cache hit, RAG on        53.8 ms    58.9 ms   11
+
+Reads the cache skips, one by one:   42.3 ms
+The same reads in parallel:          31.2 ms
+Empty query round trip:               2.2 ms
+
+First build after a Neo4j restart (RAG off): 6794 ms, of which 6514 ms in 24 queries.
+Slowest first query: 2569 ms (the character bundle). The cache is empty then, so it cannot help.
+
+Nine live POST /v1/dialogue turns (qwen2.5:7b): 43.0 s server time, 39.8 s of it in the LLM (93%).
+Mean turn 4.8 s.
+
+New connection from Windows, GET /health: localhost 2.5-2.6 s, 127.0.0.1 0.5-0.6 s.
+The published port binds 127.0.0.1 only. The likely cause is that localhost tries ::1 first (not traced).

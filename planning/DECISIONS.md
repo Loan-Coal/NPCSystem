@@ -9790,3 +9790,97 @@ not drop those, contrary to DEC-379. Disabling skills saves nothing: they were a
 
 **Not done.** Replacing the CLI's default system prompt saves about 6.5k more, but drops its tool-use and safety
 instructions from unattended sessions. `planning/CLAUDE.md` stays: it holds the binding rules.
+
+## DEC-381: An LLM failure is an error, and saves nothing
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Supersedes:** DEC-251's degradation ladder · **Tasks:** T43
+
+**Context.** When the LLM fails, the player gets canned text that looks like a normal reply, and the failed turn is saved as
+if the NPC had said it. A client cannot tell the two apart without reading `degradation_level`.
+
+**Decision.**
+- REST answers 503 and the WS route sends an `error` frame, with the same code: `llm_unavailable`, `llm_timeout`,
+  `llm_invalid_output` (after one retry) or `llm_output_blocked` (content rating).
+- A turn that fails this way writes nothing: no session turn, relation, emotion, memory or knowledge.
+- The `graph_only` and `canned` tiers, `degradation_level` and `CANNED_RESPONSES_DIR` are deleted. The canned YAML files stay,
+  because the evals read them to judge old generations. `graceful_degradation` stays: four tick engines use it.
+- `/readiness` is `degraded` when the configured model is not installed, not only when Ollama is down.
+- The deprecation window in `docs/API_STABILITY.md` is waived for the removed field: nothing has been released yet.
+
+**Accepted gaps.** The writes after a good reply are separate transactions, so Neo4j failing midway can still save part of a turn.
+
+## DEC-382: An NPC holds several versions of an event
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Tasks:** T44
+
+**Context.** Gossip overwrites the receiver's `KNOWS_ABOUT` edge, so one distorted re-tell erases what an eyewitness saw
+(ISSUE-383). The owner wants an NPC to hold the truth and each version it was told, with who told it.
+
+**Decision.**
+- `KNOWS_ABOUT` is the NPC's own account. The first telling creates it; later gossip never changes it.
+- A new engine-written edge `HEARD_ACCOUNT` (character → event) holds one version per teller. The same teller updates
+  their own version only.
+- NPCs re-tell their own account. A corrected account stays corrected.
+- Dialogue shows the own account plus the two newest differing versions with the teller's name. The prompt says to believe
+  the own account over them.
+
+**Accepted gaps.** `Rumor` nodes partly overlap with this and are untouched (ISSUE-420).
+
+## DEC-383: `POST /v1/action` is the one way a game changes the world
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Amends:** DEC-348 · **Tasks:** T42.1-T42.3, T45.7-T45.12, T45.14
+
+**Context.** DEC-348 deleted the player-action routes because nothing in this repo called them. The Unity game needs them, and
+now counts as a consumer.
+
+**Decision.**
+- One route, body `{action_id, player_id, action}`, nine action types: `move`, `buy`, `sell`, `give_item`,
+  `change_relationship`, `change_reputation`, `report_event`, `accept_quest`, `complete_quest`. Each does one thing; the game
+  composes them.
+- `action_id` is a client UUID. The same id and body replays the stored result; a different body is 409. The route is exempt
+  from the idempotency header that staging and prod require elsewhere.
+- A server error (5xx) is no longer stored and replayed on any route: the key is released so the client can retry.
+- The deprecation window in `docs/API_STABILITY.md` is waived for the quest routes this replaces: nothing has been released yet.
+
+**Accepted gaps.** If the engine dies between the graph commit and storing the result, retrying `change_relationship` or
+`change_reputation` applies it twice.
+
+## DEC-384: A quest carries its own completion checks
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Amends:** DEC-043 · **Tasks:** T45.1-T45.6, T45.11
+
+**Context.** A quest has no machine-readable definition, so nothing can tell whether it is complete.
+
+**Decision.**
+- A `Quest` node gains an optional `definition` (JSON): title, objectives, rewards, delivery target and choices. It is written
+  when the quest is created. Objectives are typed checks (`deliver`, `visit`, `talk`, `kill`), never client Cypher.
+- `complete_quest` re-checks every objective inside the transaction that pays the reward. Repeating it pays nothing again.
+- `talk` means the NPC's relation to the player was written since accepting. This replaces DEC-043's co-location proxy. A
+  `change_relationship` action also satisfies it.
+- Generated quests take their checks from the template. The LLM never writes one.
+- The checks are one graph query. The old engine-side verifier is deleted with the interaction quest handler (T45.14b).
+
+**Accepted gaps.** 12 seeded side quests have no definition and cannot be accepted through `/v1/action` (ISSUE-421).
+
+## DEC-385: The amulet quest forks between Aldric and Lira, and the choice is final
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner approved the plan) · **Tasks:** T45.13
+
+**Decision.** `aldric_deliver_quest` gets two choices. `aldric`: he gets the amulet and pays 50, city guard +10, unlocks
+`demo_patrol_duty`. `lira`: she gets it, `system` pays 80, thieves guild +10, unlocks `demo_missing_goods`. Completing with one
+choice makes the other unavailable for that player.
+
+**Accepted gaps.** Existing worlds need a reset to get the fork, because the seed skips quests that exist.
+
+## DEC-386: Delete the dialogue context cache, and warm the graph reads at startup
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner chose it after the measurement) · **Supersedes:** DEC-207 · **Tasks:** T42.4, T42.5
+
+**Context.** `PartialDialogueContextCache` keeps an NPC's events, items, memories and the player's standing for 5 minutes. Its
+key uses `Character.last_graph_updated_at`, which almost no write updates, so an NPC can ignore a reported event for 5 minutes.
+The key has no player id, so one player's standing can reach another's prompt. The cache was kept for latency.
+
+**Measurement** (`planning/evidence/context_read_latency_2026-12-07.txt`). It saves 50-70 ms of a 4.8 s turn; the LLM is 93% of
+the turn. The slow case is the first read after Neo4j restarts (6.8 s, mostly inside first-time queries), when the cache is empty.
+DEC-359 labelled its slow first turn a cache miss; first-time queries are the likelier cause.
+
+**Decision.** Delete the cache. Build one context at startup, next to the LLM and encoder warm-up.
+
+**Rejected.** *Clear it on every change*: each write that forgets brings the bug back, to save about 1% of a turn. *Rust or another
+graph database for latency*: it could only shorten the same 1-2%.
+
+**Accepted gaps.** If Neo4j restarts while the engine keeps running, the next turn pays the 6.8 s. Measured on a 15-character world.

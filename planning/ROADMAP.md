@@ -71,8 +71,9 @@ more pulls a deletion from the T28 pool forward into its own commit, rather than
 *Cheap context for the next session. Keep this to 10 lines or fewer, and delete a line once it is consumed.*
 
 - **Flagged tasks:** **0** tasks in the fence are flagged; all are loop work. Work needing a person is under "Owner work".
-- **Fence size:** **114** unchecked tasks in 13 phases (T19 incl. T20.1, T29, T30-T40), counted 2026-11-19 after
-  17 oversized tasks were split (see "Task size" below). T21-T28 and T17 are done.
+- **What is left (2026-12-07):** the rest of T39 and T41, then T42-T46 (39 tasks), which make the engine ready to tag
+  `engine-v0.1.0` for the Unity game (DEC-381 to DEC-386). The whole roadmap is archived at that release.
+- **Docker must stay up for T42-T46:** most T44 and T45 tasks check their Cypher on the eval stack, one at a time.
 - **The app image is not bind-mounted.** Every live check first runs
   `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`, then checks `:8001` and bolt `:7688`.
   Nothing that must survive lives in the eval Neo4j.
@@ -4735,6 +4736,1268 @@ Done when:
 
 LOC: 0 non-test. Phase T41 total ≈ −2,460.
 
+---
+
+# SPRINT 21 — Ready to release to the game
+
+**Self-contained goal:**
+- an LLM failure looks like a failure;
+- an NPC keeps what it saw and also remembers what others told it;
+- the game can act on the world and finish quests through one route;
+- `docs/API.md` lists the routes that exist.
+
+Every design choice is made in DEC-381 to DEC-386, and each task block holds what a worker needs.
+
+### Phase T42
+
+*Groundwork.*
+
+- [ ] **T42.1a** A failed request releases its idempotency key
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: `src/npc_engine/engines/idempotency/service.py`; `src/npc_engine/engines/idempotency/store_protocol.py`;
+`src/npc_engine/graph/idempotency/idempotency_writer.py`; `src/npc_engine/graph/repositories/idempotency_repository.py`;
+`src/npc_engine/auth/middleware.py` (`_execute_and_record`); `docs/ARCHITECTURE.md`; `docs/DATA_MODELS.md`; tests
+`tests/integration/test_idempotency_repository_integration.py`, `tests/unit/graph/test_idempotency_service_v14.py`,
+`tests/unit/engines/test_tick_scheduler_dedup.py` and the auth middleware tests.
+Deps: T41.3, T39.6
+Spec: DEC-383. Today a 5xx is stored as `failed_terminal` and replayed, so a client can never retry it.
+- **Store.** Replace `mark_failed_terminal` (protocol, writer, repository) with
+  `release_pending(*, idempotency_key: str, resource_scope: str, request_hash: str) -> None`. Cypher: match the
+  `IdempotencyRecord` by key and scope, `WHERE r.request_hash = $request_hash AND r.status = 'pending'`, `DELETE r`.
+- **Service.** Add `release(*, idempotency_key, method, path, request_hash) -> None`, which computes the scope as `finalize`
+  does and calls the store. `finalize` with a status of 500 or more calls `release` and stores nothing.
+- **Middleware.** When `call_next` raises and the preflight decision was `proceed`, call `release`, then re-raise the original
+  exception. If `release` itself raises, log a warning and still re-raise the original.
+- **Old records.** Keep the `failed_terminal` status literal and its replay branch in `service_helpers.py`.
+- **Docs.** Correct the sentences that say a 5xx is stored as `failed_terminal`.
+
+RED anchor: a new unit test fails today: after `finalize(status_code=503)`, a `preflight` with the same key and body must
+return `proceed`.
+Validation:
+- `git grep -n "mark_failed_terminal" -- src tests` prints nothing;
+- `pytest tests/unit/graph/test_idempotency_service_v14.py tests/unit/engines/test_tick_scheduler_dedup.py tests/unit/api -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_idempotency_repository_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: an integration test proves `release_pending` deletes a pending record, and leaves a completed one and a pending
+one with another hash; `make check` is green.
+LOC: about −10 non-test.
+
+- [ ] **T42.1b** A crashed tick engine is retried, not marked done
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: `src/npc_engine/scheduler/tick_scheduler.py`; tests `tests/unit/engines/test_tick_scheduler_dedup.py` and
+`tests/unit/scheduler/`.
+Deps: T42.1a
+Spec: ISSUE-390. `_run_engine_with_dedup` finalizes 200 even when `_run_engine_safe` returned None (the engine crashed), and
+`_run_local_interval` then marks the tick done.
+- Add a module-private frozen dataclass `_EngineRun` with `row: dict[str, Any] | None` and `done: bool`.
+- `_run_engine_with_dedup` returns `_EngineRun`:
+  - success: the row, `done=True`;
+  - `replay`: `row=None, done=True`;
+  - `in_flight`: `row=None, done=False`;
+  - crash (None from `_run_engine_safe`): call `IdempotencyService.release` instead of `finalize`; `row=None, done=False`;
+  - no idempotency service: `done` is `row is not None`.
+- `_run_local_interval` calls `_mark_tick_done` only when `done` is true. Both callers append `row` when it is not None.
+- Do not change `_run_engine_safe`.
+
+RED anchor: a new unit test fails today: an interval engine that raises must leave its tick unmarked and its key released.
+Validation:
+- `pytest tests/unit/engines/test_tick_scheduler_dedup.py tests/unit/scheduler -q`;
+- `make check`.
+
+Done when: unit tests cover success, replay, in-flight and crash, and `make check` is green. The commit body says that
+writes an engine committed before it crashed are still applied again (the rest of ISSUE-390).
+LOC: about +15 non-test.
+
+- [ ] **T42.2** An error keeps its own code and details
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: `src/npc_engine/api/errors/exception_handlers.py` (`_http_error_handler`); tests under `tests/unit/api/` and
+`tests/unit/conformance/` that assert an `http_4xx` code for a route named below.
+Deps: none
+Spec: `_http_error_handler` turns every `HTTPException` into code `http_<status>`, with a dict detail printed as text. Routes
+already raise two dict shapes: `{"code", "message"}` (`api/routes/dialogue/dialogue.py`) and `error_response(...)`'s
+`{"success", "error", "message", "detail"}` (`quest_helpers.py`, `quest_generation.py`, `clock.py`). Add a private helper:
+- a dict detail with a string `code`, or else a string `error`: use that as the code and the dict's `message` as the message;
+- `details` comes from the dict's `detail` value: a string gives one `ErrorDetail(reason=...)`; a list gives one per item
+  (`str(item)`); any other non-null value gives one with `str(value)`; missing gives `[]`;
+- any other detail: exactly today's behaviour.
+
+RED anchor: a new unit test fails today: `HTTPException(409, error_response(error_code="X", message="m", detail=["a", "b"]))`
+must give code `X`, message `m` and two details.
+Validation:
+- `pytest tests/unit/api tests/unit/conformance -q`;
+- `make check`.
+
+Done when: unit tests cover both dict shapes, a string detail and no detail, and `make check` is green.
+LOC: about +20 non-test.
+
+- [ ] **T42.3** Delete the unused reindex service and the dead territorial-war scenario
+Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-383
+Files: `src/npc_engine/retrieval/graph_rag/reindex_job_service.py` (delete); `src/npc_engine/retrieval/graph_rag/__init__.py`;
+`src/npc_engine/api/dependencies_stores.py` (`get_reindex_job_service`); `src/npc_engine/api/dependencies.py` (its re-export);
+`tests/unit/api/test_graph_admin_reindex_jobs.py` (delete); `e2e/scenarios/scenario_territorial_war.py` (delete);
+`Makefile` (the deleted test file's name in one target); `e2e/scripts/reset_snapshot.py` (the `reindex_job_service` entry).
+Deps: T41.4
+Spec: ISSUE-212, ISSUE-204. The reindex routes were deleted in T30.4c, so nothing calls the service. The scenario drives
+routes that no longer exist. `docs/RESET_FIDELITY.md` and `evals/reset_fidelity.json` are dated measurements: leave them.
+RED anchor: `git ls-files src/npc_engine/retrieval/graph_rag/reindex_job_service.py e2e/scenarios/scenario_territorial_war.py`
+prints two paths today and must print nothing.
+Validation:
+- `git grep -n "ReindexJobService\|get_reindex_job_service\|test_graph_admin_reindex_jobs\|scenario_territorial_war" -- src tests e2e Makefile`
+  prints nothing;
+- `pytest tests/unit/api tests/unit/retrieval tests/unit/evals/test_reset_snapshot.py -q`;
+- `make check`.
+
+Done when: both greps print nothing and `make check` is green.
+LOC: about −100 non-test.
+
+- [ ] **T42.4** Warm the graph reads at startup
+Files: `src/npc_engine/main.py` (`_warm_up_services`); a new `src/npc_engine/retrieval/dialogue_context/context_warmup.py`;
+`src/npc_engine/retrieval/dialogue_context/__init__.py`; tests: a new `tests/unit/retrieval/test_context_warmup.py`,
+`tests/unit/api/test_main_encoder_warmup.py`, `tests/unit/api/test_main_lifespan_split_t38_3.py`.
+Deps: T41.8, T41.4
+Spec: DEC-386. The first context build after Neo4j starts takes 6.8 s, because each query is slow the first time it runs.
+- `async def warm_up_context(context: Neo4jDialogueContextAdapter, npc_ids: list[str]) -> None`. Return at once when
+  `npc_ids` is empty. Otherwise call `context.build_context` once for `npc_ids[0]` with `player_message="warm-up"`,
+  `player_id="warm-up"`, `session_turns=[]`, `emotion_state=None`, `session_id=None`, `skip_rag=False`,
+  `explicit_node_ids=frozenset()` and `context_cache=None`. It only reads.
+- Catch `Exception`, log a warning and continue, as `warm_up_llm` does. On success log `context.warmup_complete` with
+  `duration_ms`.
+- `_warm_up_services` calls it last, after the encoder, only when `settings.EMBEDDING_WARMUP_ON_STARTUP` is true (the build
+  uses the encoder; add no setting). Read the ids with `get_npc_ids`, and build the adapter from the same providers
+  `api/dependencies.py` uses for the dialogue handler.
+
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/retrieval/test_context_warmup.py tests/unit/api -q`;
+- `make check`.
+
+Done when: unit tests cover one build, no NPCs, and an adapter that raises; `make check` is green.
+LOC: about +45 non-test.
+
+- [ ] **T42.5** Delete the dialogue context cache
+Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-386
+Files: `src/npc_engine/retrieval/dialogue_context/dialogue_context_cache.py` (delete);
+`src/npc_engine/retrieval/context/context_cache_state.py` (delete); `src/npc_engine/retrieval/dialogue_context/__init__.py`;
+`src/npc_engine/retrieval/dialogue_context/dialogue_context_adapter.py`; `src/npc_engine/main.py` (the warm-up call, if it names the cache);
+`src/npc_engine/retrieval/context/context_builder.py`; `src/npc_engine/retrieval/context/context_graph_readers.py`;
+`src/npc_engine/retrieval/context/context_metrics.py`; `src/npc_engine/retrieval/context/__init__.py`;
+`src/npc_engine/api/dependencies_stores.py` (`get_context_cache`); `src/npc_engine/api/dependencies.py`;
+`src/npc_engine/engines/dialogue/dialogue_handler.py` (`context_cache`); `src/npc_engine/retrieval/dialogue_context/context_warmup.py`;
+`e2e/scripts/reset_snapshot.py` (the `dialogue_context_cache` entry); tests
+`tests/unit/retrieval/test_dialogue_context_cache.py` (delete), `tests/unit/retrieval/test_partial_cache_profile_isolation.py`
+(delete), `tests/unit/evals/test_reset_snapshot.py` and any test that passes `context_cache`.
+Deps: T42.3, T42.4
+Spec: DEC-386. The cache serves events, items and standing up to 5 minutes old, and can give one player's standing to another.
+- Delete the class, its provider, both hit/miss metrics and every `context_cache` parameter.
+- `context_cache_state.py` also fetches the profile and the beliefs/goals and re-ranks them. Move that part into
+  `context_graph_readers.py` without the cache branches: always fetch both, concurrently as T41.8 left them, then apply the
+  same three `rerank_by_keyword` calls.
+- `DIALOGUE_SESSION_TTL` stays: `SessionStore` reads it. `ContextCompressionCache` is a different class: leave it.
+- Leave `docs/RESET_FIDELITY.md` and `evals/reset_fidelity.json`: they are dated measurements.
+
+RED anchor: a new unit test fails today: build the context twice for one NPC through one adapter wired as the dialogue handler
+wires it, with an event reader that returns a new event the second time; the second context must contain the new event.
+Validation:
+- `git grep -nw "PartialDialogueContextCache\|context_cache\|context_cache_state\|CONTEXT_CACHE_HITS_METRIC\|CONTEXT_CACHE_MISSES_METRIC" -- src tests e2e`
+  prints nothing;
+- `pytest tests/unit/retrieval tests/unit/engines tests/unit/api tests/unit/evals/test_reset_snapshot.py -q`;
+- `make check`.
+
+Done when: the grep prints nothing, the new test passes, and `make check` is green.
+LOC: about −230 non-test.
+
+### Phase T43
+
+*An LLM failure is an error (DEC-381).*
+
+- [ ] **T43.1** LLM errors become 503 and a WS error code
+Pre-approved: public-interface · owner 2026-12-07 · DEC-381
+Files: `src/npc_engine/utils/errors.py`; a new `src/npc_engine/api/errors/llm_error_codes.py`;
+`src/npc_engine/api/errors/exception_handlers.py`; `src/npc_engine/api/routes/dialogue/dialogue_ws.py`; tests
+`tests/unit/api/test_dialogue_ws_route.py`, `tests/unit/api/test_ws_frames.py` and a new `tests/unit/api/test_llm_error_503.py`.
+Deps: T42.2
+Spec: DEC-381. Nothing lets these errors reach the API yet; T43.2 and T43.3a do.
+- `errors.py`: add a frozen dataclass `class LLMOutputError(LLMRequestError)` with one more field,
+  `reason: Literal["invalid", "blocked"] = "invalid"`. It must stay a subclass: `quest_generation_engine.py` catches
+  `LLMRequestError`.
+- `llm_error_codes.py`: `def llm_error_code(exc: LLMTimeoutError | LLMRequestError) -> str`:
+  - `LLMTimeoutError`: `llm_timeout`;
+  - `LLMOutputError`: `llm_invalid_output` or `llm_output_blocked`, by `reason`;
+  - any other `LLMRequestError`: `llm_unavailable`.
+- `exception_handlers.py`: one handler, registered for `LLMTimeoutError` and `LLMRequestError`. Status 503, that code, and a
+  fixed message per code: "the language model is unavailable", "the language model timed out", "the language model returned
+  an invalid reply", "the reply was blocked by the content rating". Log the exception; never send `str(exc)`, for the reason
+  in `_graph_unavailable_handler`.
+- `dialogue_ws.py`: before the generic `except Exception`, catch the two LLM errors and `GraphUnavailableError`. Send
+  `ErrorFrame(data=<code>)` (`graph_unavailable` for the last one), then close with 1011 as today.
+
+RED anchor: the new test file fails at import today.
+Validation:
+- `pytest tests/unit/api/test_llm_error_503.py tests/unit/api/test_dialogue_ws_route.py tests/unit/api/test_ws_frames.py -q`;
+- `make check`.
+
+Done when: tests cover all four codes over REST and over WS, plus `graph_unavailable` over WS; `make check` is green.
+LOC: about +75 non-test.
+
+- [ ] **T43.2** The LLM adapters and the dialogue client raise instead of returning fallback text
+Pre-approved: public-interface · owner 2026-12-07 · DEC-381
+Files: `src/npc_engine/engines/llm/ollama_adapter.py` (`generate_structured`); `src/npc_engine/engines/llm/openai_adapter.py`
+(`generate_structured`); `src/npc_engine/engines/dialogue/llm_client.py`;
+`src/npc_engine/engines/dialogue/dialogue_handler.py` (`_run_llm_pipeline` only); tests `tests/unit/llm/test_llm_adapters.py`,
+`tests/unit/llm/test_openai_adapter.py`, `tests/unit/engines/test_fallback_payload_unified.py`,
+`tests/unit/conformance/test_structured_output_sev27.py`, `tests/unit/llm/test_llm_metrics_observability_v14.py`.
+Deps: T43.1, T42.5
+Spec: DEC-381.
+- **Adapters.** In `generate_structured`, split the one `try` in two. A bad HTTP envelope stays `LLMRequestError`. Model text
+  that is not JSON, or is JSON but not an object, raises `LLMOutputError(reason="invalid")`. `generate` does not change.
+- **Client.** `generate_response` still logs `LLMTimeoutError` and `LLMRequestError`, then re-raises them.
+  `_generate_with_retry` catches `ValidationError` and `LLMOutputError`, keeps its two attempts and `seed + attempt`
+  (DEC-176), and after the second failure raises `LLMOutputError(reason="invalid")`. Delete `fallback_response_payload`,
+  `_fallback_with_metrics` and the `fallback_reason` parameter of `_emit_tokens_out`.
+- **Handler.** In `_run_llm_pipeline`, the `except ValidationError` branch keeps its metric and raises
+  `LLMOutputError(reason="invalid")`. The degradation ladder still catches these errors until T43.3a; leave it.
+- Keep `DEFAULT_FALLBACK_PAYLOAD`: the mock adapter uses it, and T43.3b moves it.
+- Rewrite tests that asserted a fallback payload so they assert the raised error.
+
+RED anchor: a new unit test fails today: a client whose backend raises `LLMTimeoutError` must raise it from `generate_response`.
+Validation:
+- `git grep -n "fallback_response_payload\|_fallback_with_metrics" -- src tests` prints nothing;
+- `pytest tests/unit/llm tests/unit/engines tests/unit/api -q`;
+- `make check`.
+
+Done when: tests cover timeout, request error, non-JSON then valid (one retry, success) and invalid twice; `make check` is green.
+LOC: about −35 non-test.
+
+- [ ] **T43.3a** A failed dialogue turn raises and saves nothing
+Pre-approved: public-interface · owner 2026-12-07 · DEC-381
+Files: `src/npc_engine/engines/dialogue/dialogue_handler.py`; tests `tests/unit/engines/test_dialogue_handler_fallback_v14.py`,
+`tests/unit/engines/test_dialogue_archetype_fallback.py`, `tests/unit/engines/test_dialogue_context_receipt.py`,
+`tests/unit/engines/test_dialogue_ws_timeout.py`, `tests/unit/llm/test_per_engine_timeout_wiring.py`,
+`tests/unit/api/test_graph_outage_503.py` and any other dialogue-handler test that asserts a canned reply.
+Deps: T43.2, T41.6, T41.8, T42.5
+Spec: DEC-381. `handle()` runs `execute_with_degradation` with a full, a graph-only and a canned tier.
+- Replace the ladder with one call to `_run_llm_pipeline` with RAG on, under
+  `asyncio.wait_for(..., timeout=timeouts_ms.full / 1000)`. `TimeoutError` becomes
+  `LLMTimeoutError(model=<the LLM client's model name>, timeout_s=<that timeout>)`. Catch nothing else.
+- `_apply_output_ceiling` becomes `_check_output_ceiling(parsed, npc_id) -> None`: when the reply is over the ceiling, log as
+  today and raise `LLMOutputError(reason="blocked")`. Call it right after the pipeline, before the first write.
+- Drop the archetype read, the canned directory, the `level` parameter of `_apply_relation_and_emotion` (behave as for
+  `full`), and the `skip_rag` and `archetype` parameters of `_run_llm_pipeline`.
+- The response still has a `degradation_level` field: set it to `"full"`. T43.3b deletes it.
+- `_selected_receipt` takes one optional receipt: there is one assembly per turn now.
+
+RED anchor: a new unit test fails today: with an LLM client that raises `LLMTimeoutError`, `handle()` must raise it, and the
+session store, relation writer, emotion updater, memory engine and knowledge engine must record no write.
+Validation:
+- `git grep -n "execute_with_degradation\|get_canned_response" -- src/npc_engine/engines/dialogue/dialogue_handler.py` prints nothing;
+- `pytest tests/unit/engines tests/unit/llm tests/unit/api -q`;
+- `make check`.
+
+Done when: the "saves nothing" test runs for timeout, request error, invalid output and blocked output; `make check` is green.
+LOC: about −60 non-test.
+
+- [ ] **T43.3b** Delete the degradation ladder and `degradation_level`
+Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-381
+Files: `src/npc_engine/engines/dialogue/degradation.py` (delete); `src/npc_engine/engines/dialogue/__init__.py`;
+`src/npc_engine/engines/dialogue/dialogue_handler.py`; `src/npc_engine/engines/dialogue/dialogue_models.py`;
+`src/npc_engine/engines/dialogue/llm_config.yaml`; `src/npc_engine/engines/llm_config_models.py`;
+`src/npc_engine/engines/llm/mock_adapter.py`; `src/npc_engine/api/routes/dialogue/ws_frames.py`;
+`src/npc_engine/api/routes/admin/system.py`; `src/npc_engine/config.py` (`CANNED_RESPONSES_DIR`);
+`src/npc_engine/graph/graph_reader.py` and `src/npc_engine/graph/repositories/dialogue_repository.py` (`get_npc_archetype`);
+`src/npc_engine/utils/errors.py` (comments); `.env.example`; `.dockerignore`; `contracts/openapi_v1.json`;
+`contracts/openapi.json`; `e2e/scenarios/conftest.py`; `scripts/probes/bench_nfr.py`; `demo_game/net/dialogue_ws.py`;
+`server_ui/js/analytics.js`; `.claude/skills/npc-coding-principles/SKILL.md`; `README.md`; `docs/API.md`;
+`docs/ARCHITECTURE.md`; `docs/ENGINES.md`; `docs/PROMPT_DESIGN.md`; `docs/BUSINESS_REQUIREMENTS.md`; tests
+`tests/unit/utils/test_degradation.py` (delete) and those the Validation grep prints under `tests/` and `demo_game/tests/`.
+Deps: T43.3a, T41.3
+Spec: DEC-381. Nothing selects a tier any more.
+- Delete the module, the `DegradationLevel` type, the `degradation_level` fields on the response and the WS frame,
+  `CANNED_RESPONSES_DIR`, the `graph_only` timeout and the dialogue config's tier settings. Delete `get_npc_archetype` if only
+  its own modules and tests name it.
+- Move `DEFAULT_FALLBACK_PAYLOAD` into `mock_adapter.py`, its only remaining user.
+- **Keep:** `graceful_degradation` (four tick engines use it); the canned YAML under `demo_game/fixtures/canned/`; and
+  `evals/report.py`, `evals/guard_expectations.py` and `scripts/gates/check_base_rate.py`, which read old generations.
+- **Clients.** Where a client printed or checked the level, remove that. `bench_nfr.py` counts a 503 as a failed turn.
+- **Docs.** Replace each description of the ladder with: an LLM failure returns 503, or a WS `error` frame, with one of the
+  codes `llm_unavailable`, `llm_timeout`, `llm_invalid_output` or `llm_output_blocked`, and saves nothing.
+- **Contract.** In the same commit run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi`.
+
+RED anchor: `git ls-files src/npc_engine/engines/dialogue/degradation.py` prints a path today and must print nothing.
+Validation:
+- `git grep -nE "degradation_level|DegradationLevel|execute_with_degradation|get_canned_response|CANNED_RESPONSES_DIR" -- src tests demo_game e2e scripts server_ui docs README.md .env.example contracts`
+  prints only lines in the files under **Keep** and in their tests;
+- `pytest tests/unit demo_game/tests -q`;
+- `make check`.
+
+Done when: both greps hold and `make check` is green.
+LOC: about −250 non-test.
+
+- [ ] **T43.4** Readiness is degraded when the model is missing
+Pre-approved: public-interface · owner 2026-12-07 · DEC-381
+Files: `src/npc_engine/engines/llm/ollama_adapter.py` (`health_check`); `src/npc_engine/main.py` (`_warm_up_services`); tests
+`tests/unit/llm/test_llm_adapters.py`, `tests/unit/api/test_main_encoder_warmup.py`,
+`tests/unit/api/test_main_lifespan_split_t38_3.py` and the readiness tests under `tests/unit/api/`.
+Deps: T43.2, T42.4
+Spec: ISSUE-265, DEC-381. `health_check` passes when Ollama answers, even if the model is not installed, and `/readiness` does
+not check the dialogue adapter until something builds it.
+- `health_check` is true only when `/api/tags` answers 200 and an entry in `models` has a `name` equal to the configured
+  model. A configured name with no `:` means `<name>:latest`. A body that does not parse gives false. It still never raises.
+- `_warm_up_services` registers its dialogue probe adapter with `_register_adapter` from `api/dependencies_infra.py`, so
+  `/readiness` checks it and teardown closes it. Register it only there, so it is registered once per start.
+- `/readiness` keeps HTTP 200 and its values `ready`/`degraded` and `ok`/`unreachable` (DEC-289).
+
+RED anchor: a new unit test fails today: `/api/tags` answering 200 without the configured model must make `health_check` false.
+Validation:
+- `pytest tests/unit/llm tests/unit/api -q`;
+- `make check`.
+
+Done when: tests cover an installed model, a missing one, a name with no tag and a bad body; a lifespan test shows the probe
+adapter registered once; `make check` is green.
+LOC: about +15 non-test.
+
+- [ ] **T43.5** An infinite relation delta is invalid output
+Files: `src/npc_engine/engines/dialogue/dialogue_models.py` (`_clamp_deltas`); tests
+`tests/unit/engines/test_relation_delta_clamping.py`.
+Deps: T43.3b
+Spec: ISSUE-384. `_clamp_deltas` calls `int()` on the model's value, and `int(float("inf"))` raises `OverflowError`. Pydantic
+does not turn that into a `ValidationError`, so the turn crashes instead of retrying. Clamp only numbers for which
+`math.isfinite` is true. Return any other value unchanged, so field validation rejects it, the existing retry runs, and a
+second failure is `llm_invalid_output`.
+RED anchor: a new unit test fails today with `OverflowError`: a delta of `float("inf")` must raise `ValidationError`.
+Validation:
+- `pytest tests/unit/engines/test_relation_delta_clamping.py -q`;
+- `make check`.
+
+Done when: `inf`, `-inf` and `nan` each raise `ValidationError`, finite out-of-range values are still clamped, and
+`make check` is green.
+LOC: about +3 non-test.
+
+### Phase T44
+
+*An NPC holds several versions of an event (DEC-382).*
+
+- [ ] **T44.1** Gossip adds a version and never overwrites what an NPC knows
+Pre-approved: graph-schema, public-interface · owner 2026-12-07 · DEC-382
+Files: `src/npc_engine/graph/gossip/gossip_batch_queries.py`; `src/npc_engine/graph/gossip/gossip_write_queries.py`;
+`src/npc_engine/graph/infra/relationships.py`; a new `src/npc_engine/type_registry/base_edges/heard_account.yaml`;
+`src/npc_engine/retrieval/graph_rag/graph_rag.py` (its edge list); `e2e/scripts/measure_reset_fidelity.py` (its edge list);
+`server_ui/js/graph.js` (its edge list); `docs/DATA_MODELS.md`; tests `tests/unit/graph/test_gossip_distortion_read_back.py`,
+`tests/integration/test_gossip_event_choice_integration.py`, a new `tests/integration/test_heard_account_integration.py`, and
+any test that asserts the overwrite or counts edge contracts.
+Deps: T39.6
+Spec: DEC-382, ISSUE-383. Replace the body of `CYPHER_BATCH_PROPAGATE_KNOWLEDGE` with this query (proven on the eval stack
+2026-12-07). The constant is an f-string: double the literal braces and use the module's label constants, plus a new
+`HEARD_ACCOUNT` constant in `relationships.py`.
+
+```cypher
+UNWIND $writes AS w
+MATCH (receiver:Character {id: w.receiver_id})
+MATCH (event:Event {id: w.event_id})
+MERGE (receiver)-[k:KNOWS_ABOUT]->(event)
+ON CREATE SET k.knowledge_state = w.knowledge_state, k.distortion_type = w.distortion_type,
+              k.distortion_level = w.distortion_level, k.distorted_summary = w.distorted_summary,
+              k.learned_at_tick = w.tick_id, k.source_character_id = w.source_character_id
+MERGE (receiver)-[h:HEARD_ACCOUNT {source_character_id: w.source_character_id}]->(event)
+SET h.account = coalesce(w.distorted_summary, event.summary, ''),
+    h.distortion_level = toInteger(coalesce(w.distortion_level, 0)), h.told_at_tick = w.tick_id
+```
+
+- **Contract** `heard_account.yaml`: `edge_type: HEARD_ACCOUNT`, `src_type: character`, `dst_type: event`, all fields
+  required: `source_character_id` str, `account` str, `distortion_level` int with range [0, 100], `told_at_tick` int.
+- **Delete** `CYPHER_PROPAGATE_KNOWLEDGE` and `write_knowledge_propagation`: nothing calls them.
+- **Lists and docs.** Add `HEARD_ACCOUNT` next to `KNOWS_ABOUT` in the three edge lists and describe it in `DATA_MODELS.md`.
+- Do not change any reader here (T44.2 does), and do not touch `Rumor` nodes (ISSUE-420).
+
+RED anchor: the new integration test fails today: a witness (`KNOWS_ABOUT`, no source) who is then told a distorted version
+must keep `distorted_summary` null and `knowledge_state` `knows`.
+Validation:
+- `git grep -n "write_knowledge_propagation\|CYPHER_PROPAGATE_KNOWLEDGE" -- src tests` prints nothing;
+- `pytest tests/unit/graph tests/unit/engines tests/unit/conformance tests/unit/retrieval -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_heard_account_integration.py tests/integration/test_gossip_event_choice_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: the integration test proves the witness keeps the truth, two tellers give two `HEARD_ACCOUNT` edges, the same teller
+twice gives one updated edge, and a first-time listener gets both edges; `make check` is green.
+LOC: about −20 non-test.
+
+- [ ] **T44.2** The known-event read returns `firsthand` and `other_accounts`
+Pre-approved: public-interface · owner 2026-12-07 · DEC-382
+Files: `src/npc_engine/graph/graph_reader.py` (`CYPHER_GET_EVENTS_FOR_NPC`);
+`src/npc_engine/retrieval/graph_rag/subgraph_retriever.py` (`_flatten_event_row`); tests
+`tests/unit/retrieval/test_subgraph_retriever.py`, `tests/unit/graph/test_graph_reader.py`,
+`tests/integration/test_heard_account_integration.py`.
+Deps: T44.1, T41.8, T42.5
+Spec: DEC-382. Replace `CYPHER_GET_EVENTS_FOR_NPC` with this query (proven on the eval stack 2026-12-07):
+
+```cypher
+MATCH (c:Character {id: $npc_id})-[k:KNOWS_ABOUT]->(e:Event)
+WHERE c.is_active = true AND (k.knowledge_state IS NULL OR k.knowledge_state <> 'corrected')
+WITH c, k, e ORDER BY e.occurred_at DESC LIMIT $limit
+CALL {
+  WITH c, k, e
+  MATCH (c)-[h:HEARD_ACCOUNT]->(e)
+  WHERE h.source_character_id <> coalesce(k.source_character_id, '')
+    AND h.account <> coalesce(k.distorted_summary, e.summary, '')
+  OPTIONAL MATCH (teller:Character {id: h.source_character_id})
+  WITH h, coalesce(teller.name, h.source_character_id) AS told_by
+  ORDER BY h.told_at_tick DESC, h.source_character_id LIMIT 2
+  RETURN collect({told_by: told_by, account: h.account}) AS other_accounts
+}
+RETURN properties(e) AS event, k.knowledge_state AS knowledge_state, k.distorted_summary AS distorted_summary,
+       (k.source_character_id IS NULL AND coalesce(k.knowledge_state, 'knows') <> 'rumor') AS firsthand, other_accounts
+ORDER BY e.occurred_at DESC
+```
+
+In `_flatten_event_row`, both branches (distorted and not) add `"firsthand": True` only when the row's value is true, and
+`"other_accounts"` only when the list is not empty. A row without them flattens exactly as today.
+RED anchor: a new unit test fails today: a distorted row with one other account must keep that account after flattening.
+Validation:
+- `pytest tests/unit/retrieval tests/unit/graph -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_heard_account_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: the integration test proves three tellers give the two newest accounts with the tellers' names, an account equal
+to the NPC's own is left out, and `firsthand` is true for a witness and false for a listener; `make check` is green.
+LOC: about +20 non-test.
+
+- [ ] **T44.3** The prompt shows other people's versions and says to believe your own
+Files: `src/npc_engine/engines/dialogue/prompt_builder.py`; `src/npc_engine/prompts/dialogue/system_v1.yaml` (Rule 5);
+`src/npc_engine/engines/dialogue/llm_config.yaml` (prompt version); `src/npc_engine/config_prompt_window.py`
+(`SYSTEM_PROMPT_TOKEN_RESERVE`); tests `tests/unit/evals/test_run_config_hashing.py`,
+`tests/unit/config/test_prompt_window_constants_are_honest.py`, `tests/unit/config/test_config_prompt_window.py` and the
+prompt-builder tests.
+Deps: T44.2, T43.3b
+Spec: DEC-382.
+- **Builder.** After the `HEARSAY_N` lines, emit `OTHER_ACCOUNT_N=<told_by>: <account>` for every entry of `other_accounts`
+  in `npc_known_events`, numbered from 1 in context order. Replace line breaks in both values with one space, so an account
+  cannot forge a prompt line.
+- **Rule.** In Rule 5, after the `HEARSAY_N` rules, add exactly: "You saw events marked firsthand yourself. OTHER_ACCOUNT_N
+  lines are versions other people told you. Believe your own account over them. If asked about that event you may say who
+  told you a different version."
+- **Version.** Bump the prompt version from `stage_b_v2.13` to `stage_b_v2.14` in `llm_config.yaml` and everywhere a test or
+  stub pins it.
+- **Reserve.** Run the honesty test. It measures the system prompt; set `SYSTEM_PROMPT_TOKEN_RESERVE` to the next multiple of
+  100 above the measured number, and update the measured number in its comment.
+
+RED anchor: a new unit test fails today: a context with one other account must give one `OTHER_ACCOUNT_1=` line.
+Validation:
+- `pytest tests/unit/engines tests/unit/config tests/unit/evals/test_run_config_hashing.py -q`;
+- `make check`.
+
+Done when: tests cover no accounts (the prompt differs from before only in its version), two accounts, and an account with a
+line break; `make check` is green.
+LOC: about +20 non-test.
+
+### Phase T45
+
+*Actions and quests (DEC-383, DEC-384, DEC-385).*
+
+- [ ] **T45.1** A quest can carry a definition
+Pre-approved: graph-schema, public-interface · owner 2026-12-07 · DEC-384
+Files: a new `src/npc_engine/engines/quest/quest_definition.py`; `src/npc_engine/engines/quest/__init__.py`;
+`src/npc_engine/type_registry/base_nodes/quest.yaml`; `src/npc_engine/graph/quest/quest_node_queries.py`;
+`src/npc_engine/graph/quest/quest_node_service.py`; `src/npc_engine/retrieval/context/context_utils.py`
+(`NON_PROMPT_NODE_FIELDS`); `docs/DATA_MODELS.md`; tests: a new `tests/unit/engines/test_quest_definition.py` and the
+quest-node tests under `tests/unit/graph/`.
+Deps: T41.4
+Spec: DEC-384.
+- **Models** (frozen Pydantic, `extra="forbid"`):
+  - `QuestChoice`: `choice_id` (1-64 characters), and optional `deliver_to_id`, `reward_source_id`, `currency_reward`
+    (1-1000), `faction_id`, `reputation_delta` (−100 to 100, default 0);
+  - `QuestDefinition`: `title` (1-200 characters), `objectives: list[QuestObjectiveInput]` (1-10), `item_rewards:
+    list[QuestRewardItem]` (default empty), `currency_reward: int | None` (1-1000), `reward_source_id: str = "system"`,
+    `deliver_to_id: str | None`, `choices: list[QuestChoice]` (default empty, at most 4).
+- **Validation.** Every objective has a `target_id`. Objective ids are unique, and so are choice ids. A `deliver` objective has
+  `target_count` 1. With a `deliver` objective, `deliver_to_id` is set on the quest or on every choice. A non-zero
+  `reputation_delta` needs a `faction_id`.
+- **Helper.** `parse_quest_definition(raw: str | None) -> QuestDefinition | None`: None for null or blank; a string that does not
+  validate raises `QuestTransitionError(code="QUEST_DEFINITION_INVALID", detail=...)`.
+- **Graph.** Add `definition: { type: str, required: false }` to `quest.yaml`. The create query writes it and the two read
+  queries return it. `create_quest` takes it from the payload with `payload.get("definition")`.
+- Add `definition` to `NON_PROMPT_NODE_FIELDS`, so it never reaches a prompt.
+
+RED anchor: the new test file fails at import today.
+Validation:
+- `pytest tests/unit/engines/test_quest_definition.py tests/unit/graph tests/unit/conformance tests/unit/retrieval -q`;
+- `make check`.
+
+Done when: a test covers each validation rule and a JSON round trip, and `make check` is green.
+LOC: about +110 non-test.
+
+- [ ] **T45.2** A player's quest state stores what completing needs
+Pre-approved: graph-schema, public-interface · owner 2026-12-07 · DEC-384
+Files: `src/npc_engine/engines/quest/models.py` (`QuestStateRecord`); `src/npc_engine/graph/quest/quest_writer.py`;
+`src/npc_engine/graph/infra/schema_bootstrap.py`; `src/npc_engine/graph/infra/labels.py`;
+`src/npc_engine/retrieval/context/context_utils.py` (`NON_PROMPT_NODE_FIELDS`); `docs/DATA_MODELS.md`; tests
+`tests/unit/conformance/test_schema_bootstrap_sev10.py`, the quest-writer tests under `tests/unit/graph/` and
+`tests/integration/test_quest_repository_integration.py`.
+Deps: T45.1, T39.6
+Spec: DEC-384. `QuestState` is a raw node with id `{quest_id}:{player_id}`.
+- `QuestStateRecord` gains `choices: list[QuestChoice] = []`, `chosen_choice_id: str | None = None`,
+  `deliver_to_id: str | None = None` and `accepted_at_tick: int | None = None`. Old records read back with the defaults.
+- In `quest_writer.py`, both write queries and both reads carry them, as `choices_json`, `chosen_choice_id`, `deliver_to_id`
+  and `accepted_at_tick`. The payload builders use the defaults for missing keys, so existing callers do not change.
+- `accepted_at` lives only in the graph, as a Neo4j `datetime()`. Both write queries set
+  `q.accepted_at = CASE WHEN $status = 'accepted' THEN coalesce(q.accepted_at, datetime()) ELSE q.accepted_at END`. No model
+  carries it.
+- Add `QuestState` to `_CORE_LABELS` with the constraint name `quest_state_id_unique`: without it two requests at once can
+  create two states.
+- Add `choices_json`, `chosen_choice_id`, `deliver_to_id`, `accepted_at` and `accepted_at_tick` to `NON_PROMPT_NODE_FIELDS`:
+  the active quest reaches the prompt as `properties(qs)`.
+
+RED anchor: a new integration test fails today: a state written with two choices must read them back.
+Validation:
+- `pytest tests/unit/graph tests/unit/engines tests/unit/conformance tests/unit/retrieval -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_repository_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: integration tests prove the round trip, that `accepted_at` is set on accept and kept by later writes, and that an
+old-shape node reads back; a unit test proves none of the new fields reach the prompt; `make check` is green.
+LOC: about +50 non-test.
+
+- [ ] **T45.3** Generated quests get their checks from the template
+Pre-approved: public-interface · owner 2026-12-07 · DEC-384
+Files: `src/npc_engine/prompts/quest_generation/templates/fetch_item.yaml`;
+`src/npc_engine/prompts/quest_generation/templates/escort_npc.yaml`;
+`src/npc_engine/engines/quest_generation/slot_models.py`; `src/npc_engine/engines/quest_generation/template_loader.py`;
+`src/npc_engine/engines/quest_generation/quest_generation_engine.py`; a new
+`src/npc_engine/engines/quest_generation/definition_builder.py`; tests: the quest-generation unit tests and a new
+`tests/integration/test_generated_quest_definition.py`.
+Deps: T45.1, T39.6
+Spec: DEC-384. The LLM fills slots and writes flavour text; it never writes a check.
+- Each template gains a required `completion` block:
+  - `fetch_item`: one objective `{objective_id: deliver_item, objective_type: deliver, target_slot: item}`,
+    `deliver_to: giver`, `currency_reward: 10`;
+  - `escort_npc`: `{objective_id: reach_destination, objective_type: visit, target_slot: destination}` and
+    `{objective_id: talk_to_target, objective_type: talk, target_slot: target}`, `currency_reward: 25`.
+- `slot_models.py`: frozen dataclasses `ObjectiveTemplate(objective_id, objective_type, target_slot)` and
+  `CompletionTemplate(objectives, deliver_to_giver, currency_reward)`, and a `completion` field on `QuestTemplateRecord`. The
+  loader requires the block and raises `ValueError` when `target_slot` is not a required slot of that template.
+- `definition_builder.py`: `build_definition(template, fills_raw, quest_giver_id) -> QuestDefinition`, with `title` set to the
+  template's `name` and the reward source left at `system`.
+- `generate()` puts `definition` (`model_dump_json()`) in its payload. Its return value does not change.
+
+RED anchor: a new unit test fails today: a quest generated from `fetch_item_v1` must be created with a payload whose
+`definition` parses and delivers the filled item to the giver.
+Validation:
+- `pytest tests/unit/engines -q -k "quest"`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_generated_quest_definition.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: unit tests cover both templates and the bad-slot error; the integration test creates a quest through the
+repository with a stub LLM and reads its definition back; `make check` is green.
+LOC: about +90 non-test.
+
+- [ ] **T45.4** One graph query says which objectives are unmet
+Pre-approved: public-interface · owner 2026-12-07 · DEC-384
+Files: a new `src/npc_engine/graph/quest/quest_objective_queries.py`; a new
+`tests/integration/test_quest_objective_integration.py`; a new `tests/unit/graph/test_quest_objective_queries.py`.
+Deps: T45.2
+Spec: DEC-384. `async def find_unmet_objectives(tx: AsyncTransaction, *, quest_id: str, player_id: str,
+objectives: Sequence[ObjectiveCheck]) -> list[str]` returns the ids of unmet objectives, in order. `ObjectiveCheck` is a frozen
+Pydantic model in the same module: `objective_id`, `objective_type: Literal["deliver", "visit", "talk", "kill"]`, `target_id`.
+Run this query once per objective (proven on the eval stack 2026-12-07), with `state_id` = `{quest_id}:{player_id}`:
+
+```cypher
+MATCH (s:QuestState {id: $state_id})
+RETURN coalesce(CASE $objective_type
+  WHEN 'deliver' THEN EXISTS { (:Character {id: $player_id})-[:OWNS]->(:Item {id: $target_id}) }
+  WHEN 'visit' THEN EXISTS { (:Character {id: $player_id})-[:LOCATED_AT]->(:Location {id: $target_id}) }
+    OR EXISTS { MATCH (:Character {id: $player_id})-[w:WAS_AT]->(:Location {id: $target_id})
+                WHERE w.departed_at_tick >= s.accepted_at_tick }
+  WHEN 'talk' THEN EXISTS { MATCH (:Character {id: $target_id})-[r:RELATES_TO]->(:Character {id: $player_id})
+                            WHERE r.last_updated_at >= s.accepted_at }
+  WHEN 'kill' THEN EXISTS { (:Character {id: $target_id, is_active: false}) }
+END, false) AS met
+```
+
+No row (the state is missing) counts as unmet. Leave `engines/interaction/quest_verifier.py` and
+`graph/quest/quest_verification_queries.py` alone: T45.14b deletes them.
+Nothing calls the new function until T45.6a, so if `make check-dead-surface` reports it, name T45.6a in the commit body and do not
+add a caller.
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/graph/test_quest_objective_queries.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_objective_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: the integration test covers each type met and unmet, plus: a visit that ended before accepting is unmet, a visit that
+ended after is met, a talk before accepting is unmet, and a `last_updated_at` stored as a string is unmet; `make check` is green.
+LOC: about +75 non-test.
+
+- [ ] **T45.5** Accept a quest from its definition
+Pre-approved: public-interface · owner 2026-12-07 · DEC-384
+Files: `src/npc_engine/engines/quest/quest_lifecycle_engine.py` (`accept_quest`);
+`src/npc_engine/engines/quest/quest_chain_offer_adapter.py`; `src/npc_engine/engines/quest/quest_chain_resolver.py`;
+`src/npc_engine/engines/quest/quest_offer_service.py`; `src/npc_engine/engines/quest/quest_definition.py`;
+`src/npc_engine/engines/ports/quest_port.py`; `src/npc_engine/graph/quest/quest_chain_queries.py`;
+`src/npc_engine/graph/repositories/quest_repository.py`; tests `tests/unit/engines/test_quest_lifecycle_engine.py`,
+`tests/unit/engines/test_quest_lifecycle_engine_v14.py`, `tests/unit/engines/test_quest_chain_offer_adapter.py`,
+`tests/unit/engines/test_quest_chain_resolver.py`, `tests/integration/test_quest_repository_integration.py`.
+Deps: T45.2, T45.1
+Spec: DEC-384.
+- **State from a definition.** In `quest_definition.py` add `state_from_definition(quest_id, player_id, definition, status) ->
+  QuestStateRecord`, with every objective's progress at 0.
+- **Locked.** Add `is_quest_locked(session, quest_id, player_id) -> bool` to `quest_chain_queries.py` and the lifecycle
+  repository and port (proven on the eval stack 2026-12-07):
+
+```cypher
+MATCH (q:Quest {id: $quest_id})
+RETURN EXISTS { (:Quest)-[:UNLOCKS]->(q) } AND NOT EXISTS {
+  MATCH (src:Quest)-[u:UNLOCKS]->(q)
+  MATCH (s:QuestState {id: src.id + ':' + $player_id, status: 'completed'})
+  WHERE u.on_outcome = 'complete' OR u.on_choice_id = s.chosen_choice_id
+} AS locked
+```
+
+- **`accept_quest`.** With a stored state, behave as today, and also store `accepted_at_tick` = the clock's current tick. With
+  no stored state, read the Quest node (add `get_quest` to the lifecycle repository and port) and raise, in this order,
+  `QuestTransitionError` with `QUEST_NOT_FOUND`, `QUEST_HAS_NO_DEFINITION` or `QUEST_LOCKED`; otherwise persist an accepted state
+  built from the definition, then do what today's accept does after persisting (event, node status, memory).
+- **Accepting a stored state with no objectives** (offered by the old chain code): if the Quest has a definition, use a state
+  built from it; if not, raise `QUEST_HAS_NO_DEFINITION`.
+- **Chain offers.** `QuestChainOfferAdapter.offer_quest` returns `dict[str, Any] | None`. If the player already has a state for
+  that quest, return it unchanged (add `get_quest_state` to the chain repository and port). If the quest has no definition, log a
+  warning and return None. Otherwise offer it with the definition's title, objectives, rewards, reward source, choices and
+  delivery target; `QuestOfferService.offer_quest` gains optional `choices` and `deliver_to_id`.
+
+RED anchor: a new unit test fails today with `QUEST_NOT_FOUND`: accepting a defined, unlocked quest with no stored state must
+return status `accepted`.
+Validation:
+- `pytest tests/unit/engines tests/unit/graph tests/unit/api -q -k "quest"`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_repository_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: unit tests cover each error, the stored-state path and the three chain-offer cases; integration tests cover
+`is_quest_locked` before completing the source, after the matching choice and after the other choice; `make check` is green.
+LOC: about +110 non-test.
+
+- [ ] **T45.6a** One transaction completes a quest
+Pre-approved: public-interface · owner 2026-12-07 · DEC-384
+Files: a new `src/npc_engine/graph/quest/quest_completion_writer.py`; a new
+`src/npc_engine/graph/repositories/quest_completion_repository.py`; `src/npc_engine/utils/errors.py` (`QuestTransitionError`);
+tests: a new `tests/integration/test_quest_completion_integration.py` and a new `tests/unit/graph/test_quest_completion_writer.py`.
+Deps: T45.4, T45.5, T43.1
+Spec: DEC-384. Do not use `apply_rewards_atomic`: it skips delivery when `system` pays.
+- `QuestTransitionError` gains a last field `unmet_objective_ids: tuple[str, ...] = ()`.
+- `QuestCompletionWrite` (frozen Pydantic): `quest_id`, `player_id`, `objectives: tuple[ObjectiveCheck, ...]`,
+  `deliver_to_id | None`, `item_rewards: tuple[QuestItemGrant, ...]` (`item_id`, `quantity`), `currency_amount: int` (0 for none),
+  `reward_source_id`, `faction_id | None`, `reputation_delta: int`, `chosen_choice_id | None`.
+- `QuestCompletionOutcome` (frozen Pydantic): `already_completed: bool`, `chosen_choice_id | None`.
+- `complete_quest_in_tx(tx, *, settings, write, event_node) -> QuestCompletionOutcome`, in this order:
+  1. lock and read: `MATCH (s:QuestState {id: $state_id}) SET s.updated_at = datetime() RETURN s.status AS status,
+     s.chosen_choice_id AS chosen_choice_id`. No row: raise `QUEST_NOT_FOUND`. Status `completed`: return the stored choice with
+     `already_completed=True` and write nothing else. Not `accepted` or `in_progress`: raise `QUEST_TRANSITION_INVALID`;
+  2. `find_unmet_objectives`; if any, raise `QUEST_OBJECTIVES_UNMET` with `unmet_objective_ids`;
+  3. for each `deliver` objective, `execute_item_transfer_in_tx` from the player to `deliver_to_id`,
+     `transfer_kind="quest_delivery"`;
+  4. each item reward, then the currency if above 0, from `reward_source_id` to the player, `transfer_kind="quest_reward"`;
+  5. if `faction_id` is set, `adjust_reputation` for the player;
+  6. set the state's `status='completed'`, `rewards_applied=true`, `chosen_choice_id` and `updated_at`; then
+     `update_quest_node_status(..., "completed")`; then `upsert_quest_lifecycle_event` with `event_node`.
+- The transfers' `request_id`, `idempotency_key` and `session_scope` are `quest:{quest_id}:{player_id}`; for a delivered item add
+  `:{objective_id}`, for an item reward `:{item_id}`.
+- `Neo4jQuestCompletionRepository.complete(write, event_node)` runs it with `run_in_tx`. An error rolls back everything.
+
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/graph/test_quest_completion_writer.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_completion_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: integration tests prove: delivery works when `system` pays; a payer short of money raises
+`CurrencyInsufficientFundsError` and changes nothing; unmet objectives change nothing; a second call pays nothing; two calls at
+once (`asyncio.gather`) pay once; `make check` is green.
+LOC: about +190 non-test.
+
+- [ ] **T45.6b** The completion service: choices, errors and the next quest
+Pre-approved: public-interface · owner 2026-12-07 · DEC-384
+Files: a new `src/npc_engine/engines/quest/quest_completion_service.py`; `src/npc_engine/engines/quest/__init__.py`;
+`src/npc_engine/engines/quest/quest_chain_resolver.py`; `src/npc_engine/api/dependencies_engines/quest.py`; tests: a new
+`tests/unit/engines/test_quest_completion_service.py`, `tests/unit/engines/test_quest_chain_resolver.py`,
+`tests/integration/test_quest_completion_integration.py`.
+Deps: T45.6a
+Spec: DEC-384. `QuestCompletionService.complete(*, quest_id, player_id, choice_id, meta) -> QuestCompletionResult`, a frozen
+Pydantic model with `state: QuestStateRecord` and `next_quest_ids: list[str]`. Inject the concrete lifecycle repository,
+completion repository, chain resolver, type registry and clock; add no Protocol.
+1. Read the state. None raises `QUEST_NOT_FOUND`.
+2. Already completed: if `choice_id` is given and differs from the stored choice, raise `QUEST_CHOICE_FINAL`; otherwise go to step 5.
+3. Resolve the choice. Choices exist and none given: `QUEST_CHOICE_REQUIRED`. An id that is not in the list, or any id when the
+   quest has no choices: `QUEST_CHOICE_UNKNOWN`. A choice's non-null `deliver_to_id`, `reward_source_id` and `currency_reward`
+   override the quest's; its `faction_id` and `reputation_delta` apply as they are.
+4. Call the completion repository with an event from `build_lifecycle_event` (`quest_completed`). If it answers
+   `already_completed` with a different choice, raise `QUEST_CHOICE_FINAL`.
+5. Offer the next quests with a new `QuestChainResolver.offer_next(*, quest_id, player_id, choice_id) -> list[str]`: the edges with
+   `on_outcome="complete"`, plus the edge for the stored choice. It returns the ids the adapter offered or found, without those it
+   skipped. It also runs when the quest was already completed, so a crash between steps 4 and 5 cannot strand the player.
+6. Re-read the state and return it.
+
+All errors are `QuestTransitionError`. Keep `resolve` and `choose` until T45.14b. Add a `get_quest_completion_service` provider.
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/engines/test_quest_completion_service.py tests/unit/engines/test_quest_chain_resolver.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_completion_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: unit tests cover each error, each override and a repeat call that offers again without paying; an integration test
+completes a two-choice quest and finds only the chosen branch offered; `make check` is green.
+LOC: about +150 non-test.
+
+- [ ] **T45.7a** `POST /v1/action`: the route, its models and safe retries
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: new `src/npc_engine/engines/action/__init__.py`, `src/npc_engine/engines/action/models.py`,
+`src/npc_engine/engines/action/action_service.py`; a new `src/npc_engine/engines/quest/quest_view.py`; a new
+`src/npc_engine/api/routes/action/__init__.py` and `src/npc_engine/api/routes/action/action.py`; a new
+`src/npc_engine/api/dependencies_engines/action.py`; `src/npc_engine/api/dependencies_engines/__init__.py`;
+`src/npc_engine/api/router_registry.py`; `src/npc_engine/api/errors/exception_handlers.py`;
+`src/npc_engine/auth/middleware_helpers.py` (`_requires_idempotency_key`); `src/npc_engine/utils/errors.py`;
+`contracts/openapi_v1.json`; `contracts/openapi.json`; tests: new `tests/unit/engines/test_action_service.py` and
+`tests/unit/api/test_action_route.py`, `tests/unit/api/test_envelope_conformance.py`,
+`tests/unit/conformance/test_v1_route_versioning.py`.
+Deps: T42.1a, T42.2, T43.1
+Spec: DEC-383. Declare all nine types and every response field now: adding a response enum value later fails the contract gate.
+- **Request** (`extra="forbid"`): `ActionRequest {action_id: UUID, player_id, action}`; `action` is a Pydantic union discriminated on
+  `type`. Ids are 1-128 characters.
+
+  | `type` | Fields |
+  |---|---|
+  | `move` | `location_id` |
+  | `buy`, `sell` | `npc_id`, `item_id`, `price` (1-1000) |
+  | `give_item` | `npc_id`, `item_id` |
+  | `change_relationship` | `npc_id`; `trust`, `fear`, `affection` (−15 to 15, default 0, at least one not 0) |
+  | `change_reputation` | `faction_id`, `delta` (−100 to 100, not 0) |
+  | `report_event` | `location_id`, `summary` (1-500), `event_type` (`^[a-z][a-z0-9_]{0,39}$`), `severity` (0-100), `witness_ids` (optional, at most 20) |
+  | `accept_quest` | `quest_id` |
+  | `complete_quest` | `quest_id`, `choice_id` (optional) |
+
+- **Response** `OkEnvelope[ActionResult]`: `action_id`, `type` (a `Literal` of the nine), and optional `event_id: str`,
+  `balances {player: int, npc: int}`, `relationship {trust, fear, affection}`, `standing: int`, `quest: QuestView`,
+  `next_quest_ids: list[str]`.
+- **`QuestView`** (`quest_view.py`): `quest_id`, `title`, `status: QuestStatus`, `objectives: list[QuestObjectiveInput]`,
+  `choice_ids: list[str]`, `chosen_choice_id: str | None`, `currency_reward: int | None`.
+- **`ActionRejectedError`** in `errors.py`: `code: str`, `detail: str`, `details: tuple[str, ...] = ()`. Its exception handler answers 404
+  for `NOT_FOUND` and `QUEST_NOT_FOUND`, and 409 for every other code, with `detail` as the message and one `ErrorDetail` per entry.
+- **`ActionService(idempotency, handlers)`.** `handlers` maps an action type to
+  `Callable[[UUID, str, Action], Awaitable[ActionResult]]` (a type alias, not a Protocol; the arguments are action id, player id and
+  action). `execute(request)`:
+  1. `preflight` with the action id as key, method `ACTION`, path `/v1/action`, an empty query string and the request's
+     `model_dump_json()` as the body;
+  2. `replay`: return the stored `ActionResult`. `conflict`: `ACTION_ID_REUSED`. `in_flight`: `ACTION_IN_PROGRESS`;
+  3. `proceed`: run the handler, then `finalize` with 200 and the result's JSON. On any `Exception` from the handler, `release` the id
+     and re-raise. If `finalize` fails, log it and still return the result: the action is committed, so never release then;
+  4. a type with no handler raises `EngineWiringError`. T45.7b to T45.11 add the handlers.
+- **Domain errors.** The service turns `NodeNotFoundError` and `ReputationNotFoundError` into `NOT_FOUND`,
+  `CurrencyInsufficientFundsError` into `INSUFFICIENT_FUNDS`, `ItemTransferValidationError` into `ITEM_NOT_OWNED`,
+  `RelationDeltaExceededError` into `RELATION_LIMIT_REACHED`, and `QuestTransitionError` into its own code. Message texts name the
+  ids in the request, never `str(exc)`.
+- **Header.** `_requires_idempotency_key` returns false for exactly `{API_V1_PREFIX}/action`.
+- **Contract.** Run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi` in the same commit.
+
+RED anchor: the two new test files fail at import today.
+Validation:
+- `pytest tests/unit/engines/test_action_service.py tests/unit/api tests/unit/conformance -q`;
+- `make check`.
+
+Done when: tests with a stub handler cover proceed, replay, both 409s, release on error, a failing `finalize`, each domain error,
+each field limit (422) and the header exemption; `make check` is green.
+LOC: about +330 non-test.
+
+- [ ] **T45.7b** Action `move`
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: a new `src/npc_engine/graph/character/action_participants.py`; a new
+`src/npc_engine/graph/repositories/player_action_repository.py`; `src/npc_engine/graph/location/location_history_service.py` (type
+annotation only); a new `src/npc_engine/engines/action/move_handler.py`; `src/npc_engine/api/dependencies_engines/action.py`; tests: new
+`tests/unit/engines/test_action_move.py` and `tests/integration/test_action_move_integration.py`.
+Deps: T45.7a, T39.6
+Spec: DEC-383.
+- `require_participants(tx, *, player_id, npc_ids: Sequence[str] = ()) -> None`: the player must be an active `Character` with
+  `is_player = true`, and each NPC an active `Character` that is not a player. Otherwise raise `NodeNotFoundError` with the first
+  missing id. T45.8 to T45.10 reuse it.
+- `Neo4jPlayerActionRepository.move_player(*, player_id, location_id, tick_id) -> None`, in one transaction:
+  1. `require_participants`, then check the `Location` exists (`NodeNotFoundError`);
+  2. `MATCH (c:Character {id: $player_id}) SET c.last_graph_updated_at = datetime()`, which locks the player; then read the current
+     `LOCATED_AT` location and its `arrived_at_tick`;
+  3. already at the target: stop, write nothing more;
+  4. an old location: `record_departure` with `reason="player_move"`; a missing arrival tick counts as `tick_id`. No old location:
+     skip this step;
+  5. `CYPHER_UPDATE_LOCATED_AT` from `graph/scheduling/routine_queries.py`.
+- Widen the first parameter of `record_departure` to `AsyncSession | AsyncTransaction`.
+- `move_handler.py`: a small class that takes the repository and the clock; its `handle` method matches the `ActionService` alias and
+  returns a result with only `action_id` and `type`. Register it in `dependencies_engines/action.py`.
+
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/engines/test_action_move.py tests/unit/api/test_action_route.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_move_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: integration tests cover a first move (no `WAS_AT`), a second move (one `WAS_AT`, one `LOCATED_AT`), a move to the same
+place, and an unknown player, NPC-as-player and location; `make check` is green.
+LOC: about +140 non-test.
+
+- [ ] **T45.8** Actions `change_relationship` and `change_reputation`
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: `src/npc_engine/graph/repositories/player_action_repository.py`; a new
+`src/npc_engine/engines/action/standing_handlers.py`; `src/npc_engine/api/dependencies_engines/action.py`; tests: new
+`tests/unit/engines/test_action_standing.py` and `tests/integration/test_action_standing_integration.py`.
+Deps: T45.7b
+Spec: DEC-383.
+- **`change_relationship`** changes the edge from the NPC to the player. In order: `require_participants` in its own transaction;
+  `ensure_relation_edge(session, src_id=npc_id, dst_id=player_id)`; `apply_relation_delta` with the three deltas,
+  `cause_id="action:{action_id}"` and the clock's tick. Return the clamped values as `relationship`.
+- **`change_reputation`**: in one transaction, `require_participants` for the player, then `adjust_reputation`. Return the new value as
+  `standing`.
+- Two small handler classes, registered like `move`. The repository's methods take the settings `apply_relation_delta` needs through
+  its constructor.
+
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/engines/test_action_standing.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_standing_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: integration tests cover first contact (the edge is created), an existing edge, `RELATION_LIMIT_REACHED` after repeated
+changes, values held within 0-100, reputation held within ±100, and an unknown NPC and faction; `make check` is green.
+LOC: about +110 non-test.
+
+- [ ] **T45.9** Action `report_event`
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: a new `src/npc_engine/graph/repositories/reported_event_repository.py`; `src/npc_engine/graph/event/event_queries.py`; a new
+`src/npc_engine/engines/action/report_event_handler.py`; `src/npc_engine/api/dependencies_engines/action.py`; tests: new
+`tests/unit/engines/test_action_report_event.py` and `tests/integration/test_action_report_event_integration.py`.
+Deps: T45.7b, T41.6
+Spec: DEC-383.
+- **Handler.** Replace line breaks in `summary` with one space. Run it through the input moderation service
+  (`ContentRatingViolationError` is already a 422). Build the event with `validate_node_write(registry, "event", ...)`, as
+  `build_lifecycle_event` does:
+  - `id` = `action:{action_id}`, `src_character_id` = the player, `tick_id` = the clock's tick, `occurred_at` and
+    `last_graph_updated_at` = now in ISO form;
+  - `is_public: true`, and `is_canonical: false` so gossip can distort it;
+  - `producer` and `origin_engine` = `action`; the rest from the request.
+- **Repository**, one transaction: `require_participants(player, witness_ids)`; check the `Location`; `upsert_event`; witnesses; the
+  player.
+  - `witness_ids` omitted or null: every active NPC there, with `seed_awareness_tx`.
+  - A list: exactly those NPCs, wherever they are. An empty list: nobody.
+  - The player always knows it.
+- New query in `event_queries.py`, used for listed witnesses and for the player:
+  `UNWIND $character_ids AS cid MATCH (c:Character {id: cid}), (e:Event {id: $event_id}) MERGE (c)-[k:KNOWS_ABOUT]->(e)
+  SET k.knowledge_state = 'knows', k.learned_at_tick = $tick_id`.
+- Return `event_id`.
+
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/engines/test_action_report_event.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_report_event_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: integration tests cover the three `witness_ids` cases, the player knowing the event, `get_events_for_npc` returning it
+as firsthand for a witness, and an unknown witness writing nothing; a unit test covers a summary with line breaks; `make check`
+is green.
+LOC: about +130 non-test.
+
+- [ ] **T45.10** Actions `buy`, `sell` and `give_item`
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: a new `src/npc_engine/graph/repositories/player_trade_repository.py`; a new
+`src/npc_engine/engines/action/trade_handlers.py`; `src/npc_engine/api/dependencies_engines/action.py`; tests: new
+`tests/unit/engines/test_action_trade.py` and `tests/integration/test_action_trade_integration.py`.
+Deps: T45.7b
+Spec: DEC-383. The game sets the price. Money and item move in one transaction:
+1. `require_participants(player, [npc])`;
+2. the `Item` exists (`NodeNotFoundError`), then its giver owns it: `check_item_possession_in_tx`, or raise
+   `ItemTransferValidationError` with code `ITEM_NOT_OWNED`. The giver is the NPC for `buy`, the player for `sell` and `give_item`;
+3. for `buy` and `sell`, `execute_currency_transfer_in_tx` from the one who receives the item to the giver;
+4. `execute_item_transfer_in_tx`, quantity 1.
+
+`request_id` and `idempotency_key` are the action id, `session_scope` is `action:{action_id}` (so the 5000-per-session cap is not a
+lifetime cap), and `transfer_kind` is the action type. `buy` and `sell` return `balances`, `give_item` does not.
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/engines/test_action_trade.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_trade_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: integration tests cover all three types, a buyer short of money (nothing moves), an item the giver does not own, an
+unknown item, and the same action id twice (moves once); `make check` is green.
+LOC: about +140 non-test.
+
+- [ ] **T45.11** Actions `accept_quest` and `complete_quest`
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383, DEC-384
+Files: a new `src/npc_engine/engines/action/quest_handlers.py`; `src/npc_engine/engines/quest/quest_view.py`;
+`src/npc_engine/engines/action/action_service.py`; `src/npc_engine/api/dependencies_engines/action.py`; tests: new
+`tests/unit/engines/test_action_quest.py` and `tests/integration/test_action_quest_integration.py`.
+Deps: T45.6b, T45.7b
+Spec: DEC-383, DEC-384.
+- `quest_view.py`: `quest_view_from_state(state: QuestStateRecord) -> QuestView`.
+- `accept_quest` checks the player with `require_participants` (add `check_player` to `Neo4jPlayerActionRepository` if it has no such
+  method), calls `QuestLifecycleEngine.accept_quest` and returns `quest`.
+- `complete_quest` calls `QuestCompletionService.complete` and returns `quest` and `next_quest_ids`.
+- The `QuestTransitionMeta` uses the action id as `request_id` and `idempotency_key`, the player as `actor_id`, the action type as
+  `reason`, and the SHA-256 of the action's JSON as `idempotency_request_hash`.
+- `ActionService` passes `unmet_objective_ids` into `ActionRejectedError.details`.
+
+RED anchor: the new unit test fails at import today.
+Validation:
+- `pytest tests/unit/engines/test_action_quest.py tests/unit/engines/test_action_service.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_quest_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: a unit test proves the wired handler map covers all nine types; integration tests cover accept, complete with an unmet
+objective (409, ids in `details`), complete, and complete again; `make check` is green.
+LOC: about +90 non-test.
+
+- [ ] **T45.12** `GET /v1/player/{player_id}/quests`
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: `src/npc_engine/graph/quest/quest_writer.py` (a list read); `src/npc_engine/graph/repositories/quest_repository.py`;
+`src/npc_engine/engines/ports/quest_port.py`; a new `src/npc_engine/api/routes/quest/player_quests.py`;
+`src/npc_engine/api/routes/quest/__init__.py`; `src/npc_engine/api/router_registry.py`; `contracts/openapi_v1.json`;
+`contracts/openapi.json`; tests: a new `tests/unit/api/test_player_quests_route.py`,
+`tests/unit/conformance/test_v1_route_versioning.py`, `tests/integration/test_quest_repository_integration.py`.
+Deps: T45.2, T45.11
+Spec: the game's quest log. Return `OkEnvelope[list[QuestView]]` with every `QuestState` of the player, newest `updated_at` first,
+then by quest id, mapped with `quest_view_from_state`. A player with none, or an unknown one, gets an empty list. At most 100 rows.
+Then run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi` in the same commit.
+RED anchor: the new route test fails today with 404.
+Validation:
+- `pytest tests/unit/api/test_player_quests_route.py tests/unit/conformance -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_repository_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: an integration test lists two states for one player and none of another's; `make check` is green.
+LOC: about +60 non-test.
+
+- [ ] **T45.13** Seed the amulet fork and its follow-up quests
+Files: `demo_game/seeds/seed_world_data.py`; `demo_game/seeds/seed_domain.py`; tests
+`demo_game/tests/seeds/test_quest_chain_seed.py`, `demo_game/tests/seeds/test_seed.py`,
+`demo_game/tests/seeds/test_seed_exp223.py`, `demo_game/tests/seeds/test_seed_h2.py` and a new
+`tests/integration/test_seeded_quest_fork.py`.
+Deps: T45.11
+Spec: DEC-385. Write each `definition` as a dict in `seed_world_data.py` and store it with `json.dumps`.
+- **`aldric_deliver_quest`**: title "Return the Ancient Amulet"; objective `deliver_amulet` (deliver `ancient_amulet`); two choices:
+
+  | `choice_id` | `deliver_to_id` | `currency_reward` | `reward_source_id` | `faction_id`, delta | Unlocks |
+  |---|---|---|---|---|---|
+  | `aldric` | `aldric_merchant` | 50 | `aldric_merchant` | `city_guard`, +10 | `demo_patrol_duty` |
+  | `lira` | `lira_fence` | 80 | `system` | `thieves_guild`, +10 | `demo_missing_goods` |
+
+- **Follow-ups**, all paid by `system`; objective ids are `<type>_<target_id>`:
+
+  | Quest | Title | Objectives | Pays |
+  |---|---|---|---|
+  | `demo_patrol_duty` | Patrol Duty | visit `loc_market_square`, visit `loc_tavern`, talk `captain_sorn` | 20 |
+  | `demo_captain_report` | Report to the Captain | talk `captain_sorn` | 15 |
+  | `demo_missing_goods` (giver becomes `lira_fence`) | The Missing Goods | visit `loc_market_square`, talk `aldric_merchant` | 20 |
+  | `demo_fence_confrontation` | Confront the Fence | talk `lira_fence` | 15 |
+
+- **Edges.** Two new `UNLOCKS` edges with `on_outcome="choice"` and `on_choice_id`. `_QUEST_UNLOCKS_CHAINS` becomes a list of
+  4-tuples whose last item is the choice id or None; write `on_choice_id` only when it is set. The total goes from 8 to 10.
+- **`_seed_quests`** writes the Quest node (with its definition) and the `HAS_QUEST` edge directly, then the cache file as today. It
+  no longer calls `/v1/quest/offer`. Delete its `try/except` and the LLM fallback: a seeding error must stop the seed. Keep the
+  "already exists, skip" check.
+- Do not touch `evals/fixtures/eval_world_baseline.json`: it is frozen.
+- Faction ids: confirm `city_guard` and `thieves_guild` exist in the seed; if one does not, halt
+  `blocked-prerequisite faction-id <id>`.
+
+RED anchor: a new unit test fails today: the seeded `aldric_deliver_quest` payload must have a `definition` that
+`parse_quest_definition` accepts, with choices `aldric` and `lira`.
+Validation:
+- `pytest demo_game/tests/seeds -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_seeded_quest_fork.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: a unit test parses all five definitions; the integration test reads the seeded world and finds the five definitions, the
+two choice edges and every target node; `make check` is green.
+LOC: about +60 non-test.
+
+- [ ] **T45.14a** Remove the demo client's calls to the old quest routes
+Pre-approved: public-interface · owner 2026-12-07 · DEC-383
+Files: `demo_game/client/_quest.py` (`post_quest_offer`, `post_quest_choice`); `demo_game/branches/branch_effects.py`
+(`OfferQuestEffect`); `demo_game/branches/__init__.py`; `src/npc_engine/scripts/manual_system_test_v14.ps1`; tests
+`demo_game/tests/core/test_client.py`, `demo_game/tests/core/test_h0_client_methods.py`,
+`demo_game/tests/core/test_branch_effects.py`, `tests/unit/api/test_client_paths_phase2.py`.
+Deps: T45.12, T45.13
+Spec: DEC-383. After T45.13 only tests use these.
+- Delete the two client methods, `OfferQuestEffect` and their tests. Keep `post_quest_generate`.
+- In the PowerShell script, delete every section that calls a route that is in neither `contracts/openapi.json` nor the admin app.
+  Replace the quest section with three `POST /v1/action` calls: accept `aldric_deliver_quest`, complete it with choice `aldric`, and
+  complete it again with the same choice. Use a new UUID as `action_id` for each call.
+
+RED anchor: `git grep -n "quest/offer\|post_quest_choice\|OfferQuestEffect" -- demo_game src/npc_engine/scripts` prints lines today and
+must print nothing.
+Validation:
+- the grep;
+- `pytest demo_game/tests tests/unit/api/test_client_paths_phase2.py -q`;
+- `make check`.
+
+Done when: the grep prints nothing and `make check` is green.
+LOC: about −90 non-test.
+
+- [ ] **T45.14b** Delete the old quest routes, services and helpers
+Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-383, DEC-384
+Files: `src/npc_engine/api/routes/quest/quest.py` (delete); `src/npc_engine/api/routes/quest/__init__.py`;
+`src/npc_engine/api/router_registry.py`; `src/npc_engine/api/helpers/quest_helpers.py`;
+`src/npc_engine/api/helpers/action_helpers.py` (delete); `src/npc_engine/api/helpers/__init__.py`; `src/npc_engine/api/schemas.py`;
+`src/npc_engine/api/dependencies_engines/quest.py`; `src/npc_engine/api/dependencies_engines/__init__.py`;
+`src/npc_engine/api/dependencies.py`; `src/npc_engine/engines/quest/quest_reward_router.py` (delete);
+`src/npc_engine/engines/quest/quest_lifecycle_engine.py`; `src/npc_engine/engines/quest/quest_chain_resolver.py`;
+`src/npc_engine/engines/quest/quest_offer_service.py`; `src/npc_engine/engines/quest/__init__.py`;
+`src/npc_engine/engines/interaction/quest_handler.py` (delete); `src/npc_engine/engines/interaction/quest_verifier.py` (delete);
+`src/npc_engine/engines/interaction/__init__.py`; `src/npc_engine/engines/ports/quest_port.py`;
+`src/npc_engine/graph/graph_writer.py` (`apply_buy_sell_currency_transfer`);
+`src/npc_engine/graph/repositories/quest_reward_repository.py` (delete);
+`src/npc_engine/graph/repositories/interaction_repository.py`;
+`src/npc_engine/graph/quest/quest_verification_queries.py` (delete); `src/npc_engine/graph/quest/__init__.py`;
+`contracts/openapi_v1.json`; `contracts/openapi.json`; tests
+`tests/contract/test_quest_contract.py`, `tests/unit/api/test_quest_routes_v14.py`, `tests/unit/api/test_auth_permissions_v13.py`,
+`tests/unit/conformance/test_sev08_quest_reward_atomicity.py`, `tests/unit/conformance/test_sev14_type_safety.py`,
+`tests/unit/conformance/test_v1_route_versioning.py`, `tests/unit/engines/test_quest_verifier.py`,
+`tests/unit/graph/test_graph_writer_currency_coordinator_v14.py`, `tests/unit/graph/test_quest_reward_repository.py`,
+`tests/unit/graph/test_quest_reward_routing_v14.py`, `tests/unit/graph/test_quest_phase4.py`,
+`tests/integration/test_quest_repository_integration.py` and other tests of a deleted symbol.
+Deps: T45.14a, T45.3
+Spec: DEC-383, DEC-384, programme rule 7. `/v1/action` is now the one path.
+- **Delete:** `POST /v1/quest/offer` and `POST /v1/quest/{quest_id}/choose` with their schemas; the reward router, its repository,
+  port and provider; `update_objective` and `evaluate_completion`; `QuestChainResolver.resolve` and `choose`;
+  `offer_draft_quest`; the interaction quest handler and verifier; the `count_*` reads in `interaction_repository.py` and
+  `quest_verification_queries.py`; the action
+  helpers; `apply_buy_sell_currency_transfer`.
+- **Before deleting a symbol**, grep it in `src`, `demo_game`, `evals`, `e2e` and `server_ui`. Keep a symbol that something outside this
+  list still uses, and name it in the commit body. `quest_error_to_http` stays if `quest_generation.py` uses it.
+- **Keep:** `/v1/admin/quests/*` and the `propose_quest` and `claim_completion` dialogue actions.
+- **Tests.** Delete a test file only when everything it tests is deleted; otherwise delete just those tests. T45.6a's tests replace
+  `test_sev08`'s atomicity cover.
+- **Contract.** Run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi` in the same commit.
+
+RED anchor: `git ls-files src/npc_engine/api/routes/quest/quest.py src/npc_engine/engines/interaction/quest_verifier.py` prints two
+paths today and must print nothing.
+Validation:
+- `git grep -nE "QuestRewardRouter|apply_rewards_atomic|evaluate_completion|update_objective|apply_buy_sell_currency_transfer|verify_objectives" -- src demo_game tests`
+  prints nothing;
+- `pytest tests/unit tests/contract demo_game/tests -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_repository_integration.py tests/integration/test_action_quest_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: both greps print nothing and `make check` is green.
+LOC: about −1,100 non-test.
+
+### Phase T46
+
+*Docs and release proof.*
+
+- [ ] **T46.1** Generate the route tables in `docs/API.md`
+Files: a new `scripts/gates/check_api_doc.py`; `Makefile` (`check-api-doc`, `generate-api-doc`); `docs/API.md`; a new
+`tests/unit/scripts/test_check_api_doc.py`.
+Deps: T42, T43, T45
+Spec: 95 of the 135 routes in `docs/API.md` do not exist. A generated table cannot drift.
+- The script builds both apps (`build_app()` from `scripts/gates/api_contract_extractor.py`, and `build_admin_app(settings)`) and
+  renders one Markdown table per app: method, path, and the first line of the handler's docstring. Include WebSocket routes, with
+  method `WS`. Leave out `/openapi.json`, `/docs`, `/redoc` and static mounts. Sort by path, then method.
+- It writes between `<!-- routes:public start -->` / `<!-- routes:public end -->` and the same pair for `admin`. A missing marker
+  is an error.
+- With no argument it compares and exits 1 with the missing and extra routes; `--update` writes. Follow the structure of
+  `scripts/gates/check_readme_paths.py`. Like that gate, it is not a `make check` prerequisite: the unit test runs the comparison
+  on the real file.
+- In `docs/API.md`, add a "Routes" section with the two pairs of markers after "Base URL", and run `--update`. T46.2 rewrites the rest.
+
+RED anchor: the new test file fails at import today.
+Validation:
+- `pytest tests/unit/scripts/test_check_api_doc.py -q`;
+- `python scripts/gates/check_api_doc.py`;
+- `make check`.
+
+Done when: tests cover an up-to-date file, a missing route, an extra route and a missing marker, plus the real file;
+`make check` is green.
+LOC: about +110 non-test.
+
+- [ ] **T46.2** Rewrite the rest of `docs/API.md`
+Files: `docs/API.md`.
+Deps: T46.1
+Spec: every section outside the generated tables describes what the code does now. Read the code for each fact; do not copy the old
+text. Delete every section about a route that is not in the tables. Keep, in this order:
+1. Base URL: two ports, and "on Windows use `127.0.0.1`, not `localhost`: new connections to `localhost` took about 2 s longer when
+   measured on 2026-12-07";
+2. Authentication and scopes, CORS, rate limiting, the idempotency header and its `/v1/action` exemption;
+3. Routes (generated);
+4. The success envelope, and the error envelope with a table of every error code a game can get, its HTTP status and whether to retry;
+5. Dialogue over REST and WS: request, response fields, every WS frame type, the four `llm_*` codes and `graph_unavailable`;
+6. `POST /v1/action`: one request and response example per type, its error codes, how to retry with the same `action_id`, and the
+   gap DEC-383 accepts;
+7. Quests: definition, the four checks, accept, complete, choices, the quest log, with the amulet fork as the example;
+8. Health, readiness and the clock;
+9. A short admin section: what it is for, and that its routes are in the table.
+
+RED anchor: `grep -c "v1/quest/offer\|/v1/investigations\|/v1/chapters" docs/API.md` prints 1 or more today and must print 0.
+Validation:
+- the grep;
+- every `/v1/...` path written in the prose is in `contracts/openapi.json` or the admin table;
+- `pytest tests/unit/scripts/test_check_api_doc.py -q`;
+- `make check`.
+
+Done when: the grep prints 0, the nine sections exist in that order, and `make check` is green.
+LOC: 0 non-test.
+
+- [ ] **T46.3** Remove dead routes and engines from the other docs
+Files: `docs/ENGINES.md`; `docs/DEMO_SCRIPT.md`; `docs/INTEGRATION.md`; `docs/ARCHITECTURE.md`; `docs/overview.md`;
+`docs/BUSINESS_REQUIREMENTS.md`; `docs/DEMO.md`; `README.md`; `docker-compose.freeze.yml` (one comment).
+Deps: T46.1
+Spec: ISSUE-377, ISSUE-349.
+- **`ENGINES.md`.** Delete the rows for engines with no directory under `src/npc_engine/engines/` (mood contagion, clique formation,
+  deception, currency, skills and XP on 2026-12-07). In every remaining row, remove API paths that are not in the `docs/API.md`
+  tables. The quest lifecycle row points to `POST /v1/action`. The chapter row says that no route or client reads chapters today.
+- **`DEMO_SCRIPT.md`.** Rebuild the act table and the API-call list from `SCENES` in `demo_game/runners/run.py`.
+- **`docker-compose.freeze.yml`.** In the comment, `POST /v1/admin/clock/advance` becomes `POST /v1/clock/advance`. Change nothing else.
+- **The other files.** Remove or correct each `/v1/...` path that is not in the tables.
+
+RED anchor: `grep -c "Mood contagion\|Clique formation\|Skills & XP" docs/ENGINES.md` prints 3 today and must print 0.
+Validation:
+- the grep;
+- for each file above, every `/v1/...` path is in the `docs/API.md` tables (`grep -oE "/v1/[a-zA-Z0-9_/{}*-]+"`);
+- `make check`.
+
+Done when: both checks hold and `make check` is green.
+LOC: 0 non-test.
+
+- [ ] **T46.4** The quest fork works over HTTP
+Files: a new `tests/integration/test_quest_fork_over_http.py`.
+Deps: T45.14b
+Spec: ISSUE-394. Drive the running eval app with `httpx`, at `EVAL_BASE_URL` (default `http://127.0.0.1:8001`) and with the API key
+from `.env`, as the other eval-stack tests do. Skip when the stack is not reachable. Create two new player characters, each with its
+own quest and item, through `/v1/graph/*`, so the test does not use up the seeded amulet. Copy the shape of the seeded fork: one deliver
+objective, two choices, two `UNLOCKS` edges to two defined follow-ups. Clean up what it creates.
+- Player 1: the follow-up is locked (409 `QUEST_LOCKED`); accept; complete without a choice (409 `QUEST_CHOICE_REQUIRED`); complete
+  without the item (409 `QUEST_OBJECTIVES_UNMET`, the id in `details`); get the item; complete with choice 1; check the balance, the
+  standing, the item's owner and `next_quest_ids`; complete again with a new `action_id` (same result, balance unchanged); complete
+  with choice 2 (409 `QUEST_CHOICE_FINAL`); the quest log lists both quests.
+- Player 2: choice 2 unlocks the other follow-up, not the first.
+
+This is a proof of finished work, so the new test should pass at once. If it fails because of a product bug, halt
+`blocked-prerequisite quest-fork <cause>`; do not change `src/`.
+RED anchor: `git ls-files tests/integration/test_quest_fork_over_http.py` prints nothing today and must print the path.
+Validation:
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_quest_fork_over_http.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: the test passes against the eval stack with no skip, and `make check` is green.
+LOC: 0 non-test.
+
+- [ ] **T46.5** The second-session memory scenario is a collected test
+Files: `e2e/scenarios/scenario_memory_recall_e2e.py`.
+Deps: T43.3b, T39.6
+Spec: ISSUE-311. The file has only `run()`, so pytest collects nothing. Add `def test_memory_is_recalled_in_a_second_session() -> None`
+that calls `run()`, with the same markers as the other scenarios that chat with the LLM, and keep the script entry point. Correct a
+request in it only if the route or its envelope has changed since it was written. Then run it on the live stack.
+RED anchor: `pytest e2e/scenarios/scenario_memory_recall_e2e.py --collect-only -q --scenarios-only` collects 0 tests today and must
+collect 1.
+Validation:
+- the collect command;
+- Needs a running stack: `bash scripts/eval_stack_at.sh HEAD --reset`, `make eval-stack-seed`, then
+  `NPC_BASE_URL=http://127.0.0.1:8001 NPC_ADMIN_URL=http://127.0.0.1:8091 NPC_API_KEY=<API_KEY_SECRET from .env> pytest e2e/scenarios/scenario_memory_recall_e2e.py --scenarios-only -q`.
+  A skip is a failure: halt `blocked-prerequisite eval-stack <cause>`. Never print the key. Leave the stack seeded;
+- `make check`.
+
+Done when: the scenario passes live (paste pytest's last line in the commit body) and `make check` is green.
+LOC: about +5 non-test.
+
+- [ ] **T46.6** Live proof that the release works
+Files: a new `planning/evidence/T46.6_release_proof.txt`.
+Deps: T43, T44, T45, T46.5
+Spec: run these on one freshly built and seeded eval stack (`bash scripts/eval_stack_at.sh HEAD --reset`, `make eval-stack-seed`), and write
+each command, its key output and PASS or FAIL in the file, with the stack's sha. Write no API key in it.
+1. `make demo-run-live`: every pillar is green.
+2. Chat with `mira_innkeeper`. Then `report_event` with `witness_ids: ["mira_innkeeper"]`, a summary naming a made-up person, and ask her
+   about it at once: the context receipt (`include_context_receipt`) or her reply contains the name. This proves DEC-386.
+3. Advance the clock with `POST /v1/clock/advance` until a second NPC has a `KNOWS_ABOUT` edge to that event, for at most 30 gossip
+   intervals. Read the edges over bolt (`:7688`).
+4. The witness's own `KNOWS_ABOUT` edge is unchanged after step 3: `knowledge_state` is `knows` and `distorted_summary` is null.
+5. Missing model: start a second app container on the same network with `docker compose run`, with the dialogue model set to
+   `no-such-model:1b` and another host port. `/readiness` says `degraded`, and `POST /v1/dialogue` answers 503 `llm_unavailable`. Remove that container.
+6. First turn: restart the eval Neo4j, then the eval app, wait for `/health`, and time one `POST /v1/dialogue` to `captain_sorn` and then a
+   second. Record both times and the LLM time of each from the metrics route. PASS when the first turn's time outside the LLM is under 2 s.
+
+If a step fails, commit nothing and halt `blocked-prerequisite release-proof <step> <cause>`; do not change `src/`.
+RED anchor: `git ls-files planning/evidence/T46.6_release_proof.txt` prints nothing today and must print the path.
+Validation:
+- `grep -c "PASS" planning/evidence/T46.6_release_proof.txt` prints 6, and `grep -c "FAIL"` prints 0;
+- `make check`.
+
+Done when: the file is committed with six PASS lines, and `make check` is green.
+LOC: 0 non-test.
+
+- [ ] **T46.7** Contracts are current, and the changelog has 0.1.0
+Files: `CHANGELOG.md`; `contracts/openapi_v1.json`; `contracts/openapi.json`; `docs/API_STABILITY.md`.
+Deps: T46.2, T46.3, T46.4, T46.6
+Spec:
+- Run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi`. If either file changes, include it.
+- In `CHANGELOG.md`, add `## [0.1.0] - <today>` under `[Unreleased]`, for a game developer who has never seen the engine, at most 40
+  lines: what it does, the routes a game uses, what an LLM failure looks like, how to retry an action, and known limits (the accepted
+  gaps of DEC-381 to DEC-386). Move the old `[Unreleased]` entries under a `### Before 0.1.0` heading, unchanged.
+- In `docs/API_STABILITY.md`, say that the deprecation window applies from `engine-v0.1.0` on.
+- Do not create a tag and do not push.
+
+RED anchor: `grep -c "^## \[0.1.0\]" CHANGELOG.md` prints 0 today and must print 1.
+Validation:
+- the grep;
+- `python scripts/gates/check_api_contract.py`;
+- `git diff --exit-code contracts` after a second `make generate-openapi`;
+- `make check`.
+
+Done when: all of these hold and `make check` is green.
+LOC: 0 non-test.
+
 <!-- LOOP:QUEUE end -->
 
 ---
@@ -4751,7 +6014,7 @@ Each item names the date it is due and what it unblocks.
 | O4 | **T17.1 detailing:** done by the roadmap builder on 2026-10-21 (DEC-322). Review the spec. | 2026-10-27 | — |
 | O5 | **DemoGame repo:** repoint `Scripts/check_contract_sync.py` at this repo's `contracts/openapi_v1.json`, and drop the hand copy (DEC-298, DEC-324). | within 7 days of T26.2 | the Unreal contract pillar |
 | O6 | **Judged layer review:** T30.2 deletes the calibration machinery; T31.4 rebuilds the ground-truth layer from `evals/calibration/labels_v1.jsonl` (DEC-336). Review the kappa numbers that `make check-judge-agreement` outputs. Verify judges are not running on the Opus model. | within 14 days of T31.4 | T18.1 (if kappa is acceptable) |
-| O7 | **T18.1 relabel and freeze, T18.2 re-baseline and sign-off:** write these as a follow-up roadmap once O6 lands. They accept or reject real kappa numbers; affirms (0.530) would be RESTRICTED and commits (0.308) HIDDEN (`docs/SCORER_TRUST_POLICY.md:22-24`). | after O6 | T20.2 |
+| O7 | **T18.1 relabel and freeze, T18.2 re-baseline and sign-off:** write these as a follow-up roadmap once O6 lands. They accept or reject real kappa numbers; affirms (0.530) would be RESTRICTED and commits (0.308) HIDDEN (`docs/SCORER_TRUST_POLICY.md:22-24`). Closed ISSUE-246 (archived 2026-12-07) has background for this. | after O6 | T20.2 |
 | O8 | ~~**T19.1 tie-break:** decide what wins when Rule 16 (standing) and Rule 2 (reputation) disagree (ISSUE-327). This is a product-behaviour call.~~ **Done:** decided 2026-11-16: DEC-358 (T19.5 implements it). | before T18.2 | the prompt revision's last part |
 | O9 | **T20.2:** re-baseline the judged evals against the new prompt and publish the delta. | after O7 | — |
 | O10 | ~~**Rename `project-harness/` → `planning/`** (DEC-329). Do while the loop is stopped. Edit `scripts/expand_loop.sh` and `scripts/loop.config.sh` (frozen paths — DEC-316) to reference `planning/` instead. Update every other reference (`Makefile`, CI, `CLAUDE.md`).~~ **Done:** 2026-11-17, commit `8b0ae565` (DEC-329). | after T30.6 | layout legibility goal |
@@ -4784,11 +6047,9 @@ These are not scheduled. They are recorded so they are not rediscovered as new.
 
 ### Not scheduled (theme T3, evaluator first run)
 
-These are open, have no task, and are kept by DEC-304:
-- ISSUE-209 and ISSUE-297: the `.env.example` context-window budget;
-- ISSUE-265: a missing model falls back silently to canned replies;
-- ISSUE-281: no `SHELL` in the Makefile;
-- ISSUE-349: DEMO_SCRIPT describes 5 acts;
-- ISSUE-377: ENGINES.md lists deleted engines.
+This is open, has no task, and is kept by DEC-304:
+- ISSUE-281: no `SHELL` in the Makefile.
 
-Schedule them in the next roadmap, or fold them into a drain task that touches the same file.
+ISSUE-209 and ISSUE-297 are closed. ISSUE-265 is T43.4; ISSUE-349 and ISSUE-377 are T46.3.
+
+Schedule it in the next roadmap, or fold it into a drain task that touches the same file.
