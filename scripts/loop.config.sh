@@ -42,7 +42,7 @@ DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
 # Resolved at startup to the NEXT occurrence of this time (09:00 start -> 08:00 tomorrow;
 # 06:00 start -> 08:00 today). Only stops new work STARTING; never interrupts a running
 # task. Set to "none" to disable entirely. See scripts/loop_clock.py.
-MORNING_STOP_HOUR_LOCAL="${MORNING_STOP_HOUR_LOCAL:-08:00:00}"
+MORNING_STOP_HOUR_LOCAL="${MORNING_STOP_HOUR_LOCAL:-none}"
 # Per-task cap on one implementing claude session (90 min).
 CLAUDE_TIMEOUT="${CLAUDE_TIMEOUT:-5400}"
 # Cap on the cheap per-phase soft review (10 min).
