@@ -4431,7 +4431,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T40.4, 2026-12-07)
 
-- [ ] **T40.5** The dependency manifest says what a studio installs and downloads
+- [x] **T40.5** The dependency manifest says what a studio installs and downloads
 Files: `pyproject.toml` :15,36-40; `README.md` (a "Models" section) or a new `docs/MODELS.md`.
 Deps: T33.3, T33.4, T35.2, T40.4
 Spec: runs after T33.3 (`uv`) and T33.4 (licence field). Re-lock with `uv lock` if T33.3 committed `uv.lock`.
@@ -4458,7 +4458,7 @@ Done when:
 - the three models are listed with licences;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T40.5, 2026-12-07)
 
 - [x] **T40.6** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*

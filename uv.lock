@@ -672,7 +672,6 @@ dependencies = [
     { name = "sentence-transformers" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
-    { name = "types-pyyaml" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -684,6 +683,7 @@ dev = [
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
     { name = "ruff" },
+    { name = "types-pyyaml" },
 ]
 packaging = [
     { name = "pyinstaller" },
@@ -707,7 +707,7 @@ requires-dist = [
     { name = "sentence-transformers", specifier = ">=3.0.0,<7" },
     { name = "torch", marker = "sys_platform != 'linux'", specifier = ">=2.9.1,<3" },
     { name = "torch", marker = "sys_platform == 'linux'", specifier = ">=2.9.1,<3", index = "https://download.pytorch.org/whl/cpu" },
-    { name = "types-pyyaml", specifier = ">=6.0.12,<7" },
+    { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0.12,<7" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.35.0" },
 ]
 provides-extras = ["dev", "packaging"]
