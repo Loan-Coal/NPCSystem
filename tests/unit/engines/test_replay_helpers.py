@@ -89,7 +89,7 @@ async def test_params_are_forwarded_to_tx_run():
     )
 
     call_kwargs = tx.run.call_args
-    assert call_kwargs is not None
+    assert call_kwargs.kwargs == params
 
 
 @pytest.mark.asyncio

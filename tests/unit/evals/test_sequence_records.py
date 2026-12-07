@@ -183,7 +183,7 @@ def test_each_repetition_has_its_own_receipt() -> None:
     """Each Repetition in a SequenceRun holds its own reset_receipt."""
     run = _make_run(k=3)
     for rep in run.repetitions:
-        assert rep.reset_receipt is not None
+        assert isinstance(rep.reset_receipt, ResetReceipt)
 
 
 # ---------------------------------------------------------------------------

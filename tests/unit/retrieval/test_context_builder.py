@@ -637,4 +637,4 @@ async def test_profile_can_disable_rag_independently_of_the_skip_rag_argument(mo
         retrieval_profile="no_rag",
     )
 
-    assert json.loads(serialized) is not None
+    assert isinstance(json.loads(serialized), dict)

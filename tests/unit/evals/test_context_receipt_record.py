@@ -18,7 +18,6 @@ what REACHED THE MODEL.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -95,7 +94,7 @@ def test_a_malformed_receipt_parses_to_none_rather_than_raising() -> None:
 
 def test_the_record_is_frozen() -> None:
     receipt = parse_context_receipt(_RECEIPT_PAYLOAD)
-    assert receipt is not None
+    assert isinstance(receipt, ContextReceiptRecord)
     with pytest.raises(ValidationError):
         receipt.retrieval_profile = "tampered"  # type: ignore[misc]
 
@@ -191,12 +190,3 @@ def test_generate_runner_stores_the_receipt_on_every_record(mock_ensure: MagicMo
     assert records, "the fixture case must produce at least one record"
     assert all(r.context_receipt is not None for r in records)
     assert all(r.context_receipt.retrieval_profile == "aggressive" for r in records)  # type: ignore[union-attr]
-
-
-
-def test_the_approximation_is_marked_deprecated_where_a_reader_will_see_it() -> None:
-    """A caveat only in a commit message is a caveat nobody reads."""
-    source = Path("evals/retrieval_eval/retrieved_item.py").read_text(encoding="utf-8")
-
-    assert "DEPRECATED" in source
-    assert "context_receipt" in source

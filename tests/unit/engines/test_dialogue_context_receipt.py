@@ -169,6 +169,19 @@ async def test_handler_attaches_the_receipt_when_the_request_asks_for_it() -> No
 
 
 @pytest.mark.asyncio
+async def test_handler_forwards_the_request_profile_to_the_context_port() -> None:
+    """A profile the API accepts and then drops gives arms that differ only in their label."""
+    port = _context_port()
+
+    await _make_handler(port).handle(DialogueRequest(
+        player_id="p1", npc_id="npc_1", player_message="hello",
+        session_id="s1", retrieval_profile="aggressive",
+    ))
+
+    assert port.build_context.await_args.kwargs["retrieval_profile"] == "aggressive"
+
+
+@pytest.mark.asyncio
 async def test_handler_withholds_the_receipt_when_the_request_does_not_ask() -> None:
     """The engine always builds one; exposing it is the caller's choice."""
     handler = _make_handler(_context_port())

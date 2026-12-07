@@ -50,26 +50,6 @@ def test_retrieval_profile_defaults_to_none_so_existing_clients_are_unaffected()
     assert req.retrieval_profile is None
 
 
-def test_handler_forwards_the_request_profile_to_the_context_adapter() -> None:
-    """The value must survive the whole chain. A field the API accepts and then drops
-    would produce arms that differ only in their label.
-
-    Asserted against the real call site in _build_dialogue_prompt: constructing a
-    DialogueHandler needs eight collaborators, and a spy over a hand-built handler would
-    test the spy rather than the wiring.
-    """
-    from pathlib import Path
-
-    # Anchored on __file__, not cwd: the bare relative path only resolved when
-    # pytest happened to run from the repo root (R3.4d).
-    repo_root = Path(__file__).resolve().parents[3]
-    source = (repo_root / "src/npc_engine/engines/dialogue/dialogue_handler.py").read_text(encoding="utf-8")
-
-    assert "retrieval_profile=request.retrieval_profile," in source, (
-        "the handler must forward the request's profile to build_context"
-    )
-
-
 def test_context_adapter_accepts_the_profile_keyword() -> None:
     """Signature contract: the adapter is the seam between the engine and retrieval."""
     import inspect

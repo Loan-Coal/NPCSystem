@@ -24,11 +24,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from check_test_quality import (  # noqa: E402
     BARE_EXCEPTION_RAISES,
     CONSTANT_EQ_LITERAL,
+    DEAD_ABSENCE_GUARD,
     EMPTY_TEST_BODY,
     EXISTENCE_ONLY_ASSERTION,
     NO_ASSERTION,
+    NULL_ONLY_ASSERTION,
     PARAMETRIZE_NO_SUT_CALL,
     SELF_REFERENTIAL_SUM,
+    SOURCE_GREP_TEST,
     VACUOUS_MOCK_NOT_CALLED,
     Finding,
     format_findings,
@@ -528,3 +531,135 @@ def test_variable_compared_to_constant_not_flagged(tmp_path: Path) -> None:
     )
     findings = scan_file(f)
     assert CONSTANT_EQ_LITERAL not in _patterns(findings)
+
+
+# ---------------------------------------------------------------------------
+# Pattern 9: EXISTENCE_ONLY_ASSERTION — isclass (T39.2 addition)
+# ---------------------------------------------------------------------------
+
+
+def test_isclass_assertion_is_flagged(tmp_path: Path) -> None:
+    """assert inspect.isclass(X) is flagged as EXISTENCE_ONLY_ASSERTION."""
+    f = _write(
+        tmp_path,
+        "test_cls.py",
+        "import inspect\n"
+        "def test_x():\n"
+        "    assert inspect.isclass(MyModel)\n",
+    )
+    assert EXISTENCE_ONLY_ASSERTION in _patterns(scan_file(f))
+
+
+# ---------------------------------------------------------------------------
+# Pattern 10: NULL_ONLY_ASSERTION (T39.2)
+# ---------------------------------------------------------------------------
+
+
+def test_sole_is_not_none_assertion_is_flagged(tmp_path: Path) -> None:
+    """A test whose only assertions are 'is not None' is flagged NULL_ONLY_ASSERTION."""
+    f = _write(
+        tmp_path,
+        "test_null.py",
+        "def test_returns_something():\n"
+        "    result = compute()\n"
+        "    assert result is not None\n",
+    )
+    assert NULL_ONLY_ASSERTION in _patterns(scan_file(f))
+
+
+def test_is_none_sole_assertion_not_flagged(tmp_path: Path) -> None:
+    """assert result is None tests a specific expected value — not flagged."""
+    f = _write(
+        tmp_path,
+        "test_is_none.py",
+        "def test_returns_none():\n"
+        "    result = get_absent()\n"
+        "    assert result is None\n",
+    )
+    assert NULL_ONLY_ASSERTION not in _patterns(scan_file(f))
+
+
+def test_mixed_none_assertions_not_flagged(tmp_path: Path) -> None:
+    """A test with both 'is None' and other assertions is not flagged."""
+    f = _write(
+        tmp_path,
+        "test_mixed_none.py",
+        "def test_x():\n"
+        "    assert result is None\n"
+        "    assert other == 42\n",
+    )
+    assert NULL_ONLY_ASSERTION not in _patterns(scan_file(f))
+
+
+# ---------------------------------------------------------------------------
+# Pattern 11: SOURCE_GREP_TEST (T39.2)
+# ---------------------------------------------------------------------------
+
+
+def test_read_text_then_assert_literal_in_var_is_flagged(tmp_path: Path) -> None:
+    """read_text() result used in 'assert literal in var' is flagged SOURCE_GREP_TEST."""
+    f = _write(
+        tmp_path,
+        "test_grep.py",
+        "from pathlib import Path\n"
+        "def test_x():\n"
+        "    source = Path('src/module.py').read_text(encoding='utf-8')\n"
+        "    assert 'def handle' in source\n",
+    )
+    assert SOURCE_GREP_TEST in _patterns(scan_file(f))
+
+
+def test_read_text_via_json_loads_not_flagged(tmp_path: Path) -> None:
+    """json.loads(path.read_text(...)) is a parsed dict — not flagged SOURCE_GREP_TEST."""
+    f = _write(
+        tmp_path,
+        "test_json.py",
+        "import json\n"
+        "from pathlib import Path\n"
+        "def test_x():\n"
+        "    data = json.loads(Path('contract.json').read_text(encoding='utf-8'))\n"
+        "    assert 'openapi' in data\n",
+    )
+    assert SOURCE_GREP_TEST not in _patterns(scan_file(f))
+
+
+def test_read_text_splitlines_not_flagged(tmp_path: Path) -> None:
+    """read_text().splitlines() produces a list — 'str in list' is not a source-grep."""
+    f = _write(
+        tmp_path,
+        "test_lines.py",
+        "from pathlib import Path\n"
+        "def test_x():\n"
+        "    lines = (tmp_path / 'args').read_text(encoding='utf-8').splitlines()\n"
+        "    assert '--flag' in lines\n",
+    )
+    assert SOURCE_GREP_TEST not in _patterns(scan_file(f))
+
+
+# ---------------------------------------------------------------------------
+# Pattern 12: DEAD_ABSENCE_GUARD (T39.2)
+# ---------------------------------------------------------------------------
+
+
+def test_dead_absence_guard_on_src_path_is_flagged(tmp_path: Path) -> None:
+    """assert not (src path).exists() is flagged as DEAD_ABSENCE_GUARD."""
+    f = _write(
+        tmp_path,
+        "test_absent.py",
+        "from pathlib import Path\n"
+        "def test_x():\n"
+        "    assert not (Path('src') / 'deleted_module.py').exists()\n",
+    )
+    assert DEAD_ABSENCE_GUARD in _patterns(scan_file(f))
+
+
+def test_absence_guard_on_tmp_path_not_flagged(tmp_path: Path) -> None:
+    """assert not (tmp_path / 'lock').exists() is behavioral — not flagged."""
+    f = _write(
+        tmp_path,
+        "test_lock.py",
+        "from pathlib import Path\n"
+        "def test_x(tmp_path):\n"
+        "    assert not (tmp_path / 'lock').exists()\n",
+    )
+    assert DEAD_ABSENCE_GUARD not in _patterns(scan_file(f))

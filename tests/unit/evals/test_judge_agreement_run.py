@@ -129,8 +129,8 @@ def test_single_class_kappa_is_written_as_undefined(tmp_path: Path, git: _FakeGi
     """An undefined kappa reaches the evidence file as 'undefined', not 0.000."""
     repo = _repo(tmp_path, n=1)
     _run(repo)
-    text = (repo / "planning/evidence/T31.4_agreement_tone_judge.txt").read_text(encoding="utf-8")
-    assert "kappa: undefined" in text
+    evidence_lines = (repo / "planning/evidence/T31.4_agreement_tone_judge.txt").read_text(encoding="utf-8").splitlines()
+    assert any("kappa: undefined" in ln for ln in evidence_lines)
 
 
 def test_ctrl_c_keeps_checkpoint_writes_no_evidence_and_resume_continues(

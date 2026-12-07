@@ -54,7 +54,7 @@ async def test_maybe_load_world_state_fetches_once_when_both_branches_fire():
     response = SimpleNamespace(learned_facts=("a fact",))
     new_emotion = SimpleNamespace(arousal=85)
     result = await handler._maybe_load_world_state(response=response, new_emotion=new_emotion)
-    assert result is not None
+    assert result is handler._dialogue_repo.get_world_state.return_value
     handler._dialogue_repo.get_world_state.assert_awaited_once()
 
 

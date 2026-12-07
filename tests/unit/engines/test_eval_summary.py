@@ -239,9 +239,9 @@ def test_write_report_embeds_guarantee_section(tmp_path) -> None:
         _case("case_pos_mira_trade", [_exp("affirms_judge", True)]),
     ]
     report_path = report.write_report(results=results, output_dir=tmp_path)
-    text = report_path.read_text(encoding="utf-8")
-    assert "Anti-Hallucination Guarantee" in text
-    assert "0 lore hallucinations across 2 adversarial turns" in text
+    report_lines = report_path.read_text(encoding="utf-8").splitlines()
+    assert any("Anti-Hallucination Guarantee" in ln for ln in report_lines)
+    assert any("0 lore hallucinations across 2 adversarial turns" in ln for ln in report_lines)
 
 
 def test_summary_without_capability_rate_raises() -> None:

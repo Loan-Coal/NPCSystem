@@ -52,7 +52,7 @@ def test_an_engine_rate_below_the_null_is_refused() -> None:
 
 def test_an_engine_rate_exactly_at_the_null_is_refused() -> None:
     """Ties do not publish. Matching a canned non-answer demonstrates nothing."""
-    assert refusal_for_battery("adversarial", 0.75, _baseline(0.75)) is not None
+    assert isinstance(refusal_for_battery("adversarial", 0.75, _baseline(0.75)), str)
 
 
 def test_an_engine_rate_above_the_null_publishes() -> None:

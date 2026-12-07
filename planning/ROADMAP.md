@@ -4103,7 +4103,7 @@ Validation:
 Done when: the grep meets the anchor, and `git grep -c "await self._graph_db.connect()" -- src/npc_engine/graph/repositories` totals at most 1 (the base class) or the commit bodies of T39.1a-d list every unconverted method, and `make check` is green.
 LOC: about −60 non-test (src). ✅ AUTO (T39.1d, 2026-12-07)
 
-- [ ] **T39.2** The test-quality gate catches the remaining bypass patterns
+- [x] **T39.2** The test-quality gate catches the remaining bypass patterns
 Files: `scripts/check_test_quality.py` :43 and the pattern list; `tests/unit/scripts/test_check_test_quality.py`;
 the tests it newly flags under `tests/`.
 Deps: T34.4, T39.1
@@ -4127,7 +4127,7 @@ Done when:
 - `make check-test-quality` passes with the baseline still `0`;
 - `make check` is green.
 
-LOC: about +45 non-test (scripts).
+LOC: about +45 non-test (scripts). ✅ AUTO (T39.2, 2026-12-07)
 
 - [ ] **T39.3** Drive the demo test-quality baseline to zero
 Files: `demo_game/tests/**`; `scripts/check_test_quality_demo_baseline.txt`.

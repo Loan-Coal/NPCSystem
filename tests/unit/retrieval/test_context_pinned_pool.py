@@ -84,7 +84,7 @@ class TestFillToBudgetPinnedPoolBase:
         """fill_to_budget must NOT raise even when non-pinned tier-A exceeds budget."""
         context = _over_budget_context()
         result, _ = fill_to_budget(context=context, llm_config=_llm_config(), prompt_token_budget=500)
-        assert result is not None
+        assert isinstance(result, MergedContext)
 
     def test_all_pinned_items_present_in_output(self) -> None:
         """Every pinned item (world, emotion, character, session, active_quest) survives."""

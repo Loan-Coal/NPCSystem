@@ -5,8 +5,11 @@ Purpose: Static scan of tests/** flagging anti-vacuous-test patterns found in th
          2026-08-10 audit: bare Exception raises, self-referential sum assertions,
          vacuous mock-not-called checks, parametrized tests with no SUT calls,
          completely empty test bodies, tests that call the SUT but assert nothing
-         (R1.8), existence-only assertions (hasattr, iscoroutinefunction), and
-         constant-equals-literal assertions (T12.1 — Rule 5 gate).
+         (R1.8), existence-only assertions (hasattr, iscoroutinefunction, isclass),
+         constant-equals-literal assertions (T12.1 — Rule 5 gate), sole is-not-None
+         assertions (NULL_ONLY_ASSERTION), source-grep tests that read a file and
+         assert a string literal is present (SOURCE_GREP_TEST), and absence guards
+         on src/ paths (DEAD_ABSENCE_GUARD — D04-tests-004, T39.2).
          Ratchet-style gate: exits 1 when findings exceed the count recorded in
          check_test_quality_baseline.txt (tests/) or check_test_quality_demo_baseline.txt
          (demo_game/tests/). Both roots are scanned by default; pass --tests-dir to
@@ -33,6 +36,9 @@ EMPTY_TEST_BODY = "EMPTY_TEST_BODY"
 NO_ASSERTION = "NO_ASSERTION"
 EXISTENCE_ONLY_ASSERTION = "EXISTENCE_ONLY_ASSERTION"
 CONSTANT_EQ_LITERAL = "CONSTANT_EQ_LITERAL"
+NULL_ONLY_ASSERTION = "NULL_ONLY_ASSERTION"
+SOURCE_GREP_TEST = "SOURCE_GREP_TEST"
+DEAD_ABSENCE_GUARD = "DEAD_ABSENCE_GUARD"
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _TESTS_ROOT = _REPO_ROOT / "tests"
@@ -40,7 +46,7 @@ _DEMO_TESTS_ROOT = _REPO_ROOT / "demo_game" / "tests"
 _BASELINE_PATH = Path(__file__).resolve().parent / "check_test_quality_baseline.txt"
 _DEMO_BASELINE_PATH = Path(__file__).resolve().parent / "check_test_quality_demo_baseline.txt"
 
-_EXISTENCE_ONLY_FUNCS: frozenset[str] = frozenset({"hasattr", "iscoroutinefunction"})
+_EXISTENCE_ONLY_FUNCS: frozenset[str] = frozenset({"hasattr", "iscoroutinefunction", "isclass"})
 
 
 class Finding(BaseModel):
@@ -276,6 +282,153 @@ def _is_module_constant(node: ast.expr) -> bool:
     return isinstance(node, ast.Name) and node.id.lstrip("_").isupper()
 
 
+def _is_is_not_none(assert_node: ast.Assert) -> bool:
+    """True when the assertion is exactly `assert x is not None`."""
+    t = assert_node.test
+    return (
+        isinstance(t, ast.Compare)
+        and len(t.ops) == 1
+        and isinstance(t.ops[0], ast.IsNot)
+        and len(t.comparators) == 1
+        and isinstance(t.comparators[0], ast.Constant)
+        and t.comparators[0].value is None
+    )
+
+
+def _is_direct_read_text(value: ast.expr) -> bool:
+    """True when value is a direct `.read_text()` call, optionally stripped."""
+    if not isinstance(value, ast.Call):
+        return False
+    func = value.func
+    if isinstance(func, ast.Attribute) and func.attr == "read_text":
+        return True
+    if (
+        isinstance(func, ast.Attribute)
+        and func.attr in ("strip", "rstrip", "lstrip")
+        and isinstance(func.value, ast.Call)
+        and isinstance(func.value.func, ast.Attribute)
+        and func.value.func.attr == "read_text"
+    ):
+        return True
+    return False
+
+
+def _has_src_component(expr: ast.expr) -> bool:
+    """True when any string constant in the path expression names the src/ tree."""
+    for node in ast.walk(expr):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            v = node.value
+            if v == "src" or v.startswith("src/") or v.startswith("src\\"):
+                return True
+    return False
+
+
+def _is_exists_call(expr: ast.expr) -> bool:
+    """True when expr is a `.exists()` call."""
+    return (
+        isinstance(expr, ast.Call)
+        and isinstance(expr.func, ast.Attribute)
+        and expr.func.attr == "exists"
+    )
+
+
+def _scan_null_only_assertion(
+    fn: ast.FunctionDef | ast.AsyncFunctionDef,
+    relpath: str,
+    name: str,
+) -> list[Finding]:
+    """Pattern 9: every assertion in the function is 'is not None'."""
+    all_asserts = [n for n in ast.walk(fn) if isinstance(n, ast.Assert)]
+    if all_asserts and all(_is_is_not_none(a) for a in all_asserts):
+        return [Finding(
+            file=relpath, test=name, line=fn.lineno,
+            pattern=NULL_ONLY_ASSERTION,
+            detail="every assertion is 'is not None' — check the actual value instead",
+        )]
+    return []
+
+
+def _scan_source_grep_test(
+    fn: ast.FunctionDef | ast.AsyncFunctionDef,
+    relpath: str,
+    name: str,
+) -> list[Finding]:
+    """Pattern 10: a var assigned from read_text() used in assert 'literal' in var."""
+    read_vars: set[str] = {
+        t.id
+        for stmt in fn.body
+        if isinstance(stmt, ast.Assign)
+        for t in stmt.targets
+        if isinstance(t, ast.Name) and _is_direct_read_text(stmt.value)
+    }
+    if not read_vars:
+        return []
+    findings: list[Finding] = []
+    for node in ast.walk(fn):
+        if not isinstance(node, ast.Assert):
+            continue
+        t = node.test
+        if not (
+            isinstance(t, ast.Compare)
+            and any(isinstance(op, ast.In) for op in t.ops)
+            and isinstance(t.left, ast.Constant)
+            and isinstance(t.left.value, str)
+        ):
+            continue
+        for comp in t.comparators:
+            if isinstance(comp, ast.Name) and comp.id in read_vars:
+                findings.append(Finding(
+                    file=relpath, test=name, line=node.lineno,
+                    pattern=SOURCE_GREP_TEST,
+                    detail=(
+                        f"assert '{t.left.value[:40]}' in {comp.id} "
+                        "— source-grep: assert behaviour, not file text"
+                    ),
+                ))
+                break
+    return findings
+
+
+def _scan_dead_absence_guard(
+    fn: ast.FunctionDef | ast.AsyncFunctionDef,
+    relpath: str,
+    name: str,
+) -> list[Finding]:
+    """Pattern 11: assert not src_path.exists() on a path under src/."""
+    findings: list[Finding] = []
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Assert):
+            t = node.test
+            if (
+                isinstance(t, ast.UnaryOp)
+                and isinstance(t.op, ast.Not)
+                and _is_exists_call(t.operand)
+                and _has_src_component(t.operand.func.value)  # type: ignore[union-attr]
+            ):
+                findings.append(Finding(
+                    file=relpath, test=name, line=node.lineno,
+                    pattern=DEAD_ABSENCE_GUARD,
+                    detail="assert not src_path.exists() — absent src/ file is a permanent state",
+                ))
+        elif isinstance(node, ast.If):
+            cond = node.test
+            if _is_exists_call(cond) and _has_src_component(
+                cond.func.value  # type: ignore[union-attr]
+            ):
+                for child in ast.walk(node):
+                    if (
+                        isinstance(child, ast.Assert)
+                        and isinstance(child.test, ast.Constant)
+                        and child.test.value is False
+                    ):
+                        findings.append(Finding(
+                            file=relpath, test=name, line=node.lineno,
+                            pattern=DEAD_ABSENCE_GUARD,
+                            detail="if src_path.exists(): assert False — permanent absence guard",
+                        ))
+    return findings
+
+
 def _scan_fn(
     fn: ast.FunctionDef | ast.AsyncFunctionDef,
     reachable: frozenset[str],
@@ -339,7 +492,7 @@ def _scan_fn(
                 detail="@pytest.mark.parametrize test makes no function calls in its body",
             ))
 
-    # Pattern 7: existence-only assertion (hasattr, iscoroutinefunction)
+    # Pattern 7: existence-only assertion (hasattr, iscoroutinefunction, isclass)
     for node in ast.walk(fn):
         if isinstance(node, ast.Assert) and _is_existence_only_call(node.test):
             func_name = ast.unparse(node.test.func)  # type: ignore[attr-defined]
@@ -363,6 +516,10 @@ def _scan_fn(
                     "restates the source; assert a computed value"
                 ),
             ))
+
+    findings.extend(_scan_null_only_assertion(fn, relpath, name))
+    findings.extend(_scan_source_grep_test(fn, relpath, name))
+    findings.extend(_scan_dead_absence_guard(fn, relpath, name))
 
     # Patterns 5 and 6: the test asserts nothing, so it can only fail by raising.
     # The two partition on whether the body does anything at all, so a test is

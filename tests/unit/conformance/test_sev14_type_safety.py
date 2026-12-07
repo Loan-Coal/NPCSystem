@@ -8,14 +8,13 @@ Verifies:
 
 from __future__ import annotations
 
-import inspect
-
-
 def test_frozen_api_model_is_a_class() -> None:
-    """FrozenApiModel must be a class, not a value alias."""
+    """FrozenApiModel must be a Pydantic BaseModel subclass, not a value alias."""
+    from pydantic import BaseModel
+
     from npc_engine.api.schemas import FrozenApiModel
 
-    assert inspect.isclass(FrozenApiModel), "FrozenApiModel must be a class"
+    assert issubclass(FrozenApiModel, BaseModel), "FrozenApiModel must subclass pydantic BaseModel"
 
 
 def test_schema_classes_are_subclasses_of_frozen_api_model() -> None:

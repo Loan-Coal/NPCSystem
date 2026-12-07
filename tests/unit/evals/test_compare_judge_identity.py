@@ -124,7 +124,8 @@ def test_legacy_arm_and_panel_arm_do_not_compare(tmp_path: Path) -> None:
         run_status={"status": "ok", "judge_panel": ["mixtral:8x7b", "qwen2.5:14b", "llama3.1:8b"], "judge_model": ""},
     )
 
-    assert _comparability_error(_read_run_meta(legacy), _read_run_meta(panel), 40) is not None
+    error = _comparability_error(_read_run_meta(legacy), _read_run_meta(panel), 40)
+    assert isinstance(error, str), "expected a string error message for incompatible arms"
 
 
 def test_unreadable_run_status_falls_back_rather_than_crashing(tmp_path: Path) -> None:

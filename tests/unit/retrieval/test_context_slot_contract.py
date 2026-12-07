@@ -166,6 +166,6 @@ def test_array_payload_slots_name_the_field_the_scorer_reads(key: str) -> None:
     """ISSUE-206: the ordering field and the scored field must be declared in one place."""
     slot = slot_for_key(key)
     assert slot is not None
-    assert slot.severity_field is not None, (
+    assert isinstance(slot.severity_field, str) and slot.severity_field, (
         f"{key!r} carries an array of records but does not declare which field scores it"
     )

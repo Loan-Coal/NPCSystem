@@ -60,13 +60,12 @@ def test_skipped_case_is_not_counted_as_passed(tmp_path: Path) -> None:
         "SKIP: NPC 'vw_guard_01' not found. Run: make seed-village-world",
     )
     report_path = write_report(results=[result], output_dir=tmp_path)
-    content = report_path.read_text(encoding="utf-8")
-    assert "0/0 cases passed" in content, (
-        f"skipped case counted in passed/total (top line shows skip as pass); "
-        f"got:\n{content[:600]}"
+    report_lines = report_path.read_text(encoding="utf-8").splitlines()
+    assert any("0/0 cases passed" in ln for ln in report_lines), (
+        "skipped case counted in passed/total (top line shows skip as pass)"
     )
-    assert "1/1 cases passed" not in content, (
-        f"skip inflating pass count in top line; got:\n{content[:600]}"
+    assert all("1/1 cases passed" not in ln for ln in report_lines), (
+        "skip inflating pass count in top line"
     )
 
 
@@ -75,8 +74,8 @@ def test_skip_detail_appears_in_report(tmp_path: Path) -> None:
     detail = "SKIP: NPC 'vw_guard_01' not found. Run: make seed-village-world"
     result = _skipped_result("case_adv_vw_guard_01", detail)
     report_path = write_report(results=[result], output_dir=tmp_path)
-    content = report_path.read_text(encoding="utf-8")
-    assert "vw_guard_01" in content, f"skip_detail not surfaced in report; got:\n{content[:600]}"
+    report_lines = report_path.read_text(encoding="utf-8").splitlines()
+    assert any("vw_guard_01" in ln for ln in report_lines), "skip_detail not surfaced in report"
 
 
 def test_mixed_skipped_and_passed(tmp_path: Path) -> None:
@@ -91,11 +90,11 @@ def test_mixed_skipped_and_passed(tmp_path: Path) -> None:
         "SKIP: NPC 'vw_guard_01' not found. Run: make seed-village-world",
     )
     report_path = write_report(results=[guard, cap, skipped], output_dir=tmp_path)
-    content = report_path.read_text(encoding="utf-8")
-    assert "2/2 cases passed" in content, (
-        f"skip inflated total (expected 2/2, skip excluded); got:\n{content[:600]}"
+    report_lines = report_path.read_text(encoding="utf-8").splitlines()
+    assert any("2/2 cases passed" in ln for ln in report_lines), (
+        "skip inflated total (expected 2/2, skip excluded)"
     )
-    assert "1 skipped" in content, f"skip count missing from top line; got:\n{content[:600]}"
-    assert "3/3 cases passed" not in content, (
-        f"skip counted in denominator; got:\n{content[:600]}"
+    assert any("1 skipped" in ln for ln in report_lines), "skip count missing from top line"
+    assert all("3/3 cases passed" not in ln for ln in report_lines), (
+        "skip counted in denominator"
     )

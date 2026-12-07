@@ -56,7 +56,7 @@ def test_quest_port_no_redeclared_methods() -> None:
     seen: dict[str, str] = {}
     for proto_name in protocol_names:
         proto = getattr(mod, proto_name, None)
-        assert proto is not None, f"{proto_name} missing from quest_port"
+        assert isinstance(proto, type), f"{proto_name} missing from quest_port or not a class"
         # vars() returns only directly-defined members, not inherited ones.
         for name, member in vars(proto).items():
             if name.startswith("_"):

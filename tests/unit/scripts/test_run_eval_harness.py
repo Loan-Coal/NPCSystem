@@ -139,8 +139,8 @@ def test_dry_run_reports_a_repo_root_that_is_a_git_repository() -> None:
 def test_repo_root_resolution_fails_loudly_when_it_finds_no_repo() -> None:
     """A silently-wrong root is what caused this defect, so the resolution must
     assert its result rather than trust the arithmetic."""
-    source = _SCRIPT.read_text(encoding="utf-8")
-    assert "Makefile" in source, "root resolution must verify it found the repo"
+    body = _script_code()
+    assert "Makefile" in body, "root resolution must verify it found the repo"
 
 
 def test_preflight_asserts_the_running_build_is_not_a_stale_image() -> None:
@@ -150,17 +150,17 @@ def test_preflight_asserts_the_running_build_is_not_a_stale_image() -> None:
     dropped retrieval_profile. Preflight must assert the running build's SHA against the
     source SHA using the existing e2e/scripts/boot_check.py gate, which already implements
     exactly this check and was in no pipeline."""
-    source = _SCRIPT.read_text(encoding="utf-8")
-    assert "boot_check.py" in source
-    assert "--expect-sha" in source
+    body = _script_code()
+    assert "boot_check.py" in body
+    assert "--expect-sha" in body
 
 
 def test_clean_tree_precondition_asserts_it_is_inside_a_work_tree() -> None:
     """Empty `git status` output is ambiguous -- it means both 'clean' and 'not
     a repository'. The precondition must disambiguate, so it can never again
     report OK from outside a work tree."""
-    source = _SCRIPT.read_text(encoding="utf-8")
-    assert "--is-inside-work-tree" in source
+    body = _script_code()
+    assert "--is-inside-work-tree" in body
 
 
 def test_clean_tree_precondition_ignores_harness_written_artifact_paths() -> None:
@@ -179,14 +179,20 @@ def test_clean_tree_precondition_ignores_harness_written_artifact_paths() -> Non
 # ---------------------------------------------------------------------------
 
 
+def _script_code() -> str:
+    """The whole script with comment lines stripped, so a comment cannot satisfy a claim
+    about what the script does. Static because a real run needs the live eval stack."""
+    raw = _SCRIPT.read_text(encoding="utf-8").splitlines()
+    return "\n".join(ln for ln in raw if not ln.strip().startswith("#"))
+
+
 def _world_seeded_precondition() -> str:
     """The eval-worlds-seeded precondition's CODE, comments stripped.
 
     Comments are dropped because the block explains the header bug in prose; asserting over
     the raw text would let a comment satisfy — or violate — a claim about what is sent.
     """
-    raw = _SCRIPT.read_text(encoding="utf-8").splitlines()
-    source = "\n".join(ln for ln in raw if not ln.strip().startswith("#"))
+    source = _script_code()
     start = source.index('Test-EnginePrecondition "eval worlds seeded')
     end = source.find("Test-EnginePrecondition", start + 1)
     return source[start:] if end == -1 else source[start:end]
@@ -209,9 +215,9 @@ def test_the_api_key_is_resolvable_without_an_exported_variable() -> None:
     Run-OvernightCombined kept the key in a local. Standalone `make eval-harness` exports
     nothing either, so the key must also be resolvable from .env, the same line the Makefile
     reads."""
-    source = _SCRIPT.read_text(encoding="utf-8")
-    assert "API_KEY_SECRET" in source
-    assert ".env" in source
+    body = _script_code()
+    assert "API_KEY_SECRET" in body
+    assert ".env" in body
 
 
 def test_a_missing_api_key_fails_the_precondition_instead_of_sending_no_header() -> None:
@@ -271,13 +277,13 @@ def test_harness_reports_instrument_degraded_as_its_own_state() -> None:
     distinctly from exit 1 (engine regression) and exit 2 (setup error).
     Verified statically because reaching exit 3 needs a full live run, which
     this suite must never trigger (the generation paths are frozen)."""
-    source = _SCRIPT.read_text(encoding="utf-8")
-    assert "$gateExit -eq 3" in source
-    assert "INSTRUMENT DEGRADED" in source
-    assert "REGRESSION" in source
-    assert "SETUP ERROR" in source
+    body = _script_code()
+    assert "$gateExit -eq 3" in body
+    assert "INSTRUMENT DEGRADED" in body
+    assert "REGRESSION" in body
+    assert "SETUP ERROR" in body
     # the exit-code contract in .DESCRIPTION must document the new state too
-    assert "3 = " in source
+    assert "3 = " in body
 
 
 def test_pipeline_written_artifacts_are_exempt_from_the_clean_tree_precondition() -> None:

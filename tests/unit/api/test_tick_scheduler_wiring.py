@@ -37,9 +37,13 @@ def test_composition_root_wires_the_memory_consolidation_engine() -> None:
     but the factory never passed it, so _maybe_consolidate_memory short-circuited
     on `is None` for every tick and the API reported consolidation: [] forever.
     """
+    from npc_engine.engines.memory_consolidation.memory_consolidation_engine import (
+        MemoryConsolidationEngine,
+    )
+
     scheduler = get_tick_scheduler()
 
-    assert scheduler._memory_consolidation_engine is not None
+    assert isinstance(scheduler._memory_consolidation_engine, MemoryConsolidationEngine)
 
 
 def test_the_slot_set_is_not_silently_empty() -> None:

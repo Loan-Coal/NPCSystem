@@ -677,7 +677,7 @@ async def test_quest_reward_emit_lifecycle_event_writes_event_node() -> None:
                 "MATCH (e:Event {id: $id}) RETURN e.id AS id", id=event.id
             )
             row = await result.single()
-        assert row is not None
+        assert row is not None and row["id"] == event.id
     finally:
         async with graph_db.get_session() as session:
             await session.run("MATCH (e:Event {id: $id}) DETACH DELETE e", id=event.id)

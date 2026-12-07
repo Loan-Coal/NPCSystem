@@ -39,7 +39,7 @@ def test_dialogue_llm_client_accepts_no_fallback_path() -> None:
         top_p=0.95,
         stop_sequences=[],
     )
-    assert client is not None
+    assert isinstance(client, DialogueLLMClient)
 
 
 @pytest.mark.asyncio

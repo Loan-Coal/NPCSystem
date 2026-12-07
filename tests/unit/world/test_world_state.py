@@ -6,7 +6,7 @@ Does NOT: connect to Neo4j or any external service.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 import pytest
 from pydantic import ValidationError
@@ -57,8 +57,8 @@ def test_world_state_last_graph_updated_at_is_datetime():
 
 def test_world_state_default_timestamps_are_timezone_aware():
     ws = WorldState()
-    assert ws.last_updated_at.tzinfo is not None
-    assert ws.last_graph_updated_at.tzinfo is not None
+    assert ws.last_updated_at.tzinfo == timezone.utc
+    assert ws.last_graph_updated_at.tzinfo == timezone.utc
 
 
 # ---------------------------------------------------------------------------

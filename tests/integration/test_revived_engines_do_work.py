@@ -261,7 +261,7 @@ async def test_npc_top_need_is_populated() -> None:
     finally:
         await driver.close()
 
-    assert row is not None, (
+    assert row is not None and row["level"] < _NEED_UNMET_THRESHOLD, (
         f"No Character has a Need with level < {_NEED_UNMET_THRESHOLD}. "
         "Either HAS_NEED edges are missing (T5.2 not applied) or need_decay "
         "clamped all levels. "
