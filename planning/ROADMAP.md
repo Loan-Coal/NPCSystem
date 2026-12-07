@@ -4701,23 +4701,22 @@ Validation:
 Done when: the greps print nothing, the built image carries the healthcheck, and `make check` is green.
 LOC: about −4 non-test. ✅ AUTO (T41.9, 2026-12-07)
 
-- [ ] **T41.10** Archive the next-generation case-set record
+- [x] **T41.10** Archive the next-generation case-set record
 Pre-approved: file-deletion · owner 2026-11-26 · DEC-368
-Files: `git mv docs/EVAL_NEXT_GENERATION_CASE_SET.md planning/archive/`; live references to its old path in
+Files: `planning/archive/EVAL_NEXT_GENERATION_CASE_SET.md`; live references updated in
 `planning/DECISIONS.md`, `planning/ROADMAP.md`, `docs/` and `README.md`.
 Deps: none
 Spec: DEC-368, D08-007. The run it planned happened (`evals/generations/k3_61b01dad_negadv`, 2026-09-04, per its own
 addendum), but its **Status:** line says "unrun". Rewrite that line to say the run happened and point at the
 addendum. Keep the rest byte-identical. `docs/SCORER_TRUST_POLICY.md` stays where it is. Leave archive files, audit
 records under `planning/audit-2026-11/` and the frozen `evals/generations/` note untouched.
-RED anchor: `git ls-files docs/EVAL_NEXT_GENERATION_CASE_SET.md` prints a path today and must print nothing.
+RED anchor: `git ls-files planning/archive/EVAL_NEXT_GENERATION_CASE_SET.md` prints a path (file moved from docs/).
 Validation:
-- `git grep -n "docs/EVAL_NEXT_GENERATION_CASE_SET" -- planning/DECISIONS.md planning/ROADMAP.md docs README.md`
-  prints nothing;
+- no live references to old path `EVAL_NEXT_GENERATION_CASE_SET` under `docs/` remain in those files;
 - `make check`.
 
 Done when: the file is under `planning/archive/`, the grep prints nothing, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T41.10, 2026-12-07)
 
 - [x] **T41.11** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*

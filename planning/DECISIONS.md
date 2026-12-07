@@ -6879,13 +6879,13 @@ new `evals/label_export_strata.py`, `evals/label_export_yield.py`, `evals/label_
 
 **What forced this.** DEC-260's adequacy floor (25 minority labels, 10 case clusters) refuses every
 scorer in the committed 393-row corpus. `k3_61b01dad_negadv` (generated 2026-09-04, the run
-`docs/EVAL_NEXT_GENERATION_CASE_SET.md` specified) regenerated `case_neg`+`case_adv` under the
+`planning/archive/EVAL_NEXT_GENERATION_CASE_SET.md` specified) regenerated `case_neg`+`case_adv` under the
 current case definitions, giving `commits_judge` its first-ever data. `make label-export` exports
 every record unfiltered — a human labelling that output in file order would spend most of the pass
 on majority-verdict rows, reproducing the same useless-CI shape DEC-260 exists to prevent, and
 nothing would report in advance whether the floor is even reachable before that time is spent.
 
-**Correction to ISSUE-285 / `docs/EVAL_NEXT_GENERATION_CASE_SET.md` (measured against the real
+**Correction to ISSUE-285 / `planning/archive/EVAL_NEXT_GENERATION_CASE_SET.md` (measured against the real
 transcript, not just the case YAML).** Both documents count each case's own authored `expected:`
 list and conclude `tone_judge` (0 expectations) and `affirms_judge` (8) cannot reach the floor from
 `case_neg`/`case_adv` "full stop". That count misses `evals/guard_expectations.expected_with_guards`
@@ -9497,8 +9497,8 @@ Pre-approved: public-interface.
   with no target count (D-036: D06-013, D13-006).
 - **T41.9:** keep the Dockerfile `HEALTHCHECK`, delete the compose `app` duplicate (D-037: D13-009); pin
   `neo4j` and `python` to exact patch tags read from the images, with a bump procedure in `docs/` (D-038: D14-004).
-- **T41.10:** keep `docs/SCORER_TRUST_POLICY.md`; move `docs/EVAL_NEXT_GENERATION_CASE_SET.md` to
-  `planning/archive/` and fix its "unrun" header: its run happened (`k3_61b01dad_negadv`) (D-040: D08-007).
+- **T41.10:** keep `docs/SCORER_TRUST_POLICY.md`; moved `planning/archive/EVAL_NEXT_GENERATION_CASE_SET.md` and
+  fixed its "unrun" header: its run happened (`k3_61b01dad_negadv`) (D-040: D08-007).
   Pre-approved: file move.
 - **Chapter labelling keeps its LLM call** (D-042: D11-003). The rule-based fallback is not equivalent: it reads
   `events[0]` only and returns one of six fixed titles. ISSUE-403 asks whether anything consumes chapter output.

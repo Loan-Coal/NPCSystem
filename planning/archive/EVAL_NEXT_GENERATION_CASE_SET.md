@@ -1,8 +1,6 @@
 # Case set for the next generation run
 
-**Status:** decision record for an unrun generation — no generation was executed to
-produce this document; every number below is measured from the committed corpus and
-`evals/calibration/labels_v1.jsonl` as they stand on 2026-09-04.
+**Status:** run completed — `evals/generations/k3_61b01dad_negadv` (k=3, 2026-09-04); see the addendum below for the corrected per-judge outcome.
 **Depends on:** DEC-260 (the 25-minority / 10-cluster adequacy floor, `evals/label_adequacy.py`),
 DEC-261 (the `requires_world` guard now shared by both eval verbs — the reason this run is
 safe to make at all).
