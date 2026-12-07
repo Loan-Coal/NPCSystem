@@ -53,3 +53,20 @@ def test_every_coverage_context_path_exists() -> None:
         "Makefile coverage contexts name paths that do not exist; their tests no longer "
         "count toward the slice floor:\n" + "\n".join(missing)
     )
+
+
+def test_every_coverage_include_pattern_matches_a_file() -> None:
+    """RED anchor: COV_V13_INCLUDE kept a pre-move embedding_reconciler path that matched nothing."""
+    makefile_text = (_REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    includes = re.findall(r"^(COV_\w+_INCLUDE)\s*:=\s*(.+)$", makefile_text, re.MULTILINE)
+    assert includes, "no COV_*_INCLUDE variable found; the check would pass vacuously"
+    unmatched = [
+        f"{name}: {pattern}"
+        for name, value in includes
+        for pattern in (p.strip() for p in value.split(","))
+        if pattern and not any(_REPO_ROOT.glob(pattern))
+    ]
+    assert not unmatched, (
+        "Makefile coverage include patterns match no file, so they measure nothing:\n"
+        + "\n".join(unmatched)
+    )

@@ -96,6 +96,10 @@ ignore_missing_imports = true
 [tool.coverage.run]
 # Explicit source list so `--cov=evals` measures evals/ correctly in make test-cov-evals.
 source = ["src/npc_engine", "evals"]
+# ctrace, not the default sysmon core on Python 3.12+: with --cov-context=test sysmon credits a line
+# only to the first test that runs it in a process, so per-test slice floors (test-cov-v13) varied
+# with xdist worksteal ordering (ISSUE-501). ctrace records every test's hits.
+core = "ctrace"
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

@@ -7782,3 +7782,12 @@ Deleting the file requires `Pre-approved: file-deletion`.
 **To fix:**
 - retry a bare `Execution error` with backoff (for example 1, 5 and 15 minutes) before halting;
 - treat a guard that crashed (exit code above 1, or a traceback) as "guard failed", not as a leak, and say so in the report.
+
+## [FIXED] ISSUE-501: `test-cov-v13` passes or fails on the same code
+**Found:** 2026-12-07, during the llm_lab capture work
+**Severity:** P2 (annoying)
+**Where:** `Makefile` (`test-cov-v13`), `pyproject.toml` (`[tool.coverage.run]`)
+**Description:** The gate fell below its 80% floor twice (76.32% of 321 statements), then passed three times on unchanged code. It also failed without the llm_lab changes. Cause: two defects. (1) Coverage 7.13 on Python 3.14 defaults to the sysmon core, which with `--cov-context=test` credits a line only to the first test that runs it in a process; under xdist `worksteal` the order varies, so a slice floor that counts only named tests' contexts varied run to run. (2) `COV_V13_INCLUDE` named `src/npc_engine/retrieval/embedding_reconciler*`, a path that no longer exists (the file is `retrieval/embedding/embedding_reconciler.py`), so the gate never measured the reconciler it was meant to.
+**Why deferred:** It is not caused by the capture work, and finding the cause needs repeated full coverage runs.
+**To fix:** Fixed 2026-12-07 (llm-lab-fix-cov): `core = "ctrace"` under `[tool.coverage.run]`; corrected the include path; `tests/unit/scripts/test_makefile_cov_contexts.py` now fails when a `COV_*_INCLUDE` pattern matches no file.
+**Fixed:** 2026-12-07, in llm-lab-fix-cov
