@@ -25,15 +25,6 @@ import preconditions
 from context_receipt_record import parse_context_receipt
 from eval_records import GenerationRecord
 
-# Stable private helpers from a sibling runner; the two-phase pipeline is its sole consumer.
-from anti_hallucination_runner import _PLAYER_ID as _AH_PLAYER_ID
-
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
-
-DEFAULT_PLAYER_ID: str = "player_eval"
-
 _logger = logging.getLogger(__name__)
 
 
@@ -112,7 +103,10 @@ def collect_yaml_case_records(
             case.get("case_id", ""), npc_id, seed.get("requires_world"),
         )
         return []
-    player_id = seed.get("player_id", DEFAULT_PLAYER_ID)
+    player_id = preconditions.player_for_case(
+        case.get("case_id", ""), repetition=rep,
+        seed_player=seed.get("player_id", preconditions.SHARED_PLAYER_ID),
+    )
     preconditions.ensure_player_node(client, base_url, player_id)
     player_message = inp["player_message"]
 
@@ -120,7 +114,7 @@ def collect_yaml_case_records(
     response = post_dialogue(npc_id, player_id, player_message, client, base_url, retrieval_profile)
     duration_ms = int((time.perf_counter() - t0) * 1000)
 
-    records = generation_records.build_yaml_case_records(case, response, default_player_id=DEFAULT_PLAYER_ID)
+    records = generation_records.build_yaml_case_records(case, response, player_id=player_id)
     return stamp_records(records, rep=rep, duration_ms=duration_ms, retrieved=(),
                   receipt=parse_context_receipt(response.get("context_receipt")))
 
@@ -129,16 +123,18 @@ def collect_ah_case_records(
     case: dict, client: httpx.Client, base_url: str, rep: int, retrieval_profile: str | None = None,
 ) -> list[GenerationRecord]:
     """Call /v1/dialogue for one AH fixture case and build its refusal/grounded record."""
+    player_id = preconditions.player_for_case(case["id"], repetition=rep)
+    preconditions.ensure_player_node(client, base_url, player_id)
     t0 = time.perf_counter()
-    response = post_dialogue(case["npc_id"], _AH_PLAYER_ID, case["question"], client, base_url, retrieval_profile)
+    response = post_dialogue(case["npc_id"], player_id, case["question"], client, base_url, retrieval_profile)
     duration_ms = int((time.perf_counter() - t0) * 1000)
     npc_response = response.get("npc_response", "") or ""
 
     records = [
         r
         for r in (
-            generation_records.build_ah_refusal_record(case, npc_response, player_id=_AH_PLAYER_ID),
-            deterministic_records.build_ah_grounded_record(case, response, player_id=_AH_PLAYER_ID),
+            generation_records.build_ah_refusal_record(case, npc_response, player_id=player_id),
+            deterministic_records.build_ah_grounded_record(case, response, player_id=player_id),
         )
         if r is not None
     ]

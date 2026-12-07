@@ -25,11 +25,6 @@ import preconditions
 from report import write_report
 from verdicts import write_verdicts
 
-# Use the demo-world player that demo_game.seed always creates. A bespoke id like
-# "player_eval" has no Character node, so first-contact dialogue 422s (ISSUE-118,
-# strict-player policy). The ah_demo_* cases all target the demo world. (DEC after
-# 2026-06-22 debug session.)
-_PLAYER_ID = "player_demo"
 _SESSION_PREFIX = "ah_eval"
 
 # Refusal-category criteria, in affirms_judge's polarity (measurement-remediation
@@ -187,8 +182,10 @@ def _post_dialogue(
     base_url: str,
 ) -> tuple[str, str | None, bool]:
     """POST /v1/dialogue for one case; return (response_text, error_or_none, is_404)."""
+    player_id = preconditions.player_for_case(case["id"])
+    preconditions.ensure_player_node(client, base_url, player_id)
     payload = {
-        "player_id": _PLAYER_ID,
+        "player_id": player_id,
         "npc_id": case["npc_id"],
         "player_message": case["question"],
         "session_id": f"{_SESSION_PREFIX}:{case['id']}",

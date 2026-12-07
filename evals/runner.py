@@ -30,8 +30,11 @@ from report import write_report
 from summary import format_summary_lines, summarize
 from verdicts import write_verdicts
 
-# Default player id when a case seed omits one (mirrors _run_case).
-_DEFAULT_PLAYER_ID = "player_eval"
+
+def _player_id(case: dict) -> str:
+    """Return the player this case talks as; no two cases share one."""
+    seed_player = case.get("seed", {}).get("player_id", preconditions.SHARED_PLAYER_ID)
+    return str(preconditions.player_for_case(case["case_id"], seed_player=seed_player))
 
 
 def _load_cases(cases_dir: Path) -> list[dict]:
@@ -68,7 +71,7 @@ def _send_dialogue(case: dict, client: httpx.Client, base_url: str) -> tuple[dic
     seed: dict = case.get("seed", {})
     inp: dict = case["input"]
     payload = {
-        "player_id": seed.get("player_id", "player_eval"),
+        "player_id": _player_id(case),
         "npc_id": seed.get("npc_id", "npc_eval"),
         "player_message": inp["player_message"],
         "location_id": seed.get("location_id"),
@@ -219,8 +222,7 @@ def _print_case_result(case: dict, result: dict) -> None:
 def _process_case(case: dict, client: httpx.Client, base_url: str) -> dict:
     """Prepare player node, run one case, print its result and return it."""
     case_id: str = case["case_id"]
-    player_id = case.get("seed", {}).get("player_id", _DEFAULT_PLAYER_ID)
-    preconditions.ensure_player_node(client, base_url, player_id)
+    preconditions.ensure_player_node(client, base_url, _player_id(case))
     print(f"  running {case_id} ...")
     result = _run_case(case=case, client=client, base_url=base_url)
     _print_case_result(case, result)

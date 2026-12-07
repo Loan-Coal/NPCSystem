@@ -3,7 +3,9 @@ llm:
   backend: ollama
   model: qwen2.5:7b
   temperature: 0.15
-  max_tokens: 150
+  # The reply (NPC_RESPONSE_MAX_CHARS, about 150 tokens) plus the required JSON fields. At 150, 7 of 37
+  # replayed qwen2.5:7b replies were cut off mid-JSON (DEC-400).
+  max_tokens: 250
   top_p: 0.95
   stop_sequences: []
   # EVAL-P20.0 / DEC-176: fixed generation seed so a regeneration reproduces text and the

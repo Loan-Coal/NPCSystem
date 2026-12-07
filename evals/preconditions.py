@@ -12,6 +12,7 @@ unconditionally rather than as a side-effect of reputation setup.
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -20,12 +21,14 @@ from pydantic import BaseModel, ConfigDict
 _WORLD_STATE_PATCH_PATH = "/v1/graph/nodes/world_state/world"
 _CHARACTER_NODE_PATH = "/v1/graph/nodes/Character"
 _DEFAULT_TIMEOUT_S = 10.0
+SHARED_PLAYER_ID = "player_eval"
 
 _PLAYER_DEFAULTS: dict[str, Any] = {
     "archetype": "player",
     "biography": "The player character.",
     "is_player": True,
-    "is_active": True,
+    # Inactive keeps test players out of the embedding index, so NPCs never retrieve them (ISSUE-219).
+    "is_active": False,
     "gossipy": 50,
     "credulity": 50,
     "honesty": 50,
@@ -63,6 +66,26 @@ class Preconditions(BaseModel):
     required_nodes: tuple[tuple[str, str], ...] = ()
     required_edges: tuple[str, ...] = ()
     player_id: str = "player_demo"
+
+
+def player_for_case(case_id: str, *, repetition: int = 0, seed_player: str = SHARED_PLAYER_ID) -> str:
+    """Return the player a case talks as.
+
+    The engine keeps one chat per player and NPC and ignores session_id, so cases sharing a
+    player would see each other's lines. The id is stable, so reruns send the same prompt, and
+    opaque, because it appears in that prompt. A rerun within DIALOGUE_SESSION_TTL (5 minutes)
+    against the same engine still finds the earlier chat.
+
+    Args:
+        case_id: Eval case id.
+        repetition: Repetition index of the case.
+        seed_player: Player named by the case; anything but the shared default is kept.
+    Returns:
+        Player id.
+    """
+    if seed_player != SHARED_PLAYER_ID:
+        return seed_player
+    return "player_" + hashlib.sha256(f"{case_id}#{repetition}".encode()).hexdigest()[:10]
 
 
 def build_player_props(player_id: str, now: str | None = None) -> dict[str, Any]:
