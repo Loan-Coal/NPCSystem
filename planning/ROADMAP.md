@@ -4676,7 +4676,7 @@ Validation:
 Done when: the grep prints nothing, both new tests pass, and `make check` is green.
 LOC: about +30 non-test.
 
-- [ ] **T41.9** One HEALTHCHECK, and pinned image tags
+- [x] **T41.9** One HEALTHCHECK, and pinned image tags
 Files: `Dockerfile`; `docker-compose.yml`; the doc that describes the Docker stack (find with
 `git grep -ln "docker compose" -- docs README.md`).
 Deps: T33.3b, T33.3c, T40.4
@@ -4699,7 +4699,7 @@ Validation:
 - `make check`.
 
 Done when: the greps print nothing, the built image carries the healthcheck, and `make check` is green.
-LOC: about −4 non-test.
+LOC: about −4 non-test. ✅ AUTO (T41.9, 2026-12-07)
 
 - [ ] **T41.10** Archive the next-generation case-set record
 Pre-approved: file-deletion · owner 2026-11-26 · DEC-368

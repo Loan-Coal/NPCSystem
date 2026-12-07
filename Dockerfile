@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.14.10-slim
 
 # Non-root user (CR-L16-07), created before the installs so every file is written with its final
 # owner. A `chown -R /app` after COPY rewrote the whole venv layer on each source change (~4 min).

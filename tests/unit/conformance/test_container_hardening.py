@@ -59,11 +59,15 @@ def test_dockerfile_declares_a_healthcheck() -> None:
 
 
 def test_app_service_has_a_healthcheck() -> None:
+    # The app service inherits its HEALTHCHECK from the Dockerfile (DEC-368); there is no
+    # duplicate in docker-compose.yml. Verify via the Dockerfile so the check is not
+    # fooled by a compose-level override being present or absent.
+    text = _DOCKERFILE.read_text(encoding="utf-8")
     app = _services().get(_APP_SERVICE)
     assert isinstance(app, dict), "docker-compose.yml declares no app service"
-    assert "healthcheck" in app, (
-        "the app service has no healthcheck; neo4j and redis have had one all along, so "
-        "`depends_on: service_healthy` cannot be used against the app"
+    assert re.search(r"^HEALTHCHECK\s", text, re.M), (
+        "Dockerfile declares no HEALTHCHECK; the app service has no health reporting and "
+        "`depends_on: service_healthy` cannot be used against it"
     )
 
 

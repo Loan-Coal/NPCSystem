@@ -70,6 +70,13 @@ NEO4J_URI=bolt://localhost:7687 NEO4J_USER=neo4j NEO4J_PASSWORD=password   make 
 make eval
 ```
 
+## Upgrading image tags
+
+`Dockerfile` and `docker-compose.yml` pin exact patch tags (e.g. `python:3.14.10-slim`,
+`neo4j:5.26.34`). To move to a newer release: `docker pull python:3.14-slim` (or the new
+major) and note the patch version it resolves to, then edit the `FROM` line in `Dockerfile`
+and the `image:` line in `docker-compose.yml` to match, and run `docker compose build app`.
+
 ## Running the evals
 
 Eval cases marked `requires_world: demo` need the demo world loaded before they run.
