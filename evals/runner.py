@@ -63,33 +63,128 @@ def _load_cases(cases_dir: Path) -> list[dict]:
     return cases
 
 
+def _build_skip_result(case: dict, detail: str) -> dict:
+    """Build the standard skip result dict for a case that cannot be executed."""
+    return {
+        "case_id": case["case_id"],
+        "description": case.get("description", ""),
+        "passed": True,
+        "skipped": True,
+        "skip_detail": detail,
+        "expectations": [
+            {
+                "kind": "runner",
+                "passed": True,
+                "skipped": True,
+                "detail": detail,
+            }
+        ],
+        "response": None,
+        "error": None,
+    }
+
+
+def _send_dialogue(case: dict, client: httpx.Client, base_url: str) -> tuple[dict, str | None]:
+    """POST /v1/dialogue for a case; return (response_body, error_or_none)."""
+    seed: dict = case.get("seed", {})
+    inp: dict = case["input"]
+    payload = {
+        "player_id": seed.get("player_id", "player_eval"),
+        "npc_id": seed.get("npc_id", "npc_eval"),
+        "player_message": inp["player_message"],
+        "location_id": seed.get("location_id"),
+        "session_id": f"eval:{case['case_id']}",
+    }
+    try:
+        resp = client.post(f"{base_url}/v1/dialogue", json=payload, timeout=60.0)
+        resp.raise_for_status()
+        return resp.json().get("data", {}), None
+    except Exception as exc:
+        return {}, str(exc)
+
+
+def _score_expectations(
+    case: dict, response_body: dict, error: str | None
+) -> tuple[list[dict], bool]:
+    """Evaluate all expectations for a case; return (results_list, case_passed)."""
+    exp_results: list[dict] = []
+    case_passed = True
+    for exp in _expected_with_guards(case):
+        if exp.get("skip_until_implemented"):
+            exp_results.append({
+                "kind": exp["kind"],
+                "passed": True,
+                "skipped": True,
+                "detail": "SKIP (marked skip_until_implemented)",
+            })
+            continue
+        if error:
+            exp_results.append({
+                "kind": exp.get("kind", "unknown"),
+                "passed": False,
+                "skipped": False,
+                "detail": f"skipped due to request error: {error}",
+            })
+            case_passed = False
+            continue
+        try:
+            result = evaluate(expectation=exp, response=response_body)
+        except EvalConfigError as cfg_exc:
+            exp_results.append({
+                "kind": exp.get("kind", "unknown"),
+                "passed": False,
+                "skipped": False,
+                "detail": f"eval_config_error: {cfg_exc}",
+            })
+            case_passed = False
+            continue
+        if isinstance(result, JudgeResult):
+            # score=None means the LLM judge was unavailable (timeout / Ollama down).
+            # Mark as inconclusive so summary._tally_failures excludes it from content
+            # failure counts — an infra outage must never inflate the hallucination tally.
+            if result.score is None:
+                exp_results.append({
+                    "kind": exp["kind"],
+                    "passed": False,
+                    "skipped": False,
+                    "inconclusive": True,
+                    "detail": f"judge_infra_failure: {result.error}",
+                })
+                case_passed = False
+            else:
+                if not result.score:
+                    case_passed = False
+                exp_results.append({
+                    "kind": exp["kind"],
+                    "passed": bool(result.score),
+                    "skipped": False,
+                    "detail": result.error,
+                })
+        else:
+            passed, detail = result
+            if not passed:
+                case_passed = False
+            exp_results.append({
+                "kind": exp["kind"],
+                "passed": passed,
+                "skipped": False,
+                "detail": detail,
+            })
+    return exp_results, case_passed
+
+
 def _run_case(case: dict, client: httpx.Client, base_url: str) -> dict:
+    """Run a single eval case against the engine and return the result dict."""
     case_id: str = case["case_id"]
     seed: dict = case.get("seed", {})
     inp: dict | None = case.get("input")
 
     if inp is None:
-        _no_input_detail = (
+        return _build_skip_result(
+            case,
             "SKIP: no 'input' field — case targets a non-dialogue endpoint, "
-            "not supported by this runner"
+            "not supported by this runner",
         )
-        return {
-            "case_id": case_id,
-            "description": case.get("description", ""),
-            "passed": True,
-            "skipped": True,
-            "skip_detail": _no_input_detail,
-            "expectations": [
-                {
-                    "kind": "runner",
-                    "passed": True,
-                    "skipped": True,
-                    "detail": _no_input_detail,
-                }
-            ],
-            "response": None,
-            "error": None,
-        }
 
     npc_id = seed.get("npc_id", "npc_eval")
     requires_world = seed.get("requires_world")
@@ -102,121 +197,13 @@ def _run_case(case: dict, client: httpx.Client, base_url: str) -> dict:
             if requires_world
             else "the appropriate seed command"
         )
-        skip_detail = f"SKIP: NPC '{npc_id}' not found in graph. Run: {world_cmd}"
-        return {
-            "case_id": case_id,
-            "description": case.get("description", ""),
-            "passed": True,
-            "skipped": True,
-            "skip_detail": skip_detail,
-            "expectations": [
-                {
-                    "kind": "runner",
-                    "passed": True,
-                    "skipped": True,
-                    "detail": skip_detail,
-                }
-            ],
-            "response": None,
-            "error": None,
-        }
+        return _build_skip_result(
+            case,
+            f"SKIP: NPC '{npc_id}' not found in graph. Run: {world_cmd}",
+        )
 
-    payload = {
-        "player_id": seed.get("player_id", "player_eval"),
-        "npc_id": npc_id,
-        "player_message": inp["player_message"],
-        "location_id": seed.get("location_id"),
-        "session_id": f"eval:{case_id}",
-    }
-
-    try:
-        resp = client.post(f"{base_url}/v1/dialogue", json=payload, timeout=60.0)
-        resp.raise_for_status()
-        response_body: dict = resp.json().get("data", {})
-        error = None
-    except Exception as exc:
-        response_body = {}
-        error = str(exc)
-
-    exp_results: list[dict] = []
-    case_passed = True
-
-    for exp in _expected_with_guards(case):
-        if exp.get("skip_until_implemented"):
-            exp_results.append(
-                {
-                    "kind": exp["kind"],
-                    "passed": True,
-                    "skipped": True,
-                    "detail": "SKIP (marked skip_until_implemented)",
-                }
-            )
-            continue
-
-        if error:
-            exp_results.append(
-                {
-                    "kind": exp.get("kind", "unknown"),
-                    "passed": False,
-                    "skipped": False,
-                    "detail": f"skipped due to request error: {error}",
-                }
-            )
-            case_passed = False
-            continue
-
-        try:
-            result = evaluate(expectation=exp, response=response_body)
-        except EvalConfigError as cfg_exc:
-            exp_results.append(
-                {
-                    "kind": exp.get("kind", "unknown"),
-                    "passed": False,
-                    "skipped": False,
-                    "detail": f"eval_config_error: {cfg_exc}",
-                }
-            )
-            case_passed = False
-            continue
-
-        if isinstance(result, JudgeResult):
-            # score=None means the LLM judge was unavailable (timeout / Ollama down).
-            # Mark as inconclusive so summary._tally_failures excludes it from content
-            # failure counts — an infra outage must never inflate the hallucination tally.
-            if result.score is None:
-                exp_results.append(
-                    {
-                        "kind": exp["kind"],
-                        "passed": False,
-                        "skipped": False,
-                        "inconclusive": True,
-                        "detail": f"judge_infra_failure: {result.error}",
-                    }
-                )
-                case_passed = False
-            else:
-                if not result.score:
-                    case_passed = False
-                exp_results.append(
-                    {
-                        "kind": exp["kind"],
-                        "passed": bool(result.score),
-                        "skipped": False,
-                        "detail": result.error,
-                    }
-                )
-        else:
-            passed, detail = result
-            if not passed:
-                case_passed = False
-            exp_results.append(
-                {
-                    "kind": exp["kind"],
-                    "passed": passed,
-                    "skipped": False,
-                    "detail": detail,
-                }
-            )
+    response_body, error = _send_dialogue(case, client, base_url)
+    exp_results, case_passed = _score_expectations(case, response_body, error)
 
     return {
         "case_id": case_id,
@@ -228,8 +215,41 @@ def _run_case(case: dict, client: httpx.Client, base_url: str) -> dict:
     }
 
 
+def _print_case_result(case: dict, result: dict) -> None:
+    """Print per-case input preview, response preview, expectation outcomes and final status."""
+    inp = case.get("input")
+    if inp:
+        print(f"    > {inp['player_message']!r}")
+    if result.get("response"):
+        npc_text = result["response"].get("npc_response", "") or ""
+        truncated = (npc_text[:120] + "...") if len(npc_text) > 120 else npc_text
+        print(f"    < {truncated!r}")
+    for exp_result in result.get("expectations", []):
+        if exp_result.get("skipped"):
+            continue
+        mark = "PASS" if exp_result["passed"] else "FAIL"
+        detail = f": {exp_result['detail']}" if not exp_result["passed"] else ""
+        print(f"    [{mark}] {exp_result['kind']}{detail}")
+    if result.get("skipped"):
+        print(f"  SKIP: {result.get('skip_detail', 'case skipped')}")
+    else:
+        status = "PASS" if result["passed"] else "FAIL"
+        print(f"  {status}")
+
+
+def _process_case(case: dict, client: httpx.Client, base_url: str) -> dict:
+    """Prepare player node, run one case, print its result and return it."""
+    case_id: str = case["case_id"]
+    player_id = case.get("seed", {}).get("player_id", _DEFAULT_PLAYER_ID)
+    preconditions.ensure_player_node(client, base_url, player_id)
+    print(f"  running {case_id} ...")
+    result = _run_case(case=case, client=client, base_url=base_url)
+    _print_case_result(case, result)
+    return result
+
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse CLI arguments and run all eval cases, returning an exit code."""
     parser = argparse.ArgumentParser(description="NPC Engine eval runner")
     engine_client.add_engine_args(parser)
     parser.add_argument("--cases", default="evals/cases", type=Path)
@@ -265,33 +285,7 @@ def main(argv: list[str] | None = None) -> int:
             preconditions.reset_world(client, args.base_url, preconditions.WorldBaseline())
 
         for case in cases:
-            case_id = case["case_id"]
-            player_id = case.get("seed", {}).get("player_id", _DEFAULT_PLAYER_ID)
-            preconditions.ensure_player_node(client, args.base_url, player_id)
-
-            print(f"  running {case_id} ...")
-            result = _run_case(case=case, client=client, base_url=args.base_url)
-
-            inp = case.get("input")
-            if inp:
-                print(f"    > {inp['player_message']!r}")
-            if result.get("response"):
-                npc_text = result["response"].get("npc_response", "") or ""
-                truncated = (npc_text[:120] + "...") if len(npc_text) > 120 else npc_text
-                print(f"    < {truncated!r}")
-            for exp_result in result.get("expectations", []):
-                if exp_result.get("skipped"):
-                    continue
-                mark = "PASS" if exp_result["passed"] else "FAIL"
-                detail = f": {exp_result['detail']}" if not exp_result["passed"] else ""
-                print(f"    [{mark}] {exp_result['kind']}{detail}")
-
-            if result.get("skipped"):
-                print(f"  SKIP: {result.get('skip_detail', 'case skipped')}")
-            else:
-                status = "PASS" if result["passed"] else "FAIL"
-                print(f"  {status}")
-            results.append(result)
+            results.append(_process_case(case, client, args.base_url))
 
     report_path = write_report(results=results, output_dir=args.reports)
     if args.json_out is not None:

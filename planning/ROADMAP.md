@@ -3417,7 +3417,7 @@ Done when:
 
 LOC: about −40 non-test (evals). ✅ AUTO (T36.1, 2026-12-06)
 
-- [ ] **T36.2** Split `runner._run_case`, `runner.main` and `anti_hallucination_runner._classify_case`
+- [x] **T36.2** Split `runner._run_case`, `runner.main` and `anti_hallucination_runner._classify_case`
 Files: `evals/runner.py` :66-228,256-348; `evals/anti_hallucination_runner.py` :186-290; `scripts/evals_baseline.txt`;
 tests in `tests/unit/evals/` and `tests/unit/engines/test_eval_runner_*.py`.
 Deps: T36.1, T32.3b3
@@ -3443,7 +3443,7 @@ Done when:
 - `make check-evals-rules` passes;
 - `make check` is green.
 
-LOC: about −20 non-test (evals).
+LOC: about −20 non-test (evals). ✅ AUTO (T36.2, 2026-12-07)
 
 - [ ] **T36.3a** Move the statistical primitives into `evals/stats/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

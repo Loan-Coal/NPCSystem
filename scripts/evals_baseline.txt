@@ -21,5 +21,3 @@ R003|evals/dashboard/app.py
 R003|evals/dashboard/detail.py
 R006|evals/dashboard/app.py::make_app
 R006|evals/report.py::write_report
-R006|evals/runner.py::_run_case
-R006|evals/runner.py::main

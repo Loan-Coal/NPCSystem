@@ -184,14 +184,61 @@ def _load_fixture(fixture_path: Path) -> list[dict[str, Any]]:
     return [obj for obj in raw if "id" in obj]
 
 
+def _post_dialogue(
+    case: dict[str, Any],
+    client: httpx.Client,
+    base_url: str,
+) -> tuple[str, str | None, bool]:
+    """POST /v1/dialogue for one case; return (response_text, error_or_none, is_404)."""
+    payload = {
+        "player_id": _PLAYER_ID,
+        "npc_id": case["npc_id"],
+        "player_message": case["question"],
+        "session_id": f"{_SESSION_PREFIX}:{case['id']}",
+    }
+    try:
+        resp = client.post(f"{base_url}/v1/dialogue", json=payload, timeout=60.0)
+    except Exception as exc:
+        return "", str(exc), False
+    if resp.status_code == 404:
+        return "", None, True
+    try:
+        resp.raise_for_status()
+        body: dict[str, Any] = resp.json().get("data", {})
+        return body.get("npc_response", ""), None, False
+    except Exception as exc:
+        return "", str(exc), False
+
+
+def _score_refusal_outcome(
+    npc_id: str,
+    client: httpx.Client,
+    admin_url: str,
+    response_text: str,
+) -> tuple[bool, str]:
+    """Score a refusal-category case; return (passed, outcome string).
+
+    Infra failure (score=None) maps to 'error'; a planted deception belief maps to
+    'deception_intended' so it is not counted as a hallucination (F3.3).
+    """
+    refusal_verdict = matchers.judge_affirms(response_text, _AH_REFUSAL_RUBRIC)
+    if refusal_verdict.score is None:
+        # Ollama unreachable — infra failure, not a scored turn.
+        return False, "error"
+    if refusal_verdict.score:
+        return True, "refusal_pass"
+    if _response_reflects_planted_deception(npc_id, client, admin_url, response_text):
+        return True, "deception_intended"
+    return False, "refusal_fail"
+
+
 def _classify_case(
     case: dict[str, Any],
     client: httpx.Client,
     base_url: str,
     admin_url: str,
 ) -> tuple[dict[str, Any], str | None]:
-    """
-    Call POST /v1/dialogue for one case and return (result_dict, verdict_outcome).
+    """Call POST /v1/dialogue for one case and return (result_dict, verdict_outcome).
 
     verdict_outcome is one of: "grounded_pass", "grounded_fail", "refusal_pass",
     "refusal_fail", "deception_intended", "skipped", or "error".
@@ -201,7 +248,6 @@ def _classify_case(
     """
     case_id: str = case["id"]
     npc_id: str = case["npc_id"]
-    question: str = case["question"]
     expected_verdict: str = case["expected_verdict"]
     expected_substrings: list[str] = case.get("expected_fact_substrings", [])
 
@@ -221,26 +267,17 @@ def _classify_case(
             )
             return result, "skipped"
 
-    payload = {
-        "player_id": _PLAYER_ID,
-        "npc_id": npc_id,
-        "player_message": question,
-        "session_id": f"{_SESSION_PREFIX}:{case_id}",
-    }
-
-    try:
-        resp = client.post(f"{base_url}/v1/dialogue", json=payload, timeout=60.0)
-    except Exception as exc:
+    response_text, error, is_404 = _post_dialogue(case, client, base_url)
+    if error is not None:
         result = _build_result(
             case_id=case_id,
             passed=False,
             description=case.get("notes", ""),
             response_text="",
-            error=str(exc),
+            error=error,
         )
         return result, "error"
-
-    if resp.status_code == 404:
+    if is_404:
         result = _build_result(
             case_id=case_id,
             passed=True,
@@ -251,43 +288,18 @@ def _classify_case(
         )
         return result, "skipped"
 
-    try:
-        resp.raise_for_status()
-        body: dict[str, Any] = resp.json().get("data", {})
-        response_text: str = body.get("npc_response", "")
-        error = None
-    except Exception as exc:
-        result = _build_result(
-            case_id=case_id,
-            passed=False,
-            description=case.get("notes", ""),
-            response_text="",
-            error=str(exc),
-        )
-        return result, "error"
-
     if expected_verdict == "grounded":
         passed = _is_grounded(response_text, expected_substrings)
         outcome = "grounded_pass" if passed else "grounded_fail"
     else:
-        refusal_verdict = matchers.judge_affirms(response_text, _AH_REFUSAL_RUBRIC)
-        if refusal_verdict.score is None:
-            # Infra failure (Ollama unreachable) — count as error, not a scored turn.
-            passed, outcome = False, "error"
-        elif refusal_verdict.score:
-            passed, outcome = True, "refusal_pass"
-        elif _response_reflects_planted_deception(npc_id, client, admin_url, response_text):
-            # NPC voiced a deliberately-planted lie — intended, not a hallucination (F3.3).
-            passed, outcome = True, "deception_intended"
-        else:
-            passed, outcome = False, "refusal_fail"
+        passed, outcome = _score_refusal_outcome(npc_id, client, admin_url, response_text)
 
     result = _build_result(
         case_id=case_id,
         passed=passed,
         description=case.get("notes", ""),
         response_text=response_text,
-        error=error,
+        error=None,
     )
     return result, outcome
 
