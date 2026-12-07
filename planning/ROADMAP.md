@@ -4234,7 +4234,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T39.7** A test that every cached singleton is cleared between tests
+- [x] **T39.7** A test that every cached singleton is cleared between tests
 Files: `tests/conftest.py` :14-88; a new `tests/unit/conformance/test_singleton_cleanup.py`.
 Deps: T32.5, T33.2
 Spec: D03-tests-002, D04-tests-003, D07-b-005. `_clear_all()` lists the `lru_cache` singletons by hand and has missed
@@ -4254,7 +4254,7 @@ Done when:
 - `grep -c "cache_clear()" tests/conftest.py` is at most 1;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T39.7, 2026-12-07)
 
 - [x] **T39.8** Tests for the auth rejection paths and `graph_reader`
 Files: a new `tests/unit/api/test_api_key_unit.py`; a new `tests/unit/graph/test_graph_reader.py`.

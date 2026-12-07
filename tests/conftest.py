@@ -8,39 +8,14 @@ Dependencies injected: None.
 
 from __future__ import annotations
 
+import importlib
+import pkgutil
+import sys
+from typing import Callable
+
 import pytest
 
 from npc_engine.scheduler.game_clock import GameClock
-from npc_engine.api.dependencies_infra import (
-    get_dialogue_engine_model_config,
-    get_game_schema,
-    get_graph_db,
-    get_llm_config,
-    get_type_registry,
-)
-from npc_engine.api.dependencies_stores import (
-    get_context_cache,
-    get_embedding_index,
-    get_emotion_store,
-    get_emotion_updater,
-    get_game_clock,
-    get_idempotency_service,
-    get_reindex_job_service,
-    get_session_store,
-)
-from npc_engine.api.dependencies_engines import (
-    get_event_handler,
-    get_gossip_handler,
-    get_pricing_engine,
-    get_quest_generation_engine,
-    get_quest_lifecycle_engine,
-    get_routine_engine,
-    get_story_pacing_engine,
-    get_tick_scheduler,
-)
-from npc_engine.api.dependencies_advanced import (
-    get_memory_consolidation_engine,
-)
 
 
 @pytest.fixture
@@ -55,7 +30,7 @@ def fake_clock() -> GameClock:
 
 
 @pytest.fixture(autouse=True)
-def _clear_singleton_caches():
+def _clear_singleton_caches() -> None:
     """Clear all lru_cache singletons before and after each test.
 
     Prevents state leakage between test modules that monkeypatch singletons
@@ -66,27 +41,40 @@ def _clear_singleton_caches():
     _clear_all()
 
 
+def _collect_api_lru_caches() -> list[Callable]:
+    """Discover all lru_cache-wrapped functions in npc_engine.api and its subpackages.
+
+    First ensures every filesystem module under npc_engine.api is imported, then
+    collects from sys.modules so that dynamically injected test modules are also found.
+    Deduplicates by object identity to avoid double-clearing re-exported functions.
+
+    Returns:
+        List of unique callable objects that have a cache_clear attribute.
+    """
+    import npc_engine.api as _api_pkg
+
+    for _finder, modname, _ispkg in pkgutil.walk_packages(
+        _api_pkg.__path__, prefix="npc_engine.api."
+    ):
+        try:
+            importlib.import_module(modname)
+        except Exception:
+            pass
+
+    seen_ids: set[int] = set()
+    result: list[Callable] = []
+    for mod_name, mod in list(sys.modules.items()):
+        if mod is None:
+            continue
+        if mod_name != "npc_engine.api" and not mod_name.startswith("npc_engine.api."):
+            continue
+        for obj in vars(mod).values():
+            if callable(obj) and hasattr(obj, "cache_clear") and id(obj) not in seen_ids:
+                seen_ids.add(id(obj))
+                result.append(obj)
+    return result
+
+
 def _clear_all() -> None:
-    get_graph_db.cache_clear()
-    get_session_store.cache_clear()
-    get_emotion_store.cache_clear()
-    get_emotion_updater.cache_clear()
-    get_embedding_index.cache_clear()
-    get_gossip_handler.cache_clear()
-    get_event_handler.cache_clear()
-    get_quest_lifecycle_engine.cache_clear()
-    get_game_clock.cache_clear()
-    get_story_pacing_engine.cache_clear()
-    get_quest_generation_engine.cache_clear()
-    get_routine_engine.cache_clear()
-    get_tick_scheduler.cache_clear()
-    get_game_schema.cache_clear()
-    get_type_registry.cache_clear()
-    get_llm_config.cache_clear()
-    get_dialogue_engine_model_config.cache_clear()
-    get_idempotency_service.cache_clear()
-    get_reindex_job_service.cache_clear()
-    get_pricing_engine.cache_clear()
-    # get_trade_engine is per-request (not lru_cache) since SEV-24 — no cache to clear.
-    get_context_cache.cache_clear()
-    get_memory_consolidation_engine.cache_clear()
+    for fn in _collect_api_lru_caches():
+        fn.cache_clear()
