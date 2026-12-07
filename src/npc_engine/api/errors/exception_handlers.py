@@ -15,6 +15,7 @@ from starlette.responses import JSONResponse
 from .error_envelope import ErrorBody, ErrorDetail, ErrorEnvelope
 from .llm_error_codes import llm_error_code
 from npc_engine.utils.errors import (
+    ActionRejectedError,
     ContentRatingViolationError,
     GraphUnavailableError,
     LLMRequestError,
@@ -139,6 +140,28 @@ async def _internal_error_handler(request: Request, exc: Exception) -> JSONRespo
     )
 
 
+async def _action_rejected_handler(request: Request, exc: ActionRejectedError) -> JSONResponse:
+    """Convert ActionRejectedError to a canonical ErrorEnvelope (404 or 409).
+
+    NOT_FOUND and QUEST_NOT_FOUND map to 404; every other code maps to 409.
+
+    Args:
+        request: Incoming FastAPI request.
+        exc: ActionRejectedError from ActionService.
+
+    Returns:
+        JSONResponse with ErrorEnvelope shape.
+    """
+    status = 404 if exc.code in ("NOT_FOUND", "QUEST_NOT_FOUND") else 409
+    details = [ErrorDetail(reason=d) for d in exc.details]
+    return JSONResponse(
+        status_code=status,
+        content=ErrorEnvelope(
+            error=ErrorBody(code=exc.code, message=exc.detail, details=details)
+        ).model_dump(),
+    )
+
+
 async def _content_rating_violation_handler(request: Request, exc: ContentRatingViolationError) -> JSONResponse:
     """Convert ContentRatingViolationError to a canonical ErrorEnvelope (422).
 
@@ -217,6 +240,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     """
     app.add_exception_handler(RequestValidationError, _validation_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(HTTPException, _http_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(ActionRejectedError, _action_rejected_handler)  # type: ignore[arg-type]
     app.add_exception_handler(ContentRatingViolationError, _content_rating_violation_handler)  # type: ignore[arg-type]
     app.add_exception_handler(GraphUnavailableError, _graph_unavailable_handler)  # type: ignore[arg-type]
     app.add_exception_handler(LLMTimeoutError, _llm_error_handler)  # type: ignore[arg-type]

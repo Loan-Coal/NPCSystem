@@ -14,6 +14,7 @@ from __future__ import annotations
 import dataclasses
 from functools import lru_cache
 
+from npc_engine.api.dependencies_engines.action import get_action_service
 from npc_engine.api.dependencies_engines.core import (
     get_event_handler,
     get_gossip_handler,
@@ -61,6 +62,7 @@ from npc_engine.scheduler.tick_scheduler import TickScheduler
 from npc_engine.utils.errors import EngineWiringError
 
 __all__ = [
+    "get_action_service",
     "get_director_beat_log",
     "get_director_tick",
     "get_event_handler",

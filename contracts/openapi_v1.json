@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "AcceptQuestAction": {
+        "additionalProperties": false,
+        "description": "Player accepts a quest offer.",
+        "properties": {
+          "quest_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "accept_quest",
+            "default": "accept_quest",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id"
+        ],
+        "title": "AcceptQuestAction",
+        "type": "object"
+      },
       "ActionModel": {
         "description": "Action payload returned by the dialogue engine.",
         "properties": {
@@ -42,6 +65,187 @@
         "title": "ActionModel",
         "type": "object"
       },
+      "ActionRequest": {
+        "additionalProperties": false,
+        "description": "Validated inbound action request from the game client.",
+        "properties": {
+          "action": {
+            "discriminator": {
+              "mapping": {
+                "accept_quest": "#/components/schemas/AcceptQuestAction",
+                "buy": "#/components/schemas/BuyAction",
+                "change_relationship": "#/components/schemas/ChangeRelationshipAction",
+                "change_reputation": "#/components/schemas/ChangeReputationAction",
+                "complete_quest": "#/components/schemas/CompleteQuestAction",
+                "give_item": "#/components/schemas/GiveItemAction",
+                "move": "#/components/schemas/MoveAction",
+                "report_event": "#/components/schemas/ReportEventAction",
+                "sell": "#/components/schemas/SellAction"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MoveAction"
+              },
+              {
+                "$ref": "#/components/schemas/BuyAction"
+              },
+              {
+                "$ref": "#/components/schemas/SellAction"
+              },
+              {
+                "$ref": "#/components/schemas/GiveItemAction"
+              },
+              {
+                "$ref": "#/components/schemas/ChangeRelationshipAction"
+              },
+              {
+                "$ref": "#/components/schemas/ChangeReputationAction"
+              },
+              {
+                "$ref": "#/components/schemas/ReportEventAction"
+              },
+              {
+                "$ref": "#/components/schemas/AcceptQuestAction"
+              },
+              {
+                "$ref": "#/components/schemas/CompleteQuestAction"
+              }
+            ],
+            "title": "Action"
+          },
+          "action_id": {
+            "format": "uuid",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "player_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_id",
+          "player_id",
+          "action"
+        ],
+        "title": "ActionRequest",
+        "type": "object"
+      },
+      "BuyAction": {
+        "additionalProperties": false,
+        "description": "Purchase an item from an NPC.",
+        "properties": {
+          "item_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "price": {
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Price",
+            "type": "integer"
+          },
+          "type": {
+            "const": "buy",
+            "default": "buy",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "item_id",
+          "price"
+        ],
+        "title": "BuyAction",
+        "type": "object"
+      },
+      "ChangeRelationshipAction": {
+        "additionalProperties": false,
+        "description": "Adjust relationship dimensions between the player and an NPC.",
+        "properties": {
+          "affection": {
+            "default": 0,
+            "maximum": 15.0,
+            "minimum": -15.0,
+            "title": "Affection",
+            "type": "integer"
+          },
+          "fear": {
+            "default": 0,
+            "maximum": 15.0,
+            "minimum": -15.0,
+            "title": "Fear",
+            "type": "integer"
+          },
+          "npc_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "trust": {
+            "default": 0,
+            "maximum": 15.0,
+            "minimum": -15.0,
+            "title": "Trust",
+            "type": "integer"
+          },
+          "type": {
+            "const": "change_relationship",
+            "default": "change_relationship",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id"
+        ],
+        "title": "ChangeRelationshipAction",
+        "type": "object"
+      },
+      "ChangeReputationAction": {
+        "additionalProperties": false,
+        "description": "Adjust a player's standing with a faction.",
+        "properties": {
+          "delta": {
+            "maximum": 100.0,
+            "minimum": -100.0,
+            "title": "Delta",
+            "type": "integer"
+          },
+          "faction_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Faction Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "change_reputation",
+            "default": "change_reputation",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "faction_id",
+          "delta"
+        ],
+        "title": "ChangeReputationAction",
+        "type": "object"
+      },
       "ClockAdvanceRequest": {
         "description": "Request payload for game-driven clock advancement.",
         "properties": {
@@ -71,6 +275,40 @@
           }
         },
         "title": "ClockAdvanceRequest",
+        "type": "object"
+      },
+      "CompleteQuestAction": {
+        "additionalProperties": false,
+        "description": "Player completes a quest, optionally choosing a branching outcome.",
+        "properties": {
+          "choice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice Id"
+          },
+          "quest_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "complete_quest",
+            "default": "complete_quest",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id"
+        ],
+        "title": "CompleteQuestAction",
         "type": "object"
       },
       "ContextReceipt": {
@@ -199,6 +437,7 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 50,
             "title": "Explicit Node Ids",
             "type": "array"
           },
@@ -491,6 +730,36 @@
         "title": "FacialExpressionModel",
         "type": "object"
       },
+      "GiveItemAction": {
+        "additionalProperties": false,
+        "description": "Give an item to an NPC without a price exchange.",
+        "properties": {
+          "item_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "give_item",
+            "default": "give_item",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "item_id"
+        ],
+        "title": "GiveItemAction",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -536,6 +805,29 @@
         ],
         "title": "LLMPath",
         "type": "string"
+      },
+      "MoveAction": {
+        "additionalProperties": false,
+        "description": "Player or NPC movement to a new location.",
+        "properties": {
+          "location_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Location Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "move",
+            "default": "move",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id"
+        ],
+        "title": "MoveAction",
+        "type": "object"
       },
       "NodeWriteBody": {
         "description": "Generic node payload wrapper for POST/PATCH operations.",
@@ -1230,6 +1522,63 @@
         "title": "RelationshipResponse",
         "type": "object"
       },
+      "ReportEventAction": {
+        "additionalProperties": false,
+        "description": "Report a world event to the engine.",
+        "properties": {
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "location_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Location Id",
+            "type": "string"
+          },
+          "severity": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Severity",
+            "type": "integer"
+          },
+          "summary": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "type": {
+            "const": "report_event",
+            "default": "report_event",
+            "title": "Type",
+            "type": "string"
+          },
+          "witness_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Witness Ids"
+          }
+        },
+        "required": [
+          "location_id",
+          "summary",
+          "event_type",
+          "severity"
+        ],
+        "title": "ReportEventAction",
+        "type": "object"
+      },
       "ReputationRow": {
         "additionalProperties": true,
         "description": "A HAS_REPUTATION_WITH edge row from GET /graph/characters/{id}/reputation.\n\nExtra graph props are preserved verbatim (extra='allow') so the wire shape is\nunchanged while OpenAPI gets a named component.",
@@ -1248,6 +1597,43 @@
           "standing"
         ],
         "title": "ReputationRow",
+        "type": "object"
+      },
+      "SellAction": {
+        "additionalProperties": false,
+        "description": "Sell an item to an NPC.",
+        "properties": {
+          "item_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "npc_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "price": {
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Price",
+            "type": "integer"
+          },
+          "type": {
+            "const": "sell",
+            "default": "sell",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "item_id",
+          "price"
+        ],
+        "title": "SellAction",
         "type": "object"
       },
       "Standing": {
@@ -1570,6 +1956,45 @@
         "tags": [
           "setup"
         ]
+      }
+    },
+    "/v1/action": {
+      "post": {
+        "description": "Dispatch a player action through the idempotent ActionService.\n\nArgs:\n    body: Validated action request with action_id, player_id, and action payload.\n    service: Injected ActionService singleton.\n\nReturns:\n    OkEnvelope wrapping the ActionResult.",
+        "operationId": "post_action_v1_action_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_dict_str__Any__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Action"
       }
     },
     "/v1/clock/advance": {

@@ -117,6 +117,9 @@ def _requires_idempotency_key(method: str, path: str, settings: Settings) -> boo
         return False
 
     api_prefix = settings.API_V1_PREFIX
+    # /v1/action manages its own idempotency via action_id — exempt from header requirement.
+    if path == f"{api_prefix}/action":
+        return False
     if path == api_prefix:
         return True
     return path.startswith(f"{api_prefix}/")

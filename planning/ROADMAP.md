@@ -5470,7 +5470,7 @@ Done when: unit tests cover each error, each override and a repeat call that off
 completes a two-choice quest and finds only the chosen branch offered; `make check` is green.
 LOC: about +150 non-test.
 
-- [ ] **T45.7a** `POST /v1/action`: the route, its models and safe retries
+- [x] **T45.7a** `POST /v1/action`: the route, its models and safe retries
 Pre-approved: public-interface · owner 2026-12-07 · DEC-383
 Files: new `src/npc_engine/engines/action/__init__.py`, `src/npc_engine/engines/action/models.py`,
 `src/npc_engine/engines/action/action_service.py`; a new `src/npc_engine/engines/quest/quest_view.py`; a new
@@ -5527,7 +5527,7 @@ Validation:
 
 Done when: tests with a stub handler cover proceed, replay, both 409s, release on error, a failing `finalize`, each domain error,
 each field limit (422) and the header exemption; `make check` is green.
-LOC: about +330 non-test.
+LOC: about +330 non-test. ✅ AUTO (T45.7a, 2026-12-07)
 
 - [ ] **T45.7b** Action `move`
 Pre-approved: public-interface · owner 2026-12-07 · DEC-383

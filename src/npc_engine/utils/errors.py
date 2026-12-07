@@ -379,6 +379,21 @@ class UnknownNodeTypeError(StructuredNPCSystemError):
     node_type: str
 
 
+@dataclass(frozen=True)
+class ActionRejectedError(StructuredNPCSystemError):
+    """Raised when an action request is rejected by business-rule validation.
+
+    Attributes:
+        code: Machine-readable rejection code (e.g. ``NOT_FOUND``, ``INSUFFICIENT_FUNDS``).
+        detail: Human-readable explanation naming the ids involved.
+        details: Optional tuple of additional per-field detail strings.
+    """
+
+    code: str
+    detail: str
+    details: tuple[str, ...] = ()
+
+
 @dataclass
 class ContextBudgetError(StructuredNPCSystemError):
     """Raised for tier-specific context budget overflow during prompt assembly.

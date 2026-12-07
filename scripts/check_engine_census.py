@@ -28,6 +28,7 @@ INFRA_EXEMPT_DIRS: frozenset[str] = frozenset({"ports", "contracts", "llm", "tts
 # emotion declares no run_tick and lives at api/routes/dialogue/npc_state.py (T4.2).
 NON_TICK_DIRS: frozenset[str] = frozenset(
     {
+        "action",
         "dialogue",
         "economy",
         "emotion",

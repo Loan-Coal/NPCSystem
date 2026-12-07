@@ -1,0 +1,31 @@
+"""
+Layer: api
+Purpose: Singleton factory for ActionService; wired with the shared idempotency service.
+         Handlers are registered by T45.7b–T45.11; this file provides the empty map stub.
+Does NOT: define action handlers — those live in engines/action/action_service.py.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from npc_engine.api.dependencies_stores import get_idempotency_service
+from npc_engine.engines.action.action_service import ActionService
+from npc_engine.engines.action.models import ActionHandlerMap
+
+
+@lru_cache
+def get_action_service() -> ActionService:
+    """Return the singleton ActionService wired to the shared idempotency service.
+
+    Handlers are populated by later tasks (T45.7b–T45.11). The empty map is valid
+    at construction; EngineWiringError is raised at dispatch time for missing types.
+
+    Returns:
+        ActionService with an empty handler map ready for handler registration.
+    """
+    handlers: ActionHandlerMap = {}
+    return ActionService(
+        idempotency=get_idempotency_service(),
+        handlers=handlers,
+    )
