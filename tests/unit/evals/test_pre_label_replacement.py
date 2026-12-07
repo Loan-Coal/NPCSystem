@@ -19,7 +19,7 @@ Used by: pytest (make test / make check)
 from __future__ import annotations
 
 from calibration_records import CalibrationLabel
-from label_merge import merge_labels
+from labelling.label_merge import merge_labels
 
 
 def _label(record_id: str, **overrides: object) -> CalibrationLabel:

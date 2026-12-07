@@ -19,7 +19,7 @@ import pytest
 
 from eval_records import GenerationRecord
 from record_identity import composite_item_id
-from label_export import (
+from labelling.label_export import (
     filter_by_scorer,
     GRAPH_SCORER_KINDS,
     MAX_BATCH_SIZE,

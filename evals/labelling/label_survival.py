@@ -26,7 +26,7 @@ from pydantic import BaseModel, ConfigDict
 
 from calibration_records import CalibrationLabel
 from content_hash import sha256_text
-from export_item import ExportItem
+from labelling.export_item import ExportItem
 from transcript_index import build_transcript_index
 
 LabelKey = tuple[str, str]

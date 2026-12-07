@@ -20,7 +20,7 @@ from typing import Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evals"))
 from calibration import IN_SCOPE_SCORERS  # noqa: E402
 from calibration_records import LABELS_FILE, read_calibration_labels  # noqa: E402
-from label_adequacy import check_label_adequacy  # noqa: E402
+from labelling.label_adequacy import check_label_adequacy  # noqa: E402
 
 
 def _force_utf8_streams() -> None:

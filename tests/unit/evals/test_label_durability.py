@@ -29,7 +29,7 @@ from calibration_records import (
     write_calibration_labels,
 )
 from content_hash import sha256_text
-from label_merge import merge_labels
+from labelling.label_merge import merge_labels
 
 
 def _label(

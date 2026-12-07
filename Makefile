@@ -601,7 +601,7 @@ eval-retrieval:
 # Usage: make eval-supply-report [ARGS="--npc mira_innkeeper --npc lira_fence"]
 eval-supply-report:
 	MSYS_NO_PATHCONV=1 docker compose run --rm -v "$$PWD:/work" -w /work app \
-		python -m evals.arm_supply $(ARGS)
+		python -m evals.arms.arm_supply $(ARGS)
 
 # eval-generate: two-phase pipeline — generation pass (writes to evals/generations/<gen-id>/ or legacy transcript)
 # Pass ARGS="--k 2 --gen-id smoke" to enable k-repeat output.

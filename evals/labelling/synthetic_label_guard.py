@@ -22,7 +22,7 @@ import os
 from pathlib import Path
 
 from calibration_records import LABELS_FILE
-from label_import_errors import SyntheticLabelTargetError
+from labelling.label_import_errors import SyntheticLabelTargetError
 
 # Model-identifier prefixes that mark a labelling pass as machine-generated.
 # `mock-` is scripts/mock_labeller.py (random labels); `oracle-` is

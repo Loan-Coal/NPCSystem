@@ -16,7 +16,7 @@ from pathlib import Path
 
 from calibration_records import CalibrationLabel
 from content_hash import sha256_text
-from label_merge import _has_drifted, merge_labels
+from labelling.label_merge import _has_drifted, merge_labels
 
 _K3_OUTPUTS = (
     Path(__file__).resolve().parents[3]

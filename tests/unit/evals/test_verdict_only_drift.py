@@ -18,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from calibration_records import CalibrationLabel
-from label_merge import _has_drifted, format_merge_report, merge_labels
+from labelling.label_merge import _has_drifted, format_merge_report, merge_labels
 
 
 def _label(**overrides: object) -> CalibrationLabel:

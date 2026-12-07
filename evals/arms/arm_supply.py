@@ -53,7 +53,7 @@ from typing import Any, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import engine_adapter  # noqa: E402
 
@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         0 on success.
     """
     parser = argparse.ArgumentParser(
-        prog="python -m evals.arm_supply",
+        prog="python -m evals.arms.arm_supply",
         description="Measured supply per ceiling knob — run BEFORE declaring an arm.",
     )
     parser.add_argument("--npc", action="append", default=None, help="Repeatable.")

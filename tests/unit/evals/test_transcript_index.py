@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 from eval_records import GenerationRecord, write_generation_dir
-from export_item import ExportItem
+from labelling.export_item import ExportItem
 from record_identity import composite_item_id
 from transcript_index import build_judged_index, build_transcript_index
 

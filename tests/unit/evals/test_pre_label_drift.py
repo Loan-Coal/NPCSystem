@@ -15,7 +15,7 @@ import pytest
 
 from calibration import pre_label_confusion_counts, pre_label_kappa, pre_label_kappa_interval
 from calibration_records import CalibrationLabel
-from label_merge import merge_labels
+from labelling.label_merge import merge_labels
 
 
 def _label(record_id: str, **overrides: object) -> CalibrationLabel:

@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 
 from calibration_records import LABELS_FILE
-from label_import_errors import SyntheticLabelTargetError
-from synthetic_label_guard import (
+from labelling.label_import_errors import SyntheticLabelTargetError
+from labelling.synthetic_label_guard import (
     SYNTHETIC_MODEL_PREFIXES,
     check_synthetic_label_target,
     is_synthetic_model,

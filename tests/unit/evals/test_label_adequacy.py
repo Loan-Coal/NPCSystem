@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from calibration_records import CalibrationLabel, read_calibration_labels
-from label_adequacy import (
+from labelling.label_adequacy import (
     MIN_CASE_CLUSTERS,
     MIN_MINORITY_LABELS,
     AdequacyRefusal,

@@ -3568,7 +3568,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T36.5b, 2026-12-07)
 
-- [ ] **T36.6** Move the labelling and arm-probe modules into `evals/labelling/` and `evals/arms/`
+- [x] **T36.6** Move the labelling and arm-probe modules into `evals/labelling/` and `evals/arms/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/labelling/`: every surviving root `label_*.py`, `raw_label_rows.py`,
 `synthetic_label_guard.py`, `export_item.py`, `adjudicat*.py`, `prelabel_runner.py`; into a new `evals/arms/`:
@@ -3592,7 +3592,7 @@ Done when:
 - `git ls-files 'evals/*' | grep -v 'evals/.*/' | wc -l` is at most 60;
 - `make check` is green.
 
-LOC: about +16 non-test.
+LOC: about +16 non-test. ✅ AUTO (T36.6, 2026-12-07)
 
 - [x] **T36.7** Update LOC baseline — superseded by DEC-379 (2026-12-06), not run
 *Phase last.*

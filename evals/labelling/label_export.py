@@ -26,7 +26,7 @@ import json
 from pathlib import Path
 from typing import Sequence
 
-from export_item import (
+from labelling.export_item import (
     GRAPH_SCORER_KINDS,
     ExportItem,
     build_export_item,

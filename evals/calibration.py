@@ -31,7 +31,7 @@ from calibration_records import (
     is_human_pre_labeller,
     read_calibration_labels,
 )
-from label_adequacy import check_label_adequacy
+from labelling.label_adequacy import check_label_adequacy
 from stats.paired_stats import boundary_ci_note, is_boundary_ci
 from judging.scorer_trust_policy import PUBLISH_THRESHOLD, check_publication
 

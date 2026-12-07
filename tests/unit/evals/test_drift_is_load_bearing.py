@@ -21,7 +21,7 @@ from calibration import (
     pre_label_confusion_counts,
     pre_label_kappa,
 )
-from label_merge import MergeResult, format_merge_report
+from labelling.label_merge import MergeResult, format_merge_report
 
 _LABELLER = "claude-opus-5"
 _TIMESTAMP = "2026-08-07T10:00:00+00:00"

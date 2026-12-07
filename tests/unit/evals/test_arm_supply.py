@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "evals"))
 
-from arm_supply import summarize_knob  # noqa: E402
+from arms.arm_supply import summarize_knob  # noqa: E402
 
 _RAG_SUPPLY = (5, 6, 4, 5, 8, 3, 3, 4)
 _EVENT_SUPPLY = (1, 2, 1, 1, 2, 0, 0, 0)

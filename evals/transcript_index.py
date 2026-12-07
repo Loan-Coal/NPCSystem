@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 from eval_records import read_transcript
-from export_item import ExportItem, build_export_item
+from labelling.export_item import ExportItem, build_export_item
 from record_identity import composite_item_id
 
 # ---------------------------------------------------------------------------

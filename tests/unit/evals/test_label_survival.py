@@ -18,7 +18,7 @@ import pytest
 from calibration_records import CalibrationLabel
 from content_hash import sha256_text
 from eval_records import GenerationRecord, write_generation_dir
-from label_survival import format_survival_report, simulate_survival
+from labelling.label_survival import format_survival_report, simulate_survival
 
 
 def _label(record_id: str, scorer: str = "tone_judge", **overrides: object) -> CalibrationLabel:
