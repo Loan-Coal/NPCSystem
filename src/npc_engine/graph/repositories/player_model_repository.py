@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.character.player_model_writer import upsert_player_model
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jPlayerModelRepository:
+class Neo4jPlayerModelRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the player-model write (PlayerModelGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -25,7 +26,7 @@ class Neo4jPlayerModelRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def upsert_player_model(
         self,
@@ -37,8 +38,7 @@ class Neo4jPlayerModelRepository:
         tick: int,
     ) -> None:
         """Open a session and upsert the NPC's PlayerModel node (idempotent MERGE)."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await upsert_player_model(
                 session=session,
                 npc_id=npc_id,

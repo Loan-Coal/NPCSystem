@@ -23,10 +23,11 @@ from npc_engine.graph.needs_goals.need_queries import (
     get_satisfying_location_for_need,
 )
 from npc_engine.graph.scheduling.routine_queries import update_character_location
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.world.time_utils import TimePoint
 
 
-class Neo4jPlanningRepository:
+class Neo4jPlanningRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for GOAP planning (PlanningGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -35,20 +36,18 @@ class Neo4jPlanningRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_needs_for_character(self, *, character_id: str) -> list[dict[str, Any]]:
         """Open a session and return all Need nodes for a character."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_needs_for_character(session, character_id)
 
     async def get_satisfying_location_for_need(
         self, *, character_id: str, need_kind: str
     ) -> str | None:
         """Open a session and return a location id satisfying the need kind for this character."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_satisfying_location_for_need(session, character_id, need_kind)
 
     async def create_goal(
@@ -60,8 +59,7 @@ class Neo4jPlanningRepository:
         game_time: TimePoint,
     ) -> str:
         """Open a session and create a Goal node, returning its id."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await create_goal(
                 session,
                 character_id=character_id,
@@ -74,16 +72,14 @@ class Neo4jPlanningRepository:
         self, *, goal_id: str, target_id: str, priority: int
     ) -> None:
         """Open a session and write a GOAL_TARGETS edge to a target location."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await create_goal_targets_edge(session, goal_id, target_id, priority)
 
     async def move_character(
         self, *, character_id: str, location_id: str, tick_id: int = 0
     ) -> None:
         """Open a session and move a character's LOCATED_AT edge (planning override)."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await update_character_location(
                 session,
                 character_id=character_id,

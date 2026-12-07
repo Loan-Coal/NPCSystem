@@ -4066,7 +4066,7 @@ Validation:
 Done when: the grep meets the anchor, and `make check` is green.
 LOC: about −60 non-test (src). ✅ AUTO (T39.1b, 2026-12-07)
 
-- [ ] **T39.1c** Repositories `planning` to `quest_generation` use the session helper
+- [x] **T39.1c** Repositories `planning` to `quest_generation` use the session helper
 Files: `planning_repository.py`, `player_location_read_repository.py`, `player_model_repository.py`, `political_repository.py`, `proactive_memory_read_repository.py`, `quest_generation_repository.py` in `src/npc_engine/graph/repositories/`; tests in `tests/unit/graph/`.
 Deps: T39.1a
 Spec: D03-src-graph-001 (rule 7). 31 repository modules repeat `await self._graph_db.connect()` then
@@ -4082,7 +4082,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor, and `make check` is green.
-LOC: about −40 non-test (src).
+LOC: about −40 non-test (src). ✅ AUTO (T39.1c, 2026-12-07)
 
 - [ ] **T39.1d** Repositories `quest` to `world_state` use the session helper
 Files: `quest_repository.py`, `quest_reward_repository.py`, `relation_phase_write_repository.py`, `relation_read_repository.py`, `reputation_repository.py`, `routine_repository.py`, `scheming_repository.py`, `story_pacing_repository.py`, `world_state_repository.py` in `src/npc_engine/graph/repositories/`; tests in `tests/unit/graph/`.

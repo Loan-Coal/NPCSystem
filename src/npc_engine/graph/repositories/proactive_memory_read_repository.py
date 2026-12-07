@@ -16,9 +16,10 @@ from typing import Any
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.memory.proactive_memory_reader import ProactiveMemoryReader
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jProactiveMemoryReadRepository:
+class Neo4jProactiveMemoryReadRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for proactive memory reads (ProactiveMemoryReadPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -27,13 +28,12 @@ class Neo4jProactiveMemoryReadRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
         self._reader = ProactiveMemoryReader()
 
     async def get_unshared_memories(
         self, *, npc_id: str, k: int = 10
     ) -> list[dict[str, Any]]:
         """Open a session and return up to k unshared memories ordered by vividness."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await self._reader.get_unshared_memories(session, npc_id=npc_id, k=k)

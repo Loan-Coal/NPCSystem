@@ -22,7 +22,10 @@ from npc_engine.graph.political.political_queries import (
     get_heirs_for_character,
     get_vacant_inheritable_titles,
 )
-class Neo4jPoliticalRepository:
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
+
+
+class Neo4jPoliticalRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the political domain (PoliticalGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -31,34 +34,29 @@ class Neo4jPoliticalRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_vacant_inheritable_titles(self) -> list[dict[str, Any]]:
         """Open a session and return inheritable titles with no current holder."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_vacant_inheritable_titles(session)
 
     async def get_heirs_for_character(self, *, character_id: str) -> list[dict[str, Any]]:
         """Open a session and return ordered heirs for a character."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_heirs_for_character(session, character_id=character_id)
 
     async def get_expired_open_agendas(self, *, current_tick: int) -> list[dict[str, Any]]:
         """Open a session and return open agendas at/after their deadline."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_expired_open_agendas(session, current_tick=current_tick)
 
     async def get_agenda_votes(self, *, agenda_id: str) -> dict[str, Any]:
         """Open a session and return an agenda's support/oppose vote rows."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_agenda_votes(session, agenda_id=agenda_id)
 
     async def set_agenda_status(self, *, agenda_id: str, status: str) -> None:
         """Open a session and set an agenda's resolution status."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await set_agenda_status(session, agenda_id=agenda_id, status=status)

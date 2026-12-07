@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.location.player_location_reader import PlayerLocationReader
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jPlayerLocationReadRepository:
+class Neo4jPlayerLocationReadRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for player-location reads (PlayerLocationReadPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -25,21 +26,19 @@ class Neo4jPlayerLocationReadRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
         self._reader = PlayerLocationReader()
 
     async def get_collocated_pairs(self) -> list[tuple[str, str]]:
         """Open a session and return all (npc_id, player_id) co-located pairs."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await self._reader.get_collocated_pairs(session)
 
     async def get_player_idle_ticks(
         self, *, npc_id: str, player_id: str, tick_id: int
     ) -> int:
         """Open a session and return the player's idle-tick count at the NPC's location."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await self._reader.get_player_idle_ticks(
                 session, npc_id=npc_id, player_id=player_id, tick_id=tick_id
             )
