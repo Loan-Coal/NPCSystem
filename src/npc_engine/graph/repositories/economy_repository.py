@@ -15,12 +15,7 @@ from npc_engine.graph.economy.currency_writer import transfer_currency_atomic
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.economy.item_queries import get_item_by_id
 from npc_engine.graph.economy.item_writer import transfer_item_atomic
-from npc_engine.graph.economy.pricing_queries import (
-    check_faction_membership,
-    get_active_event_types_at_location,
-    get_character_location_id,
-    get_character_location_type,
-)
+from npc_engine.graph.economy.pricing_queries import PriceContext, get_price_context
 from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
@@ -40,27 +35,10 @@ class Neo4jEconomyRepository(Neo4jRepositoryBase):
         async with self._session() as session:
             return await get_item_by_id(session, item_id=item_id)
 
-    async def get_character_location_type(self, *, character_id: str) -> str | None:
-        """Open a session and return the character's location TYPE, or None."""
+    async def get_price_context(self, *, seller_id: str, buyer_id: str, world_id: str) -> PriceContext:
+        """Open a session and return the circumstances that change an item's value."""
         async with self._session() as session:
-            return await get_character_location_type(session, character_id)
-
-    async def get_character_location_id(self, *, character_id: str) -> str | None:
-        """Open a session and return the character's location id, or None."""
-        async with self._session() as session:
-            return await get_character_location_id(session, character_id)
-
-    async def get_active_event_types_at_location(
-        self, *, location_id: str, since_tick: int
-    ) -> list[str]:
-        """Open a session and return active event types at a location since a tick."""
-        async with self._session() as session:
-            return await get_active_event_types_at_location(session, location_id, since_tick)
-
-    async def check_faction_membership(self, *, buyer_id: str, seller_id: str) -> bool:
-        """Open a session and return whether buyer and seller share a faction."""
-        async with self._session() as session:
-            return await check_faction_membership(session, buyer_id, seller_id)
+            return await get_price_context(session, seller_id=seller_id, buyer_id=buyer_id, world_id=world_id)
 
     async def transfer_item_atomic(
         self,

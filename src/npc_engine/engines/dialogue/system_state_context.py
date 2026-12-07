@@ -55,6 +55,7 @@ async def resolve_system_state(
     npc_id: str,
     player_id: str | None,
     pricing_engine: PricingEngine,
+    world_id: str,
 ) -> SystemStateContext:
     """Resolve live system state for one NPC+player pair using graph readers.
 
@@ -63,19 +64,22 @@ async def resolve_system_state(
         npc_id: NPC character node ID.
         player_id: Player character node ID; when None, quest state is skipped.
         pricing_engine: Turns an item's stored value into the price the NPC quotes.
+        world_id: ID of the WorldState node.
 
     Returns:
         SystemStateContext populated with live engine facts.
     """
     from npc_engine.graph.economy.item_queries import get_items_for_character
+    from npc_engine.graph.economy.pricing_queries import get_price_context
     from npc_engine.graph.quest.quest_queries import get_active_quest_for_player
 
     items = await get_items_for_character(session=session, character_id=npc_id)
+    context = await get_price_context(session, seller_id=npc_id, buyer_id=player_id, world_id=world_id)
     for_sale = tuple(
         SaleItem(id=item["id"], name=item["name"], type=item["type"], price=prices.opening)
         for item in items
         if (prices := pricing_engine.price_range(
-            value=item["value"], item_type=item["type"], rarity=item["rarity"],
+            value=item["value"], item_type=item["type"], rarity=item["rarity"], context=context,
         ))
     )
 

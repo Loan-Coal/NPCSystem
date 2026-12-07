@@ -284,11 +284,12 @@ async def _await_handle_or_disconnect(
     return handle_task.result()
 
 
-async def _handle_with_state(handler: DialogueHandler, request: DialogueRequest) -> DialogueResponse:
+async def _handle_with_state(handler: DialogueHandler, request: DialogueRequest, world_id: str) -> DialogueResponse:
     """Run the turn with the same live trade and quest facts as POST /dialogue."""
     async with contextlib.asynccontextmanager(get_db_session)() as session:
         state = await resolve_system_state(
             session=session, npc_id=request.npc_id, player_id=request.player_id, pricing_engine=get_pricing_engine(),
+            world_id=world_id,
         )
     return await handler.handle(request=request, system_state_context=state)
 
@@ -322,7 +323,7 @@ async def _run_first_turn(websocket: WebSocket, settings: Any) -> str:
         llm_config=get_llm_config(),
         engine_model_config=engine_model_config,
     )
-    handle_task = asyncio.create_task(_handle_with_state(handler, request))
+    handle_task = asyncio.create_task(_handle_with_state(handler, request, settings.WORLD_ID))
     final_response = await _await_handle_or_disconnect(handle_task, websocket)
     for chunk in _iter_token_chunks(final_response.npc_response):
         await websocket.send_json(TokenFrame(data=chunk).model_dump())

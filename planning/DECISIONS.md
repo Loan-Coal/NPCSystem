@@ -9983,5 +9983,21 @@ spice whose `value` is 120. Prices are a balance choice for the owner.
 
 **Also here.** T41.4's deletion of the synchronous trade path is copied from `auto/roadmap-night`, because that path priced by item type.
 
-**Accepted gaps.** An NPC quotes only the opening price until T47.1, because nothing starts a bargain yet. Location and events do not
-change a live price (ISSUE-501).
+**Accepted gaps.** An NPC quotes only the opening price until T47.1, because nothing starts a bargain yet.
+
+## DEC-404: War changes prices through the world state, and a market through its tag
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-403 · **Fixes:** ISSUE-501
+
+**Context.** The price queries read properties the graph does not have, and the quote ignored location, war and faction.
+
+**Decision.**
+- War and plague come from the world's epoch and active conditions, which the prompt already shows. War: weapons 2 times their value,
+  spice 1.25 times. Plague: potions 3 times.
+- A location counts as every location it is part of, so a stall in a market gets the market's 10% off, once.
+- `get_price_context` is the one reader for the quote and the trade, and `price_range` requires its result. The quote now includes the
+  faction discount.
+- The `frontier` rule is removed: no world has such a location.
+
+**Rejected.** *Recent local events*: Aldric is at the market and the invasion is at the barracks, so he would ignore the war.
+
+**Accepted gaps.** Prices cannot differ by region (ISSUE-502). Other engines do not use nested locations (ISSUE-503).

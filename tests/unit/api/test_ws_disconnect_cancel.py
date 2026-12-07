@@ -76,10 +76,10 @@ async def test_a_websocket_turn_carries_the_npcs_live_trade_state() -> None:
     request = DialogueRequest(npc_id="n", player_id="p", player_message="What do you sell?")
     module = "npc_engine.api.routes.dialogue.dialogue_ws"
     with patch(f"{module}.get_db_session", new=_no_database), patch(f"{module}.resolve_system_state", new=resolve):
-        await _handle_with_state(handler, request)
+        await _handle_with_state(handler, request, "w")
     handler.handle.assert_awaited_once_with(request=request, system_state_context="STATE")
     assert resolve.await_args is not None
-    assert (resolve.await_args.kwargs["session"], resolve.await_args.kwargs["npc_id"]) == ("session", "n")
+    assert [resolve.await_args.kwargs[k] for k in ("session", "npc_id", "world_id")] == ["session", "n", "w"]
 
 
 class TestWsDisconnectCancelsHandler:

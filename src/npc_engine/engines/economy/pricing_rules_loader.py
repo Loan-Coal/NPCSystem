@@ -17,30 +17,30 @@ DEFAULT_RARITY = "common"
 
 @dataclass(frozen=True)
 class LocationModifier:
-    """A price multiplier applied when item is sold at a specific location type.
+    """A price multiplier applied when the seller is at, or inside, a location with a tag.
 
     Attributes:
-        location_type: The location classification this modifier applies to.
+        location_tag: The location tag this modifier applies to.
         item_type: Item classification this applies to; "any" matches all items.
         multiplier: Price multiplier (e.g. 1.5 = 50% more expensive).
     """
 
-    location_type: str
+    location_tag: str
     item_type: str
     multiplier: float
 
 
 @dataclass(frozen=True)
-class EventModifier:
-    """A price multiplier applied when a specific event type is active at the location.
+class ConditionModifier:
+    """A price multiplier applied while the world is in a condition.
 
     Attributes:
-        event_type: The event classification this modifier applies to.
+        condition: World epoch or active condition, e.g. "war".
         item_type: Item classification this applies to.
         multiplier: Price multiplier (e.g. 2.0 = double price).
     """
 
-    event_type: str
+    condition: str
     item_type: str
     multiplier: float
 
@@ -53,14 +53,14 @@ class PricingRules:
         opening_multipliers: Rarity → opening price as a multiple of the item's value; always has "common".
         lowest_multiplier: Lowest price after bargaining, as a multiple of the item's value.
         location_modifiers: Ordered list of location-based price multipliers.
-        event_modifiers: Ordered list of event-based price multipliers.
+        condition_modifiers: Price multipliers for world conditions.
         faction_discount: Fractional discount (0–1) for faction members.
     """
 
     opening_multipliers: dict[str, float]
     lowest_multiplier: float
     location_modifiers: tuple[LocationModifier, ...]
-    event_modifiers: tuple[EventModifier, ...]
+    condition_modifiers: tuple[ConditionModifier, ...]
     faction_discount: float
 
 
@@ -92,26 +92,26 @@ def load_pricing_rules(path: Path) -> PricingRules:
 
     location_modifiers = tuple(
         LocationModifier(
-            location_type=str(entry["location_type"]),
+            location_tag=str(entry["location_tag"]),
             item_type=str(entry["item_type"]),
             multiplier=float(entry["multiplier"]),
         )
         for entry in raw.get("location_modifiers", [])
     )
 
-    event_modifiers = tuple(
-        EventModifier(
-            event_type=str(entry["event_type"]),
+    condition_modifiers = tuple(
+        ConditionModifier(
+            condition=str(entry["condition"]),
             item_type=str(entry["item_type"]),
             multiplier=float(entry["multiplier"]),
         )
-        for entry in raw.get("event_modifiers", [])
+        for entry in raw.get("condition_modifiers", [])
     )
 
     return PricingRules(
         opening_multipliers=opening_multipliers,
         lowest_multiplier=lowest_multiplier,
         location_modifiers=location_modifiers,
-        event_modifiers=event_modifiers,
+        condition_modifiers=condition_modifiers,
         faction_discount=float(raw["faction_discount"]),
     )

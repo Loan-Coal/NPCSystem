@@ -36,21 +36,15 @@ async def test_read_methods_delegate():
     repo = Neo4jEconomyRepository(db)  # type: ignore[arg-type]
 
     with (
-        patch(f"{_MOD}.get_character_location_type", new=AsyncMock(return_value="village")) as m_type,
-        patch(f"{_MOD}.get_character_location_id", new=AsyncMock(return_value="loc-1")) as m_id,
-        patch(f"{_MOD}.get_active_event_types_at_location", new=AsyncMock(return_value=["war"])) as m_ev,
-        patch(f"{_MOD}.check_faction_membership", new=AsyncMock(return_value=True)) as m_fac,
+        patch(f"{_MOD}.get_item_by_id", new=AsyncMock(return_value={"id": "i1"})) as m_item,
+        patch(f"{_MOD}.get_price_context", new=AsyncMock(return_value="CONTEXT")) as m_context,
     ):
-        assert await repo.get_character_location_type(character_id="s1") == "village"
-        assert await repo.get_character_location_id(character_id="s1") == "loc-1"
-        assert await repo.get_active_event_types_at_location(location_id="loc-1", since_tick=3) == ["war"]
-        assert await repo.check_faction_membership(buyer_id="b1", seller_id="s1") is True
+        assert await repo.get_item(item_id="i1") == {"id": "i1"}
+        assert await repo.get_price_context(seller_id="s1", buyer_id="b1", world_id="w") == "CONTEXT"
 
-    m_type.assert_awaited_once_with(db._session, "s1")
-    m_id.assert_awaited_once_with(db._session, "s1")
-    m_ev.assert_awaited_once_with(db._session, "loc-1", 3)
-    m_fac.assert_awaited_once_with(db._session, "b1", "s1")
-    assert db.connect_calls == 4
+    m_item.assert_awaited_once_with(db._session, item_id="i1")
+    m_context.assert_awaited_once_with(db._session, seller_id="s1", buyer_id="b1", world_id="w")
+    assert db.connect_calls == 2
 
 
 @pytest.mark.asyncio

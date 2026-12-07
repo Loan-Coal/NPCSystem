@@ -71,6 +71,7 @@ async def dialogue(
     request: DialogueRequest,
     handler: DialogueHandler = Depends(get_dialogue_handler),
     session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
 ) -> dict[str, Any]:
     """Run one dialogue turn and return final structured response.
 
@@ -82,6 +83,7 @@ async def dialogue(
         npc_id=request.npc_id,
         player_id=request.player_id,
         pricing_engine=get_pricing_engine(),
+        world_id=settings.WORLD_ID,
     )
     try:
         result = await handler.handle(request=request, system_state_context=system_ctx)

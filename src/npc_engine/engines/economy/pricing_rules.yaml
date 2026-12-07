@@ -1,4 +1,4 @@
-# Prices are multiples of the item's stored value. Location, event and faction change the value first.
+# Prices are multiples of the item's stored value. Location, world conditions and faction change the value first.
 # Rarity raises only the opening price; a rarity that is not listed opens like common.
 opening_multipliers:
   common: 1.5
@@ -11,19 +11,21 @@ opening_multipliers:
 # The best price a player can bargain for.
 lowest_multiplier: 1.1
 
+# A location counts as every location it is part of: a stall in a market gets the market's modifier, once.
 location_modifiers:
-  - location_type: frontier
-    item_type: weapon
-    multiplier: 1.5
-  - location_type: market
+  - location_tag: market
     item_type: any
     multiplier: 0.9
 
-event_modifiers:
-  - event_type: war
+# A condition is the world's epoch or one of its active conditions.
+condition_modifiers:
+  - condition: war
     item_type: weapon
     multiplier: 2.0
-  - event_type: plague
+  - condition: war
+    item_type: spice
+    multiplier: 1.25
+  - condition: plague
     item_type: potion
     multiplier: 3.0
 

@@ -6022,7 +6022,8 @@ Spec: DEC-403, which replaces "the game sets the price" in T45.10. Today only te
      `action.parameters` must not reach `open_or_resume_trade`, which would otherwise accept an offer the model made up.
 - **Resuming.** `open_or_resume_trade` compares only the item id. Compare the seller too, so a second NPC never inherits a price.
 - **`SaleItem` does not carry the lowest price**, because it goes into the prompt. Pass the ranges beside the prompt context, not in it.
-- **`buy`** reads the item's value, type and rarity from the graph and prices it with `PricingEngine.price_range`. No price: refuse
+- **`buy`** reads the item's value, type and rarity from the graph and prices it with `PricingEngine.price_range` and
+  `get_price_context`, like the quote. No price: refuse
   with `NOT_FOR_SALE`. The least it accepts is the session's `threshold` when a session for this player, NPC and item exists, and the
   opening price otherwise. Less than that: refuse with `PRICE_TOO_LOW`. A completed `buy` clears the session.
 - **Limit.** Raise the maximum of `price` in the request from 1000 to 5000, the currency cap: a rare item of value 600 opens at 1050.
@@ -6038,8 +6039,8 @@ Validation:
   the stack seeded;
 - `make check`.
 
-Done when: tests show that Aldric's spice (value 120) costs 180 without a bargain and 132 after enough friendly turns, that 131 is
-refused and moves nothing, that a price or item invented by the model changes nothing, and that the amulet (value 0) cannot be
+Done when: tests show that Aldric's spice (value 120, at the market, in wartime) costs 202 without a bargain and 148 after enough
+friendly turns, that 147 is refused and moves nothing, that a price or item invented by the model changes nothing, and that the amulet (value 0) cannot be
 bought; `make check` is green.
 LOC: about +110 non-test.
 
@@ -6059,7 +6060,7 @@ Files: `src/npc_engine/engines/economy/pricing_rules.yaml`; `src/npc_engine/engi
 Deps: T47.1
 Spec: DEC-403.
 - **Price.** The NPC opens at 0.5 times the item's value and goes up to 0.9 times, for every rarity. Put both numbers in
-  `pricing_rules.yaml`. Location and event modifiers change the value first, as for buying; the faction discount does not apply.
+  `pricing_rules.yaml`. Location and world modifiers change the value first, as for buying; the faction discount does not apply.
   Round down. An item whose highest price is below 1 coin is not bought. The loader refuses rules where the highest buying price, as a
   multiple of value, is not below `lowest_multiplier` times (1 - `faction_discount`): a player could otherwise buy and resell at a profit in one place.
 - **Money.** The NPC never offers more than its `currency_balance`: cap both prices at it. A balance of 0 means it buys nothing.
@@ -6085,8 +6086,8 @@ Validation:
   the stack seeded;
 - `make check`.
 
-Done when: tests show that an item of value 120 sells for 60 without a bargain and for 108 after enough friendly turns, that 109 is
-refused, that an NPC with 50 coins offers at most 50, that buying and reselling an item to the same NPC never makes a profit
+Done when: tests show that an item of value 120, with no modifier, sells for 60 without a bargain and for 108 after enough friendly
+turns, that 109 is refused, that an NPC with 50 coins offers at most 50, that buying and reselling an item to the same NPC never makes a profit
 (values 1 to 200, with and without the faction discount; rounding can make a cheap item break even), and that the amulet cannot be sold; `make check` is green.
 LOC: about +130 non-test.
 
