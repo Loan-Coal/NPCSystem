@@ -4129,7 +4129,7 @@ Done when:
 
 LOC: about +45 non-test (scripts). ✅ AUTO (T39.2, 2026-12-07)
 
-- [ ] **T39.3** Drive the demo test-quality baseline to zero
+- [x] **T39.3** Drive the demo test-quality baseline to zero
 Files: `demo_game/tests/**`; `scripts/check_test_quality_demo_baseline.txt`.
 Deps: T23, T32.1d1, T32.3b2, T32.3c, T35.5, T39.2
 Spec: rule 5. D04-demo-dashboard-e2e-001, D03-demo-dashboard-e2e-005, D07-b-003. The demo baseline was 50; T23 deletes
@@ -4151,7 +4151,7 @@ Done when:
 - the baseline file holds `0`;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T39.3, 2026-12-07)
 
 - [x] **T39.4a** Lower the demo mypy baseline: the first 25
 Files: `demo_game/**/*.py` (not tests); `.mypy_baseline_demo`.

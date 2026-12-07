@@ -113,10 +113,6 @@ def test_branch_node_is_frozen() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_garrick_branch_id_constant() -> None:
-    """BRANCH_ID_GARRICK is the stable identifier for the garrick branch."""
-    assert BRANCH_ID_GARRICK == "branch_garrick_deserter"
-
 
 def test_garrick_option_labels_exist() -> None:
     """Spare and turn-in label constants are non-empty strings."""

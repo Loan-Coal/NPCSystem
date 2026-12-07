@@ -27,9 +27,6 @@ _DEMO_ROOT = Path(__file__).parent.parent.parent
 def test_trade_intent_message_constant_exists() -> None:
     """TRADE_INTENT_MESSAGE must be defined in demo_game.constants."""
     from demo_game import constants
-    assert hasattr(constants, "TRADE_INTENT_MESSAGE"), (
-        "TRADE_INTENT_MESSAGE constant missing from demo_game.constants"
-    )
     assert constants.TRADE_INTENT_MESSAGE == "I'd like to trade."
 
 
@@ -63,9 +60,6 @@ def test_npc_api_key_sentinel_removed_from_config() -> None:
 def test_get_demo_config_exists() -> None:
     """demo_game.config must expose a get_demo_config() callable."""
     from demo_game import config as cfg_mod
-    assert hasattr(cfg_mod, "get_demo_config"), (
-        "get_demo_config() function missing from demo_game.config"
-    )
     assert callable(cfg_mod.get_demo_config)
 
 
@@ -86,9 +80,6 @@ def test_module_level_config_instance_removed() -> None:
 def test_demo_max_message_chars_constant_exists() -> None:
     """DEMO_MAX_MESSAGE_CHARS must be defined in demo_game.constants."""
     from demo_game import constants
-    assert hasattr(constants, "DEMO_MAX_MESSAGE_CHARS"), (
-        "DEMO_MAX_MESSAGE_CHARS missing from demo_game.constants"
-    )
     assert isinstance(constants.DEMO_MAX_MESSAGE_CHARS, int)
     assert constants.DEMO_MAX_MESSAGE_CHARS > 0
 

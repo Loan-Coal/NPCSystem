@@ -51,10 +51,11 @@ class TestAntiHallucinationBeat:
     """Tests for the anti-hallucination scripted demo beat."""
 
     def test_execute_does_not_raise(self) -> None:
-        """Beat completes without raising when Aldric has no KNOWS_ABOUT edges."""
+        """Beat calls post_dialogue for aldric_merchant when Aldric has no KNOWS_ABOUT edges."""
         runner = _make_runner()
         beat = AntiHallucinationBeat(name="beat_anti_hallucination")
-        beat.execute(runner)  # should not raise
+        beat.execute(runner)
+        runner.client.post_dialogue.assert_called_once()
 
     def test_calls_get_graph_edges_for_knows_about(self) -> None:
         """Beat fetches KNOWS_ABOUT edges filtered to aldric_merchant."""
