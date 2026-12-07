@@ -83,14 +83,28 @@ class OllamaAdapter(LLMClientProtocol):
         await self._client.aclose()
 
     async def health_check(self) -> bool:
-        """Return True if the Ollama backend is reachable. Non-raising.
+        """Return True if Ollama is reachable and the configured model is installed.
 
         Returns:
-            True if the /api/tags endpoint responds with HTTP 200, False otherwise.
+            True when /api/tags responds 200 and an entry in ``models`` has a
+            ``name`` equal to the configured model (bare names are matched as
+            ``<name>:latest``). False on any error or missing model.
         """
         try:
             response = await self._client.get(f"{self._base_url}/api/tags", timeout=5.0)
-            return response.status_code == 200
+            if response.status_code != 200:
+                return False
+            try:
+                data = response.json()
+            except Exception:
+                return False
+            if not isinstance(data, dict):
+                return False
+            models = data.get("models")
+            if not isinstance(models, list):
+                return False
+            target = self._model_name if ":" in self._model_name else f"{self._model_name}:latest"
+            return any(isinstance(m, dict) and m.get("name") == target for m in models)
         except Exception:
             return False
 

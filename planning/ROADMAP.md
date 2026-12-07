@@ -5035,7 +5035,7 @@ Validation:
 Done when: both greps hold and `make check` is green.
 LOC: about −250 non-test.
 
-- [ ] **T43.4** Readiness is degraded when the model is missing
+- [x] **T43.4** Readiness is degraded when the model is missing
 Pre-approved: public-interface · owner 2026-12-07 · DEC-381
 Files: `src/npc_engine/engines/llm/ollama_adapter.py` (`health_check`); `src/npc_engine/main.py` (`_warm_up_services`); tests
 `tests/unit/llm/test_llm_adapters.py`, `tests/unit/api/test_main_encoder_warmup.py`,
@@ -5056,7 +5056,7 @@ Validation:
 
 Done when: tests cover an installed model, a missing one, a name with no tag and a bad body; a lifespan test shows the probe
 adapter registered once; `make check` is green.
-LOC: about +15 non-test.
+LOC: about +15 non-test. ✅ AUTO (T43.4, 2026-12-07)
 
 - [ ] **T43.5** An infinite relation delta is invalid output
 Files: `src/npc_engine/engines/dialogue/dialogue_models.py` (`_clamp_deltas`); tests

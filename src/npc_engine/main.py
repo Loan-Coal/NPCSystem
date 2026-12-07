@@ -23,6 +23,7 @@ from npc_engine.api.rate_limit import RateLimitMiddleware
 from npc_engine.api.router_registry import register_routers
 from npc_engine.auth.middleware import ApiKeyMiddleware
 from npc_engine.api.dependencies_infra import (
+    _register_adapter,
     close_registered_llm_adapters,
     get_dialogue_engine_model_config,
     get_game_schema,
@@ -182,8 +183,8 @@ async def _warm_up_services(settings, dialogue_engine_config, graph_db) -> None:
         dialogue_engine_config: Loaded engine config for the dialogue engine.
         graph_db: Connected graph database adapter for context warmup.
     """
-    _dialogue_probe_adapter = create_llm_client_for_engine(
-        engine_config=dialogue_engine_config, settings=settings
+    _dialogue_probe_adapter = _register_adapter(
+        create_llm_client_for_engine(engine_config=dialogue_engine_config, settings=settings)
     )
     if not await _dialogue_probe_adapter.health_check():
         _logger.warning("LLM backend health check failed — starting degraded")

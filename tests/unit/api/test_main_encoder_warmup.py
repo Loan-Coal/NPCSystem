@@ -226,3 +226,24 @@ async def test_context_warmup_skipped_when_encoder_warmup_disabled(monkeypatch) 
         pass
 
     mock_warm_up_context.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_warm_up_services_registers_probe_adapter_once(monkeypatch) -> None:
+    """_warm_up_services registers the probe adapter exactly once via _register_adapter."""
+    probe = _LlmProbeStub()
+    registered: list[object] = []
+
+    _wire_lifespan(monkeypatch, encoder_warmup=False)
+    monkeypatch.setattr(main, "create_llm_client_for_engine", lambda **_: probe)
+
+    def _capturing_register(adapter: object) -> object:
+        registered.append(adapter)
+        return adapter
+
+    monkeypatch.setattr(main, "_register_adapter", _capturing_register)
+
+    async with main.lifespan(FastAPI()):
+        pass
+
+    assert registered == [probe]
