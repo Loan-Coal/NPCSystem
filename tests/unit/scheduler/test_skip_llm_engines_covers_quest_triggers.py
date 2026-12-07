@@ -60,7 +60,6 @@ async def test_skip_llm_engines_covers_quest_triggers() -> None:
         GameClock(mode="game_driven"),
         1,
         1,
-        distributed_lease_enabled=False,
     )
 
     with (
@@ -118,7 +117,6 @@ async def test_quest_triggers_run_when_llm_not_skipped() -> None:
         GameClock(mode="game_driven"),
         1,
         1,
-        distributed_lease_enabled=False,
     )
 
     with (

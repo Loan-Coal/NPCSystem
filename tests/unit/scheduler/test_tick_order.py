@@ -126,7 +126,6 @@ async def _run_one_tick() -> list[str]:
         1,
         chapter_interval=1,
         consolidation_advance_interval=1,
-        distributed_lease_enabled=False,
     )
 
     with (

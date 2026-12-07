@@ -277,3 +277,56 @@ async def test_idempotency_service_racing_workers_claim_and_timeout() -> None:
     # Worker 2 retries after TTL expiry: claim becomes available again.
     result_w2_retry = await service.preflight(**preflight_kwargs)
     assert result_w2_retry.decision == "proceed"
+
+
+# ---------------------------------------------------------------------------
+# Test 3: interval engines are claimed too, now that TickLease is gone (T41.3)
+# ---------------------------------------------------------------------------
+
+def _interval_scheduler(
+    service: IdempotencyService, scheduler_id: str
+) -> tuple[TickScheduler, _TrackingEngine, _TrackingEngine]:
+    gossip, event = _TrackingEngine(), _TrackingEngine()
+    scheduler = TickScheduler(
+        EngineRegistry(gossip_handler=gossip, event_handler=event),
+        GameClock(mode="game_driven"),
+        gossip_interval=1,
+        event_interval=1,
+        scheduler_id=scheduler_id,
+        idempotency_service=service,
+    )
+    return scheduler, gossip, event
+
+
+async def _run_tick(scheduler: TickScheduler, tick_id: int) -> None:
+    await scheduler._run_tick_body(
+        session=_FakeSession(), tick_id=tick_id, skip_llm_engines=False,
+        response=scheduler._build_empty_response(), world_state=WorldState(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_two_workers_run_gossip_and_event_once_per_tick() -> None:
+    """Both workers see the tick as not done (the SchedulerState race); one claims it."""
+    service = _build_service(_StoreStub())
+    worker_a, gossip_a, event_a = _interval_scheduler(service, "main")
+    worker_b, gossip_b, event_b = _interval_scheduler(service, "main")
+
+    await _run_tick(worker_a, 3)
+    await _run_tick(worker_b, 3)
+
+    assert (gossip_a.tick_ids, event_a.tick_ids) == ([3], [3])
+    assert (gossip_b.tick_ids, event_b.tick_ids) == ([], [])
+
+
+@pytest.mark.asyncio
+async def test_schedulers_with_different_ids_do_not_block_each_other() -> None:
+    """Claims are per scheduler_id, as the lease's were."""
+    service = _build_service(_StoreStub())
+    world_a, gossip_a, _ = _interval_scheduler(service, "world_a")
+    world_b, gossip_b, _ = _interval_scheduler(service, "world_b")
+
+    await _run_tick(world_a, 3)
+    await _run_tick(world_b, 3)
+
+    assert gossip_a.tick_ids == gossip_b.tick_ids == [3]

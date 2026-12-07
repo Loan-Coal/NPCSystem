@@ -17,6 +17,7 @@ from npc_engine.api.dependencies_engines import (
     _assert_every_engine_slot_wired,
     get_tick_scheduler,
 )
+from npc_engine.api.dependencies_stores import get_idempotency_service
 from npc_engine.scheduler.engine_registry import EngineRegistry
 
 EXPECTED_ENGINE_SLOT_COUNT = 20
@@ -44,6 +45,11 @@ def test_composition_root_wires_the_memory_consolidation_engine() -> None:
     scheduler = get_tick_scheduler()
 
     assert isinstance(scheduler._memory_consolidation_engine, MemoryConsolidationEngine)
+
+
+def test_composition_root_wires_the_idempotency_service() -> None:
+    """Without it every tick claim is skipped and two workers run the same tick (DEC-362)."""
+    assert get_tick_scheduler()._idempotency_service is get_idempotency_service()
 
 
 def test_the_slot_set_is_not_silently_empty() -> None:

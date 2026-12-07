@@ -49,7 +49,11 @@ from npc_engine.api.dependencies_engines.tick_slots import (
     get_scheme_advance_tick,
     get_scheme_detection_tick,
 )
-from npc_engine.api.dependencies_stores import get_engine_status_store, get_game_clock
+from npc_engine.api.dependencies_stores import (
+    get_engine_status_store,
+    get_game_clock,
+    get_idempotency_service,
+)
 from npc_engine.config import get_settings
 from npc_engine.scheduler.engine_registry import EngineRegistry, build_engine_registry
 from npc_engine.scheduler.tick_budget_guard import TickBudgetGuard
@@ -159,10 +163,8 @@ def get_tick_scheduler() -> TickScheduler:
         gossip_interval=settings.GOSSIP_TICK_INTERVAL,
         event_interval=settings.EVENT_TICK_INTERVAL,
         chapter_interval=settings.CHAPTER_TICK_INTERVAL,
-        distributed_lease_enabled=settings.DISTRIBUTED_TICK_LEASE_ENABLED,
         scheduler_id=settings.TICK_SCHEDULER_ID,
-        lease_owner_id=settings.TICK_LEASE_OWNER_ID,
-        lease_ttl_seconds=settings.TICK_LEASE_TTL_SECONDS,
         engine_status_store=get_engine_status_store(),
         budget_guard=get_tick_budget_guard(),
+        idempotency_service=get_idempotency_service(),
     )

@@ -64,7 +64,6 @@ from npc_engine.engines.idempotency.cleanup_scheduler import IdempotencyCleanupS
 from npc_engine.retrieval.embedding import EmbeddingReconciler
 from npc_engine.graph.infra.schema_bootstrap import ensure_core_constraints
 from npc_engine.scheduler.tick_autopilot import TickAutopilot
-from npc_engine.scheduler.tick_lease import TickLeaseRepository
 from npc_engine.utils.logging import configure_logging
 
 _logger = logging.getLogger(__name__)
@@ -173,14 +172,6 @@ async def _connect_infrastructure(graph_db, settings) -> None:
         game_time_seconds=persisted_world.game_time_seconds,
     )
     _logger.info("game_clock.hydrated tick_id=%s", clock_state.tick_id)
-    if settings.DISTRIBUTED_TICK_LEASE_ENABLED:
-        async with graph_db.get_session() as session:
-            lease_repo = TickLeaseRepository(
-                scheduler_id=settings.TICK_SCHEDULER_ID,
-                owner_id=settings.TICK_LEASE_OWNER_ID,
-                lease_ttl_seconds=settings.TICK_LEASE_TTL_SECONDS,
-            )
-            await lease_repo.ensure_constraints(session=session)
     idempotency_service = get_idempotency_service()
     await idempotency_service.ensure_constraints()
 

@@ -9,9 +9,7 @@ Does NOT: initialize runtime services or perform network I/O.
 from __future__ import annotations
 
 from functools import lru_cache
-import os
 from pathlib import Path
-import socket
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -277,10 +275,7 @@ class Settings(BaseSettings):
     MAX_CONCURRENT_TICKS: int = 20
     MAX_DELTA_TICKS: int = MAX_DELTA_TICKS
 
-    DISTRIBUTED_TICK_LEASE_ENABLED: bool = True
     TICK_SCHEDULER_ID: str = "main"
-    TICK_LEASE_OWNER_ID: str = Field(default_factory=lambda: f"{socket.gethostname()}-{os.getpid()}")
-    TICK_LEASE_TTL_SECONDS: int = 30
     TICK_AUTOPILOT_ENABLED: bool = True
     TICK_INTERVAL_SECONDS: int = 10
     TICK_GAME_SECONDS_PER_TICK: int = 1

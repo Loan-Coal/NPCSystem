@@ -57,7 +57,6 @@ def _make_scheduler(
         1,
         1,
         scheduler_id=scheduler_id,
-        distributed_lease_enabled=False,
     )
 
 

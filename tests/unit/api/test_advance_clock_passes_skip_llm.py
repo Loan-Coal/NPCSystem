@@ -84,7 +84,6 @@ async def test_advance_clock_skips_llm_engines_when_budget_exhausted() -> None:
         1,
         chapter_interval=1,
         budget_guard=exhausted_guard,
-        distributed_lease_enabled=False,
     )
 
     app = FastAPI()
@@ -141,7 +140,6 @@ async def test_advance_clock_runs_llm_engines_when_budget_available() -> None:
         1,
         chapter_interval=1,
         budget_guard=fresh_guard,
-        distributed_lease_enabled=False,
     )
 
     app = FastAPI()

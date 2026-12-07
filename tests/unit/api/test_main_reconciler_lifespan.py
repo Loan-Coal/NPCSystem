@@ -108,7 +108,6 @@ def _lifespan_settings(**overrides) -> Settings:
     """
     return Settings(
         API_KEY_SECRET="local_dev_secret_change_this_2026",
-        DISTRIBUTED_TICK_LEASE_ENABLED=False,
         EMBEDDING_RECONCILE_INTERVAL_SECONDS=30,
         LLM_WARMUP_ON_STARTUP=False,
         EMBEDDING_WARMUP_ON_STARTUP=False,

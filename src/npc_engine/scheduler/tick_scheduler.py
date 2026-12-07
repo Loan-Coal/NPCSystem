@@ -33,7 +33,6 @@ from npc_engine.scheduler.engine_status_store import EngineStatusStore
 from npc_engine.scheduler.engine_tick_timer import EngineTickTimer
 from npc_engine.scheduler.game_clock import ClockState, GameClock
 from npc_engine.scheduler.tick_budget_guard import TickBudgetGuard
-from npc_engine.scheduler.tick_lease import TickLeaseRepository, TickLeaseRepositoryProtocol
 from npc_engine.world.time_utils import TimePoint
 from npc_engine.world.world_state import WorldState
 from npc_engine.config import get_settings
@@ -88,11 +87,7 @@ class TickScheduler:
         *,
         consolidation_advance_interval: int = 1,
         chapter_interval: int = 1,
-        distributed_lease_enabled: bool = False,
         scheduler_id: str = "main",
-        lease_owner_id: str = "worker",
-        lease_ttl_seconds: int = 30,
-        lease_repo: TickLeaseRepositoryProtocol | None = None,
         engine_status_store: EngineStatusStore | None = None,
         budget_guard: TickBudgetGuard | None = None,
         idempotency_service: IdempotencyServiceProtocol | None = None,
@@ -106,11 +101,7 @@ class TickScheduler:
             event_interval: Run events every N ticks; clamped to a minimum of 1.
             consolidation_advance_interval: Run consolidation every N advances; clamped to 1.
             chapter_interval: Run chapter engine every N ticks; clamped to 1.
-            distributed_lease_enabled: When True, use lease_repo for cross-worker tick dedup.
             scheduler_id: Unique identifier for the scheduler node in Neo4j.
-            lease_owner_id: Worker identifier passed to the lease repository.
-            lease_ttl_seconds: Lease TTL passed to the lease repository; clamped to 1.
-            lease_repo: Optional pre-built lease repository.
             engine_status_store: Optional store for per-engine last-run tick and last error.
             budget_guard: Optional per-minute LLM call ceiling.
             idempotency_service: When provided, records each (tick, engine) pair after
@@ -144,13 +135,6 @@ class TickScheduler:
         self._event_interval = max(1, event_interval)
         self._lock = asyncio.Lock()
         self._scheduler_id = scheduler_id
-        self._distributed_lease_enabled = distributed_lease_enabled
-        self._lease_ttl_seconds = max(1, lease_ttl_seconds)
-        self._lease_repo = lease_repo or TickLeaseRepository(
-            scheduler_id=scheduler_id,
-            owner_id=lease_owner_id,
-            lease_ttl_seconds=lease_ttl_seconds,
-        )
         self._engine_status_store = engine_status_store
         self._budget_guard = budget_guard
         self._idempotency_service = idempotency_service
@@ -194,7 +178,7 @@ class TickScheduler:
             return await self._run_engine_safe(engine_name, tick_id, runner())
 
         preflight = await self._idempotency_service.preflight(
-            idempotency_key=f"tick:{tick_id}:{engine_name}",
+            idempotency_key=f"tick:{self._scheduler_id}:{tick_id}:{engine_name}",
             method="TICK",
             path=f"/tick/{engine_name}",
             query_string="",
@@ -205,7 +189,7 @@ class TickScheduler:
 
         row = await self._run_engine_safe(engine_name, tick_id, runner())
         await self._idempotency_service.finalize(
-            idempotency_key=f"tick:{tick_id}:{engine_name}",
+            idempotency_key=f"tick:{self._scheduler_id}:{tick_id}:{engine_name}",
             method="TICK",
             path=f"/tick/{engine_name}",
             request_hash=preflight.request_hash,
@@ -247,10 +231,6 @@ class TickScheduler:
             timer.record_error(str(exc))
             return None
 
-    async def _run_with_lease_timeout(self, coro: Awaitable[dict[str, Any]]) -> dict[str, Any]:
-        timeout_seconds = max(1.0, float(self._lease_ttl_seconds) - 1.0)
-        return await asyncio.wait_for(coro, timeout=timeout_seconds)
-
     async def _is_tick_done(self, session: AsyncSession, key: str, tick_id: int) -> bool:
         """Return True when tick_id is already recorded as done for the given key.
 
@@ -273,39 +253,6 @@ class TickScheduler:
             tick_id: Tick ID to record as done.
         """
         await mark_tick_done(session, scheduler_id=self._scheduler_id, key=key, tick_id=tick_id)
-
-    async def _run_distributed_engine_tick(
-        self,
-        *,
-        session: AsyncSession,
-        engine: str,
-        tick_id: int,
-        runner: Callable[[], Awaitable[dict[str, Any]]],
-    ) -> tuple[bool, dict[str, Any] | None]:
-        claimed = await self._lease_repo.try_claim(session=session, engine=engine, tick_id=tick_id)
-        if claimed:
-            try:
-                row = await self._run_with_lease_timeout(runner())
-            except Exception as exc:
-                await self._lease_repo.mark_failed(
-                    session=session,
-                    engine=engine,
-                    tick_id=tick_id,
-                    error=str(exc),
-                )
-                raise
-
-            done = await self._lease_repo.mark_done(session=session, engine=engine, tick_id=tick_id)
-            if not done and not await self._lease_repo.is_done(
-                session=session,
-                engine=engine,
-                tick_id=tick_id,
-            ):
-                raise RuntimeError(f"failed to mark completed {engine} tick {tick_id}")
-            return False, row
-
-        unresolved = not await self._lease_repo.is_done(session=session, engine=engine, tick_id=tick_id)
-        return unresolved, None
 
     def _build_empty_response(self) -> dict[str, Any]:
         """Return initial per-engine result dict[str, Any] with empty lists for all engine keys."""
@@ -352,38 +299,6 @@ class TickScheduler:
             ("scheme_detection", self._scheme_detection_engine),
         ]
 
-    async def _run_distributed_interval(
-        self,
-        *,
-        session: AsyncSession,
-        name: str,
-        tick_id: int,
-        engine: TickEngine,
-        response: dict[str, Any],
-    ) -> bool:
-        """Run one interval engine via distributed lease; return True if tick is unresolved."""
-        timer = EngineTickTimer(
-            engine_name=name, tick_id=tick_id, status_store=self._engine_status_store
-        )
-        try:
-            unresolved, row = await self._run_distributed_engine_tick(
-                session=session,
-                engine=name,
-                tick_id=tick_id,
-                runner=lambda: engine.run_tick(tick_id=tick_id),
-            )
-        except Exception as exc:
-            LOGGER.error("tick_engine_error", extra={"engine": name, "tick_id": tick_id, "error": str(exc)})
-            timer.record_error(str(exc))
-            return False
-        else:
-            # row is None when another scheduler held the lease: nothing ran here to time.
-            if row is not None:
-                timer.record_success(working_set_size=_derive_working_set_size(row))
-        if row is not None:
-            response[name].append(row)
-        return unresolved
-
     async def _run_local_interval(
         self,
         *,
@@ -394,10 +309,10 @@ class TickScheduler:
         engine: TickEngine,
         response: dict[str, Any],
     ) -> None:
-        """Handle Cypher-state dedup for an interval engine; skips if already recorded done."""
+        """Run an interval engine unless SchedulerState has it done or another worker claimed it."""
         done = await self._is_tick_done(session=session, key=cypher_key, tick_id=tick_id)
         if not done:
-            row = await self._run_engine_safe(name, tick_id, engine.run_tick(tick_id=tick_id))
+            row = await self._run_engine_with_dedup(name, tick_id, self._make_tick_runner(engine, tick_id))
             await self._mark_tick_done(session=session, key=cypher_key, tick_id=tick_id)
             if row is not None:
                 response[name].append(row)
@@ -412,35 +327,29 @@ class TickScheduler:
         interval: int,
         engine: TickEngine,
         response: dict[str, Any],
-    ) -> bool:
-        """Run an interval engine (gossip/event) if tick is due; return True if unresolved."""
+    ) -> None:
+        """Run an interval engine (gossip/event) if tick is due."""
         if tick_id % interval != 0:
-            return False
-        if self._distributed_lease_enabled:
-            return await self._run_distributed_interval(
-                session=session, name=name, tick_id=tick_id,
-                engine=engine, response=response,
-            )
+            return
         await self._run_local_interval(
             session=session, name=name, cypher_key=cypher_key,
             tick_id=tick_id, engine=engine, response=response,
         )
-        return False
 
     async def _run_tick_body(
         self, *, session: AsyncSession, tick_id: int,
         skip_llm_engines: bool, response: dict[str, Any], world_state: WorldState,
-    ) -> bool:
-        """Run all engines for one tick; return True if a distributed tick is unresolved."""
+    ) -> None:
+        """Run all engines for one tick."""
         if self._story_pacing_engine is not None:
             row = await self._run_engine_safe("story_pacing", tick_id, self._story_pacing_engine.run_tick(tick_id=tick_id))
             if row is not None:
                 response["story_pacing"].append(row)
-        gossip_unresolved = await self._run_interval_engine(
+        await self._run_interval_engine(
             session=session, name="gossip", cypher_key="gossip_ticks",
             tick_id=tick_id, interval=self._gossip_interval, engine=self._gossip_handler, response=response,
         )
-        event_unresolved = await self._run_interval_engine(
+        await self._run_interval_engine(
             session=session, name="event", cypher_key="event_ticks",
             tick_id=tick_id, interval=self._event_interval, engine=self._event_handler, response=response,
         )
@@ -463,7 +372,6 @@ class TickScheduler:
             )
             if row is not None:
                 response[name].append(row)
-        return gossip_unresolved or event_unresolved
 
     async def _persist_clock(self, session: AsyncSession, *, tick_id: int, game_time_seconds: int) -> None:
         """Write the post-advance clock state onto the singleton WorldState node."""
@@ -494,7 +402,7 @@ class TickScheduler:
         the HTTP route returns 500 and TickAutopilot logs and retries next interval. The
         engines for the failed tick range have already run and will re-run on retry — the
         same replay window that already exists when advance() raises mid-loop, covered by
-        the existing SchedulerState / tick-lease dedup for gossip and event (ISSUE-165).
+        the SchedulerState dedup for gossip and event (ISSUE-165).
         """
         advanced_seconds = 0 if tick_delta <= 0 else int((time_delta_seconds * advanced_ticks) / tick_delta)
         await self._persist_clock(
@@ -576,8 +484,6 @@ class TickScheduler:
     ) -> tuple[int, WorldState]:
         """Run tick bodies for (start_tick, end_tick]; return (ticks_advanced, final_world_state).
 
-        Stops early and returns a partial count when a distributed-lease tick is unresolved.
-
         Args:
             session: Active Neo4j async session.
             start_tick: Last tick already persisted; loop begins at start_tick + 1.
@@ -591,12 +497,11 @@ class TickScheduler:
         world_state: WorldState | None = None
         for tick_id in range(start_tick + 1, end_tick + 1):
             world_state = await get_world_state(session=session, world_id=get_settings().WORLD_ID)
-            if await self._run_tick_body(
+            await self._run_tick_body(
                 session=session, tick_id=tick_id,
                 skip_llm_engines=skip_llm_engines,
                 response=response, world_state=world_state,
-            ):
-                break
+            )
             advanced_ticks += 1
         if world_state is None:
             world_state = await get_world_state(session=session, world_id=get_settings().WORLD_ID)
@@ -606,7 +511,7 @@ class TickScheduler:
         """Advance the clock and run due handlers, returning per-engine result lists.
 
         Iterates [current+1, current+tick_delta]. Engines run at configured intervals;
-        gossip/event support distributed dedup. Per-engine exceptions are caught and
+        gossip/event use SchedulerState and IdempotencyService dedup. Per-engine exceptions are caught and
         do not stop the loop. When a ``budget_guard`` is injected, its ceiling applies
         to both game_driven and autopilot clock modes.
 

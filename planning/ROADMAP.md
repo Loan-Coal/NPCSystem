@@ -4527,7 +4527,7 @@ Validation:
 Done when: the grep prints nothing, `git diff --stat` shows only deletions, and `make check` is green.
 LOC: about −1,700 non-test. This deletion funds the phase. ✅ AUTO (T41.2, 2026-12-07)
 
-- [ ] **T41.3** Delete `TickLease`: `IdempotencyService` is the only tick-dedup store
+- [x] **T41.3** Delete `TickLease`: `IdempotencyService` is the only tick-dedup store
 Pre-approved: file-deletion, public-interface, graph-schema · owner 2026-11-26 · DEC-362
 Files: `src/npc_engine/scheduler/tick_lease.py` (delete); `src/npc_engine/graph/scheduling/tick_lease_queries.py`
 (delete); `src/npc_engine/scheduler/tick_scheduler.py` (`lease_repo`, `distributed_lease_enabled`);
@@ -4549,7 +4549,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing, the migration exists, and `make check` is green.
-LOC: about −330 non-test.
+LOC: about −330 non-test. ✅ AUTO (T41.3, 2026-12-07)
 
 - [ ] **T41.4** Delete the unused synchronous trade-dispatch path
 Pre-approved: file-deletion, public-interface · owner 2026-11-26 · DEC-364
