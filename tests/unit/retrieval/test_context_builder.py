@@ -12,12 +12,13 @@ from collections.abc import Callable
 import pytest
 
 from npc_engine.config import Settings
-from npc_engine.retrieval.context import build_serialized_context
+from npc_engine.retrieval.context import build_serialized_context_with_receipt
 from npc_engine.retrieval.context.context_builder import _enforce_final_serialized_budget, _estimate_tokens
 from npc_engine.retrieval.context import ContextItem, MergedContext
 from npc_engine.retrieval.context import serialize_context
 from npc_engine.retrieval.embedding import VectorSearchResult
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
+from tests.unit.conftest import null_session_factory
 
 
 class FakeEmbeddingIndex:
@@ -74,8 +75,8 @@ async def test_builder_outputs_fixed_schema_with_emotion(
         PROMPT_TOKEN_BUDGET=800,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -106,8 +107,8 @@ async def test_builder_surfaces_canonical_emotion_store_mood(
         PROMPT_TOKEN_BUDGET=800,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings, llm_config=_llm_config(), embedding_index=FakeEmbeddingIndex(rows=[]),
         npc_id="npc_1", player_message="hello", session_turns=["player: hi"],
         emotion_state={"current_mood": "furious"},  # canonical EmotionStore snapshot
@@ -136,8 +137,8 @@ async def test_builder_enforces_final_serialized_budget(
         PROMPT_TOKEN_BUDGET=200,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[{"id": "r1", "score": 1.0, "payload": {"summary": "z" * 300}}]),
@@ -192,8 +193,8 @@ async def test_builder_passes_the_scope_minus_known_events_as_filter_to_embeddin
         PROMPT_TOKEN_BUDGET=2500,
     )
 
-    await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=CapturingEmbeddingIndex(),
@@ -240,8 +241,8 @@ async def test_builder_never_searches_at_all_when_the_scope_is_empty(
         PROMPT_TOKEN_BUDGET=2500,
     )
 
-    await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=CapturingEmbeddingIndex(),
@@ -296,7 +297,7 @@ async def test_top_unmet_need_appears_in_context(
         "character_id": "npc_1",
     }
 
-    async def fake_needs(session, character_id):
+    async def fake_needs(session, character_id, below=None, limit=None):
         return [urgent_need]
 
     patch_graph_calls()
@@ -313,8 +314,8 @@ async def test_top_unmet_need_appears_in_context(
         PROMPT_TOKEN_BUDGET=2500,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -337,7 +338,7 @@ async def test_no_top_need_when_npc_has_no_needs(
 ) -> None:
     """When get_needs_for_character returns [], 'top_need' must be absent (or None)."""
 
-    async def fake_no_needs(session, character_id):
+    async def fake_no_needs(session, character_id, below=None, limit=None):
         return []
 
     patch_graph_calls()
@@ -354,8 +355,8 @@ async def test_no_top_need_when_npc_has_no_needs(
         PROMPT_TOKEN_BUDGET=2500,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -413,8 +414,8 @@ async def test_player_scoped_memory_in_context(
     )
 
     # Request as the matching player — memory must surface
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -429,8 +430,8 @@ async def test_player_scoped_memory_in_context(
     )
 
     # Request as a different player — memory must be absent
-    serialized_other = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized_other, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -470,8 +471,8 @@ async def _build(patch_graph_calls: Callable, **kwargs) -> str:
                         tier="tierA", priority=100),
         ],
     )
-    return await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_profile_settings(),
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -480,6 +481,7 @@ async def _build(patch_graph_calls: Callable, **kwargs) -> str:
         session_turns=["player: hi"],
         **kwargs,
     )
+    return serialized
 
 
 @pytest.mark.asyncio
@@ -532,8 +534,8 @@ async def test_profile_can_disable_rag_independently_of_the_skip_rag_argument(
         ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
                     tier="tierA", priority=100)])
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_profile_settings(), llm_config=cfg,
         embedding_index=FakeEmbeddingIndex(rows=[]), npc_id="npc_1",
         player_message="hello", session_turns=["player: hi"],

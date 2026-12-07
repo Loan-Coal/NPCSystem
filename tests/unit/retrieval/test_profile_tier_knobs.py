@@ -18,12 +18,13 @@ import json
 import pytest
 
 from npc_engine.config import Settings
-from npc_engine.retrieval.context import ContextItem, build_serialized_context
+from npc_engine.retrieval.context import ContextItem, build_serialized_context_with_receipt
 from npc_engine.retrieval.embedding import VectorSearchResult
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
 from npc_engine.schema.retrieval_profile_models import RetrievalProfile
 
 from collections.abc import Callable
+from tests.unit.conftest import null_session_factory
 
 
 class FakeIndex:
@@ -82,8 +83,8 @@ def _rag_rows(count: int) -> list[VectorSearchResult]:
 
 async def _build(patch_graph_calls: Callable, monkeypatch, profile: RetrievalProfile, index: FakeIndex) -> dict:
     patch_graph_calls()
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_llm_config({"arm": profile}),
         embedding_index=index,

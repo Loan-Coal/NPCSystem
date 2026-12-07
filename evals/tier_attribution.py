@@ -10,7 +10,7 @@ WHY THE RECEIPT IS THE ONLY SOURCE
 SECOND call to GET /v1/admin/debug/retrieval made after the dialogue turn, so it describes
 what the retriever RANKED rather than what reached the model (retrieved_item.py:17,
 ISSUE-195). Every item it carries is `tier='unknown'` — a documented sentinel, because
-build_serialized_context flattens tier metadata and the endpoint cannot recover it.
+build_serialized_context_with_receipt flattens tier metadata and the endpoint cannot recover it.
 Attribution built on it would be fiction. `context_receipt.tier_spend` is the engine's own
 report of the assembly that actually produced the response.
 """

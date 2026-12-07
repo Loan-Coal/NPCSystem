@@ -25,6 +25,7 @@ from tests.unit.retrieval.test_context_builder import (
     FakeEmbeddingIndex,
     _llm_config,
 )
+from tests.unit.conftest import null_session_factory
 
 
 def _item(key: str, tier: str, text: str = "x") -> ContextItem:
@@ -143,7 +144,7 @@ async def _build_with_receipt(patch_graph_calls: Callable, **kwargs):
         ],
     )
     return await build_serialized_context_with_receipt(
-        session=None,  # type: ignore[arg-type]
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -171,32 +172,6 @@ async def test_pipeline_receipt_keys_are_the_keys_that_reached_the_prompt(monkey
     assert receipt is not None
     assert "character:npc_1" in receipt.item_keys
     assert receipt.total_tokens > 0
-
-
-@pytest.mark.asyncio
-async def test_receipt_variant_serializes_identically_to_the_plain_builder(monkeypatch, patch_graph_calls: Callable) -> None:
-    """THE guard: asking for a receipt must not change one byte of assembled context."""
-    from npc_engine.retrieval.context.context_builder import build_serialized_context
-
-    with_receipt, _receipt = await _build_with_receipt(patch_graph_calls)
-
-    patch_graph_calls(
-        tier_a_items=[
-            ContextItem(key="character:npc_1", text='{"id":"npc_1","name":"Aldric"}',
-                        tier="tierA", priority=100),
-        ],
-    )
-    plain = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
-        settings=_settings(),
-        llm_config=_llm_config(),
-        embedding_index=FakeEmbeddingIndex(rows=[]),
-        npc_id="npc_1",
-        player_message="hello",
-        session_turns=["player: hi"],
-    )
-
-    assert with_receipt == plain
 
 
 @pytest.mark.asyncio

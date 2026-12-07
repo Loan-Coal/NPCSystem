@@ -16,10 +16,11 @@ from collections.abc import Callable
 import pytest
 
 from npc_engine.config import Settings
-from npc_engine.retrieval.context import build_serialized_context
+from npc_engine.retrieval.context import build_serialized_context_with_receipt
 from npc_engine.retrieval.context import ContextItem
 from npc_engine.retrieval.embedding import InMemoryVectorStore, VectorSearchResult
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
+from tests.unit.conftest import null_session_factory
 
 
 _KNOWN_EVENT_ID = "evt_known"
@@ -100,8 +101,8 @@ def _patch_scope(monkeypatch, *, scope_ids: set[str], known_ids: set[str]) -> No
 
 
 async def _build(monkeypatch, index, *, tier_a_items=None) -> dict:
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_llm_config(),
         embedding_index=index,

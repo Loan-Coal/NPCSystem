@@ -26,10 +26,22 @@ from __future__ import annotations
 import socket
 import threading
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from typing import Any, Iterator
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+
+
+@asynccontextmanager
+async def _null_session_ctx():
+    """Yield None as a fake Neo4j session (for use with mocked graph functions)."""
+    yield None
+
+
+def null_session_factory() -> Any:
+    """Return one async context manager per call; session is None (all callers are mocked)."""
+    return _null_session_ctx()
 
 _REAL_CONNECT = socket.socket.connect
 _REAL_SOCKETPAIR = socket.socketpair
@@ -70,7 +82,7 @@ def _permitted_socketpair(*args: Any, **kwargs: Any) -> Any:
 
 @pytest.fixture
 def patch_graph_calls(monkeypatch: pytest.MonkeyPatch) -> Callable[..., None]:
-    """Factory fixture: patch all graph calls used by build_serialized_context.
+    """Factory fixture: patch all graph calls used by build_serialized_context_with_receipt.
 
     Call the returned function with optional `tier_a_items` to configure what
     `assemble_tier_a_context` returns.  Individual tests may override specific

@@ -114,23 +114,22 @@ class Neo4jDialogueContextAdapter:
         """
         await self._graph_db.connect()
         from npc_engine.retrieval.context.context_builder import build_serialized_context_with_receipt
-        async with self._graph_db.get_session() as session:
-            context_str, receipt = await build_serialized_context_with_receipt(
-                session=session,
-                settings=self._settings,
-                llm_config=self._llm_config,
-                embedding_index=self._embedding_index,
-                npc_id=npc_id,
-                player_message=player_message,
-                session_turns=session_turns,
-                emotion_state=emotion_state,
-                context_cache=context_cache,
-                session_id=session_id,
-                skip_rag=skip_rag,
-                player_id=player_id,
-                explicit_node_ids=explicit_node_ids,
-                system_state_context=system_state_context,
-                retrieval_profile=retrieval_profile,
-            )
+        context_str, receipt = await build_serialized_context_with_receipt(
+            session_factory=self._graph_db.get_session,
+            settings=self._settings,
+            llm_config=self._llm_config,
+            embedding_index=self._embedding_index,
+            npc_id=npc_id,
+            player_message=player_message,
+            session_turns=session_turns,
+            emotion_state=emotion_state,
+            context_cache=context_cache,
+            session_id=session_id,
+            skip_rag=skip_rag,
+            player_id=player_id,
+            explicit_node_ids=explicit_node_ids,
+            system_state_context=system_state_context,
+            retrieval_profile=retrieval_profile,
+        )
         memory_ids = _extract_used_memory_ids(context_str)
         return context_str, memory_ids, receipt

@@ -11,7 +11,7 @@ Used by: make test (pytest discovery)
 Why not retrieved_context. GenerationRecord.retrieved_context comes from a SECOND call to
 GET /v1/admin/debug/retrieval made after the dialogue turn, so it describes what the
 retriever RANKED, not what reached the model (retrieved_item.py:17, ISSUE-195). Its every
-item is also tier='unknown', a documented sentinel: build_serialized_context flattens tier
+item is also tier='unknown', a documented sentinel: build_serialized_context_with_receipt flattens tier
 metadata and the endpoint cannot recover it. Attribution built on it would be fiction.
 """
 

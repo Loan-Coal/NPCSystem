@@ -37,9 +37,10 @@ from .test_context_builder import (
     _llm_config,
 )
 from npc_engine.config import Settings
-from npc_engine.retrieval.context import ContextItem, build_serialized_context
+from npc_engine.retrieval.context import ContextItem, build_serialized_context_with_receipt
 from npc_engine.schema.context_config_models import LLMConfig
 from npc_engine.schema.retrieval_profile_models import RetrievalProfile
+from tests.unit.conftest import null_session_factory
 
 _DEFAULT_EVENTS_LIMIT = 5
 """What `build_default_profile` derives for the default arm."""
@@ -89,8 +90,8 @@ async def _build(
     )
     if seen is not None:
         _record_events_limit(monkeypatch, seen)
-    return await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_config_with_wide_events(),
         embedding_index=FakeEmbeddingIndex(rows=[]),
@@ -100,6 +101,7 @@ async def _build(
         context_cache=cache,
         **kwargs,
     )
+    return serialized
 
 
 def _record_events_limit(monkeypatch, seen: list[int]) -> None:

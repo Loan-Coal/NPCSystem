@@ -15,27 +15,50 @@ from neo4j import AsyncSession
 async def get_needs_for_character(
     session: AsyncSession,
     character_id: str,
+    below: int | None = None,
+    limit: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Fetch all Need nodes owned by a character.
+    """Fetch Need nodes owned by a character, optionally filtered and limited.
 
     Args:
         session: Active Neo4j async session.
         character_id: The character whose needs to retrieve.
+        below: When set, return only needs whose level is strictly less than this value,
+            ordered by level ascending (most urgent first).
+        limit: When set together with below, cap the result to this many rows.
 
     Returns:
         List of dicts with keys: need_id, kind, level, decay_rate, character_id.
     """
-    result = await session.run(
-        """
-        MATCH (c:Character {id: $character_id})-[:HAS_NEED]->(n:Need)
-        RETURN n.id AS need_id,
-               n.kind AS kind,
-               n.level AS level,
-               n.decay_rate AS decay_rate,
-               $character_id AS character_id
-        """,
-        character_id=character_id,
-    )
+    if below is not None:
+        limit_clause = f"LIMIT {int(limit)}" if limit is not None else ""
+        result = await session.run(
+            f"""
+            MATCH (c:Character {{id: $character_id}})-[:HAS_NEED]->(n:Need)
+            WHERE n.level < $below
+            RETURN n.id AS need_id,
+                   n.kind AS kind,
+                   n.level AS level,
+                   n.decay_rate AS decay_rate,
+                   $character_id AS character_id
+            ORDER BY n.level ASC
+            {limit_clause}
+            """,
+            character_id=character_id,
+            below=below,
+        )
+    else:
+        result = await session.run(
+            """
+            MATCH (c:Character {id: $character_id})-[:HAS_NEED]->(n:Need)
+            RETURN n.id AS need_id,
+                   n.kind AS kind,
+                   n.level AS level,
+                   n.decay_rate AS decay_rate,
+                   $character_id AS character_id
+            """,
+            character_id=character_id,
+        )
     return [dict(r) async for r in result]
 
 

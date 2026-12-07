@@ -6,7 +6,9 @@ Does NOT: rank, score, budget or serialize context; no writes and no LLM calls.
 
 from __future__ import annotations
 
-from typing import Any
+import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Any, TypeVar
 
 from neo4j import AsyncSession
 
@@ -50,52 +52,73 @@ from .context_builder_helpers import expand_query
 from .context_merger import ContextItem
 from .context_need_models import NEED_UNMET_LEVEL_THRESHOLD, NeedSnapshot
 from .context_profile_policy import tier_enabled
-from .context_protocols import EmbeddingIndexProtocol
+from .context_protocols import EmbeddingIndexProtocol, SessionFactory
 from .context_utils import serialize_json
 
 
+_T = TypeVar("_T")
+
+
+async def _read(session_factory: SessionFactory, reader: Callable[[AsyncSession], Awaitable[_T]]) -> _T:
+    """Run one graph read in a session of its own, so it can overlap any other (DEC-367)."""
+    async with session_factory() as session:
+        return await reader(session)
+
+
 async def _fetch_top_unmet_need(
-    session: AsyncSession,
+    session_factory: SessionFactory,
     npc_id: str,
 ) -> NeedSnapshot | None:
     """Return the most urgent unmet need for an NPC, or None if all needs are met.
 
-    A need is considered unmet when its level is strictly below
-    NEED_UNMET_LEVEL_THRESHOLD (0-100 scale; lower = more urgent).  The most
-    urgent need is the one with the lowest level.
+    Uses the graph-side `below` + `limit` filter so no Python filtering is needed.
+    A need is unmet when its level is strictly below NEED_UNMET_LEVEL_THRESHOLD.
 
     Args:
-        session:  Active Neo4j async session.
-        npc_id:   The NPC whose needs to inspect.
+        session_factory: Callable returning one async session context manager per call.
+        npc_id:          The NPC whose needs to inspect.
 
     Returns:
         NeedSnapshot of the highest-urgency unmet need, or None.
     """
-    raw_needs = await get_needs_for_character(session=session, character_id=npc_id)
-    unmet = [
-        n for n in raw_needs
-        if isinstance(n.get("level"), (int, float))
-        and int(n["level"]) < NEED_UNMET_LEVEL_THRESHOLD
-    ]
-    if not unmet:
+    raw_needs = await _read(session_factory, lambda s: get_needs_for_character(
+        session=s, character_id=npc_id, below=NEED_UNMET_LEVEL_THRESHOLD, limit=1,
+    ))
+    if not raw_needs:
         return None
-    most_urgent = min(unmet, key=lambda n: int(n["level"]))
+    most_urgent = raw_needs[0]
     return NeedSnapshot(
         need_id=str(most_urgent.get("need_id", "")),
         kind=str(most_urgent.get("kind", "unknown")),
         level=int(most_urgent["level"]),
         character_id=npc_id,
     )
-async def _fetch_base_graph_data(session: AsyncSession, npc_id: str) -> tuple[dict[str, Any], Any, Any]:
+
+
+async def _fetch_base_graph_data(
+    session_factory: SessionFactory,
+    npc_id: str,
+) -> tuple[dict[str, Any], Any, Any]:
     """Fetch character bundle, world state, and known event IDs for one NPC."""
-    character_bundle = await get_character_with_relations(session=session, npc_id=npc_id)
-    world_state = await get_world_state(session=session)
-    known_event_ids = await get_known_event_ids_for_npc(session=session, npc_id=npc_id)
+    character_bundle, world_state, known_event_ids = await asyncio.gather(
+        _read(session_factory, lambda s: get_character_with_relations(session=s, npc_id=npc_id)),
+        _read(session_factory, lambda s: get_world_state(session=s)),
+        _read(session_factory, lambda s: get_known_event_ids_for_npc(session=s, npc_id=npc_id)),
+    )
     return character_bundle, world_state, known_event_ids
+
+
 async def _fetch_rag_results(
-    session: AsyncSession, embedding_index: EmbeddingIndexProtocol, settings: Settings,
-    player_message: str, session_turns: list[str], known_event_ids: set[str] | None,
-    npc_id: str, game_time: TimePoint | None, skip_rag: bool, profile: RetrievalProfile,
+    session_factory: SessionFactory,
+    embedding_index: EmbeddingIndexProtocol,
+    settings: Settings,
+    player_message: str,
+    session_turns: list[str],
+    known_event_ids: set[str] | None,
+    npc_id: str,
+    game_time: TimePoint | None,
+    skip_rag: bool,
+    profile: RetrievalProfile,
 ) -> list[Any]:
     """Run vector-only or GraphRAG retrieval for Tier B/C items; return empty when out of scope.
 
@@ -115,20 +138,27 @@ async def _fetch_rag_results(
         return []
     if not tier_enabled(profile, "tierB") and not tier_enabled(profile, "tierC"):
         return []
-    rag_scope = await get_rag_scope_ids_for_npc(session, npc_id=npc_id) - (known_event_ids or set())
+    rag_query = expand_query(player_message, session_turns)
+    scope_ids = await _read(session_factory, lambda s: get_rag_scope_ids_for_npc(s, npc_id=npc_id))
+    rag_scope = scope_ids - (known_event_ids or set())
     if not rag_scope:
         return []
-    rag_query = expand_query(player_message, session_turns)
     if settings.GRAPH_RAG_ENABLED:
-        return await graph_rag_retrieve(
-            session=session, embedding_index=embedding_index, query=rag_query,
+        return await _read(session_factory, lambda s: graph_rag_retrieve(
+            session=s, embedding_index=embedding_index, query=rag_query,
             npc_id=npc_id, scope_ids=rag_scope,
             top_k=profile.graph_rag_top_k, game_time=game_time,
-        )
+        ))
     return await embedding_index.search(query=rag_query, top_k=profile.rag_top_k, filter_ids=rag_scope)
+
+
 async def _fetch_npc_profile_data(
-    session: AsyncSession, npc_id: str, settings: Settings,
-    player_id: str | None, location_id: str | None, profile: RetrievalProfile,
+    session_factory: SessionFactory,
+    npc_id: str,
+    settings: Settings,
+    player_id: str | None,
+    location_id: str | None,
+    profile: RetrievalProfile,
 ) -> NpcProfileData:
     """Fetch NPC profile: location, events, reputation, memories, items, groups, rumors, traits, pledges.
 
@@ -139,29 +169,51 @@ async def _fetch_npc_profile_data(
     `events_limit` is a distinct profile field, not a RAG top-k, despite having shared
     Settings.RAG_TOP_K with vector and graph retrieval until this split.
     """
-    return NpcProfileData(
-        location_context=await get_location_context(session=session, location_id=location_id or ""),
-        events=await get_events_for_npc(session=session, npc_id=npc_id, limit=profile.events_limit),
-        reputation_items=await get_reputation_context_for_npc(
-            session, npc_id=npc_id, player_id=player_id or "",
-            threshold=settings.REPUTATION_CONTEXT_THRESHOLD,
+    # Two groups only because asyncio.gather is typed for at most six awaitables; all nine overlap.
+    (location_context, events, reputation_items, memories), (
+        owned_items, group_memberships, believed_rumors, traits, active_pledges,
+    ) = await asyncio.gather(
+        asyncio.gather(
+            _read(session_factory, lambda s: get_location_context(session=s, location_id=location_id or "")),
+            _read(session_factory, lambda s: get_events_for_npc(session=s, npc_id=npc_id, limit=profile.events_limit)),
+            _read(session_factory, lambda s: get_reputation_context_for_npc(
+                s, npc_id=npc_id, player_id=player_id or "", threshold=settings.REPUTATION_CONTEXT_THRESHOLD,
+            )),
+            _read(session_factory, lambda s: get_memories_for_character(s, character_id=npc_id, k=3)),
         ),
-        memories=await get_memories_for_character(session, character_id=npc_id, k=3),
-        owned_items=await get_items_for_character(session, character_id=npc_id, k=10),
-        group_memberships=await get_groups_for_character(session, character_id=npc_id),
-        believed_rumors=await get_rumors_for_character(session, character_id=npc_id, min_confidence=30),
-        traits=await get_traits(session, character_id=npc_id),
-        active_pledges=await get_pledges_for_character(session, character_id=npc_id, active_only=True),
+        asyncio.gather(
+            _read(session_factory, lambda s: get_items_for_character(s, character_id=npc_id, k=10)),
+            _read(session_factory, lambda s: get_groups_for_character(s, character_id=npc_id)),
+            _read(session_factory, lambda s: get_rumors_for_character(s, character_id=npc_id, min_confidence=30)),
+            _read(session_factory, lambda s: get_traits(s, character_id=npc_id)),
+            _read(session_factory, lambda s: get_pledges_for_character(s, character_id=npc_id, active_only=True)),
+        ),
     )
-async def _fetch_beliefs_goals_data(session: AsyncSession, npc_id: str) -> tuple[Any, ...]:
+    return NpcProfileData(
+        location_context=location_context, events=events, reputation_items=reputation_items,
+        memories=memories, owned_items=owned_items, group_memberships=group_memberships,
+        believed_rumors=believed_rumors, traits=traits, active_pledges=active_pledges,
+    )
+
+
+async def _fetch_beliefs_goals_data(
+    session_factory: SessionFactory,
+    npc_id: str,
+) -> tuple[Any, ...]:
     """Fetch NPC beliefs, active goals, secrets, and obligations."""
-    beliefs = await get_beliefs_for_character(session, character_id=npc_id, k=10)
-    goals = await get_goals_for_character(session, character_id=npc_id, k=10, status_filter="active")
-    secrets = await get_secrets_for_character(session, character_id=npc_id, k=10)
-    obligations = await get_debts_for_character(session, character_id=npc_id, k=5)
-    return beliefs, goals, secrets, obligations
+    return await asyncio.gather(
+        _read(session_factory, lambda s: get_beliefs_for_character(s, character_id=npc_id, k=10)),
+        _read(session_factory, lambda s: get_goals_for_character(s, character_id=npc_id, k=10, status_filter="active")),
+        _read(session_factory, lambda s: get_secrets_for_character(s, character_id=npc_id, k=10)),
+        _read(session_factory, lambda s: get_debts_for_character(s, character_id=npc_id, k=5)),
+    )
+
+
 async def _fetch_player_data(
-    session: AsyncSession, npc_id: str, player_id: str | None, events: list[Any],
+    session_factory: SessionFactory,
+    npc_id: str,
+    player_id: str | None,
+    events: list[Any],
 ) -> tuple[Any, ...]:
     """Fetch trust scores, second-hop events, active quest, relation edge, propagated rep.
 
@@ -170,19 +222,26 @@ async def _fetch_player_data(
     round trips would buy nothing.
     """
     event_ids = [str(e["id"]) for e in events if e.get("id")]
-    trust_scores = await get_trust_scores_for_events(session, npc_id=npc_id, event_ids=event_ids)
-    second_hop_events = await get_second_hop_events(session, npc_id=npc_id)
+    trust_read = _read(session_factory, lambda s: get_trust_scores_for_events(s, npc_id=npc_id, event_ids=event_ids))
+    second_hop_read = _read(session_factory, lambda s: get_second_hop_events(s, npc_id=npc_id))
     if not player_id:
+        trust_scores, second_hop_events = await asyncio.gather(trust_read, second_hop_read)
         return trust_scores, second_hop_events, None, None, []
-    active_quest = await get_active_quest_for_player(session, player_id=player_id)
-    player_relation_edge = await get_npc_player_edge(session, npc_id=npc_id, player_id=player_id)
-    propagated_reputation = await get_propagated_reputation_for_npc(
-        session, npc_id=npc_id, player_id=player_id
+    trust_scores, second_hop_events, active_quest, player_relation_edge, propagated_reputation = await asyncio.gather(
+        trust_read,
+        second_hop_read,
+        _read(session_factory, lambda s: get_active_quest_for_player(s, player_id=player_id)),
+        _read(session_factory, lambda s: get_npc_player_edge(s, npc_id=npc_id, player_id=player_id)),
+        _read(session_factory, lambda s: get_propagated_reputation_for_npc(s, npc_id=npc_id, player_id=player_id)),
     )
     return trust_scores, second_hop_events, active_quest, player_relation_edge, propagated_reputation
+
+
 _TOP_NEED_TIER_B_PRIORITY = 55
+
+
 async def _fetch_player_memory_item(
-    session: AsyncSession,
+    session_factory: SessionFactory,
     npc_id: str,
     player_id: str | None,
     game_time: TimePoint | None,
@@ -193,7 +252,7 @@ async def _fetch_player_memory_item(
     annotated with temporal age metadata before serialization.
 
     Args:
-        session: Active Neo4j async session.
+        session_factory: Callable returning one async session context manager per call.
         npc_id: ID of the NPC whose memories to query.
         player_id: ID of the player for whom to filter memories.  When None
             the function returns None immediately (no graph call).
@@ -205,7 +264,9 @@ async def _fetch_player_memory_item(
     """
     if not player_id:
         return None
-    raw = await get_player_memories_for_npc(session, npc_id=npc_id, player_id=player_id, k=5)
+    raw = await _read(
+        session_factory, lambda s: get_player_memories_for_npc(s, npc_id=npc_id, player_id=player_id, k=5)
+    )
     if not raw:
         return None
     aged = annotate_memory_ages(raw, game_time)

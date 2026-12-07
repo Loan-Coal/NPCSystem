@@ -6,17 +6,16 @@ Does NOT: call LLM adapters.
 This module is now ORCHESTRATOR ONLY (CLAUDE.md SRP: one module, one category).
 The reader, builder, model, protocol and cache-state categories it used to hold live in
 context_graph_readers, context_tier_builders, context_need_models, context_protocols and
-context_cache_state respectively. build_serialized_context is one cohesive async pipeline
-whose stages are those modules; keep new stages there, not here. No length is quoted on
+context_cache_state respectively. build_serialized_context_with_receipt is one cohesive async
+pipeline whose stages are those modules; keep new stages there, not here. No length is quoted on
 purpose - a number in prose rots, and `make check-rules` owns the limits (DEC-226, DEC-249).
 """
 
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from typing import Any
-
-from neo4j import AsyncSession
 
 from npc_engine.config import Settings
 from npc_engine.graph.graph_reader import (
@@ -49,7 +48,7 @@ from .context_graph_readers import (
     _fetch_rag_results,
     _fetch_top_unmet_need,
 )
-from .context_protocols import EmbeddingIndexProtocol
+from .context_protocols import EmbeddingIndexProtocol, SessionFactory
 from .context_builder_helpers import (
     to_json_safe,
 )
@@ -66,19 +65,39 @@ from npc_engine.retrieval.dialogue_context.dialogue_context_cache import Partial
 from npc_engine.schema.context_config_models import LLMConfig
 
 
-# ---------------------------------------------------------------------------
-# Need helpers
-# ---------------------------------------------------------------------------
+_CONTEXT_READ_CONCURRENCY: int = 8
 
 
+@asynccontextmanager
+async def _bounded_session(session_factory: SessionFactory, sem: asyncio.Semaphore):
+    """Open one session under the concurrency semaphore."""
+    async with sem:
+        async with session_factory() as session:
+            yield session
 
-# ---------------------------------------------------------------------------
-# Private pipeline-stage helpers
-# ---------------------------------------------------------------------------
+
+def _make_bounded_factory(
+    session_factory: SessionFactory, sem: asyncio.Semaphore
+) -> SessionFactory:
+    """Wrap session_factory so each open acquires the semaphore first."""
+    def bounded() -> Any:
+        return _bounded_session(session_factory, sem)
+    return bounded
 
 
+async def _fetch_location_id(
+    session_factory: SessionFactory, npc_id: str
+) -> str | None:
+    """Open one session and return the NPC's current location ID."""
+    async with session_factory() as session:
+        return await get_npc_location_id(session=session, npc_id=npc_id)
 
-def _resolve_initial_state(character_bundle: dict[str, Any], emotion_state: dict[str, Any] | None, world_state: Any) -> tuple[dict[str, Any], TimePoint, str, str]:
+
+def _resolve_initial_state(
+    character_bundle: dict[str, Any],
+    emotion_state: dict[str, Any] | None,
+    world_state: Any,
+) -> tuple[dict[str, Any], TimePoint, str, str]:
     """Derive emotion snapshot, game time, and cache-key timestamps from fetched data."""
     character_payload = character_bundle.get("character")
     emotion_snapshot = emotion_state or {"current_mood": "neutral"}
@@ -91,20 +110,6 @@ def _resolve_initial_state(character_bundle: dict[str, Any], emotion_state: dict
     npc_ts = str(character_payload.get("last_graph_updated_at", "")) if isinstance(character_payload, dict) else ""
     world_ts = world_state.last_updated_at.isoformat() if world_state.last_updated_at else ""
     return emotion_snapshot, current_game_time, npc_ts, world_ts
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 async def _maybe_cross_encode(
@@ -121,20 +126,6 @@ async def _maybe_cross_encode(
     from npc_engine.retrieval.embedding import cross_encoder_reranker
     reranked = await asyncio.to_thread(cross_encoder_reranker.rerank, player_message, tier_b_results)
     return list(reranked)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 def _rank_and_serialize_tiers(
@@ -172,30 +163,21 @@ def _rank_and_serialize_tiers(
     return str(report.serialized), receipt
 
 
-# ---------------------------------------------------------------------------
-# Public API
-# ---------------------------------------------------------------------------
+async def _fetch_top_need_item(
+    session_factory: SessionFactory, npc_id: str, profile: RetrievalProfile
+) -> ContextItem | None:
+    """Return the NPC's top unmet need as a Tier-B item, or None.
 
-
-
-
-
-async def _maybe_append_top_need(session: AsyncSession, npc_id: str, tier_b_raw: list[Any]) -> list[Any]:
-    """Return tier_b_raw with the NPC's top unmet need appended as an optional Tier-B item, if any."""
-    top_need = await _fetch_top_unmet_need(session=session, npc_id=npc_id)
+    An arm without tierB must not pay for a graph read whose result it then discards.
+    """
+    if not tier_enabled(profile, "tierB"):
+        return None
+    top_need = await _fetch_top_unmet_need(session_factory=session_factory, npc_id=npc_id)
     if top_need is None:
-        return tier_b_raw
-    need_item = ContextItem(
+        return None
+    return ContextItem(
         key="top_need", text=top_need.model_dump_json(), tier="tierB", priority=_TOP_NEED_TIER_B_PRIORITY,
     )
-    return [*tier_b_raw, need_item]
-
-
-async def _maybe_append_player_memory(session: AsyncSession, npc_id: str, player_id: str | None, game_time: TimePoint | None, tier_a_raw: list[ContextItem]) -> None:
-    """Append the player-scoped memory item to tier_a_raw when the NPC holds such memories."""
-    item = await _fetch_player_memory_item(session, npc_id, player_id, game_time)
-    if item is not None:
-        tier_a_raw.append(item)
 
 
 def _validated_profile_for_turn(
@@ -203,7 +185,7 @@ def _validated_profile_for_turn(
 ) -> RetrievalProfile:
     """Validate retrieval settings and resolve the profile for this turn.
 
-    Extracted from build_serialized_context purely to keep that function inside the
+    Extracted from build_serialized_context_with_receipt purely to keep that function inside the
     40-line limit; it carries no logic of its own beyond the RAG_TOP_K guard that has
     always run first.
 
@@ -216,14 +198,24 @@ def _validated_profile_for_turn(
     return resolve_profile_for_turn(settings=settings, llm_config=llm_config, requested=requested)
 
 
-
-
-async def _build_all_tier_a_items(
-    session: AsyncSession, npc_id: str, player_id: str | None, settings: Settings,
-    character_bundle: Any, profile_data: NpcProfileData, session_turns: list[str],
-    location_id: str | None, beliefs: Any, goals: Any, secrets: Any, obligations: Any,
-    second_hop_events: Any, active_quest: Any, player_relation_edge: Any,
-    propagated_reputation: Any, game_time: TimePoint | None,
+def _build_all_tier_a_items(
+    npc_id: str,
+    player_id: str | None,
+    settings: Settings,
+    character_bundle: Any,
+    profile_data: NpcProfileData,
+    session_turns: list[str],
+    location_id: str | None,
+    beliefs: Any,
+    goals: Any,
+    secrets: Any,
+    obligations: Any,
+    second_hop_events: Any,
+    active_quest: Any,
+    player_relation_edge: Any,
+    propagated_reputation: Any,
+    game_time: TimePoint | None,
+    player_memory_item: ContextItem | None,
 ) -> list[ContextItem]:
     """Assemble every tier-A item: the base set, the extended set, and player memories."""
     items = _build_tier_a_base(
@@ -237,27 +229,24 @@ async def _build_all_tier_a_items(
         profile_data.memories, beliefs, goals, profile_data.owned_items, secrets,
         obligations, second_hop_events, settings, npc_id, game_time, propagated_reputation,
     ))
-    await _maybe_append_player_memory(session, npc_id, player_id, game_time, items)
-    return items
+    return items if player_memory_item is None else [*items, player_memory_item]
 
 
-async def _apply_profile_policy(
-    session: AsyncSession, npc_id: str,
-    profile: RetrievalProfile, llm_config: LLMConfig, compression_cache: Any,
-    tier0: list[ContextItem], tier_a: list[ContextItem],
-    tier_b: list[ContextItem], tier_c: list[ContextItem],
+def _apply_profile_policy(
+    profile: RetrievalProfile,
+    llm_config: LLMConfig,
+    compression_cache: Any,
+    tier0: list[ContextItem],
+    tier_a: list[ContextItem],
+    tier_b: list[ContextItem],
+    tier_c: list[ContextItem],
 ) -> tuple[list[ContextItem], list[ContextItem], list[ContextItem], list[ContextItem]]:
     """Gate each tier on the arm and apply its slot policy; return the four lists.
 
     A disabled tier is emptied HERE rather than at its producer so that exactly one
     place decides it, and so that the serializer — which is unaware of profiles — goes
     on emitting every declared slot's empty default. Schema stable, content varying.
-
-    `top_need` is fetched inside this gate because it is a tierB slot: a tier-A-only arm
-    must not pay for a graph read whose result it then discards.
     """
-    if tier_enabled(profile, "tierB"):
-        tier_b = await _maybe_append_top_need(session, npc_id, tier_b)
     cache = compression_cache if compression_cache is not None else ContextCompressionCache()
     gated = [
         items if tier_enabled(profile, tier) else []
@@ -273,29 +262,59 @@ async def _apply_profile_policy(
 
 
 async def build_serialized_context_with_receipt(
-    session: AsyncSession, settings: Settings, llm_config: LLMConfig, embedding_index: EmbeddingIndexProtocol,
-    npc_id: str, player_message: str, session_turns: list[str], emotion_state: dict[str, Any] | None = None,
+    session_factory: SessionFactory,
+    settings: Settings,
+    llm_config: LLMConfig,
+    embedding_index: EmbeddingIndexProtocol,
+    npc_id: str,
+    player_message: str,
+    session_turns: list[str],
+    emotion_state: dict[str, Any] | None = None,
     compression_cache: ContextCompressionCache | None = None,
     context_cache: PartialDialogueContextCache | None = None,
-    session_id: str | None = None, skip_rag: bool = False, player_id: str | None = None,
-    weight_profile: str | None = None, explicit_node_ids: frozenset[str] = frozenset(),
-    system_state_context: Any | None = None, retrieval_profile: str | None = None,
+    session_id: str | None = None,
+    skip_rag: bool = False,
+    player_id: str | None = None,
+    weight_profile: str | None = None,
+    explicit_node_ids: frozenset[str] = frozenset(),
+    system_state_context: Any | None = None,
+    retrieval_profile: str | None = None,
 ) -> tuple[str, ContextReceipt | None]:
-    """Build one turn's serialized context plus its receipt."""
+    """Build one turn's serialized context plus its receipt.
+
+    Every graph read has its own session, and at most _CONTEXT_READ_CONCURRENCY are open at
+    once. Only real dependencies wait: the base reads feed the cache check, location_id feeds
+    the profile reads, and the profile's events feed the trust-score read.
+    """
     active_profile = _validated_profile_for_turn(settings, llm_config, retrieval_profile)
-    character_bundle, world_state, known_event_ids = await _fetch_base_graph_data(session, npc_id)
+    sem = asyncio.Semaphore(_CONTEXT_READ_CONCURRENCY)
+    bounded = _make_bounded_factory(session_factory, sem)
+
+    character_bundle, world_state, known_event_ids = await _fetch_base_graph_data(bounded, npc_id)
     emotion_snapshot, current_game_time, npc_ts, world_ts = _resolve_initial_state(character_bundle, emotion_state, world_state)
     active_profile_name = resolved_profile_name(settings=settings, requested=retrieval_profile)
     partial_cache, profile_key, bg_key, cached_profile, cached_bg = _get_partial_cache_state(context_cache, npc_id, npc_ts, active_profile_name)
-    location_id = await get_npc_location_id(session=session, npc_id=npc_id)
-    tier_b_results = await _fetch_rag_results(session, embedding_index, settings, player_message, session_turns, known_event_ids, npc_id, current_game_time, skip_rag, active_profile)
-    profile_data, beliefs, goals, secrets, obligations = await _resolve_npc_context_with_cache(session, npc_id, settings, player_id, location_id, partial_cache, profile_key, bg_key, cached_profile, cached_bg, player_message, active_profile)
-    trust_scores, second_hop_events, active_quest, player_relation_edge, propagated_reputation = await _fetch_player_data(session, npc_id, player_id, profile_data.events)
+
+    location_id, tier_b_results = await asyncio.gather(
+        _fetch_location_id(bounded, npc_id),
+        _fetch_rag_results(bounded, embedding_index, settings, player_message, session_turns, known_event_ids, npc_id, current_game_time, skip_rag, active_profile),
+    )
+    profile_data, beliefs, goals, secrets, obligations = await _resolve_npc_context_with_cache(
+        bounded, npc_id, settings, player_id, location_id, partial_cache, profile_key, bg_key, cached_profile, cached_bg, player_message, active_profile,
+    )
+    player_data, player_memory_item, top_need_item = await asyncio.gather(
+        _fetch_player_data(bounded, npc_id, player_id, profile_data.events),
+        _fetch_player_memory_item(bounded, npc_id, player_id, current_game_time),
+        _fetch_top_need_item(bounded, npc_id, active_profile),
+    )
+    trust_scores, second_hop_events, active_quest, player_relation_edge, propagated_reputation = player_data
     tier_b_results = await _maybe_cross_encode(settings, player_message, tier_b_results, active_profile)
     tier0 = _build_tier0_items(world_state, emotion_snapshot, system_state_context)
-    tier_a_raw = await _build_all_tier_a_items(session, npc_id, player_id, settings, character_bundle, profile_data, session_turns, location_id, beliefs, goals, secrets, obligations, second_hop_events, active_quest, player_relation_edge, propagated_reputation, current_game_time)
+    tier_a_raw = _build_all_tier_a_items(npc_id, player_id, settings, character_bundle, profile_data, session_turns, location_id, beliefs, goals, secrets, obligations, second_hop_events, active_quest, player_relation_edge, propagated_reputation, current_game_time, player_memory_item)
     tier_b_raw, tier_c_raw, vector_scores = _build_tier_b_c_items(tier_b_results)
-    tier0, tier_a_raw, tier_b_raw, tier_c_raw = await _apply_profile_policy(session, npc_id, active_profile, llm_config, compression_cache, tier0, tier_a_raw, tier_b_raw, tier_c_raw)
+    if top_need_item is not None:
+        tier_b_raw = [*tier_b_raw, top_need_item]
+    tier0, tier_a_raw, tier_b_raw, tier_c_raw = _apply_profile_policy(active_profile, llm_config, compression_cache, tier0, tier_a_raw, tier_b_raw, tier_c_raw)
     event_key_trust = _build_event_trust_map(profile_data.events, trust_scores, npc_id)
     serialized, receipt = _rank_and_serialize_tiers(
         tier0=tier0, tier_a_raw=tier_a_raw, tier_b_raw=tier_b_raw, tier_c_raw=tier_c_raw,
@@ -305,32 +324,6 @@ async def build_serialized_context_with_receipt(
         profile_name=active_profile_name,
     )
     return serialized, receipt
-
-
-async def build_serialized_context(
-    session: AsyncSession, settings: Settings, llm_config: LLMConfig, embedding_index: EmbeddingIndexProtocol,
-    npc_id: str, player_message: str, session_turns: list[str], emotion_state: dict[str, Any] | None = None,
-    compression_cache: ContextCompressionCache | None = None,
-    context_cache: PartialDialogueContextCache | None = None,
-    session_id: str | None = None, skip_rag: bool = False, player_id: str | None = None,
-    weight_profile: str | None = None, explicit_node_ids: frozenset[str] = frozenset(),
-    system_state_context: Any | None = None, retrieval_profile: str | None = None,
-) -> str:
-    """Build the serialized prompt context for one dialogue turn, discarding the receipt.
-
-    The receipt-free entry point every caller that only needs prompt text keeps using;
-    `retrieval_profile` selects the A/B arm (see _validated_profile_for_turn). Every
-    argument is forwarded by keyword, so mypy fails the build if the two signatures drift.
-    """
-    serialized, _receipt = await build_serialized_context_with_receipt(
-        session=session, settings=settings, llm_config=llm_config, embedding_index=embedding_index,
-        npc_id=npc_id, player_message=player_message, session_turns=session_turns,
-        emotion_state=emotion_state, compression_cache=compression_cache, context_cache=context_cache,
-        session_id=session_id, skip_rag=skip_rag, player_id=player_id, weight_profile=weight_profile,
-        explicit_node_ids=explicit_node_ids, system_state_context=system_state_context,
-        retrieval_profile=retrieval_profile,
-    )
-    return serialized
 
 
 def _to_json_safe(value: Any) -> Any:

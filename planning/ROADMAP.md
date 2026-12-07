@@ -4638,7 +4638,7 @@ Validation:
 Done when: both RED checks hold, the grep prints nothing, and `make check` is green.
 LOC: about −180 non-test. ✅ AUTO (T41.7, 2026-12-07)
 
-- [ ] **T41.8** Context reads run concurrently through one session factory
+- [x] **T41.8** Context reads run concurrently through one session factory
 Pre-approved: public-interface · owner 2026-11-26 · DEC-367
 Files: `src/npc_engine/retrieval/context/*.py` (every function that takes `session: AsyncSession`);
 `src/npc_engine/retrieval/dialogue_context/dialogue_context_adapter.py`; `src/npc_engine/retrieval/context/__init__.py`;
@@ -4674,7 +4674,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing, both new tests pass, and `make check` is green.
-LOC: about +30 non-test.
+LOC: about +30 non-test. ✅ AUTO (T41.8, 2026-12-07)
 
 - [x] **T41.9** One HEALTHCHECK, and pinned image tags
 Files: `Dockerfile`; `docker-compose.yml`; the doc that describes the Docker stack (find with

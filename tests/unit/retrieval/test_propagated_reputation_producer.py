@@ -21,6 +21,7 @@ from npc_engine.retrieval.context import context_graph_readers
 from npc_engine.retrieval.context.context_builder import _build_tier_a_extended
 from npc_engine.retrieval.context.context_graph_readers import _fetch_player_data
 from npc_engine.config import Settings
+from tests.unit.conftest import null_session_factory
 
 
 def _rows() -> list[dict[str, Any]]:
@@ -90,7 +91,7 @@ async def test_the_reader_is_called_with_the_npc_and_the_player(monkeypatch) -> 
     monkeypatch.setattr(context_graph_readers, "get_active_quest_for_player", none_)
     monkeypatch.setattr(context_graph_readers, "get_npc_player_edge", none_)
 
-    result = await _fetch_player_data(object(), "mira_innkeeper", "player_1", [])
+    result = await _fetch_player_data(null_session_factory, "mira_innkeeper", "player_1", [])
 
     assert seen == {"npc_id": "mira_innkeeper", "player_id": "player_1"}
     assert result[4] == _rows()
@@ -113,7 +114,7 @@ async def test_an_anonymous_turn_does_not_read_propagated_reputation(monkeypatch
     monkeypatch.setattr(context_graph_readers, "get_trust_scores_for_events", empty)
     monkeypatch.setattr(context_graph_readers, "get_second_hop_events", empty)
 
-    result = await _fetch_player_data(object(), "mira_innkeeper", None, [])
+    result = await _fetch_player_data(null_session_factory, "mira_innkeeper", None, [])
 
     assert called is False
     assert result[4] == []

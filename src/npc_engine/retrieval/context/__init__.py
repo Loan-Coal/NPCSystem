@@ -2,7 +2,7 @@
 Package: context
 Layer: retrieval
 Purpose: Context assembly, scoring, compression, serialisation, and budget enforcement for LLM prompts.
-Public surface: ContextItem, MergedContext, merge_context, estimate_tokens, serialize_json, parse_node_identity, CHARS_PER_TOKEN_ESTIMATE, _LOW_VALUE_FIELDS, COMPRESSION_SUFFIX, ContextCompressionCache, fill_to_budget, EmbeddingIndexProtocol, build_serialized_context, build_serialized_context_with_receipt,
+Public surface: ContextItem, MergedContext, merge_context, estimate_tokens, serialize_json, parse_node_identity, CHARS_PER_TOKEN_ESTIMATE, _LOW_VALUE_FIELDS, COMPRESSION_SUFFIX, ContextCompressionCache, fill_to_budget, EmbeddingIndexProtocol, SessionFactory, build_serialized_context_with_receipt,
 ContextRelevanceCandidate, rank_context_candidates, rank_tier_items, serialize_context, enforce_final_serialized_budget_with_context, ContextReceipt, TierSpend, build_context_receipt.
 Does NOT: access Neo4j directly or call LLMs.
 """
@@ -29,8 +29,8 @@ from .context_relevance_engine import (
 from .context_scoring import rank_tier_items
 from .context_serializer import serialize_context
 from .context_builder_helpers import enforce_final_serialized_budget_with_context, expand_query, keyword_overlap, rerank_by_keyword
-from .context_protocols import EmbeddingIndexProtocol
-from .context_builder import build_serialized_context, build_serialized_context_with_receipt
+from .context_protocols import EmbeddingIndexProtocol, SessionFactory
+from .context_builder import build_serialized_context_with_receipt
 from .context_receipt import ContextReceipt, TierSpend, build_context_receipt
 
 __all__ = [
@@ -66,7 +66,7 @@ __all__ = [
     'keyword_overlap',
     'rerank_by_keyword',
     'EmbeddingIndexProtocol',
-    'build_serialized_context',
+    'SessionFactory',
     'build_serialized_context_with_receipt',
     'ContextReceipt',
     'TierSpend',

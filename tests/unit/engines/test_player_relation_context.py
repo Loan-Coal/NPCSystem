@@ -1,7 +1,7 @@
 """
 test_player_relation_context.py - Unit tests for player-scoped relation edge in context assembly.
 
-Tests that build_serialized_context includes the RELATES_TO edge properties as a
+Tests that build_serialized_context_with_receipt includes the RELATES_TO edge properties as a
 named top-level `player_relation` key in Tier-A when player_id is provided and the
 edge exists, and excludes it otherwise.
 
@@ -16,8 +16,9 @@ from collections.abc import Callable
 import pytest
 
 from npc_engine.config import Settings
-from npc_engine.retrieval.context import build_serialized_context
+from npc_engine.retrieval.context import build_serialized_context_with_receipt
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
+from tests.unit.conftest import null_session_factory
 
 
 # ---------------------------------------------------------------------------
@@ -83,8 +84,8 @@ async def test_player_relation_included_when_player_id_provided(
         fake_npc_player_edge,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(),
@@ -120,8 +121,8 @@ async def test_player_relation_excluded_when_no_player_id(
         fake_npc_player_edge,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(),
@@ -154,8 +155,8 @@ async def test_player_relation_excluded_when_edge_missing(
         fake_npc_player_edge,
     )
 
-    serialized = await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    serialized, _receipt = await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(),
@@ -199,8 +200,8 @@ async def test_player_relation_not_pinned_in_tier_a(
 
     monkeypatch.setattr("npc_engine.retrieval.context.context_builder.rank_tier_items", capturing_rank)
 
-    await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=_settings(),
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(),

@@ -114,7 +114,7 @@ def test_the_three_top_k_fields_are_independent() -> None:
 
 @pytest.mark.parametrize("field", ["rag_top_k", "graph_rag_top_k", "events_limit"])
 def test_top_k_fields_reject_non_positive_values(field: str) -> None:
-    """build_serialized_context already raises on RAG_TOP_K <= 0; the profile refuses earlier."""
+    """build_serialized_context_with_receipt already raises on RAG_TOP_K <= 0; the profile refuses earlier."""
     with pytest.raises(ValidationError):
         _profile(**{field: 0})
 

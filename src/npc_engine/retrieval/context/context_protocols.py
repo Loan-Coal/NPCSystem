@@ -1,14 +1,21 @@
 """
 Layer: retrieval
-Purpose: Shared Protocol types for the retrieval layer — currently EmbeddingIndexProtocol.
-Does NOT: implement any retrieval logic; Protocol definitions only.
+Purpose: Shared Protocol types and type aliases for the retrieval layer.
+Does NOT: implement any retrieval logic; Protocol and alias definitions only.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
+from neo4j import AsyncSession
+
 from npc_engine.retrieval.embedding.vector_store_protocol import VectorSearchResult
+
+SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+"""One async-context-manager-returning callable per session open."""
 
 
 class EmbeddingIndexProtocol(Protocol):

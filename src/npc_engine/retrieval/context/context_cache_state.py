@@ -6,9 +6,8 @@ Does NOT: read the graph, build items, rank, budget or serialize - cache lookup 
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
-
-from neo4j import AsyncSession
 
 from npc_engine.config import Settings
 from npc_engine.retrieval.dialogue_context.dialogue_context_cache import PartialDialogueContextCache
@@ -19,6 +18,7 @@ from npc_engine.utils.metrics import increment_metric
 from .context_builder_helpers import rerank_by_keyword
 from .context_graph_readers import _fetch_beliefs_goals_data, _fetch_npc_profile_data
 from .context_metrics import CONTEXT_CACHE_HITS_METRIC, CONTEXT_CACHE_MISSES_METRIC
+from .context_protocols import SessionFactory
 
 
 def _get_partial_cache_state(
@@ -49,7 +49,7 @@ def _get_partial_cache_state(
         increment_metric(metric=CONTEXT_CACHE_MISSES_METRIC, labels={"npc_id": npc_id})
     return partial_cache, profile_key, bg_key, cached_profile, cached_bg
 async def _resolve_npc_context_with_cache(
-    session: AsyncSession, npc_id: str, settings: Settings, player_id: str | None,
+    session_factory: SessionFactory, npc_id: str, settings: Settings, player_id: str | None,
     location_id: str | None, partial_cache: Any, profile_key: Any, bg_key: Any,
     cached_profile: Any, cached_bg: Any,
     player_message: str, retrieval_profile: RetrievalProfile,
@@ -58,14 +58,16 @@ async def _resolve_npc_context_with_cache(
     profile_miss = cached_profile is None
     bg_miss = cached_bg is None
     if profile_miss and bg_miss:
-        new_profile = await _fetch_npc_profile_data(session, npc_id, settings, player_id, location_id, retrieval_profile)
-        new_bg = await _fetch_beliefs_goals_data(session, npc_id)
+        new_profile, new_bg = await asyncio.gather(
+            _fetch_npc_profile_data(session_factory, npc_id, settings, player_id, location_id, retrieval_profile),
+            _fetch_beliefs_goals_data(session_factory, npc_id),
+        )
     elif profile_miss:
-        new_profile = await _fetch_npc_profile_data(session, npc_id, settings, player_id, location_id, retrieval_profile)
+        new_profile = await _fetch_npc_profile_data(session_factory, npc_id, settings, player_id, location_id, retrieval_profile)
         new_bg = None
     elif bg_miss:
         new_profile = None
-        new_bg = await _fetch_beliefs_goals_data(session, npc_id)
+        new_bg = await _fetch_beliefs_goals_data(session_factory, npc_id)
     else:
         new_profile = new_bg = None
     if new_profile is not None and partial_cache is not None and profile_key is not None:

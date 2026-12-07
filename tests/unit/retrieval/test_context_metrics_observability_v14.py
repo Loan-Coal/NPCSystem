@@ -13,10 +13,11 @@ from collections.abc import Callable
 import pytest
 
 from npc_engine.config import Settings
-from npc_engine.retrieval.context import build_serialized_context
+from npc_engine.retrieval.context import build_serialized_context_with_receipt
 from npc_engine.retrieval.context import ContextItem
 from npc_engine.schema.context_config_models import LLMConfig, RelevanceWeights, TierBudgetTokens
 from npc_engine.utils.metrics import get_counter_value, reset_metrics_registry
+from tests.unit.conftest import null_session_factory
 
 
 class FakeEmbeddingIndex:
@@ -57,8 +58,8 @@ async def test_context_builder_emits_tier_item_count_metric(
         ContextItem(key="character:npc_1", text='{"id":"npc_1"}', tier="tierA", priority=80)
     ])
     settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")
-    await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(),
@@ -79,8 +80,8 @@ async def test_context_builder_emits_tier_token_metric(
         ContextItem(key="character:npc_1", text='{"id":"npc_1"}', tier="tierA", priority=80)
     ])
     settings = Settings(API_KEY_SECRET="npc_dev_secret_2026_alpha")
-    await build_serialized_context(
-        session=None,  # type: ignore[arg-type]
+    await build_serialized_context_with_receipt(
+        session_factory=null_session_factory,
         settings=settings,
         llm_config=_llm_config(),
         embedding_index=FakeEmbeddingIndex(),
