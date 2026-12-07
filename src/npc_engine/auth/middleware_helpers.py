@@ -5,7 +5,6 @@ Purpose: Standalone helper functions and shared constants for ApiKeyMiddleware.
 
 Does NOT: define the middleware class itself.
 
-Dependencies injected: Settings.
 """
 from __future__ import annotations
 

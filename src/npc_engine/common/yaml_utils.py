@@ -5,7 +5,6 @@ Purpose: Shared YAML loading helpers for mapping-root config files.
 
 Does NOT: apply domain-specific Pydantic validation.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

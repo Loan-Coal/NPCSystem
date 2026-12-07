@@ -1,5 +1,4 @@
 """
-Module: compare
 Layer: evals (utility)
 Purpose: compare verb — load two generation directories, aggregate judged records into
          CaseStat tuples, inner-join on case_id, run McNemar paired test, and print the
@@ -8,10 +7,6 @@ Purpose: compare verb — load two generation directories, aggregate judged reco
          this module is designed to catch. Refuses (non-zero exit) rather than reporting a
          confident verdict when the two runs are not actually comparable: empty
          intersection, or a mismatched harness_version / judge_model / k (EVAL-P18.3).
-Dependencies: argparse, json, logging, pathlib, sys, collections; pydantic; case_stats (classify),
-              rate_stats (pass_rate, wilson_interval), paired_stats (paired_compare, PairedResult),
-              tier_attribution (read_tier_spend, format_tier_spend — per-arm context attribution)
-Used by: Makefile eval-compare target; tests/unit/evals/test_compare.py; evals/__main__.py
 """
 
 from __future__ import annotations

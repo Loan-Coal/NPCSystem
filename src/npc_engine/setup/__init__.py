@@ -9,6 +9,5 @@ Public surface: detect_vram_mb, select_model_for_vram, OllamaManager, FirstRunFl
                 LLMPath, WizardConfig, load_wizard_config, save_wizard_config,
                 ValidationStatus, ValidationResult, validate_path_a, validate_path_b
 Does NOT: import any engine, services, graph, or API layer module.
-Dependencies injected: None (all submodules inject their own deps via constructors).
 """
 from __future__ import annotations

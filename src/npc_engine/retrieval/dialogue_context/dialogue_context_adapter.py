@@ -1,14 +1,8 @@
 """
-Module: dialogue_context_adapter
 Layer: retrieval
 Purpose: Neo4j-backed adapter for DialogueContextPort — wraps build_serialized_context_with_receipt,
          opening a session per call so DialogueHandler holds no AsyncSession.
 Does NOT: implement tier logic; import from engines layer.
-Dependencies: retrieval.context_builder, retrieval.context_receipt, retrieval.context_protocols,
-              retrieval.dialogue_context_cache,
-              graph.db, config.Settings, schema.context_config_models
-Used by: api.dependencies_stores (composition root)
-Dependencies injected: GraphDB, Settings, LLMConfig, EmbeddingIndexProtocol
 """
 
 from __future__ import annotations

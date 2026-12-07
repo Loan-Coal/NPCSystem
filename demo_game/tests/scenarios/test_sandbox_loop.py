@@ -54,14 +54,15 @@ def test_sandbox_loop_stops_calling_after_stop() -> None:
 
 
 def test_sandbox_loop_stop_idempotent() -> None:
-    """Calling stop() twice does NOT raise."""
+    """Calling stop() twice does NOT raise and leaves is_running False."""
     client = _make_client()
     loop = SandboxLoop(client=client, interval_s=0.05)
 
     loop.start()
     time.sleep(0.1)
     loop.stop()
-    loop.stop()  # must not raise
+    loop.stop()
+    assert not loop.is_running
 
 
 def test_sandbox_loop_is_running_false_after_stop() -> None:

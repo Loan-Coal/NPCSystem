@@ -1,13 +1,10 @@
 """
-Module: trade_handler_sync
 Layer: engines
 Purpose: Defines SyncTradeHandlerProtocol (ISP-compliant, one method),
          MinimalSyncTradeHandler — a deterministic, no-DB echo handler, and
          NegotiationBackedSyncTradeHandler — a real handler that wraps
          open_or_resume_trade with PricingEngine-computed center prices.
 Does NOT: call the database directly, issue HTTP requests, or call LLMs.
-Dependencies injected: NegotiationStore and PricingEngine (for NegotiationBackedSyncTradeHandler).
-Used by: engines.interaction.dispatch (as injected _trade_handler value).
 """
 
 from __future__ import annotations

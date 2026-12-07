@@ -5,7 +5,6 @@ Purpose: Thread-safe game clock state with manual advance.
 
 Does NOT: trigger engine ticks.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

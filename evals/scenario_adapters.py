@@ -1,5 +1,4 @@
 """
-Module: scenario_adapters
 Layer: evals (eval harness — not part of src/)
 Purpose: ScenarioFn adapters for the EVAL-P12.4 promoted scenarios, wrapping
          each e2e/scenarios/scenario_*.py's intent as a bare `() -> bool` callable
@@ -17,8 +16,6 @@ Purpose: ScenarioFn adapters for the EVAL-P12.4 promoted scenarios, wrapping
          authored for each. Every adapter uses a fresh, unique entity id per
          repetition (uuid suffix) so k repeated calls never collide on a create
          endpoint that is not an upsert.
-Dependencies: httpx (injected client), uuid, world_map (evals/), scenario_adapter_utils
-Used by: evals/sequence_rates.py (EVAL-P12.4)
 Does NOT: import from src/npc_engine/, hold any state across calls.
 """
 

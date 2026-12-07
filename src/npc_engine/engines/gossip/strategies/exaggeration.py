@@ -1,12 +1,8 @@
 """
-Module: exaggeration
 Layer: engines
 Purpose: Exaggeration distortion strategy — prepends a catastrophic framing prefix.
          Self-registers into STRATEGY_REGISTRY at import time (T31.1, DEC-332).
 Does NOT: perform graph I/O or call LLMs. Reads prefix from distortion.yaml via prefix_loader.
-Dependencies: engines/gossip/strategies/prefix_loader
-Dependencies injected: None.
-Used by: distortion_strategy.STRATEGY_REGISTRY
 """
 
 from __future__ import annotations

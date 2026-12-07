@@ -1,13 +1,10 @@
 """
-Module: cli
 Layer: evals (eval harness — not part of src/)
 Purpose: Serve the EVAL-P7 eval dashboard over HTTP, so `python -m evals dashboard`
          — the invocation DECISIONS.md:73 and ROADMAP.md:997 have always documented —
          actually resolves. The app, its templates and its tests shipped with
          EVAL-P7.1-P7.3 and EVAL-P13.2 but no verb was ever registered, leaving it
          built, tested and unreachable.
-Dependencies: argparse, pathlib (stdlib); uvicorn; dashboard.app (make_app)
-Used by: evals/__main__.py VERBS["dashboard"]; tests/unit/evals/test_cli_dispatch.py
 
 Lives in its own module rather than in app.py because app.py is at 294 lines
 against the 300-line non-test cap, and a serving entry point is a distinct

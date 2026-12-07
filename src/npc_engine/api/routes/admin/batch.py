@@ -4,7 +4,6 @@ Layer: api
 Purpose: Exposes POST endpoints for directly triggering one gossip or event tick
          outside the clock advance loop (useful for testing and tooling).
 Does NOT: advance game clock automatically, open graph sessions.
-Dependencies injected: GossipHandler, EventHandler (via FastAPI Depends).
 """
 from __future__ import annotations
 

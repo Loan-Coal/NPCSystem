@@ -1,12 +1,8 @@
 """
-Module: vram_detector
 Layer: config
 Purpose: Detect available GPU VRAM in MiB using platform-appropriate tools
          (nvidia-smi on NVIDIA hardware; returns 0 for CPU-only or undetectable).
-Dependencies: stdlib subprocess only.
-Used by: npc_engine.setup.first_run_flow
 Does NOT: call any engine, graph, or LLM layer.
-Dependencies injected: None.
 """
 from __future__ import annotations
 

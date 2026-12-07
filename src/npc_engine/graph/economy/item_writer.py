@@ -5,7 +5,6 @@ Purpose: Atomic item transfer writes with idempotent replay support.
 
 Does NOT: enforce business policy bounds.
 
-Dependencies injected: AsyncSession.
 """
 
 from __future__ import annotations

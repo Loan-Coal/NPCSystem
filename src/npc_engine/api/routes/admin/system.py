@@ -1,10 +1,7 @@
 """
-Module: system
 Layer: api
 Purpose: System-level API routes - health check, engine-status observability, event feed.
 Does NOT: mutate state or call external services directly.
-Dependencies injected: TickScheduler, AsyncSession.
-Used by: main.py (router, v1_router)
 """
 
 from __future__ import annotations

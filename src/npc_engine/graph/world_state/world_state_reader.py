@@ -5,7 +5,6 @@ Purpose: Read the WorldState node and hydrate it into a WorldState model.
 
 Does NOT: update world state values (see graph.world_state_writer).
 
-Dependencies injected: AsyncSession or AsyncTransaction.
 """
 
 from __future__ import annotations

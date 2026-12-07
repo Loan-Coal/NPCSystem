@@ -1,11 +1,7 @@
 """
-Module: pricing_rules_loader
 Layer: engines
 Purpose: Loads and validates economy pricing rules from a YAML file at startup.
 Does NOT: execute graph queries or compute prices.
-Dependencies: npc_engine.common.yaml_utils
-Dependencies injected: path (via load_pricing_rules argument).
-Used by: npc_engine.engines.economy.pricing_engine, npc_engine.api.dependencies_engines
 """
 
 from __future__ import annotations

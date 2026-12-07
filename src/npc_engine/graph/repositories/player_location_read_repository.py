@@ -1,13 +1,10 @@
 """
-Module: player_location_read_repository
 Layer: graph
 Purpose: Neo4j adapter for the shared player-location read domain. Opens a session per
          call from the injected GraphDB and delegates to PlayerLocationReader, so engines
          depend on the PlayerLocationReadPort abstraction and hold no session.
          Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: move NPCs, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (engines reading player/NPC co-location state).
 """
 
 from __future__ import annotations

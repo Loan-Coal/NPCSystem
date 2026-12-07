@@ -1,13 +1,10 @@
 """
-Module: quest_generation_repository
 Layer: graph
 Purpose: Neo4j adapters for quest-generation graph domain (context assembly, quest
          persistence, slot validation) and trigger read domains (event triggers,
          need triggers). Implements QuestGenerationGraphPort, EventTriggerGraphPort,
          and NeedTriggerGraphPort structurally.
 Does NOT: contain LLM logic, run slot-fill retries, or import from engines/.
-Dependencies injected: GraphDB.
-Used by: api composition root (dependencies_engines.py).
 """
 
 from __future__ import annotations

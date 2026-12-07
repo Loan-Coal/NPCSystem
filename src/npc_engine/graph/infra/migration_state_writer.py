@@ -1,11 +1,8 @@
 """
-Module: migration_state_writer
 Layer: graph
 Purpose: Record that a schema migration ran, so re-running one is a detectable no-op
          rather than a silent re-application against a customer's data.
 Does NOT: run migrations, decide ordering, or read the ledger back.
-Dependencies injected: neo4j.AsyncSession (caller-provided)
-Used by: scripts/migrations/_support.py
 
 Cypher for the ledger lives here rather than in scripts/ because graph/ is the only
 layer allowed to run it. The six migration scripts still hold their own inline Cypher —

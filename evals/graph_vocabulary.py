@@ -1,13 +1,10 @@
 """
-Module: graph_vocabulary
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: Fetch and cache the graph node-ID vocabulary used by deterministic scorers.
          Paged GET /v1/graph/nodes/{node_type} over Character / Location / Event / Faction
          into a frozen GraphVocabulary Pydantic model; cached to
          evals/generations/<gen_id>/vocabulary.json so scoring is replayable
          with the engine down.
-Dependencies: any HTTP client with .get(url, *, params), pydantic v2, pathlib, typing
-Used by: evals.deterministic_pass
 """
 
 from __future__ import annotations

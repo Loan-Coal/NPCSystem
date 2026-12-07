@@ -1,5 +1,4 @@
 """
-Module: proactive_tick_adapter
 Layer: engines
 Purpose: Tick-scheduler adapter for ProactiveDialogueEngine.
          Calls get_collocated_pairs(), collects TriggerCandidates from all pairs
@@ -10,14 +9,6 @@ Purpose: Tick-scheduler adapter for ProactiveDialogueEngine.
          Caps pair processing to MAX_PROACTIVE_CHECKS_PER_TICK per tick.
 Does NOT: run Cypher directly or hold a Neo4j session; co-location reads go through the
           injected PlayerLocationReadPort; need/event reads go through IntentGraphPort.
-Dependencies: engines.proactive_dialogue.proactive_engine.ProactiveDialogueEngine,
-              engines.proactive_dialogue.trigger_router,
-              engines.proactive_dialogue.proactive_queue (optional, injected),
-              engines.ports.player_location_read_port.PlayerLocationReadPort,
-              engines.ports.intent_port.IntentGraphPort (optional, injected)
-Dependencies injected: ProactiveDialogueEngine, PlayerLocationReadPort,
-                       ProactiveQueue (optional), IntentGraphPort (optional) via __init__.
-Used by: scheduler.tick_scheduler (wired via dependencies_engines.py)
 """
 
 from __future__ import annotations

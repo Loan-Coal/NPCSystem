@@ -9,7 +9,6 @@ Each adapter module self-registers via register_backend() at import time (T31.1,
 DEC-332). Importing this package triggers those registrations so registered_backends()
 is fully populated on package import. New backends: add one line here.
 Does NOT: orchestrate dialogue pipeline logic.
-Dependencies injected: None.
 """
 
 from __future__ import annotations

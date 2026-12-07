@@ -1,5 +1,4 @@
 """
-Module: sequence_rates
 Layer: evals (eval harness — not part of src/)
 Purpose: EVAL-P12.4 orchestrator — run the six promoted scenarios live (k reps
          each), pool their repetition-indexed outcomes into the order-effect
@@ -7,9 +6,6 @@ Purpose: EVAL-P12.4 orchestrator — run the six promoted scenarios live (k reps
          access to ResetReceipts (SEQUENCE_STATS_POLICY.md §3's enforcement
          contract) — it only ever sees the SequenceStat and OrderEffectResult
          objects the runner already decided to hand it.
-Dependencies: httpx, argparse, sys (stdlib), sequence_runner, sequence_reset,
-              sequence_fidelity, sequence_order_effect, scenario_adapters, world_map
-Used by: evals/__main__.py ("sequence" verb), Makefile eval-sequence target
 """
 
 from __future__ import annotations

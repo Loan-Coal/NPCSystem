@@ -1,13 +1,10 @@
 """
-Module: rumor_trace
 Layer: api
 Purpose: Routes for rumor tracing and correction.
          GET /gossip/trace/{event_id} returns the NPC chain that received a fabricated
          event; POST /gossip/correct marks one NPC's KNOWS_ABOUT edge as corrected so
          the lie is removed from their dialogue context.
 Does NOT: perform distortion, select gossip pairs, or propagate beliefs.
-Dependencies injected: AsyncSession (via FastAPI Depends).
-Used by: npc_engine.main (registered at admin_prefix)
 """
 
 from __future__ import annotations

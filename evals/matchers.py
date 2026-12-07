@@ -1,5 +1,4 @@
 """
-Module: matchers
 Layer: evals (standalone eval harness, outside the npc_engine layer model)
 Purpose: Expectation evaluators that score a single NPC response against a declared expectation.
 

@@ -1,12 +1,9 @@
 """
-Module: rumor_trace_service
 Layer: graph
 Purpose: Query and mutate KNOWS_ABOUT edges for planted rumors — traces the NPC chain
          that received a fabricated event, and marks an edge as corrected so the NPC
          stops referencing the lie in dialogue.
 Does NOT: propagate gossip or generate distortions — that is the gossip engine's job.
-Dependencies injected: AsyncSession (caller-supplied).
-Used by: npc_engine.api.routes.rumor_trace
 """
 
 from __future__ import annotations

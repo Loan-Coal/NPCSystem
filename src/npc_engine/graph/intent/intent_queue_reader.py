@@ -1,11 +1,7 @@
 """
-Module: intent_queue_reader
 Layer: graph
 Purpose: Read pending intents from the PendingIntent queue for delivery to clients.
 Does NOT: score intents, write to the graph, or call LLMs.
-Dependencies: graph.intent_queries, engines.agenda.conversation_intent_service, config
-Dependencies injected: AsyncSession (caller-managed).
-Used by: api.routes.dialogue (GET /v1/dialogue/pending)
 """
 from __future__ import annotations
 

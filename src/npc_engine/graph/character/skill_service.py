@@ -1,11 +1,7 @@
 """
-Module: skill_service
 Layer: graph
 Purpose: Create and manage character skill levels via HAS_SKILL edges.
 Does NOT: implement business logic or call LLMs.
-Dependencies: graph.skill_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.skill.skill_progression_engine, npc_engine.api.routes.skills
 """
 
 from __future__ import annotations

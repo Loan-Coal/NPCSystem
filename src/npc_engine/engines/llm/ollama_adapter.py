@@ -6,7 +6,6 @@ Purpose: HTTP adapter for Ollama-compatible backend. Registers itself with the L
 
 Does NOT: choose backend implementations, or shape the request body (see ollama_payload).
 
-Dependencies injected: base_url, model_name, timeout_seconds, keep_alive.
 """
 from __future__ import annotations
 

@@ -1,11 +1,8 @@
 """
-Module: prompt_builder_standing
 Layer: engines
 Purpose: Derive the unified STANDING tone line for the dialogue prompt by combining
          the personal relation edge with a faction reputation nudge (DEC-358).
 Does NOT: call the LLM, perform I/O, or mutate state — a pure string transform.
-Dependencies injected: None (pure function over json + derive_standing + nudge_standing).
-Used by: npc_engine.engines.dialogue.prompt_builder.build_dialogue_prompt
 """
 
 from __future__ import annotations

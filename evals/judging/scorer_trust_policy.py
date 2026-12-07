@@ -1,12 +1,9 @@
 """
-Module: scorer_trust_policy
 Layer: evals (eval harness — not part of src/)
 Purpose: Kappa-based scorer trust policy. Defines what calibration score licenses
          what claim — below 0.40 a scorer is hidden; 0.40–0.60 it may be shown
          but not published; 0.60+ it is fully publishable. Encodes policy as a
          function so a report cannot quote a rate its own calibration does not support.
-Dependencies: dataclasses, enum, typing
-Used by: evals/report.py, tests/unit/evals/test_trust_policy.py
 """
 
 from __future__ import annotations

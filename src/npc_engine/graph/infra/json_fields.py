@@ -5,7 +5,6 @@ Purpose: Shared JSON field serialization helpers for graph write payloads.
 
 Does NOT: execute graph queries.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

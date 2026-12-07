@@ -5,7 +5,6 @@ Purpose: Generic registry validation for node/edge payloads and topology.
 
 Does NOT: execute graph writes or perform field-level type coercion.
 
-Dependencies injected: TypeRegistry.
 """
 from __future__ import annotations
 

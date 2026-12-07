@@ -1,12 +1,8 @@
 """
-Module: conversation_intent_service
 Layer: engines
 Purpose: Score whether an NPC wants to open dialogue with a co-located player.
          Returns ConversationIntent Pydantic models for need, event, and goal triggers.
 Does NOT: persist intents, call LLMs, open transactions, or hold a Neo4j session.
-Dependencies: engines.ports.intent_port (injected), common.intent_models, config
-Dependencies injected: IntentGraphPort (first positional arg; trigger reads).
-Used by: engines.agenda.intent_formation_engine
 """
 from __future__ import annotations
 

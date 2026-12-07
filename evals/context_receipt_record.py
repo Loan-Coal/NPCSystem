@@ -1,12 +1,8 @@
 """
-Module: context_receipt_record
 Layer: evals (eval harness — not part of src/)
 Purpose: Frozen Pydantic v2 mirror of the engine's `context_receipt` response field —
          what ACTUALLY reached the model on one dialogue turn, stored on every
          GenerationRecord so a scored arm can be traced to the context that produced it.
-Dependencies: pydantic, logging
-Used by: transcript_models (GenerationRecord.context_receipt), generate_runner (capture),
-         probe_dialogue (measurement-remediation Phase 4: drop-reason aggregation)
 Does NOT: call the engine, read files, or import from src/npc_engine — evals/ mirrors the
           response contract the same way retrieved_item mirrors ContextItemView.
 

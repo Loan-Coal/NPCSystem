@@ -1,15 +1,10 @@
 """
-Module: knowledge_extraction_engine
 Layer: engines
 Purpose: Extracts player-stated facts from dialogue and writes them as NPC belief nodes,
          skipping facts that duplicate an existing belief (EXP-215 slice 1).
 Does NOT: call LLMs or validate facts semantically — raw fact strings come pre-extracted
           from DialogueResponse. Does NOT perform semantic contradiction detection (slice 2).
           Does NOT open Neo4j sessions — belief reads/writes go through the injected repo.
-Dependencies: engines.knowledge_learning.models,
-              graph.repositories.knowledge_repository
-Dependencies injected: Neo4jKnowledgeRepository (via constructor).
-Used by: engines.dialogue.dialogue_handler
 """
 
 from __future__ import annotations

@@ -1,5 +1,4 @@
 """
-Module: quest_handler
 Layer: engines
 Purpose: Handles quest interaction proposals — propose_quest opens a session snapshot,
          claim_completion verifies objectives and triggers lifecycle transitions,
@@ -7,8 +6,6 @@ Purpose: Handles quest interaction proposals — propose_quest opens a session s
 Does NOT: read graph state directly (goes through Neo4jInteractionRepository); all lifecycle
           writes go through QuestLifecycleEngine. Does not call LLM or issue HTTP requests.
     Does NOT: hold a Neo4j session (DEC-122 / SEV-24) — QuestLifecycleEngine is sessionless.
-Dependencies injected: Neo4jInteractionRepository (reads) + QuestLifecycleEngine (via caller).
-Used by: api.routes.interaction (retired T30.4c); engine composed directly.
 """
 
 from __future__ import annotations

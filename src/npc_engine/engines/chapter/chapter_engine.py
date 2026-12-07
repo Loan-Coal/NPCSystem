@@ -1,13 +1,8 @@
 """
-Module: chapter_engine
 Layer: engines
 Purpose: Detects chapter transitions via quest density and creates LLM-labeled CHAPTER nodes.
 Does NOT: perform graph reads/writes directly — delegates to the injected Neo4jChapterRepository
           (chapter reads/writes + faction standings) and WorldStateGraphPort.
-Dependencies: graph.repositories.chapter_repository, engines.ports.world_state_port,
-              engines.llm.protocols, common.yaml_utils, engines.chapter.chapter_labeler, config
-Dependencies injected: LLMGenerateProtocol, Neo4jChapterRepository, WorldStateGraphPort.
-Used by: scheduler.tick_scheduler, api.dependencies_advanced.progression
 
 NOTE: single cohesive class; six tightly-coupled async methods share injected state.
 Further splitting separates behaviour from state without gain. DEC-059.

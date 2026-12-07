@@ -1,11 +1,8 @@
 """
-Module: graph_rag_queries
 Layer: graph
 Purpose: Cypher for GraphRAG retrieval — 1-hop seed expansion, and the RAG candidate
          SCOPE an NPC's tier-B search is allowed to range over (DEC-209).
 Does NOT: score results or call the embedding index.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: retrieval.graph_rag
 """
 from __future__ import annotations
 

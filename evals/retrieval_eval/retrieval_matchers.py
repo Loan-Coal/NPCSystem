@@ -1,9 +1,6 @@
 """
-Module: retrieval_matchers
 Layer: evals (evaluation harness)
 Purpose: Pure metric functions for information-retrieval evaluation — precision@k, recall@k, MRR.
-Dependencies: none (pure Python, no I/O)
-Used by: evals.retrieval_runner, tests.unit.test_retrieval_eval
 """
 
 from __future__ import annotations

@@ -1,13 +1,10 @@
 """
-Module: quest_port
 Layer: engines
 Purpose: Structural Protocols for the quest graph domain — lifecycle state machine,
          offer flow, reward delivery, and chain resolution. Engines import these ports
          and hold no Neo4j session; the adapter (graph/repositories/quest_repository.py)
          owns session-per-call and atomic run_in_tx operations.
 Does NOT: open sessions, run Cypher, or contain engine logic.
-Dependencies injected: none (pure interface).
-Used by: npc_engine.engines.quest.* (all quest engine classes).
 """
 
 from __future__ import annotations

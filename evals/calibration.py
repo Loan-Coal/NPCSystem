@@ -1,13 +1,10 @@
 """
-Module: calibration
 Layer: evals (eval harness — not part of src/)
 Purpose: Per-scorer calibration reports with two confusion matrices each: a headline
          (scorer_verdict vs human_verdict) and a secondary (pre_label vs human_verdict),
          each with Cohen's κ, a seeded cluster-bootstrap CI, and a Holm-Bonferroni
          companion interval. Prints one pair of matrices per scorer — never a single
          aggregate. Called by `make eval-calibrate`.
-Dependencies: calibration_records, dataclasses, label_adequacy, logging, math, random, pathlib, sys, typing
-Used by: make eval-calibrate (CLI), tests/unit/evals/test_calibration.py
 
 NOTE: This file exceeds the 300-line limit (DEC-169). Split would be artificial because
       all functions form a single coherent calibration pipeline and are tightly coupled

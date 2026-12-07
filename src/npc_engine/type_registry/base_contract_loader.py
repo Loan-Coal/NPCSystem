@@ -5,7 +5,6 @@ Purpose: Loads package-internal base node/edge type contracts.
 
 Does NOT: load external extension contracts.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

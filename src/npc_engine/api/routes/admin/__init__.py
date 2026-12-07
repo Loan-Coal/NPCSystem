@@ -4,7 +4,6 @@ Layer: api
 Purpose: HTTP routers for admin/designer tooling (batch ops, graph, system observability).
 Public surface: batch_router, graph_router, system_router, system_v1_router.
 Does NOT: define route handlers, middleware, or app lifespan.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

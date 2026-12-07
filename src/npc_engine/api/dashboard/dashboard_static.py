@@ -1,12 +1,8 @@
 """
-Module: dashboard_static
 Layer: api
 Purpose: Mount the designer web dashboard (Phase 12) as static files served by
          the FastAPI app under DASHBOARD_MOUNT_PATH.
 Does NOT: serve API data, enforce auth, or read request bodies.
-Dependencies: starlette.staticfiles, fastapi.
-Dependencies injected: FastAPI app (via register_dashboard).
-Used by: main.create_app.
 """
 
 from __future__ import annotations

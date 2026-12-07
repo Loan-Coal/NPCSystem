@@ -1,12 +1,8 @@
 """
-Module: gossip_queries
 Layer: graph
 Purpose: Read-side Cypher for gossip — event/trust/secret selection and pair scanning.
          Write-side queries live in graph.gossip_write_queries.
 Does NOT: open transactions or write to the graph.
-Dependencies injected: AsyncSession (passed per call)
-Dependencies: neo4j, graph.labels, graph.relationships
-Used by: engines/gossip/gossip_handler, engines/gossip/pair_selector
 """
 from __future__ import annotations
 

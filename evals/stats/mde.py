@@ -1,13 +1,10 @@
 """
-Module: mde
 Layer: evals (eval harness — not part of src/)
 Purpose: The minimum detectable effect for ONE arm pairing, computed from the recorded
          sample size and the recorded per-criterion judge reliability. This is the gate
          that can say a ten-hour paired generation is pointless while cancelling it still
          costs five minutes.
 Does NOT: run an eval, read a generation directory, or judge anything.
-Dependencies injected: every input is a function argument; nothing is read from disk.
-Used by: evals.arm_probe (gate output), P9 close-out.
 
 WHY THIS IS COMPUTED HERE AND NOT IN P10
 `src/npc_engine/config/llm_config.yaml` records that a measured effect must be a ">=6.4pp

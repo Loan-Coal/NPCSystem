@@ -1,5 +1,4 @@
 """
-Module: dispatch
 Layer: engines
 Purpose: Routes InteractionProposal to the correct handler for local in-process
          dispatch. Note: the API layer (api/routes/interaction.py) implements the
@@ -7,9 +6,6 @@ Purpose: Routes InteractionProposal to the correct handler for local in-process
          is used for in-process fallback and proposal-kind routing; most demo paths
          go through the HTTP API instead.
 Does NOT: write graph state, call LLMs, or issue HTTP requests.
-Dependencies injected: SyncTradeHandlerProtocol via set_trade_handler (default:
-         MinimalSyncTradeHandler). propose_quest and claim_completion remain stubs.
-Used by: demo_game.game_controller (via dispatch_interaction for proposal routing)
 """
 
 from __future__ import annotations

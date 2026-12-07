@@ -1,14 +1,9 @@
 """
-Module: story_pacing_engine
 Layer: engines
 Purpose: Meta-engine that reads active quests and recent events each tick, then writes
          max_event_severity and quest_generation_rate multipliers to WorldState so other
          engines can gate their sampling accordingly.
 Does NOT: call LLMs, create graph nodes/edges, expose HTTP routes, or open sessions.
-Dependencies: engines.story_pacing.pacing_rules_loader,
-              graph.repositories.story_pacing_repository, engines.ports.world_state_port
-Dependencies injected: PacingRules, Neo4jStoryPacingRepository, WorldStateGraphPort (via __init__).
-Used by: npc_engine.scheduler.tick_scheduler
 """
 
 from __future__ import annotations

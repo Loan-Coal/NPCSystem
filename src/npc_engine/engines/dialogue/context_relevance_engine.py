@@ -5,7 +5,6 @@ Purpose: Re-export stub; implementation lives in retrieval/.
 
 Does NOT: define any logic.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

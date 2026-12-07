@@ -4,7 +4,6 @@ Layer: api
 Purpose: HTTP routers for pledges.
 Public surface: pledges_router.
 Does NOT: define route handlers, middleware, or app lifespan.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

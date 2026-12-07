@@ -1,11 +1,7 @@
 """
-Module: emotion_reader
 Layer: graph
 Purpose: Read-only Cypher queries for emotion fields persisted on character nodes (EXP-14).
 Does NOT: write to the graph, call LLMs, or import engine-layer code.
-Dependencies: neo4j.AsyncSession
-Dependencies injected: None (pure Cypher, session passed per call).
-Used by: engines/emotion/emotion_bootstrap
 """
 from __future__ import annotations
 

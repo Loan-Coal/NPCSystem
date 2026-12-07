@@ -5,7 +5,6 @@ Purpose: Apply bounded RELATES_TO updates (trust/fear/affection) to a Characterâ
 
 Does NOT: validate window constraints.
 
-Dependencies injected: AsyncManagedTransaction.
 """
 from __future__ import annotations
 

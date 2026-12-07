@@ -1,14 +1,10 @@
 """
-Module: engine_adapter
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: The single sanctioned gateway between the evals harness and src/npc_engine.
          All npc_engine imports live here. Every other evals module imports from this
          module instead of touching npc_engine directly (enforced by test_src_free.py).
          Also provides synchronous Ollama probe helpers (fetch_model_digest,
          fetch_ollama_version) used by run_config to capture model identity.
-Dependencies: npc_engine.config, npc_engine.graph, npc_engine.retrieval.embedding,
-              httpx (for Ollama probes — no npc_engine import needed)
-Used by: evals.retrieval_runner, evals.run_config
 
 DEC-147 §2: engine_adapter is the sole point of contact between evals/ and npc_engine.
 """

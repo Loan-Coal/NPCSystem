@@ -1,11 +1,7 @@
 """
-Module: pacing_rules_loader
 Layer: engines
 Purpose: Loads and validates story pacing rules from a YAML file at startup.
 Does NOT: execute graph queries or apply world state changes.
-Dependencies: npc_engine.common.yaml_utils
-Dependencies injected: path (via load_pacing_rules argument).
-Used by: npc_engine.engines.story_pacing.story_pacing_engine
 """
 
 from __future__ import annotations

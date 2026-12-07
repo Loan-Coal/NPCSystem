@@ -1,11 +1,7 @@
 """
-Module: context_need_models
 Layer: retrieval
 Purpose: Typed snapshot model and urgency threshold for the NPC need surfaced into dialogue context.
 Does NOT: query the graph, score, or assemble context items — model definitions only.
-Dependencies: pydantic.
-Dependencies injected: none.
-Used by: retrieval.context.context_graph_readers, retrieval.context.context_builder
 """
 
 from __future__ import annotations

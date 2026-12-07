@@ -1,11 +1,8 @@
 """
-Module: embedding_load_queries
 Layer: graph
 Purpose: Cypher that READS persisted embeddings back out of Neo4j so the vector store can
          be populated from them — the load half of the embedding sync pair.
 Does NOT: encode text, write embeddings, or touch the vector store.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: retrieval.embedding.corpus
 """
 from __future__ import annotations
 

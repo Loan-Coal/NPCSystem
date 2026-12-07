@@ -1,11 +1,8 @@
 """
-Module: dependencies_stores
 Layer: api
 Purpose: Singleton factory providers for in-process store and index dependencies —
          session store, emotion store, embedding index, game clock, caches, idempotency.
 Does NOT: create session-scoped or per-request dependencies.
-Dependencies injected: infra singletons from dependencies_infra.
-Used by: api.dependencies_engines, api.dependencies, api.main, api.router_registry
 """
 
 from __future__ import annotations

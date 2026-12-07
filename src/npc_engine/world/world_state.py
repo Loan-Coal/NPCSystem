@@ -5,7 +5,6 @@ Purpose: Define the frozen, immutable WorldState model shared across all engines
 
 Does NOT: read or write world state from Neo4j.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

@@ -5,7 +5,6 @@ Purpose: Combines retrieval tiers into a stable, deduplicated context object.
 
 Does NOT: enforce token budget or serialize prompt text.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

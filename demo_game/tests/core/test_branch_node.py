@@ -50,10 +50,11 @@ def test_branch_option_apply_all_calls_each_effect() -> None:
 
 
 def test_branch_option_apply_all_empty_effects() -> None:
-    """apply_all with no effects does not raise."""
+    """apply_all with no effects does not raise and makes no client calls."""
     client = MagicMock()
     option = BranchOption(label="Pass", effects=())
-    option.apply_all(client)  # should not raise
+    option.apply_all(client)
+    assert not client.adjust_npc_reputation.called
 
 
 def test_branch_option_is_frozen() -> None:

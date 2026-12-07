@@ -1,18 +1,11 @@
 """
-Module: quest_lifecycle_engine
 Layer: engines
 Purpose: Quest lifecycle state machine — orchestrates accept, objective-progress, and
     completion transitions for per-player quest state.
-Dependencies: npc_engine.config, npc_engine.engines.quest.models,
-    npc_engine.engines.quest.quest_engine_helpers, npc_engine.engines.ports.quest_port,
-    npc_engine.type_registry, npc_engine.utils.errors.
-Used by: api.routes.quest (accept/update/evaluate routes), api.routes.interaction,
-    engines.interaction.quest_handler.
 
 Does NOT: handle quest offer flow (see quest_offer_service.QuestOfferService).
           Does NOT: apply rewards (see quest_reward_router.QuestRewardRouter).
           Does NOT: hold a Neo4j session (DEC-122 / SEV-24).
-Dependencies injected: Settings, TypeRegistry, QuestLifecycleGraphPort (via __init__).
 
 300-LINE WAIVER: one cohesive state machine; the offer and reward concerns are
 already extracted (QuestOfferService / QuestRewardRouter). Further splitting the

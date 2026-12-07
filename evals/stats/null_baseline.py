@@ -1,10 +1,7 @@
 """
-Module: null_baseline
 Layer: evals (standalone eval harness, outside the npc_engine layer model)
 Purpose: Load the recorded null-responder baseline — what a canned non-answer scores
          against each battery — so a published rate can be compared to it.
-Dependencies: json, pathlib (stdlib).
-Used by: headline_refusal, scripts/check_null_baseline.py.
 
 The number lives in `evals/null_baseline.json` rather than in code, for the reason
 DEC-242 established for the context ceiling: a measurement embedded in a source file

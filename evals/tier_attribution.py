@@ -1,12 +1,8 @@
 """
-Module: tier_attribution
 Layer: evals (eval harness — not part of src/)
 Purpose: Per-tier item and token attribution for one generation arm, summed from the context
          receipts the engine returned, so an A/B verdict can say WHERE the context that
          produced it came from.
-Dependencies: pathlib, typing; context_receipt_record (TierSpendRecord), eval_records
-         (read_transcript, GenerationRecord)
-Used by: evals/compare.py (the report's per-arm "Tiers" lines)
 Does NOT: decide comparability, compute rates, or call the engine.
 
 WHY THE RECEIPT IS THE ONLY SOURCE

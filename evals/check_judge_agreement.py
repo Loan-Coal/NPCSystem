@@ -1,15 +1,9 @@
 """
-Module: check_judge_agreement
 Layer: evals (eval harness — not part of src/)
 Purpose: Re-run the current judges over per-judge ground-truth YAML files and
          report per-judge agreement rate and Cohen's kappa. Reuses
          _kappa_from_matrix from calibration (rule 7 — one path per concept).
          Called by `make check-judge-agreement`. DEC-336, T31.4b.
-Dependencies: argparse, dataclasses, json, logging, os, pathlib, sys, typing, yaml;
-              calibration (_kappa_from_matrix, IN_SCOPE_SCORERS),
-              judge_config (resolve_judge_model),
-              matchers (evaluate, JudgeResult)
-Used by: make check-judge-agreement (Makefile target), judge_agreement_run, T31.4b
 """
 
 from __future__ import annotations

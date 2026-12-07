@@ -1,16 +1,9 @@
 """
-Module: proactive_engine
 Layer: engines
 Purpose: Detects high-vividness unshared NPC memories co-located with an idle player
          and generates one in-character proactive dialogue line via the LLM.
 Does NOT: wire into the tick scheduler, send WS messages, persist state, or hold a
          Neo4j session. Graph reads go through injected repositories (DEC-122 / SEV-24).
-Dependencies: engines.llm.protocols, engines.proactive_dialogue.models,
-              graph.repositories.proactive_memory_read_repository,
-              engines.ports.player_location_read_port, common.yaml_utils
-Dependencies injected: LLMGenerateProtocol, Neo4jProactiveMemoryReadRepository,
-              PlayerLocationReadPort.
-Used by: scheduler.tick_scheduler (via proactive_tick_adapter)
 """
 
 from __future__ import annotations

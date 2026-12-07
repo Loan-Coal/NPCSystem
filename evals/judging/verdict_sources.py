@@ -1,11 +1,8 @@
 """
-Module: verdict_sources
 Layer: evals (eval harness utility — not part of src/)
 Purpose: Load and unify verdict rows from judged.jsonl and deterministic_judged.jsonl
          into a single normalised sequence so summary and compare consume both verdict
          sources without needing to know which file a row came from.
-Dependencies: json, logging, pathlib, collections; pydantic
-Used by: summary (summarize_from_dir), compare (load_unified_rows, source_counts)
 """
 
 from __future__ import annotations

@@ -1,13 +1,8 @@
 """
-Module: session_store
 Layer: engines
 Purpose: Async-safe in-memory TTL session store for dialogue turns.
 Does NOT: persist sessions across process restarts on its own; uses
           graph/session_persistence helpers for save_to_graph/load_from_graph.
-Dependencies: graph/session_persistence (write_session_turns, read_all_session_turns)
-Dependencies injected: None.
-Used by: engines/dialogue/dialogue_handler, engines/memory_consolidation/memory_consolidation_engine,
-         main.py lifespan (save on shutdown, load on startup).
 """
 
 from __future__ import annotations

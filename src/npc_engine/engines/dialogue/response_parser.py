@@ -5,7 +5,6 @@ Purpose: Validates LLM structured output into dialogue response model.
 
 Does NOT: call LLM services.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

@@ -1,14 +1,10 @@
 """
-Module: export_item
 Layer: evals (eval harness — not part of src/)
 Purpose: ExportItem model and the GenerationRecord → ExportItem derivation logic
          (criteria rendering, observed-field extraction, scorer resolution).
          Split out of label_export.py so the derivation can be reused by
          transcript_index.py (label_import's join source) without a circular
          import between label_export and label_import.
-Dependencies: pydantic, criteria_rendering, eval_records
-Used by: label_export (batch construction), transcript_index (label_import's
-         join step, EVAL-P5.6 adjudication fix)
 """
 
 from __future__ import annotations

@@ -1,5 +1,4 @@
 """
-Module: sequence_fidelity
 Layer: evals (eval harness — not part of src/)
 Purpose: Derive a SequenceRun's reset-fidelity tier from its repetitions' ResetReceipts
          (docs/SEQUENCE_STATS_POLICY.md §1-2), and build the fidelity-gated SequenceStat
@@ -12,9 +11,6 @@ Purpose: Derive a SequenceRun's reset-fidelity tier from its repetitions' ResetR
          reported it. Unlike `interval`, this is never fidelity-gated — a mean is
          descriptive regardless of whether repetitions were independent; only the
          Wilson interval assumes i.i.d. Bernoulli trials.
-Dependencies: pydantic, case_stats (evals/), rate_stats (evals/), reset_fidelity_record
-              (evals/), sequence_records (evals/)
-Used by: evals/sequence_runner.py (EVAL-P12.4), evals/sequence_rates.py
 """
 
 from __future__ import annotations

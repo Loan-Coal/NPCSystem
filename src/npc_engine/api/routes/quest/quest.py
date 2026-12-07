@@ -1,14 +1,7 @@
 """
-Module: quest
 Layer: api
 Purpose: v1 quest offer and choice-based branching route handlers (EXP-218).
 Does NOT: execute direct Cypher writes in route handlers or hold a Neo4j session (DEC-122).
-Dependencies: fastapi, npc_engine.api.dependencies_engines, npc_engine.api.helpers,
-              npc_engine.api.schemas, npc_engine.config,
-              npc_engine.engines.quest.models, npc_engine.engines.quest.quest_chain_resolver,
-              npc_engine.engines.quest.quest_offer_service, npc_engine.utils.errors
-Dependencies injected: QuestChainResolver, QuestOfferService, Settings (via FastAPI Depends).
-Used by: api.router
 """
 
 from __future__ import annotations

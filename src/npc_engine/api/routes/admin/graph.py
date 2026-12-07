@@ -7,7 +7,6 @@ Purpose: Registry-driven generic graph_write routes.  The world_state PATCH hand
 
 Does NOT: execute raw Cypher in route handlers.
 
-Dependencies injected: GenericGraphService, EmotionUpdater (world_state path only).
 """
 from __future__ import annotations
 

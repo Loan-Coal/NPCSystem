@@ -1,12 +1,8 @@
 """
-Module: emotion_writer
 Layer: graph
 Purpose: Writes NPC emotion scalars to the character node in Neo4j via MERGE.
 Does NOT: compute emotion values, call LLMs, manage transaction lifecycle,
           import from engine layer.
-Dependencies: neo4j.AsyncSession
-Dependencies injected: AsyncSession (per call — stateless, no constructor state).
-Used by: engines/emotion/emotion_updater (optional DI).
 """
 
 from __future__ import annotations

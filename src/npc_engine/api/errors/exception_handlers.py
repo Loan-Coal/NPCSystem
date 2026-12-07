@@ -1,10 +1,7 @@
 """
-Module: exception_handlers
 Layer: api
 Purpose: Canonical ErrorEnvelope exception handlers and their registration on the app.
 Does NOT: define routes, middleware, or business logic; only maps exceptions to ErrorEnvelope responses.
-Dependencies injected: fastapi, starlette, api.error_envelope, utils.errors, utils.logging.
-Used by: api.main (create_app calls register_exception_handlers).
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
 """
-Module: pricing_queries
 Layer: graph
 Purpose: Read-only Cypher constants for economy price lookups.
 Does NOT: execute write operations or open transactions.
-Dependencies injected: AsyncSession (at call site).
-Used by: npc_engine.engines.economy.trade_engine
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
 """
-Module: quest_queries
 Layer: graph
 Purpose: Read-only Neo4j queries for player and NPC quest state used by the retrieval layer.
 Does NOT: mutate graph state or call LLM services.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: retrieval.context_builder
 """
 
 from __future__ import annotations

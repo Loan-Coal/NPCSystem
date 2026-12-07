@@ -1,14 +1,8 @@
 """
-Module: dependencies_advanced.progression
 Layer: api
 Purpose: Singleton factory providers for progression/knowledge engines —
          chapter, investigation, memory consolidation.
 Does NOT: create session-scoped or per-request dependencies.
-Dependencies injected: LLM clients (chapter, memory consolidation) + store singletons.
-Dependencies: engines.chapter, engines.investigation,
-              engines.memory_consolidation, api.dependencies_infra,
-              api.dependencies_stores, engines.llm, config.
-Used by: api.dependencies_advanced (package re-exporter).
 """
 
 from __future__ import annotations

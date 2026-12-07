@@ -1,5 +1,4 @@
 """
-Module: transcript_models
 Layer: evals (eval harness — not part of src/)
 Purpose: The Pydantic v2 record models and shared constants of the two-phase
          generate→judge transcript schema (v2, EVAL-P1.3). Split out of
@@ -7,9 +6,6 @@ Purpose: The Pydantic v2 record models and shared constants of the two-phase
          harness_version handling; that module keeps the persistence functions
          and re-exports every name here, so `from eval_records import ...`
          is unchanged for all existing callers.
-Dependencies: pydantic, stdlib (logging, typing); context_receipt_record
-         (ContextReceiptRecord), retrieved_item (RetrievedItem), run_config (RunConfig)
-Used by: eval_records (re-export); anything importing the record models
 Does NOT: read or write files — persistence lives in eval_records
 """
 

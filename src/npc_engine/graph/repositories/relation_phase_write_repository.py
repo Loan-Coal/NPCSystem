@@ -1,13 +1,10 @@
 """
-Module: relation_phase_write_repository
 Layer: graph
 Purpose: Neo4j adapter for the relationship-phase write domain. Opens a session per call
          from the injected GraphDB and delegates to relation_phase_writer.write_relationship_phase,
          so the phase applier depends on the RelationPhaseWritePort abstraction and holds no
          session. Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: derive the phase, contain engine logic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies.build_dialogue_handler).
 """
 
 from __future__ import annotations

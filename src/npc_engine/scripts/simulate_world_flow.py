@@ -5,7 +5,6 @@ Purpose: Deterministic world-flow simulator for v1.4 smoke verification.
 
 Does NOT: write to Neo4j or call LLM backends.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

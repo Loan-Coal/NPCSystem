@@ -1,5 +1,4 @@
 """
-Module: regression_gate
 Layer: evals (eval harness — not part of src/)
 Purpose: Encode what counts as a regression between a candidate run and its
          trend-store baseline (EVAL-P23.2), so a drop is caught by exit code
@@ -14,9 +13,6 @@ Purpose: Encode what counts as a regression between a candidate run and its
          itself — caught empirically comparing k3_73e6c36 to itself before
          this module shipped. A McNemar 'worse' verdict or an inconclusive
          rate above threshold also regress.
-Dependencies: pydantic; trend_store (RateWithCI, TrendRow), paired_stats (PairedResult)
-Used by: tests/unit/evals/test_regression_gate.py; scripts/Run-EvalHarness.ps1
-         (EVAL-P23.3)
 """
 
 from __future__ import annotations

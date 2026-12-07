@@ -5,7 +5,6 @@ Purpose: Graph write operation metric helpers.
 
 Does NOT: execute graph queries or manage transactions.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

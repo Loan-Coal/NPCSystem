@@ -1,12 +1,9 @@
 """
-Module: repository_base
 Layer: graph
 Purpose: Shared base class for Neo4j repository adapters. Provides one private
          async context manager that calls connect() and yields a session, so each
          subclass method does not repeat the connect-then-session boilerplate.
 Does NOT: execute domain queries, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder), passed to __init__.
-Used by: Neo4j repository adapters in graph/repositories/.
 """
 
 from __future__ import annotations

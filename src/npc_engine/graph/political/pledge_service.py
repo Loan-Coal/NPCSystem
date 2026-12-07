@@ -1,13 +1,8 @@
 """
-Module: pledge_service
 Layer: graph
 Purpose: Create, read, and break PLEDGE edges between characters. On break, applies
          trust drop via RELATES_TO and faction standing swing via STANDS_WITH.
 Does NOT: call LLMs, detect violations, or orchestrate oath engine scheduling.
-Dependencies injected: AsyncSession.
-Dependencies: graph.pledge_queries
-Used by: npc_engine.engines.oath.oath_engine, npc_engine.api.routes.pledges,
-         npc_engine.graph.political.pledge_violation_service
 """
 
 from __future__ import annotations

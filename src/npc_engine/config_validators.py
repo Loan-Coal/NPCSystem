@@ -5,7 +5,6 @@ Purpose: Pure validation functions for Settings field values.
 
 Does NOT: read from environment, instantiate Settings, or perform I/O.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

@@ -1,5 +1,4 @@
 """
-Module: quest_generation_port
 Layer: engines
 Purpose: Structural Protocols for the quest-generation graph domain split by consumer
          role — context assembly / quest persistence for QuestGenerationEngine, slot
@@ -7,12 +6,6 @@ Purpose: Structural Protocols for the quest-generation graph domain split by con
          classes. Engines import these ports and hold no Neo4j session; the adapters
          in graph/repositories/ own sessions.
 Does NOT: open sessions, run Cypher, call LLMs, or contain engine logic.
-Dependencies injected: none (pure interface).
-Used by: npc_engine.engines.quest_generation.quest_generation_engine (QuestContextGraphPort),
-         npc_engine.engines.quest_generation.slot_validator (SlotValidationGraphPort),
-         npc_engine.engines.quest_generation.event_quest_trigger (EventTriggerGraphPort),
-         npc_engine.engines.quest_generation.world_state_quest_trigger (EventTriggerGraphPort),
-         npc_engine.engines.quest_generation.need_quest_trigger (NeedTriggerGraphPort).
 """
 
 from __future__ import annotations

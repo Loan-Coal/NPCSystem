@@ -4,7 +4,6 @@ Layer: retrieval
 Purpose: Per-session dialogue context cache and Neo4j-backed adapter.
 Public surface: PartialDialogueContextCache, Neo4jDialogueContextAdapter.
 Does NOT: access Neo4j directly or call LLMs.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

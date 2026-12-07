@@ -1,11 +1,8 @@
 """
-Module: verdicts
 Layer: evals (eval harness — not part of src/)
 Purpose: Persist the raw per-case verdicts of a completed eval run as JSON, so a later
          change to the headline denominator is a recomputation rather than an orphaned
          baseline (DEC-153 §7).
-Dependencies: stdlib only (json, pathlib, typing).
-Used by: runner.py and anti_hallucination_runner.py (--json-out), EVAL-P0.4 baseline.
 Does NOT: import from src/npc_engine/, call any LLM, decide pass/fail (it only records).
 
 Why counts are not enough: both runners report a skipped case as ``passed=True``, so the

@@ -3,8 +3,6 @@ request_observability.py - Request correlation-id, metrics, and structured loggi
 Layer: api
 Purpose: Emit bounded-cardinality request logs/metrics and resolve correlation ids.
 Does NOT: enforce auth, validate idempotency keys, or define the middleware class.
-Dependencies injected: Settings (none directly; operates on Request/Response).
-Used by: auth.middleware (ApiKeyMiddleware.dispatch).
 """
 from __future__ import annotations
 

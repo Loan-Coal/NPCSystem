@@ -1,10 +1,7 @@
 """
-Module: faction_service
 Layer: graph
 Purpose: Session-scoped service that composes faction mutation and query functions.
 Does NOT: implement business logic or validate request payloads.
-Dependencies injected: AsyncSession.
-Used by: npc_engine.api.routes.factions
 """
 
 from __future__ import annotations

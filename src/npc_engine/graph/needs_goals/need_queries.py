@@ -1,11 +1,8 @@
 """
-Module: need_queries
 Layer: graph
 Purpose: Read-only Cypher queries for Need nodes (Phase 7.3 Social Simulation).
          Returns dicts suitable for engine processing.
 Does NOT: write to the graph, call LLMs, or import engine-layer code.
-Dependencies injected: None (pure Cypher, session passed per call).
-Used by: npc_engine.engines.need.need_decay_engine
 """
 
 from __future__ import annotations

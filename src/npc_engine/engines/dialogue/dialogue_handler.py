@@ -5,9 +5,6 @@ Purpose: Per-request dialogue orchestrator; delegates all graph I/O to injected 
 
 Does NOT: implement HTTP transport concerns; hold AsyncSession; open Neo4j sessions.
 
-Dependencies injected: Neo4jDialogueRepository, Neo4jDialogueContextAdapter, Settings, LLMClientProtocol,
-                       EngineModelConfig, SessionStore, EmotionUpdater,
-                       KnowledgeExtractionEngine (optional).
 
 300-LINE WAIVER: This file is the central orchestrator for the dialogue turn pipeline.
 A split would be artificial — all methods belong to a single handler class. The file

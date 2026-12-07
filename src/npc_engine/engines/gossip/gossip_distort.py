@@ -8,7 +8,6 @@ Purpose: Apply a deterministic, hash-seeded distortion strategy to a rumour summ
 
 Does NOT: access databases or external services.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

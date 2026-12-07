@@ -5,7 +5,6 @@ Purpose: Relevance scoring helpers for context tier items.
 
 Does NOT: fetch graph/vector data or enforce token budgets.
 
-Dependencies injected: LLMConfig.
 """
 
 from __future__ import annotations

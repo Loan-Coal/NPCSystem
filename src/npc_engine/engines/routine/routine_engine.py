@@ -1,10 +1,7 @@
 """
-Module: routine_engine
 Layer: engines
 Purpose: Moves active characters to their scheduled locations on each game tick.
 Does NOT: define scheduling intervals, read world state directly, or open sessions.
-Dependencies injected: Neo4jRoutineRepository (via __init__).
-Used by: npc_engine.scheduler.tick_scheduler
 """
 
 from __future__ import annotations

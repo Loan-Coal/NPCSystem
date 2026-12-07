@@ -1,11 +1,8 @@
 """
-Module: subgraph_retriever
 Layer: retrieval
 Purpose: Assembles authoritative Tier A graph context items for an NPC from pre-fetched data.
 Does NOT: query vector stores, serialize final prompt text, or touch Neo4j -- every
           function here is pure assembly over data the caller already fetched.
-Dependencies injected: None.
-Used by: retrieval.context_builder
 """
 
 from __future__ import annotations

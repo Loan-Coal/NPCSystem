@@ -1,13 +1,9 @@
 """
-Module: proactive_memory_reader
 Layer: graph
 Purpose: Read-only Cypher accessor that fetches unshared memories for an NPC,
          implementing MemoryServiceProtocol from the proactive dialogue engine.
 Does NOT: write to the graph, apply distortion, or filter by shared flag (schema waiver: memory.yaml
          has no 'shared' field; every returned memory has shared=False in this slice).
-Dependencies: neo4j.AsyncSession
-Dependencies injected: AsyncSession (per call — no constructor args required).
-Used by: engines.proactive_dialogue.proactive_tick_adapter
 """
 
 from __future__ import annotations

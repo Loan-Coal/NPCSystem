@@ -1,11 +1,7 @@
 """
-Module: output_moderation
 Layer: services
 Purpose: Post-generation check that flags NPC output violating the content rating ceiling.
 Does NOT: raise exceptions or call the LLM; returns a boolean flag for the handler.
-Dependencies injected: blocklist (frozenset[str]) via __init__.
-Dependencies: npc_engine.config, npc_engine.services.input_moderation (BLOCKLISTS)
-Used by: npc_engine.engines.dialogue.dialogue_handler, npc_engine.api.dependencies
 """
 
 from __future__ import annotations

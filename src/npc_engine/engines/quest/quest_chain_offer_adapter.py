@@ -1,17 +1,10 @@
 """
-Module: quest_chain_offer_adapter
 Layer: engines
 Purpose: Adapts QuestOfferService to the minimal QuestOfferServiceProtocol required
          by QuestChainResolver — resolves quest metadata from the graph and synthesises
          a system-level QuestTransitionMeta for chain-triggered offers.
-Dependencies: npc_engine.engines.quest.quest_offer_service,
-              npc_engine.engines.quest.models,
-              npc_engine.engines.ports.quest_port (QuestChainGraphPort),
-              npc_engine.utils.errors.
-Used by: npc_engine.api.dependencies_engines (injected into QuestChainResolver).
 
 Does NOT: call LLMs, implement state machine transitions, or hold a Neo4j session (DEC-122).
-Dependencies injected: offer_service (via __init__), chain_repo (via __init__).
 """
 
 from __future__ import annotations

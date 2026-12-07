@@ -5,7 +5,6 @@ Purpose: Background scheduler for expired idempotency record cleanup.
 
 Does NOT: perform request preflight/replay logic.
 
-Dependencies injected: IdempotencyServiceProtocol.
 """
 from __future__ import annotations
 

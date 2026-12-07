@@ -1,11 +1,7 @@
 """
-Module: story_pacing_queries
 Layer: graph
 Purpose: Read-side Cypher for story pacing — active high-severity quests and recent major events.
 Does NOT: open transactions or write to the graph.
-Dependencies injected: AsyncSession (passed per call)
-Dependencies: neo4j, graph.labels
-Used by: engines/story_pacing/story_pacing_engine
 """
 from __future__ import annotations
 

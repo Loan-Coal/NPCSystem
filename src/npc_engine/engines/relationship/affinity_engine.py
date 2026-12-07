@@ -1,11 +1,8 @@
 """
-Module: affinity_engine
 Layer: engines
 Purpose: Derives a named RelationshipPhase from trust/fear/affection scalars and
          returns a PhaseTransition only when the phase changes.
 Does NOT: perform I/O, call the graph, or invoke LLM services.
-Dependencies injected: None (pure function, no external state).
-Used by: relation_phase_writer (slice 2 call-site wiring).
 """
 
 from __future__ import annotations

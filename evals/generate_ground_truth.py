@@ -1,13 +1,10 @@
 """
-Module: generate_ground_truth
 Layer: evals (eval harness — not part of src/)
 Purpose: Generate one human-readable per-judge ground-truth YAML file under
          evals/ground_truth/ from evals/calibration/labels_v1.jsonl.
          Run once after labels_v1.jsonl changes to refresh the YAML files.
          Never writes to evals/calibration/ (frozen, DEC-316).
          DEC-336, T31.4a.
-Dependencies: calibration (IN_SCOPE_SCORERS), json, pathlib, sys, yaml
-Used by: CLI (python evals/generate_ground_truth.py), T31.4a bootstrap
 """
 
 from __future__ import annotations

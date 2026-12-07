@@ -1,5 +1,4 @@
 """
-Module: planning_repository
 Layer: graph
 Purpose: Neo4j adapter for the planning graph domain. Opens a session per call from the
          injected GraphDB and delegates to need_queries / goal_service / goal_targets_writer
@@ -7,8 +6,6 @@ Purpose: Neo4j adapter for the planning graph domain. Opens a session per call f
          abstraction and hold no session. Swap seam for cache/alternate DB/microservice
          backends (DEC-122 / SEV-24).
 Does NOT: compute urgency/priority, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_goal_formation_engine).
 """
 
 from __future__ import annotations

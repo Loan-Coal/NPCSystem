@@ -1,13 +1,10 @@
 """
-Module: calibration_records
 Layer: evals (eval harness — not part of src/)
 Purpose: Pydantic v2 model for calibration labels and JSONL persistence.
          CalibrationLabel stores the scorer's own verdict, a pre-label from
          the reference model, an optional human verdict for EVAL-P5, and
          (criteria, player_message, observed) display passthrough so a human
          adjudicator can actually see what they are adjudicating against.
-Dependencies: pydantic, stdlib (logging, pathlib, typing)
-Used by: label_runner, adjudicate, calibration (EVAL-P5.2–P5.5)
 """
 
 from __future__ import annotations

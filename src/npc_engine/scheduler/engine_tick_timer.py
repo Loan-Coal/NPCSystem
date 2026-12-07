@@ -1,13 +1,9 @@
 """
-Module: engine_tick_timer
 Layer: engines
 Purpose: Time one engine tick and record its outcome to the status store and the metrics registry.
          (scheduler/ is its own rank-5 layer in check_layers.py; the docstring audit's
          Layer vocabulary calls that 'engines', as every sibling here already does.)
 Does NOT: run engines, decide whether an engine is due, touch Neo4j, or own the tick loop.
-Dependencies: scheduler.engine_status_store, utils.metrics.
-Dependencies injected: EngineStatusStore (optional) is passed to the constructor.
-Used by: scheduler.tick_scheduler
 
 Why this is a class and not two timers
 -------------------------------------

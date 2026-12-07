@@ -1,13 +1,9 @@
 """
-Module: label_adequacy
 Layer: evals (eval harness — not part of src/)
 Purpose: Count-based policy deciding whether a scorer's human labels can support a
          kappa estimate at all. Encodes policy as a function so a scorer's kappa is
          never computed — let alone printed or trended — from a label set the
          cluster bootstrap cannot support (DEC-260).
-Dependencies: calibration_records (CalibrationLabel), dataclasses, typing
-Used by: evals/calibration.py (run_calibration), scripts/gates/check_label_adequacy.py,
-         tests/unit/evals/test_label_adequacy.py
 """
 
 from __future__ import annotations

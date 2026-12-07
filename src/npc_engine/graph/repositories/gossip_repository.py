@@ -1,5 +1,4 @@
 """
-Module: gossip_repository
 Layer: graph
 Purpose: Neo4j adapter for the gossip graph domain. Opens a session per call from the
          injected GraphDB and delegates to gossip_queries (pair selection), gossip_batch_queries
@@ -8,8 +7,6 @@ Purpose: Neo4j adapter for the gossip graph domain. Opens a session per call fro
          (pair weighting). The log_gossip method encapsulates the optimistic-concurrency
          retry (CAS) that previously lived in engines/gossip/edge_updater.py.
 Does NOT: apply distortion logic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_gossip_handler).
 """
 
 from __future__ import annotations

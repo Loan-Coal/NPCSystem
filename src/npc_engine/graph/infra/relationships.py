@@ -1,11 +1,7 @@
 """
-Module: relationships
 Layer: graph
 Purpose: Relationship type constants for Cypher query composition.
 Does NOT: contain query logic; purely declarative string constants.
-Dependencies injected: none
-Dependencies: none
-Used by: graph/* query modules
 """
 from __future__ import annotations
 

@@ -1,11 +1,7 @@
 """
-Module: location_graph_queries
 Layer: graph
 Purpose: Graph queries for location connectivity — CONNECTS_TO edges and shortest-path traversal.
 Does NOT: perform authentication or domain logic.
-Dependencies: neo4j AsyncSession
-Dependencies injected: AsyncSession (per call).
-Used by: api/routes/location_graph, engines (future travel/supply-line queries)
 """
 
 from __future__ import annotations

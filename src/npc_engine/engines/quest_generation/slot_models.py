@@ -1,13 +1,7 @@
 """
-Module: slot_models
 Layer: engines
 Purpose: Frozen dataclasses for quest slot definitions, fills, and generation results.
 Does NOT: validate fills against the graph or call LLMs.
-Dependencies: None.
-Dependencies injected: None.
-Used by: npc_engine.engines.quest_generation.slot_validator,
-         npc_engine.engines.quest_generation.quest_generation_engine,
-         npc_engine.engines.quest_generation.template_loader
 """
 
 from __future__ import annotations

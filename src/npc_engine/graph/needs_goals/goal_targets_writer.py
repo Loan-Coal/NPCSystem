@@ -1,11 +1,7 @@
 """
-Module: goal_targets_writer
 Layer: graph
 Purpose: Write GOAL_TARGETS edges between Goal nodes and their target nodes (location, etc.).
-Dependencies: neo4j.AsyncSession
-Used by: npc_engine.engines.planning.goal_former
 Does NOT: implement business logic, validate inputs beyond type hints, or call LLMs.
-Dependencies injected: AsyncSession (passed per call).
 """
 
 from __future__ import annotations

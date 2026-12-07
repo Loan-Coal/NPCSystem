@@ -1,12 +1,9 @@
 """
-Module: admission_control
 Layer: engines
 Purpose: Two-class LLM admission gate — interactive (dialogue, proactive) pre-empts
          background (tick-originated) callers. Background calls are shed, not queued,
          while any interactive call is pending or active.
 Does NOT: perform generation, shape requests, or log. One arbitration point per SRP.
-Dependencies injected: asyncio event loop (implicit).
-Used by: engines.llm.factory (wraps every adapter at creation time).
 """
 from __future__ import annotations
 

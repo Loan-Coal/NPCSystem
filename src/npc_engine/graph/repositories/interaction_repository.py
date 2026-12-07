@@ -1,5 +1,4 @@
 """
-Module: interaction_repository
 Layer: graph
 Purpose: Neo4j adapter for the interaction graph domain. Opens a session per call from the
          injected GraphDB and delegates to quest_writer / quest_queries /
@@ -7,8 +6,6 @@ Purpose: Neo4j adapter for the interaction graph domain. Opens a session per cal
          on the InteractionGraphPort abstraction and hold no session for their reads.
          Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: mutate quest state, contain handler/verifier logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_interaction_graph_repo).
 """
 
 from __future__ import annotations

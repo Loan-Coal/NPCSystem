@@ -1,12 +1,9 @@
 """
-Module: context_score_extractors
 Layer: retrieval
 Purpose: Read the four relevance signals -- recency, severity, relation, quest -- and the
          proximity hop count, out of one context item's key and serialized payload.
 Does NOT: rank, weight, combine, fetch, or serialize. Every function here answers one
           question about one item and returns a ratio in [0, 1].
-Dependencies injected: none -- the declaration table is imported data, values are passed in.
-Used by: retrieval.context.context_scoring (which combines these into a candidate).
 
 Split out of context_scoring.py when that file passed the 300-line cap. The seam is real
 rather than arbitrary: everything here is a pure function of (key, payload text), and

@@ -1,12 +1,8 @@
 """
-Module: gossip_batch_queries
 Layer: graph
 Purpose: Batched Cypher queries for gossip tick processing — reduces N+1 round-trips
          to 2 session.run calls per tick (one read, one write).
 Does NOT: open transactions; each function accepts an AsyncSession from the caller.
-Dependencies injected: AsyncSession (passed per call)
-Dependencies: neo4j
-Used by: engines/gossip/gossip_handler
 """
 from __future__ import annotations
 

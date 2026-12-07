@@ -1,13 +1,10 @@
 """
-Module: political_repository
 Layer: graph
 Purpose: Neo4j adapter for the political graph domain. Opens a session per operation
          from the injected GraphDB and delegates to political_queries and the political
          writers, so the political engines depend on the abstraction and hold no session.
          Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: decide succession/agendas, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_advanced.politics.get_succession_engine).
 """
 
 from __future__ import annotations

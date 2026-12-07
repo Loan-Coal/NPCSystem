@@ -1,14 +1,10 @@
 """
-Module: scheme_reader
 Layer: graph
 Purpose: Read-only queries over Scheme nodes — per-NPC active schemes (cap check),
          all active schemes with step counts (advance tick), and discoverable
          schemes (detection tick). Split from scheme_writer to keep each module
          single-responsibility and under the 300-line limit.
 Does NOT: call LLMs, import from engines, mutate the graph, or manage transactions.
-Dependencies injected: AsyncSession (per call — stateless).
-Used by: engines/scheming/scheming_engine.py, engines/scheming/scheme_advance_tick.py,
-         engines/investigation/scheme_detection_tick.py.
 """
 
 from __future__ import annotations

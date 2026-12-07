@@ -5,7 +5,6 @@ Purpose: FastAPI middleware that enforces API key auth on protected routes.
 
 Does NOT: execute route business logic.
 
-Dependencies injected: Settings.
 """
 from __future__ import annotations
 

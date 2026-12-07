@@ -1,11 +1,7 @@
 """
-Module: __main__
 Layer: evals (evaluation harness — standalone, outside the npc_engine layer model)
 Purpose: Single verb-dispatch entry point for the eval harness (`python -m evals <verb>`),
          so every runner is reachable through one CLI instead of seven make targets.
-Dependencies: stdlib only (argparse, importlib, sys, pathlib). Verb targets are imported
-              lazily, never at module import.
-Used by: Makefile eval targets (EVAL-P6.3), tests/unit/evals/test_cli_dispatch.py.
 
 Two import styles coexist in evals/. `retrieval_runner` uses package-absolute imports
 (`from evals import ...`); every other runner uses flat imports (`import matchers`) that

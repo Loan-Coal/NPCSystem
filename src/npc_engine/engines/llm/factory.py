@@ -3,8 +3,6 @@ factory.py - Creates LLM adapter instances from per-engine config.
 Layer: engines
 Purpose: Pure dispatcher registry for LLM backend constructors keyed by name.
 Does NOT: define any backend-specific build logic or import adapter modules directly.
-Dependencies injected: Settings, EngineModelConfig.
-Used by: api.dependencies, engines.llm_config_models (backend validation).
 
 Extension point (OCP): add a new local/remote LLM backend by writing an adapter
 module that calls register_backend("name", ctor) at import time, then importing

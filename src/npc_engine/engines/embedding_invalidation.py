@@ -5,7 +5,6 @@ Purpose: Shared helper for best-effort embedding invalidation.
 
 Does NOT: decide business behavior when invalidation fails.
 
-Dependencies injected: Embedding index instance and logger.
 """
 
 from __future__ import annotations

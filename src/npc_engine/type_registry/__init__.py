@@ -6,7 +6,6 @@ Public surface: (list re-exports here)
 
 Does NOT: perform graph writes or execute request-time business logic.
 
-Dependencies injected: None (package init re-exports public API).
 """
 
 from __future__ import annotations

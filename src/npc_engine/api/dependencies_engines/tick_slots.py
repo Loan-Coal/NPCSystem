@@ -1,12 +1,9 @@
 """
-Module: dependencies_engines.tick_slots
 Layer: api
 Purpose: Singleton factory providers for tick-scheduler slot adapters —
          proactive dialogue, intent formation, player model, director, scheming,
          memory decay, goal formation, and reputation; plus the shared queue/readers.
 Does NOT: create session-scoped or per-request dependencies.
-Dependencies injected: infra singletons + core submodule (get_event_handler, get_memory_engine).
-Used by: api.dependencies_engines (package __init__).
 """
 
 from __future__ import annotations

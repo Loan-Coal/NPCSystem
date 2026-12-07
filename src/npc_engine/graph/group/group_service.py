@@ -1,11 +1,7 @@
 """
-Module: group_service
 Layer: graph
 Purpose: Functions for creating and managing Group nodes and membership edges.
 Does NOT: implement business logic, validate request payloads, or call LLMs.
-Dependencies: graph.group_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.clique.clique_formation_engine, npc_engine.api.routes.groups
 """
 
 from __future__ import annotations

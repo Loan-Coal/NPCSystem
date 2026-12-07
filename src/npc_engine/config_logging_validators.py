@@ -1,11 +1,7 @@
 """
-Module: config_logging_validators
 Layer: config
 Purpose: Pure validators that gate verbose/sensitive logging settings to dev only (L1-12).
 Does NOT: read from environment, instantiate Settings, or perform I/O.
-Dependencies: None.
-Dependencies injected: None.
-Used by: config.Settings (production-logging model validator), test_config_validators.
 """
 
 from __future__ import annotations

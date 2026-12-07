@@ -1,5 +1,4 @@
 """
-Module: routine_repository
 Layer: graph
 Purpose: Neo4j adapter for the routine graph domain. Opens a session per operation from
          the injected GraphDB and delegates to graph.routine_queries and
@@ -7,8 +6,6 @@ Purpose: Neo4j adapter for the routine graph domain. Opens a session per operati
          holds no session. Swap seam for cache/alternate DB/microservice backends
          (DEC-122 / SEV-24).
 Does NOT: resolve schedules, contain engine logic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_routine_engine).
 """
 
 from __future__ import annotations

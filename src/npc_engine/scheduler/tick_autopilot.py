@@ -1,10 +1,7 @@
 """
-Module: tick_autopilot
 Layer: engines
 Purpose: Background task that autonomously advances the world clock at a fixed wall-clock interval.
 Does NOT: implement per-engine tick logic or modify game state directly.
-Dependencies injected: _GraphDbProtocol (graph_db), TickScheduler (tick_scheduler), TickBudgetGuard (budget_guard).
-Used by: api.main (lifespan background task).
 """
 
 from __future__ import annotations

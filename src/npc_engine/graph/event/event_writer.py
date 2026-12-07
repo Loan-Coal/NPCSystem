@@ -5,7 +5,6 @@ Purpose: Writes Event nodes and participation edges to Neo4j.
 
 Does NOT: orchestrate event generation logic.
 
-Dependencies injected: AsyncManagedTransaction.
 """
 from __future__ import annotations
 

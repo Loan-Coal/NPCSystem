@@ -1,13 +1,10 @@
 """
-Module: world_state_repository
 Layer: graph
 Purpose: Neo4j adapter for the shared world-state graph domain. Opens a session per
          operation from the injected GraphDB and delegates to world_state_reader /
          world_state_writer, so engines depend on the abstraction and hold no session.
          Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: derive pacing/multipliers, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (engines that read/write world state).
 """
 
 from __future__ import annotations

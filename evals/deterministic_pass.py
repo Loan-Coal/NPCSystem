@@ -1,13 +1,9 @@
 """
-Module: deterministic_pass
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: Wires the entity and knowledge scorers into a single offline scoring pass
          over a cached transcript. Accepts a GenerationRecord sequence and pre-loaded
          vocabulary artifacts; emits aggregate entity-rate and knowledge-rate with no
          network calls to Ollama or any LLM backend.
-Dependencies: entity_scorer, knowledge_scorer, graph_vocabulary, eval_records,
-              pydantic v2, argparse, pathlib, sys, typing
-Used by: make eval-score (CLI entry point); tests/unit/evals/test_deterministic_pass.py
 
 Documented scope:
 - Entity scoring: whole-word alias-table matching; pronouns and unnamed fabrications

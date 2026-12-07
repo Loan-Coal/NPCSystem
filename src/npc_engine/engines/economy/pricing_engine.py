@@ -1,11 +1,7 @@
 """
-Module: pricing_engine
 Layer: engines
 Purpose: Pure deterministic price computation for items given location, events, and faction status.
 Does NOT: perform I/O, query the graph, or persist any state.
-Dependencies: npc_engine.engines.economy.pricing_rules_loader
-Dependencies injected: PricingRules (via constructor).
-Used by: npc_engine.engines.economy.trade_engine, npc_engine.api.routes.economy
 """
 
 from __future__ import annotations

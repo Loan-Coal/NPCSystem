@@ -1,12 +1,8 @@
 """
-Module: gossip_write_queries
 Layer: graph
 Purpose: Write-side Cypher for gossip — knowledge propagation, secret propagation,
          and relation-log optimistic CAS writes.
 Does NOT: open transactions; each function accepts an AsyncSession from the caller.
-Dependencies injected: AsyncSession (passed per call)
-Dependencies: neo4j, graph.labels, graph.relationships
-Used by: engines/gossip/edge_updater
 """
 from __future__ import annotations
 

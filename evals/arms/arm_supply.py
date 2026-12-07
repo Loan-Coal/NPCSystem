@@ -1,14 +1,9 @@
 """
-Module: arm_supply
 Layer: evals (eval harness — not part of src/)
 Purpose: `make eval-supply-report`. Measures, per NPC, how much SUPPLY each ceiling knob
          is bounded by, and says whether that knob can be an A/B arm at all — before one
          is declared, rather than after a probe finds it inert.
 Does NOT: assemble context, call an LLM, judge anything, or declare an arm.
-Dependencies injected: the roster and the default ceiling are arguments; every npc_engine
-         import goes through engine_adapter (DEC-147 §2).
-Used by: make eval-supply-report; the numbers it prints are what
-         `retrieval_profile_exposure:` in llm_config.yaml records.
 
 WHY THIS EXISTS (DEC-214)
 

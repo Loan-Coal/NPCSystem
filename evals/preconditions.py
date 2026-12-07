@@ -1,11 +1,8 @@
 """
-Module: preconditions
 Layer: evals (eval harness — not part of src/)
 Purpose: Reusable clean-state + precondition guard for eval runs — reset world_state
          to a declared baseline, ensure the player node exists, and assert required
          nodes/edges are present before any case is scored.
-Dependencies: datetime, typing, pydantic, httpx (via the injected client only).
-Used by: evals/runner.py, evals/anti_hallucination_runner.py, e2e clean_world fixture.
 Does NOT: import from src/npc_engine/ (keeps evals/ src-free), call any LLM.
 
 Closes the ISSUE-119 contamination half (no world reset) and makes the harness

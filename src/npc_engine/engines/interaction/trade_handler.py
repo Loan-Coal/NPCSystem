@@ -1,12 +1,9 @@
 """
-Module: trade_handler
 Layer: engines
 Purpose: Processes trade interaction proposals — opens NegotiationSessions and
          evaluates move grammar (currency_offer, defer_payment, invalid moves).
 Does NOT: write to the graph, call LLM, or perform HTTP.
          Graph debt-edge write for defer_payment is delegated to the route layer.
-Dependencies injected: NegotiationStore, center_price (caller computes via PricingEngine).
-Used by: api.routes.interaction
 """
 
 from __future__ import annotations

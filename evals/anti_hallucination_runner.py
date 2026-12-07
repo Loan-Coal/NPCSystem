@@ -1,10 +1,7 @@
 """
-Module: anti_hallucination_runner
 Layer: evals (eval harness — not part of src/)
 Purpose: Run evals/cases/anti_hallucination_demo.json against the live engine
          and report grounded/refusal/hallucination metrics.
-Dependencies: httpx, json, logging, pathlib, argparse, sys, pydantic
-Used by: Makefile eval-anti-hallucination target, CI
 Does NOT: import from src/npc_engine/, modify graph state
 """
 

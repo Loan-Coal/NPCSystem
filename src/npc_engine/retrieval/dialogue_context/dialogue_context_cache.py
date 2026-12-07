@@ -22,7 +22,6 @@ a dict nothing ever wrote to.
 The dynamic tier (emotion snapshot, session turns, RAG results) is never cached.
 
 Does NOT: connect to Redis or any external cache backend.
-Dependencies injected: None.
 """
 from __future__ import annotations
 

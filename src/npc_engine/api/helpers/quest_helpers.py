@@ -1,12 +1,7 @@
 """
-Module: quest_helpers
 Layer: api
 Purpose: Private helpers for the quest lifecycle route handlers.
 Does NOT: define route handlers or access Neo4j directly.
-Dependencies: fastapi, npc_engine.api.route_helpers, npc_engine.config,
-              npc_engine.engines.quest.models, npc_engine.utils.errors
-Dependencies injected: none (pure helpers, all params passed per-call).
-Used by: api.routes.quest
 """
 
 from __future__ import annotations

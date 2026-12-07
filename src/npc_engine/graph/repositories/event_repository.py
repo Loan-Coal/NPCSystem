@@ -1,5 +1,4 @@
 """
-Module: event_repository
 Layer: graph
 Purpose: Neo4j adapter for the event graph domain. Opens a session per call from the
          injected GraphDB and delegates to event_queries / event_emission_service /
@@ -7,8 +6,6 @@ Purpose: Neo4j adapter for the event graph domain. Opens a session per call from
          EventGraphPort abstraction and holds no session. The atomic emit runs its
          run_in_tx unit-of-work inside event_emission_service (DEC-122 / SEV-24).
 Does NOT: select templates, match disruption rules, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_event_handler).
 """
 
 from __future__ import annotations

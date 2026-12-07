@@ -1,10 +1,7 @@
 """
-Module: relation_phase_writer
 Layer: graph
 Purpose: Persists relationship phase and phase start tick to the RELATES_TO edge in Neo4j.
 Does NOT: derive the phase from scalars, validate schema, or call LLM services.
-Dependencies injected: AsyncSession (per call).
-Used by: engines/relationship/affinity_engine (slice 2 call-site wiring).
 """
 
 from __future__ import annotations

@@ -1,11 +1,7 @@
 """
-Module: trade_models
 Layer: engines
 Purpose: Frozen dataclass DTOs for trade offer/result payloads.
 Does NOT: perform I/O or business logic.
-Dependencies: none
-Dependencies injected: None.
-Used by: npc_engine.engines.economy.trade_engine, npc_engine.api.routes.economy
 """
 
 from __future__ import annotations

@@ -1,20 +1,15 @@
 """
-Module: context_receipt
 Layer: retrieval
 Purpose: The receipt of one context assembly — which items actually REACHED the model,
          what each tier spent, and whether the prompt budget trimmed anything. Retrieval
          precision measured over what the retriever RANKED and precision measured over
          what SURVIVED the budget are different numbers; without this record only the
          first is observable.
-Dependencies: pydantic; context_merger (MergedContext), context_utils (estimate_tokens)
-Used by: context_builder (produces one per assembly), engines.dialogue (carries it on the
-         response), evals/generate_runner (stores it on every transcript record)
 
 Does NOT: retrieve, rank, serialize, or mutate context — it only describes an assembly
 that already happened. Lives in its own module because context_builder.py is past the
 300-line cap and must not grow.
 
-Dependencies injected: None — every input is passed per call; nothing is read from
 module-level state, Settings, or the graph.
 """
 

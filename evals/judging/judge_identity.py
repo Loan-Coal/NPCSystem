@@ -1,13 +1,10 @@
 """
-Module: judge_identity
 Layer: evals (eval harness — not part of src/)
 Purpose: Resolve which judge actually scored a generation directory, for
          comparability checks between A/B arms. Prefers run_status.json (written
          by every pass since DEC-189, and a record of what really ran) over
          meta.json's config.judge_model (a generation-time snapshot that cannot
          distinguish a single-judge pass from a panel pass).
-Dependencies: json, pathlib
-Used by: compare._read_run_meta
 Does NOT: score records, decide verdicts, import from src/npc_engine/
 
 WHY THIS EXISTS (ISSUE-185)

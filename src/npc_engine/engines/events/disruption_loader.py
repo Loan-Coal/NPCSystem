@@ -1,10 +1,7 @@
 """
-Module: disruption_loader
 Layer: engines
 Purpose: Dataclass and YAML loader for routine-disruption rules triggered by events.
 Does NOT: execute any disruption logic or write to the graph.
-Dependencies injected: None.
-Used by: npc_engine.engines.events.event_handler
 """
 
 from __future__ import annotations

@@ -1,13 +1,10 @@
 """
-Module: emotion_repository
 Layer: graph
 Purpose: Neo4j adapter for the emotion write-through domain. Opens a session per call
          from the injected GraphDB and delegates to EmotionGraphWriter, so EmotionUpdater
          depends on the EmotionGraphPort abstraction and holds no session. Swap seam for
          cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: compute emotion values, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_stores.get_emotion_updater).
 """
 
 from __future__ import annotations

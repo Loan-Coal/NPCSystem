@@ -1,12 +1,9 @@
 """
-Module: relation_reader
 Layer: graph
 Purpose: Session-scoped read service for RELATES_TO edge scalars (trust, fear, affection).
          Wraps the existing get_relation_values query function behind a session interface
          so callers never open their own transactions.
 Does NOT: mutate graph state, call LLM services, or derive higher-level standing values.
-Dependencies injected: neo4j.AsyncSession (caller-managed via FastAPI DI).
-Used by: npc_engine.api.routes.relationship
 """
 
 from __future__ import annotations

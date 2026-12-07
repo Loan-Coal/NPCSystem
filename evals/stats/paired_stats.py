@@ -1,11 +1,8 @@
 """
-Module: paired_stats
 Layer: evals (utility)
 Purpose: Paired case-level McNemar significance test for comparing two eval runs.
          mcnemar_exact computes the exact binomial two-sided p-value; paired_compare
          reduces two CaseStat tuples to a PairedResult verdict.
-Dependencies: math (stdlib), pydantic, case_stats (evals/)
-Used by: compare (evals/compare.py — EVAL-P8.2)
 """
 
 from __future__ import annotations

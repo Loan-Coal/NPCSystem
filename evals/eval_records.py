@@ -1,14 +1,9 @@
 """
-Module: eval_records
 Layer: evals (eval harness — not part of src/)
 Purpose: Persistence for the two-phase generate→judge eval pipeline — write and
          read v2 transcripts and generation directories. The record models
          themselves live in transcript_models and are re-exported here, so this
          module remains the single import site every caller already uses.
-Dependencies: pydantic, stdlib (json, pathlib, datetime, typing), run_config,
-         transcript_models
-Used by: generate_runner, judge_runner, deterministic_records, e2e/scenarios/conftest
-         (persist_scenario_records)
 """
 
 from __future__ import annotations

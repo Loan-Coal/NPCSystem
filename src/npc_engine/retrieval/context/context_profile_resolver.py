@@ -1,16 +1,11 @@
 """
-Module: context_profile_resolver
 Layer: retrieval
 Purpose: Resolve the RetrievalProfile a dialogue turn runs under, from the per-request
          override, the deployment default, and the engine's declared registry.
-Dependencies: npc_engine.config (Settings), npc_engine.schema.context_config_models
-              (LLMConfig), npc_engine.schema.retrieval_profile_models
-Used by: context_builder (profile resolution and the receipt's profile name)
 
 Does NOT: perform retrieval or touch the graph. Lives in its own module because
 context_builder.py is already past the 300-line cap and must not grow.
 
-Dependencies injected: Settings and LLMConfig are passed in per call; nothing is read
 from module-level state.
 
 Precedence is request > deployment default > built-from-Settings fallback. The fallback

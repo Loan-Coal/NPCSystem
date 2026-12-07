@@ -1,12 +1,9 @@
 """
-Module: service
 Layer: engines
 Purpose: Idempotency decision engine backed by a sessionless storage protocol.
          IdempotencyService delegates all Neo4j I/O to IdempotencyStoreProtocol whose
          concrete adapter (Neo4jIdempotencyRepository) owns its sessions (DEC-122 / SEV-24).
 Does NOT: open Neo4j sessions, parse HTTP headers directly, or hold a GraphDB.
-Dependencies injected: Settings + IdempotencyStoreProtocol (constructor).
-Used by: api/auth/idempotency_middleware.py.
 """
 
 from __future__ import annotations

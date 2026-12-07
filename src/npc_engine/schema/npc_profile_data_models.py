@@ -1,11 +1,8 @@
 """
-Module: npc_profile_data_models
 Layer: config
 Purpose: The named container for one NPC's per-turn profile reads, replacing a raw 9-tuple
          that was unpacked positionally and cached opaquely.
 Does NOT: perform the reads, cache anything, or validate graph payload contents.
-Dependencies injected: none -- values are supplied by the caller.
-Used by: retrieval.context.context_builder and the partial dialogue-context cache.
 """
 
 from __future__ import annotations

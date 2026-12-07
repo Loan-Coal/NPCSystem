@@ -1,12 +1,9 @@
 """
-Module: emotion_bootstrap_repository
 Layer: graph
 Purpose: Neo4j adapter for the EmotionBootstrapGraphPort. Opens a session per call
          from the injected GraphDB and delegates to graph/emotion_reader.get_emotion_fields,
          so EmotionBootstrapper holds no AsyncSession at startup (DEC-122 / SEV-24).
 Does NOT: compute emotion arithmetic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: main.py lifespan (startup wiring).
 """
 
 from __future__ import annotations

@@ -1,11 +1,7 @@
 """
-Module: treaty_service
 Layer: graph
 Purpose: Create, read, expire, and break Treaty nodes with mechanical condition checking.
 Does NOT: call LLMs directly (LLM eval is delegated to the caller engine).
-Dependencies injected: AsyncSession.
-Dependencies: graph.treaty_queries
-Used by: npc_engine.api.routes.treaties (read path only; writer engine removed T3.2)
 """
 
 from __future__ import annotations

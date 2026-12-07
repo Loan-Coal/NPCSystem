@@ -1,10 +1,7 @@
 """
-Module: embedding_sync_queries
 Layer: graph
 Purpose: Cypher queries for the embedding reconciliation worker — select stale nodes and write embeddings.
 Does NOT: encode text or call external services.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: retrieval.embedding_reconciler
 """
 from __future__ import annotations
 

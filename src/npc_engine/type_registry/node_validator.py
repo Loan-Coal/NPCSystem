@@ -5,7 +5,6 @@ Purpose: Validates and normalises node property dicts against TypeRegistry model
 
 Does NOT: write to the graph or enforce business rules.
 
-Dependencies injected: TypeRegistry.
 """
 
 from __future__ import annotations

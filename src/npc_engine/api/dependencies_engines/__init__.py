@@ -6,10 +6,7 @@ Purpose: Per-engine-family singleton factory providers for core domain engines,
          (core, quest, tick_slots) by ISSUE-105. get_tick_scheduler is defined here
          because it assembles all submodule singletons.
 Does NOT: define factories in this file other than get_tick_scheduler — delegates to submodules.
-Dependencies injected: none (re-exporter); get_tick_scheduler assembles the full scheduler.
 Public surface: all get_* names from core, quest, tick_slots, plus get_tick_scheduler.
-Used by: api.routes.quest, api.routes.dialogue,
-         api.routes.dialogue_ws, api.dependencies, api.dependencies_stores, api.main.
 """
 
 from __future__ import annotations

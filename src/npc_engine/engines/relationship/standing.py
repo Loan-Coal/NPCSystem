@@ -1,12 +1,9 @@
 """
-Module: standing
 Layer: engines
 Purpose: Pure functions derive_standing + nudge_standing for the relationship affinity engine.
          Converts a (trust, fear, affection) vector into one of five named Standing bands,
          and nudges that band by one step based on faction reputation (DEC-358).
 Does NOT: perform I/O, call the graph, or invoke LLM services.
-Dependencies injected: None (pure function, no external state).
-Used by: npc_engine.api.routes.relationship, npc_engine.engines.dialogue.prompt_builder_standing.
 """
 
 from __future__ import annotations

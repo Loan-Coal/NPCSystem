@@ -5,7 +5,6 @@ Purpose: Context assembly, scoring, compression, serialisation, and budget enfor
 Public surface: ContextItem, MergedContext, merge_context, estimate_tokens, serialize_json, parse_node_identity, CHARS_PER_TOKEN_ESTIMATE, _LOW_VALUE_FIELDS, COMPRESSION_SUFFIX, ContextCompressionCache, fill_to_budget, EmbeddingIndexProtocol, build_serialized_context, build_serialized_context_with_receipt,
 ContextRelevanceCandidate, rank_context_candidates, rank_tier_items, serialize_context, enforce_final_serialized_budget_with_context, ContextReceipt, TierSpend, build_context_receipt.
 Does NOT: access Neo4j directly or call LLMs.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

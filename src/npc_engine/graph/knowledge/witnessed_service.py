@@ -1,11 +1,7 @@
 """
-Module: witnessed_service
 Layer: graph
 Purpose: Functions for recording and querying WITNESSED edges (character observation records).
 Does NOT: implement business logic, validate request payloads, or call LLMs.
-Dependencies: graph.witnessed_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.events.event_handler, npc_engine.api.routes.witnessed
 """
 
 from __future__ import annotations

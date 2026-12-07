@@ -5,7 +5,6 @@ Purpose: Typed models for machine-readable engine contracts.
 
 Does NOT: load contract files from disk.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

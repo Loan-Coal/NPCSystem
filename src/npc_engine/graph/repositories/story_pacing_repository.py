@@ -1,13 +1,10 @@
 """
-Module: story_pacing_repository
 Layer: graph
 Purpose: Neo4j adapter for the story-pacing graph reads. Opens a session per operation
          from the injected GraphDB and delegates to story_pacing_queries, so
          StoryPacingEngine depends on the abstraction and holds no session. Swap seam for
          cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: compute pacing multipliers, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_story_pacing_engine).
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
 """
-Module: migration_state_models
 Layer: graph
 Purpose: The typed record of one schema migration having been applied or reverted.
 Does NOT: execute Cypher, open a session, or decide when a migration runs.
-Dependencies injected: None (pure data model).
-Used by: graph.infra.migration_state_writer, scripts/migrations/*
 """
 
 from __future__ import annotations

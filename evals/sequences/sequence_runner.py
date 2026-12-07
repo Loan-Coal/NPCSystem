@@ -1,5 +1,4 @@
 """
-Module: sequence_runner
 Layer: evals (eval harness — not part of src/)
 Purpose: Run one promoted scenario k times with world reset before each repetition,
          recording per-repetition outcome, wall-clock duration, and the reset's
@@ -13,8 +12,6 @@ Purpose: Run one promoted scenario k times with world reset before each repetiti
          does not fit ScenarioFn's `() -> bool`). run_sequence forwards whatever
          metrics its records carry into sequence_stat so the field is never
          silently dropped, even though no ScenarioFn populates it today.
-Dependencies: time (stdlib), typing, pydantic, sequence_fidelity, sequence_records (evals/)
-Used by: evals/sequence_rates.py (EVAL-P12.4)
 Does NOT: import from src/npc_engine/, call the NPC engine directly.
 """
 

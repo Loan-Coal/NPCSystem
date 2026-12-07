@@ -1,13 +1,10 @@
 """
-Module: tts.factory
 Layer: engines
 Purpose: Registry + factory for TTSClientProtocol backends. New backends register
          via register_tts_backend(name, ctor) without editing existing code (OCP).
          build_tts_client dispatches via the registry, returning None when TTS is
          disabled. Mirrors the LLM register_backend() pattern in engines/llm/factory.py.
 Does NOT: implement any TTS synthesis; delegates to adapter constructors.
-Dependencies injected: Settings (TTS_ENABLED, TTS_BACKEND, PIPER_BASE_URL, etc.).
-Used by: api/dependencies.get_tts_client.
 """
 
 from __future__ import annotations

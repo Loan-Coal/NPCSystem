@@ -1,14 +1,9 @@
 """
-Module: evals.dashboard.headline
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: Render the paired-rates headline card for the run detail page (EVAL-P13.2).
          Computes LLM-judge and deterministic pass rates with Wilson 95% CIs, reads
          calibration kappas, and gates the LLM-judge rate behind the EVAL-P11.1
          publication policy (scorer_trust_policy.check_publication).
-Dependencies: html, json, pathlib (stdlib), calibration (_kappa_from_matrix,
-              UndefinedKappaError, kappa_interval, BOOTSTRAP_*), calibration_records
-              (CalibrationLabel), rate_stats (wilson_interval), scorer_trust_policy.
-Used by: evals.dashboard.app (GET /runs/{gen_id} route).
 """
 
 from __future__ import annotations

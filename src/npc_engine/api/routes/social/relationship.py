@@ -1,11 +1,8 @@
 """
-Module: relationship
 Layer: api
 Purpose: HTTP route for reading derived relationship standing between two NPCs.
          Returns the named Standing band plus raw trust/fear/affection scalars.
 Does NOT: execute Cypher directly; delegates to RelationReader (graph layer).
-Dependencies injected: RelationReader via FastAPI Depends.
-Used by: npc_engine.main (registered at API_V1_PREFIX)
 """
 
 from __future__ import annotations

@@ -6,7 +6,6 @@ Public surface: (list re-exports here)
 
 Does NOT: run dialogue orchestration.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

@@ -1,15 +1,10 @@
 """
-Module: intent_port
 Layer: engines
 Purpose: Structural Protocol for the proactive-dialogue intent graph domain (trigger reads
          + the PendingIntent queue writes) so the agenda intent engines depend on one
          abstraction and hold no Neo4j session (DEC-122 / SEV-24).
 Does NOT: open sessions, run Cypher, score intents, or import graph functions (only the
           ConversationIntent / Settings domain types passed through to the queue write).
-Dependencies injected: none (pure interface).
-Used by: engines/agenda/conversation_intent_service + engines/agenda/intent_formation_engine;
-         implemented structurally by
-         npc_engine.graph.repositories.intent_repository.Neo4jIntentRepository.
 """
 
 from __future__ import annotations

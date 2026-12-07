@@ -1,13 +1,9 @@
 """
-Module: serve
 Layer: api
 Purpose: Process entry point — runs the public app and the admin app under one event loop.
          Each app gets its own uvicorn.Server; they share the loop so the admin routes
          read the same singleton state as the public app without a second lifespan.
 Does NOT: define routes, middleware, or business logic.
-Dependencies injected: npc_engine.main.create_app, npc_engine.api.router_registry.build_admin_app,
-                       npc_engine.config.get_settings, uvicorn
-Used by: Dockerfile CMD (python -m npc_engine.serve).
 """
 
 from __future__ import annotations

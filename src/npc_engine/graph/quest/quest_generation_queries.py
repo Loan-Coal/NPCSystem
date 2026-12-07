@@ -1,12 +1,8 @@
 """
-Module: quest_generation_queries
 Layer: graph
 Purpose: Cypher read queries for quest generation — character info,
          candidate node IDs, node label validation, and template skill requirements.
 Does NOT: write to the graph, open transactions, or call LLMs.
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.quest_generation.quest_generation_engine,
-         npc_engine.engines.quest_generation.slot_validator
 """
 
 from __future__ import annotations

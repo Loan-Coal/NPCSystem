@@ -1,5 +1,4 @@
 """
-Module: api_seeder
 Layer: api (tooling, not application code)
 Purpose: World seed via the publicly-exposed HTTP API. All resources use their
          typed admin endpoints (/v1/admin/beliefs, /v1/admin/goals, etc.) rather
@@ -7,9 +6,6 @@ Purpose: World seed via the publicly-exposed HTTP API. All resources use their
          is only used where no typed endpoint exists (Location, Character, Event,
          and raw structural edges).
 Does NOT: connect to Neo4j directly.
-Dependencies: npc_engine.utils.logging (structured logging only), npc_engine.data.seed_data, npc_engine.data.seed_http.
-Dependencies injected: base_url and api_key via CLI args or env vars.
-Used by: make seed-api, manual tooling.
 
 300-LINE WAIVER: data-seeding tooling — one cohesive idempotent seed flow per
 resource type; a split would scatter the seed contract with no reuse value.

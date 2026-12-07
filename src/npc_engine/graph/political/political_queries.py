@@ -1,13 +1,9 @@
 """
-Module: political_queries
 Layer: graph
 Purpose: Read-only Cypher queries for Phase 7.2 Political Simulation.
          Returns title holders, heirs, agendas, votes, and leverage data.
          Title holders are always queried via HOLDS_TITLE edge — never via a stale field (F2 fix).
 Does NOT: write to the graph, call LLMs, or import engine-layer code.
-Dependencies injected: None (pure Cypher, session passed per call).
-Used by: npc_engine.engines.agenda.agenda_engine,
-         npc_engine.graph.political.political_title_writer, npc_engine.graph.political.political_agenda_writer
 """
 
 from __future__ import annotations

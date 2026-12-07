@@ -1,12 +1,9 @@
 """
-Module: memory_decay_tick
 Layer: engines
 Purpose: Tick-scheduler adapter that runs scheduled forgetting-decay (F1.7): on its
          configured interval it reduces memory vividness via the charge-weighted decay,
          so low-salience, non-pinned memories fade over ticks while high-charge ones persist.
 Does NOT: run Cypher directly (delegates to MemoryEngine), delete memories, or call LLMs.
-Dependencies injected: MemoryEngine, interval (via __init__).
-Used by: scheduler.tick_scheduler (wired via dependencies_engines.py).
 """
 
 from __future__ import annotations

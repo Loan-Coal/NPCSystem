@@ -1,10 +1,7 @@
 """
-Module: trust_queries
 Layer: graph
 Purpose: Read-only Neo4j queries for NPC trust relationships used by the retrieval layer.
 Does NOT: mutate graph state or call LLM services.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: retrieval.context_builder
 """
 
 from __future__ import annotations

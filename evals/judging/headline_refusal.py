@@ -1,10 +1,7 @@
 """
-Module: headline_refusal
 Layer: evals (standalone eval harness, outside the npc_engine layer model)
 Purpose: Decide, per battery, whether an engine rate may be published at all —
          refusing any rate at or below what a canned null responder scores.
-Dependencies: null_baseline (evals/).
-Used by: evals/summary.py (the console and markdown emitters).
 
 The rule (R2.5 step 3c): never publish a headline where engine <= null. A rate that
 a fixed string answering nothing can match is not evidence about the engine; it is

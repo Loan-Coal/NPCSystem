@@ -1,12 +1,8 @@
 """
-Module: retrieval_summary
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: Compute the retrieval-quality headline metric (P@k / R@k / MRR roll-up)
          from a completed retrieval eval run, and persist it beside the run's other
          artifacts. Computation is pure; write_retrieval_metrics is the only I/O.
-Dependencies: stdlib only (dataclasses, json, pathlib).
-Used by: retrieval_runner.py (console output + persistence), report.py (markdown summary
-         section), scripts/gates/record_trend_and_gate.py (reads the persisted artifact).
 """
 
 from __future__ import annotations

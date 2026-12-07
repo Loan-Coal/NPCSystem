@@ -1,11 +1,7 @@
 """
-Module: engine_status_store
 Layer: engines
 Purpose: In-memory per-engine status tracking: last-run tick id, last error, and working set size.
 Does NOT: persist data to Neo4j or perform I/O of any kind.
-Dependencies injected: none (standalone value object)
-Dependencies: pydantic (BaseModel, ConfigDict), utils.metrics (gauge emission)
-Used by: tick_scheduler (writes), api.routes.clock (reads via TickScheduler.engine_status)
 """
 
 from __future__ import annotations

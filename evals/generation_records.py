@@ -1,5 +1,4 @@
 """
-Module: generation_records
 Layer: evals (eval harness — not part of src/)
 Purpose: Build GenerationRecords for one case's expectations — judge records
          (tone_judge/liveness_judge/affirms_judge/commits_judge) and, via
@@ -7,10 +6,6 @@ Purpose: Build GenerationRecords for one case's expectations — judge records
          covered matcher kind (EVAL-P6.1). Split out of generate_runner.py to keep
          that module under the 300-line cap: generate_runner owns the HTTP collection
          loop and CLI; this module owns "given a case + response, build its records".
-Dependencies: typing; matchers (_AFFIRMATION_CRITERIA_TMPL, _REFUSAL_CRITERIA),
-         eval_records (GenerationRecord), deterministic_records, runner
-         (_expected_with_guards)
-Used by: generate_runner (collect_records' per-case helpers)
 Does NOT: call /v1/dialogue, call the LLM judge, modify graph state
 """
 

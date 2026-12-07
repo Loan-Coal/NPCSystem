@@ -1,10 +1,7 @@
 """
-Module: quest_verification_queries
 Layer: graph
 Purpose: Cypher queries for verifying quest objective completion states.
 Does NOT: validate business logic or call LLMs.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: engines.interaction.quest_verifier
 """
 from __future__ import annotations
 

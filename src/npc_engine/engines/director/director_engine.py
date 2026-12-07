@@ -1,5 +1,4 @@
 """
-Module: director_engine
 Layer: engines
 Purpose: Pure decision function that, given engagement signals (player idle ticks,
          relationship phase, plateau ticks), decides whether to inject a story beat
@@ -7,8 +6,6 @@ Purpose: Pure decision function that, given engagement signals (player idle tick
 Does NOT: call the graph, call the LLM, spawn tasks, or mutate any shared state.
           All graph reads must happen in the caller; signals are passed in as plain values.
           Does NOT wire into the scheduler (slice 2 concern).
-Dependencies injected: None — this is a pure function module; no I/O dependencies.
-Used by: (slice 2) scheduler tick; (tests) tests/unit/test_director_engine.py
 """
 
 from __future__ import annotations

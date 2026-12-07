@@ -1,10 +1,7 @@
 """
-Module: sentence_encoder
 Layer: retrieval
 Purpose: Lazy-loaded sentence-transformers encoder with GPU/CPU auto-detect.
 Does NOT: persist models to disk or perform batch indexing.
-Dependencies injected: None (model loaded via lru_cache on first call).
-Used by: retrieval.embedding_index._embed_text
 """
 
 from __future__ import annotations

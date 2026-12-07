@@ -1,5 +1,4 @@
 """
-Module: battery_trust
 Layer: evals (eval harness — not part of the npc_engine layer model)
 Purpose: Map each published battery to the judge-calibrated scorers whose verdicts
          feed it, and combine each scorer's scorer_trust_policy.check_publication
@@ -11,11 +10,6 @@ Purpose: Map each published battery to the judge-calibrated scorers whose verdic
          evals/headline_refusal.py), so a scorer sitting below the publish threshold
          (e.g. tone_judge at kappa 0.849, CI floor -0.010) still had its battery's rate
          printed unqualified.
-Dependencies: dataclasses, pathlib, calibration (run_calibration), calibration_records
-              (LABELS_FILE, read_calibration_labels), scorer_trust_policy (TrustLevel,
-              PolicyRefusal, check_publication), trend_store (ScorerKappa), typing
-Used by: evals/summary.py (format_summary_lines, format_summary_markdown),
-         evals/report.py (write_report — loads real kappas for the published report)
 """
 
 from __future__ import annotations

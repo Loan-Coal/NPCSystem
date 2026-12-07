@@ -1,11 +1,7 @@
 """
-Module: time_utils
 Layer: graph (world sub-package)
 Purpose: Pure helpers for game-time distance calculation and human-readable time labels.
 Does NOT: read or write graph state; make network or I/O calls; import from graph/ or engines/.
-Dependencies: None — stdlib dataclasses only.
-Dependencies injected: None.
-Used by: world.world_time_service, dialogue context builders (future).
 """
 
 from __future__ import annotations

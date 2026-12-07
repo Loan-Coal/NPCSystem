@@ -1,12 +1,9 @@
 """
-Module: retrieval_runner
 Layer: evals (evaluation harness)
 Purpose: Loads labeled retrieval cases from evals/cases/retrieval_demo.json, runs
          TIER-B VECTOR RETRIEVAL plus the graph KNOWS_ABOUT read for each (npc_id, query)
          pair under a named arm, computes precision@k / recall@k / MRR, and prints a
          summary table. Requires a running Neo4j + populated corpus (make demo-seed).
-Dependencies: evals.engine_adapter (sole gateway to npc_engine), evals.retrieval_matchers
-Used by: make eval-retrieval (python -m evals.retrieval_runner)
 
 WHAT THIS MEASURES, AND WHAT IT DOES NOT (P9)
 It measures RETRIEVAL: the ranked node ids the tier-B vector search and the KNOWS_ABOUT

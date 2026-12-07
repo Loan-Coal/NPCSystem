@@ -1,13 +1,9 @@
 """
-Module: quest_chain_queries
 Layer: graph
 Purpose: Cypher queries for UNLOCKS edge traversal — returns next quest IDs
     that are unlocked by a given quest and outcome, or by a specific player choice.
-Dependencies: neo4j (AsyncSession).
-Used by: npc_engine.engines.quest.quest_chain_resolver
 
 Does NOT: call the LLM, import from engines, or implement business logic.
-Dependencies injected: AsyncSession (per call).
 """
 
 from __future__ import annotations

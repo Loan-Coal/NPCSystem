@@ -1,11 +1,7 @@
 """
-Module: dependencies_advanced.politics
 Layer: api
 Purpose: Singleton factory providers for political/faction engines — agenda.
 Does NOT: create session-scoped or per-request dependencies, or call LLM clients.
-Dependencies injected: per-engine Neo4j graph repositories (political).
-Dependencies: engines.agenda.
-Used by: api.dependencies_advanced (package re-exporter).
 """
 
 from __future__ import annotations

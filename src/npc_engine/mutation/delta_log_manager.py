@@ -5,7 +5,6 @@ Purpose: Pure utilities for relation delta log append and window math.
 
 Does NOT: persist logs or mutate graph edges in storage.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

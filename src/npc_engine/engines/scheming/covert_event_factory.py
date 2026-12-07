@@ -1,12 +1,9 @@
 """
-Module: covert_event_factory
 Layer: engines
 Purpose: Pure builder for the registry-valid covert Event property dict that a
          scheme advance (DEC-107 Option A) links as its next SCHEME_STEP.
 Does NOT: call LLMs, touch Neo4j, validate against the registry, or create UUIDs
           (the caller supplies event_id so the function stays pure/deterministic).
-Dependencies injected: none (stateless free functions).
-Used by: engines/scheming/scheme_advance_tick.py
 """
 
 from __future__ import annotations

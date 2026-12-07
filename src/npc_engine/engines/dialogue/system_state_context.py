@@ -1,11 +1,7 @@
 """
-Module: system_state_context
 Layer: engines
 Purpose: Engine-resolved live facts bag injected as Tier-0 dialogue context (ISSUE-071).
 Does NOT: call graph or LLM services; holds no session.
-Dependencies: config.Settings, graph.item_queries, graph.quest_queries (lazy)
-Dependencies injected: None (resolve_system_state receives AsyncSession + Settings as params)
-Used by: api.routes.dialogue, retrieval.context_builder
 """
 from __future__ import annotations
 

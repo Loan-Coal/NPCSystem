@@ -1,11 +1,7 @@
 """
-Module: faction_history_queries
 Layer: graph
 Purpose: Cypher queries for creating and reading FactionStandingEvent nodes.
 Does NOT: implement business logic or call LLMs.
-Dependencies: None (Cypher strings only).
-Dependencies injected: AsyncSession.
-Used by: npc_engine.graph.faction.faction_history_service
 """
 
 from __future__ import annotations

@@ -1,12 +1,9 @@
 """
-Module: gossip_spread
 Layer: api
 Purpose: Route for player-planted rumor injection into the gossip propagation pipeline.
          POST /gossip/spread injects a fabricated belief at a target NPC; the gossip engine
          naturally propagates and distorts it to other NPCs on the next clock advance.
 Does NOT: perform distortion or select gossip pairs.
-Dependencies injected: AsyncSession (via FastAPI Depends).
-Used by: npc_engine.main (registered at admin_prefix)
 """
 
 from __future__ import annotations

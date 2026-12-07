@@ -1,11 +1,8 @@
 """
-Module: evals.dashboard.detail
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: Run-detail rendering helpers for the eval dashboard. Computes per-case
          flakiness stats from judged.jsonl, reads calibration kappas from
          labels_v1.jsonl, and renders the HTML fragments used by the detail view.
-Dependencies: json, html (stdlib), pathlib, typing.
-Used by: evals.dashboard.app (GET /runs/{gen_id} route).
 """
 
 from __future__ import annotations

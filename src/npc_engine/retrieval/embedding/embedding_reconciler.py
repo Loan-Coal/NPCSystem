@@ -6,8 +6,6 @@ Purpose: Periodic worker that heals stale embeddings using graph timestamps.
 Does NOT: own the vector store's contents — it drives retrieval.embedding.corpus, which
           does (DEC-208) — or mutate core graph properties other than embedding fields.
 
-Dependencies injected: GraphDB and EmbeddingIndex.
-Used by: api/dependencies.py (scheduler wiring).
 """
 
 from __future__ import annotations

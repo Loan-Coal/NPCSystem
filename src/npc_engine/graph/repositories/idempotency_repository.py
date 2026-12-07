@@ -1,12 +1,9 @@
 """
-Module: idempotency_repository
 Layer: graph
 Purpose: Neo4j adapter for the idempotency domain. Holds a GraphDB, opens a session
          per operation, and delegates to Neo4jIdempotencyStore, so IdempotencyService
          depends on IdempotencyStoreProtocol and holds no Neo4j session (DEC-122 / SEV-24).
 Does NOT: decide replay/conflict semantics or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api/dependencies_stores.get_idempotency_service.
 """
 
 from __future__ import annotations

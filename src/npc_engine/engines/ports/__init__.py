@@ -5,7 +5,6 @@ Purpose: Structural graph-access Protocols for ports meeting the DIP threshold
          (2+ implementors OR 3+ callers). Below-threshold ports were collapsed to
          concrete constructor injection in T9.1b-d (DEC-275).
 Does NOT: open sessions, run Cypher, hold state, or import the graph layer.
-Dependencies injected: none (pure interfaces).
 Public surface: WorldStateGraphPort, RelationReadPort, PlayerLocationReadPort,
                 IntentGraphPort.
 """

@@ -1,14 +1,9 @@
 """
-Module: event_quest_trigger
 Layer: engines
 Purpose: Watches for trigger events in the graph and calls the quest generator to
          produce a draft quest for the nearest military NPC.
 Does NOT: expose HTTP routes, manage quest lifecycle state, query Neo4j directly, or
     hold a Neo4j session (DEC-122 / SEV-24).
-Dependencies: engines.quest_generation.quest_generation_engine,
-              engines.ports.quest_generation_port (EventTriggerGraphPort).
-Dependencies injected: QuestGenerationEngine, EventTriggerGraphPort (via __init__).
-Used by: npc_engine.scheduler.tick_scheduler
 """
 
 from __future__ import annotations

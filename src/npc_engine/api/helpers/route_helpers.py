@@ -4,7 +4,6 @@ Layer: api
 Purpose: Build canonical success/error envelopes and map graph domain errors to
          redacted HTTP responses.
 Does NOT: perform business logic or data access.
-Dependencies injected: None.
 """
 
 from __future__ import annotations

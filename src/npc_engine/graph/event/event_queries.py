@@ -1,16 +1,9 @@
 """
-Module: event_queries
 Layer: graph
 Purpose: Cypher queries for event awareness seeding, location resolution, and
          player-observable event retrieval.
 Does NOT: orchestrate event logic, open transactions, call LLMs, or invent new
           node/edge types beyond the existing Event + KNOWS_ABOUT schema.
-Dependencies: neo4j (AsyncSession, AsyncTransaction).
-Dependencies injected: AsyncSession (per read call) or AsyncTransaction (seed/write calls).
-Used by: npc_engine.engines.events.event_handler,
-         npc_engine.engines.events.awareness_seeder,
-         npc_engine.engines.events.location_scoper,
-         npc_engine.api.routes.player_events
 """
 
 from __future__ import annotations

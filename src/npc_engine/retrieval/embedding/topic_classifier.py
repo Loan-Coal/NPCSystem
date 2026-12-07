@@ -5,7 +5,6 @@ Purpose: Keyword-based player message topic detection for dialogue weight profil
 
 Does NOT: call LLM adapters, access graph data, or perform any I/O.
 
-Dependencies injected: None.
 """
 
 # Keywords that indicate the player is engaging with a quest flow (task inquiry,

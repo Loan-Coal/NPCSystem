@@ -5,7 +5,6 @@ Purpose: Configures structured application logging with prompt redaction control
 
 Does NOT: emit business events or persist logs externally.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

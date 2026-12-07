@@ -1,12 +1,8 @@
 """
-Module: dashboard_models
 Layer: api
 Purpose: Read-only view models for the designer dashboard's Engines tab (S12.4) —
          a curated, non-secret projection of runtime cadence/cost settings.
 Does NOT: expose secrets, mutate settings, or perform I/O.
-Dependencies: pydantic, config.Settings.
-Dependencies injected: Settings (via from_settings classmethod).
-Used by: api.routes.system (engine config route).
 """
 
 from __future__ import annotations

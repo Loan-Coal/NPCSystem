@@ -1,5 +1,4 @@
 """
-Module: memory_consolidation_repository
 Layer: graph
 Purpose: Neo4j adapter for the memory-consolidation graph domain. Opens a session per
          operation from the injected GraphDB and delegates to graph.belief_queries,
@@ -7,8 +6,6 @@ Purpose: Neo4j adapter for the memory-consolidation graph domain. Opens a sessio
          MemoryConsolidationEngine depends on the abstraction and holds no session.
          Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: summarise turns, call LLMs, contain engine logic, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_advanced.progression.get_memory_consolidation_engine).
 """
 
 from __future__ import annotations

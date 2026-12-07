@@ -1,10 +1,7 @@
 """
-Module: tick_llm_budget
 Layer: engines
 Purpose: Shared per-tick LLM invocation budget for the three quest trigger engines.
 Does NOT: call LLMs, touch Neo4j, or expose HTTP routes.
-Dependencies injected: none.
-Used by: event_quest_trigger, need_quest_trigger, world_state_quest_trigger.
 """
 
 from __future__ import annotations

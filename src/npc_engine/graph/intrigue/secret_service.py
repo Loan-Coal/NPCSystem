@@ -1,11 +1,7 @@
 """
-Module: secret_service
 Layer: graph
 Purpose: Functions for creating Secret nodes and retrieving them for a character.
 Does NOT: implement business logic, validate request payloads, or call LLMs.
-Dependencies: graph.secret_queries, common.json_utils, world.time_utils
-Dependencies injected: AsyncSession.
-Used by: npc_engine.api.routes.secrets, npc_engine.retrieval.context.context_builder
 """
 
 from __future__ import annotations

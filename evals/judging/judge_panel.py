@@ -1,16 +1,10 @@
 """
-Module: judge_panel
 Layer: evals (eval harness — not part of src/)
 Purpose: Multi-judge panel execution and per-judge verdict persistence
          (EVAL-P21.1), plus the 2-of-3 consensus rule and inter-judge
          agreement metric (EVAL-P21.2). Closes ISSUE-129 fixes (1)-(3):
          published agreement, outvoted single-dissent false positives, and
          auditable per-judge verdicts.
-Dependencies: dataclasses, typing; matchers (JudgeResult, _run_binary_judge),
-              judge_config (DEFAULT_PANEL_MODELS), rate_stats (wilson_interval)
-Used by: tests/unit/evals/test_judge_panel.py; judge_runner.py (live wiring —
-         not yet connected; HUMAN GATE H7 stays closed until EVAL-P20.4
-         actually runs, see ROADMAP.md EVAL-P21.1/P21.2 Notes, DEC-184)
 
 SCAFFOLDING STATUS (2026-08-16): this module is real, tested code — not a
 stub — but it is not wired into the live judge_runner.py pipeline. That

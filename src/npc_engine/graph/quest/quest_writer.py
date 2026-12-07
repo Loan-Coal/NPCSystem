@@ -5,7 +5,6 @@ Purpose: Quest state persistence helpers for lifecycle engine.
 
 Does NOT: enforce quest transition policies.
 
-Dependencies injected: AsyncSession or AsyncTransaction.
 """
 
 from __future__ import annotations

@@ -1,9 +1,7 @@
 """
-Module: pair_weighting
 Layer: engines
 Purpose: Pure function for computing faction-based gossip pair weight multiplier.
 Does NOT: perform I/O or access graph state.
-Dependencies injected: None.
 """
 
 from __future__ import annotations

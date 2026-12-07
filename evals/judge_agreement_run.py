@@ -1,14 +1,10 @@
 """
-Module: judge_agreement_run
 Layer: evals (eval harness — not part of src/)
 Purpose: The owner-run T31.4 judge-agreement batch behind `make judge-agreement-run`:
          preflight (lock held, non-Opus model pulled in a reachable Ollama, ETA), then
          tone, commits, affirms in that order, each resumable from a git-ignored
          per-record checkpoint, each writing and committing its own evidence file only
          when complete. A judge whose evidence is already committed is skipped. DEC-336.
-Dependencies: datetime, hashlib, logging, os, pathlib, subprocess, sys, typing, httpx;
-              check_judge_agreement, judge_config, matchers
-Used by: scripts/judge_agreement_run.sh (holds the loop lock), make judge-agreement-run
 """
 
 from __future__ import annotations

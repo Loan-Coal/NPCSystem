@@ -5,7 +5,6 @@ Purpose: Deterministic context relevance scoring and ranking.
 
 Does NOT: fetch graph/vector data.
 
-Dependencies injected: RelevanceWeights.
 """
 
 from __future__ import annotations

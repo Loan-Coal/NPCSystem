@@ -1,12 +1,8 @@
 """
-Module: models
 Layer: engines
 Purpose: Pydantic v2 data models for the ProactiveDialogueEngine — trigger input and
          line output crossing module boundaries.
 Does NOT: implement trigger logic, LLM calls, or graph queries.
-Dependencies: None (pure data models).
-Dependencies injected: None.
-Used by: engines.proactive_dialogue.proactive_engine, api.routes.dialogue_ws
 """
 
 from __future__ import annotations

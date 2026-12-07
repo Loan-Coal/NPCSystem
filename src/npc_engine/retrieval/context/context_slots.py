@@ -1,14 +1,9 @@
 """
-Module: context_slots
 Layer: retrieval
 Purpose: THE declaration table -- every context key the pipeline can put in front of the
          model, declared once, with everything the producer, the scorer and the serializer
          each need to know about it.
 Does NOT: produce items, score them, serialize them, or read configuration. It is data.
-Dependencies injected: none -- this module is data and pure functions.
-Used by: context_serializer (generates the skeleton from it), context_scoring (derives
-         NPC_SELF_STATE_KEYS and the severity-field mapping from it), and
-         tests/unit/retrieval/test_context_slot_contract.py (enforces it).
 
 Why this file exists
 --------------------

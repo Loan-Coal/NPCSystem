@@ -1,10 +1,7 @@
 """
-Module: reputation
 Layer: api
 Purpose: HTTP routes for listing and adjusting character reputation with factions.
 Does NOT: perform authentication or validate auth scopes directly.
-Dependencies injected: ReputationService (via FastAPI Depends).
-Used by: npc_engine.main (graph_router at API_V1_PREFIX, admin_router at admin_prefix)
 """
 
 from __future__ import annotations

@@ -1,12 +1,8 @@
 """
-Module: run_config
 Layer: evals (eval harness — not part of src/)
 Purpose: Frozen Pydantic v2 run-config model capturing exact reproducibility metadata
          for one eval generation run: LLM config, judge model, model digests, git state,
          golden-set version, harness version, and per-engine prompt hashes.
-Dependencies: pydantic, subprocess, logging, pathlib, yaml, judge_config, engine_adapter,
-              _run_config_hashing (evals/).
-Used by: evals/eval_records.py (EVAL-P1.3), evals/generate_runner.py (EVAL-P1.4).
 
 Note: ``seed`` is recorded and is real (EVAL-P20.0 / DEC-176, reversing the ``seed``-absent
 half of DEC-146). LLMGenerateProtocol now carries an optional ``seed`` on generate/

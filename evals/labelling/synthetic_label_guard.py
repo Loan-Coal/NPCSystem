@@ -1,14 +1,10 @@
 """
-Module: synthetic_label_guard
 Layer: evals (eval harness — not part of src/)
 Purpose: Refuse any synthetic (mock/oracle) labelling run whose destination
          resolves to the real human labels file. `label-import`'s `--out`
          defaults to `calibration_records.LABELS_FILE`, so a synthetic target
          that forgets the flag silently overwrites hand-made human verdicts
          that no re-run can reproduce.
-Dependencies: os, pathlib, calibration_records, label_import_errors
-Used by: label_import.main (called before any input is read),
-         scripts/oracle_labeller.py (declares its own paths against it)
 Does NOT: read or write any file. It compares paths and raises.
 
 Kept out of label_import.py so the refusal is a named module with its own test

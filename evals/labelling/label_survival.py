@@ -1,5 +1,4 @@
 """
-Module: label_survival
 Layer: evals (eval harness — not part of src/)
 Purpose: Predict, without spending a regeneration or a labelling pass, which
          existing calibration labels would survive against a candidate
@@ -12,9 +11,6 @@ Purpose: Predict, without spending a regeneration or a labelling pass, which
          (scripts/gates/check_label_survival.py) instead of something re-derived
          from memory before every regeneration or labelling spend — see
          planning/ROADMAP.md Phase A1 (EVAL-P20→P24 unblock plan).
-Dependencies: pydantic, content_hash, export_item, transcript_index,
-              calibration_records, record_identity
-Used by: scripts/gates/check_label_survival.py
 """
 
 from __future__ import annotations

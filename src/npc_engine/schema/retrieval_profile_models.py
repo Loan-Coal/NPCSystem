@@ -1,17 +1,12 @@
 """
-Module: retrieval_profile_models
 Layer: config
 Purpose: The named retrieval configuration that a dialogue turn is generated under —
          the A/B switch for context experiments. A profile bundles the retrieval-tier
          knobs (relevance weights, the three top-k call sites, cross-encoder, skip_rag)
          so an arm can be selected by NAME rather than by editing code and rebuilding.
-Dependencies: pydantic; npc_engine.utils.errors (same rank, permitted)
-Used by: retrieval/context (profile-driven assembly), engines/dialogue (request field),
-         api routes (4xx on an unknown name), evals/run_config (records the resolved name)
 
 Does NOT: read Settings or any file, perform retrieval, or touch the graph.
 
-Dependencies injected: None — defaults are passed in by the caller, matching the sibling
 convention in config_prompt_window.py, so this module stays pure and testable.
 
 Serving-tier properties (OLLAMA_CONTEXT_LENGTH, PROMPT_TOKEN_BUDGET) are deliberately NOT

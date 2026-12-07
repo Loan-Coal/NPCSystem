@@ -1,10 +1,7 @@
 """
-Module: models
 Layer: engines
 Purpose: Shared data models for the interaction dispatch layer.
 Does NOT: perform validation logic or call external services.
-Dependencies injected: None.
-Used by: engines.interaction.dispatch, demo_game.dialogue
 """
 
 from __future__ import annotations

@@ -1,16 +1,8 @@
 """
-Module: run_status
 Layer: evals (eval harness — not part of src/)
 Purpose: The machine-readable run_status.json an eval pass writes next to its
          artifacts, so ops scripts can tell "the quality gate was not met" apart
          from "the harness broke" without interpreting exit codes.
-Dependencies: json, pathlib, typing, pydantic; panel_metric_records
-         (PanelKappa, CriterionKappa, RepeatFlips)
-Used by: judge_runner (writes it), planning overnight scripts (read it),
-         scripts/gates/record_trend_and_gate.py (reads the panel metrics off it when
-         building a TrendRow, rather than re-joining the transcript with the
-         votes file — DEC-189 already frames this file as the per-run metrics
-         record, and the judge pass has the PanelMetrics object in hand)
 Does NOT: call /v1/dialogue, modify graph state, import from src/npc_engine/
 
 WHY THIS EXISTS (DEC-189)

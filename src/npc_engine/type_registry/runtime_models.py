@@ -5,7 +5,6 @@ Purpose: Builds dynamic Pydantic node and edge models from registry contracts.
 
 Does NOT: persist graph data or perform request validation.
 
-Dependencies injected: TypeRegistry.
 """
 from __future__ import annotations
 

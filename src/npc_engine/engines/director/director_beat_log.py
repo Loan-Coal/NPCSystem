@@ -1,12 +1,9 @@
 """
-Module: director_beat_log
 Layer: engines
 Purpose: In-process bounded ring buffer of recent drama-director beats (F2.4). The
          director tick records a beat here when one fires; an API read route surfaces
          the recent beats so the demo can show a "something stirs" cue.
 Does NOT: call the LLM, query the graph, or hold any WebSocket/API reference.
-Dependencies injected: none — instantiated directly; the composition root shares one.
-Used by: engines.director.director_tick (record side), api.routes.dialogue (read side).
 """
 
 from __future__ import annotations

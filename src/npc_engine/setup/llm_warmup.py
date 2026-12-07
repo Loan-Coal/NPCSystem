@@ -1,11 +1,8 @@
 """
-Module: llm_warmup
 Layer: config
 Purpose: Issue one minimal generation at startup so the LLM backend loads the model
          before the first real player request arrives.
 Does NOT: implement retry logic, validate output, or import from any engine/graph layer.
-Dependencies injected: LLM adapter (any object with a compatible generate() method).
-Used by: npc_engine.main lifespan.
 """
 from __future__ import annotations
 

@@ -5,7 +5,6 @@ Purpose: Drama director engine — observes engagement signals and decides wheth
          inject a story beat to re-engage the player. Slice 2 (F1.5) adds DirectorTick,
          the scheduler adapter that gates the events engine on the director's signal.
 Does NOT: call the LLM or write graph nodes at the package level; submodules own I/O.
-Dependencies injected: None at package level; see submodules.
 Public surface: DirectorDecision, decide, IDLE_INJECT_THRESHOLD_TICKS, BEAT_KINDS,
                 DirectorTick
 """

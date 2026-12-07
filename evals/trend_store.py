@@ -1,5 +1,4 @@
 """
-Module: trend_store
 Layer: evals (eval harness — not part of src/)
 Purpose: Append-only JSONL trend storage — one row per run, keyed by gen_id.
          The metrics-contract item 4 store ("trend across runs plus a
@@ -8,11 +7,6 @@ Purpose: Append-only JSONL trend storage — one row per run, keyed by gen_id.
          engine improving over six weeks" is currently unanswerable. This
          module is the append-only history regression_gate.py (EVAL-P23.2)
          and Run-EvalHarness.ps1 (EVAL-P23.3) read from.
-Dependencies: pydantic, pathlib, typing; comparability (ComparabilityKey,
-         is_comparable), panel_metric_records (PanelKappa, CriterionKappa,
-         RepeatFlips)
-Used by: tests/unit/evals/test_trend_store.py; scripts/Run-EvalHarness.ps1
-         (records a row after every harness run, EVAL-P23.3)
 """
 
 from __future__ import annotations

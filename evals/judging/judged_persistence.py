@@ -1,13 +1,9 @@
 """
-Module: judged_persistence
 Layer: evals (eval harness — not part of src/)
 Purpose: The single owner of the judged.jsonl row schema, for BOTH the
          single-judge path and the 3-model panel path. Every row — single-judge,
          panel consensus, or individual panel seat — is built by one function
          here, so the two paths cannot drift apart.
-Dependencies: json, pathlib, typing; eval_records (GenerationRecord, JudgedRecord),
-         judge_case_grouping (case_id_from_record_id), judge_panel (PanelScoredRecord)
-Used by: judge_runner (single-judge + panel wiring)
 Does NOT: call /v1/dialogue, modify graph state, import from src/npc_engine/
 
 WHY THIS MODULE EXISTS (DEC-187)

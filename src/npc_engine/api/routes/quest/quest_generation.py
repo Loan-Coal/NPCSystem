@@ -1,14 +1,8 @@
 """
-Module: quest_generation
 Layer: api
 Purpose: Admin HTTP routes for generating quests and retrieving quest nodes.
 Does NOT: implement quest lifecycle state transitions or call LLMs directly.
     Does NOT: pass a Neo4j session to the QuestGenerationEngine (DEC-122 / SEV-24).
-Dependencies: engines.quest_generation.quest_generation_engine, graph.quest_node_service,
-              api.dependencies.get_db_session, api.dependencies_engines.get_quest_generation_engine
-Dependencies injected: QuestGenerationEngine (via Depends); AsyncSession for admin graph
-    routes only (list_drafts, mark_offered, get_quest_node).
-Used by: npc_engine.main (registered at admin_prefix)
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
 """
-Module: protocols
 Layer: engines
 Purpose: TTSClientProtocol defining the contract for all TTS backend adapters.
 Does NOT: implement any backend; concrete adapters live in piper_adapter, mock_adapter.
-Dependencies injected: None.
-Used by: dialogue_handler, piper_adapter, mock_adapter, api/dependencies
 """
 
 from __future__ import annotations

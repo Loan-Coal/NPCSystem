@@ -5,7 +5,6 @@ Purpose: Registry-driven generic edge CRUD operations.
 
 Does NOT: enforce auth scopes or execute node mutations.
 
-Dependencies injected: AsyncSession, TypeRegistry (via _GenericGraphServiceBase).
 """
 from __future__ import annotations
 

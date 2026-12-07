@@ -1,11 +1,7 @@
 """
-Module: chapter_labeler
 Layer: engines
 Purpose: Rule-based chapter label generator for use as an LLM fallback.
 Does NOT: call LLMs or access the graph.
-Dependencies: None (pure computation).
-Dependencies injected: none.
-Used by: engines.chapter.chapter_engine
 """
 
 from __future__ import annotations

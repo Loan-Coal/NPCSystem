@@ -4,8 +4,6 @@ Layer: api
 Purpose: Pydantic discriminated union of all WS frame types so every frame is
          typed and serialised via model_dump, never hand-built dicts.
 Does NOT: perform I/O, hold LLM state, or reference graph layer.
-Dependencies injected: None.
-Used by: api.routes.dialogue.dialogue_ws, scripts.api_contract_extractor
 """
 
 from __future__ import annotations

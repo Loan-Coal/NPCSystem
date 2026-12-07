@@ -1,5 +1,4 @@
 """
-Module: session_persistence
 Layer: graph
 Purpose: Save and load dialogue session turns as first-class `dialogue_turn` nodes in
          Neo4j (DEC-106 / F3.5). One node per turn, property-anchored by (npc_id, player_id)
@@ -7,9 +6,6 @@ Purpose: Save and load dialogue session turns as first-class `dialogue_turn` nod
          (which collided distinct player ids, OQ-9, and were not queryable/orderable/prunable).
 Does NOT: manage transactions, call LLMs, import from the engines layer, apply TTL logic,
           or raise errors on save — callers handle error policy.
-Dependencies: neo4j.AsyncSession, logging
-Dependencies injected: AsyncSession (per call — stateless, no constructor state).
-Used by: engines/dialogue/session_store (SessionStore.save_to_graph / load_from_graph).
 """
 
 from __future__ import annotations

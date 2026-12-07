@@ -1,12 +1,8 @@
 """
-Module: npc_state (response_models)
 Layer: api
 Purpose: Typed sub-models for NPCStateResponse so its OpenAPI schema describes the
          character / relations / events payloads instead of opaque `dict`.
 Does NOT: perform graph I/O, validation business logic, or LLM calls.
-Dependencies: pydantic.
-Dependencies injected: None.
-Used by: api.schemas.NPCStateResponse, api.routes.npc_state.
 """
 
 from __future__ import annotations

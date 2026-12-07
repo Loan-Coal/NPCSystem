@@ -1,12 +1,9 @@
 """
-Module: dependencies_engines.quest
 Layer: api
 Purpose: Singleton factory providers for quest-family engines —
          quest lifecycle, chain resolver, offer service, reward router,
          quest generation, and generation triggers.
 Does NOT: create session-scoped or per-request dependencies.
-Dependencies injected: infra singletons + get_memory_engine from core submodule.
-Used by: api.dependencies_engines (package __init__).
 """
 
 from __future__ import annotations

@@ -5,7 +5,6 @@ Purpose: Manages Neo4j driver lifecycle and async session access.
 
 Does NOT: execute graph domain queries.
 
-Dependencies injected: Settings.
 """
 from __future__ import annotations
 

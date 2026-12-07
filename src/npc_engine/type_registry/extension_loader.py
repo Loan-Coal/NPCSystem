@@ -5,7 +5,6 @@ Purpose: Resolves and validates registry extension YAML documents.
 
 Does NOT: apply merge policies or build runtime registry state.
 
-Dependencies injected: extension source paths.
 """
 from __future__ import annotations
 

@@ -1,13 +1,10 @@
 """
-Module: ollama_payload
 Layer: engines
 Purpose: Shape the options and request-body dicts for one Ollama /api/generate call, so
          the three OllamaAdapter methods share one definition of the wire format instead
          of hand-building it three times.
 Does NOT: perform I/O, read Settings, choose a temperature, or decide a residency policy —
           every value is resolved by the caller and passed in.
-Dependencies injected: none — every value is passed per call, nothing is read from Settings.
-Used by: the Ollama HTTP adapter (engines.llm).
 """
 
 from __future__ import annotations

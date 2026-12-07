@@ -1,10 +1,7 @@
 """
-Module: retrieved_item
 Layer: evals (eval harness — not part of src/)
 Purpose: Frozen Pydantic v2 model representing one context item captured from
          GET /v1/admin/debug/retrieval for inclusion in generation transcripts.
-Dependencies: pydantic
-Used by: eval_records (evals/)
 
 DEPRECATED as of the context receipt (item C3); kept for one release while
 retrieval_join and the dashboard move over. Use GenerationRecord.context_receipt

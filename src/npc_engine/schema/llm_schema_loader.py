@@ -5,7 +5,6 @@ Purpose: Loads and validates v1.4 llm_config YAML settings.
 
 Does NOT: mutate runtime state or build prompt payloads.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

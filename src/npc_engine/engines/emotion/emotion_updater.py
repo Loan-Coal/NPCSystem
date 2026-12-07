@@ -1,13 +1,8 @@
 """
-Module: emotion_updater
 Layer: engines
 Purpose: Applies mood updates and decay rules to emotion states via async store calls.
 Does NOT: read or write graph data directly.  Delegates computation to VadEmotionModel
           and graph write-through to an injected Neo4jEmotionRepository (no session held).
-Dependencies: engines/emotion/emotion_store, engines/emotion/vad_emotion_model,
-              graph/repositories/emotion_repository
-Dependencies injected: EmotionStore, VadEmotionModel, Neo4jEmotionRepository (optional).
-Used by: engines/dialogue/dialogue_handler, engines/gossip/gossip_handler
 """
 
 from __future__ import annotations

@@ -1,14 +1,10 @@
 """
-Module: character_reader
 Layer: graph
 Purpose: Read-only Cypher accessor for Character nodes.
          Provides get_npc_ids() to fetch all active non-player character IDs —
          used by reputation and other tick-scheduler adapters that need the full
          NPC roster without importing from the engines layer.
 Does NOT: write to the graph, manage transactions, or derive higher-level models.
-Dependencies: neo4j.AsyncSession
-Dependencies injected: AsyncSession (per call — stateless, no constructor).
-Used by: engines.reputation.reputation_tick_adapter
 """
 
 from __future__ import annotations

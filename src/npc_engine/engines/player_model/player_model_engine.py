@@ -1,11 +1,8 @@
 """
-Module: player_model_engine
 Layer: engines
 Purpose: Derives an NPC's theory-of-mind model of the player (perceived_trust,
          perceived_intent) from relation scalars and an optional interaction signal.
 Does NOT: call LLMs, query Neo4j, manage sessions, or schedule ticks.
-Dependencies injected: None (stateless pure engine — no constructor dependencies).
-Used by: (slice 2) scheduler tick handler that persists via graph.player_model_writer.
 """
 
 from __future__ import annotations

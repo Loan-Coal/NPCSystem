@@ -1,13 +1,10 @@
 """
-Module: proactive_memory_read_repository
 Layer: graph
 Purpose: Neo4j adapter for the proactive-dialogue memory read domain. Opens a session per
          call from the injected GraphDB and delegates to ProactiveMemoryReader, so the
          ProactiveDialogueEngine depends on the ProactiveMemoryReadPort abstraction and
          holds no session. Swap seam for cache/alternate DB backends (DEC-122 / SEV-24).
 Does NOT: score triggers, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_proactive_dialogue_engine).
 """
 
 from __future__ import annotations

@@ -1,11 +1,7 @@
 """
-Module: memories
 Layer: api
 Purpose: Admin HTTP routes for creating and consolidating Memory nodes on characters.
 Does NOT: perform authentication or validate auth scopes directly.
-Dependencies: graph.memory_service, engines.memory_consolidation, api.dependencies.get_db_session
-Dependencies injected: AsyncSession (via FastAPI Depends).
-Used by: npc_engine.main (registered at admin_prefix)
 """
 
 from __future__ import annotations

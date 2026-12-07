@@ -1,5 +1,4 @@
 """
-Module: scheme_advance_tick
 Layer: engines
 Purpose: Tick-scheduler adapter that auto-advances active schemes (F1.6 / DEC-107
          Option A). On its cadence it mints a registry-valid covert Event per
@@ -7,9 +6,6 @@ Purpose: Tick-scheduler adapter that auto-advances active schemes (F1.6 / DEC-10
 Does NOT: call LLMs, run the public EventHandler.run_tick side effects (awareness,
           reputation, witnessing, world-state), change type_registry YAML, or
           perform scheme detection (that is the investigation engine's job).
-Dependencies injected: Settings + TypeRegistry + Neo4jSchemingRepository (constructor).
-Used by: scheduler/tick_scheduler.py (scheme_advance_engine slot); wired in
-         api/dependencies_engines.get_scheme_advance_tick.
 """
 
 from __future__ import annotations

@@ -1,5 +1,4 @@
 """
-Module: scheme_detection_tick
 Layer: engines
 Purpose: Tick-scheduler adapter that discovers active schemes (F1.6 detection-half /
          DEC-107). On its cadence it flips schemes that have accrued enough covert
@@ -7,9 +6,6 @@ Purpose: Tick-scheduler adapter that discovers active schemes (F1.6 detection-ha
 Does NOT: call LLMs, create nodes/edges, change type_registry YAML, or advance
           schemes (that is SchemeAdvanceTick's job). Schema-free: only mutates the
           existing Scheme.status free-string field.
-Dependencies injected: Settings (constructor); Neo4jSchemingRepository (constructor, DEC-122).
-Used by: scheduler/tick_scheduler.py (scheme_detection_engine slot); wired in
-         api/dependencies_engines.get_scheme_detection_tick.
 """
 
 from __future__ import annotations

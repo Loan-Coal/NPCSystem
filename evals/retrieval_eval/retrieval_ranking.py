@@ -1,12 +1,8 @@
 """
-Module: retrieval_ranking
 Layer: evals (eval harness — not part of src/)
 Purpose: Produce the ranked node ids for one (npc_id, query) pair, the way the ENGINE
          produces them — inside the DEC-209 scope, at the arm's rag_top_k.
 Does NOT: load cases, compute metrics, print, or write artifacts.
-Dependencies injected: the embedding index, the graph session and the profile are all
-         arguments; engine_adapter is the sole gateway to npc_engine.
-Used by: evals.retrieval_runner.
 
 Split out of retrieval_runner.py for the 300-line cap, along a real seam: this module
 answers "what does retrieval return", the runner answers "how well did it score".

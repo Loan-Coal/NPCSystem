@@ -1,13 +1,10 @@
 """
-Module: instrument_gate
 Layer: evals (eval harness — not part of src/)
 Purpose: Decide whether the *measuring instrument* degraded between two runs —
          inter-judge agreement falling — as a verdict distinct from the engine
          regressing (EVAL-P23 Defect E). Separating "my engine got worse" from
          "my ruler got worse" is the point: conflating them sends the maintainer
          debugging the wrong system.
-Dependencies: pydantic; panel_metric_records (PanelKappa), trend_store (TrendRow)
-Used by: scripts/gates/record_trend_and_gate.py (exit code 3)
 Does NOT: read files, compute kappa (kappa_stats/panel_metrics own the
          arithmetic), or judge the engine's rates (regression_gate does).
 

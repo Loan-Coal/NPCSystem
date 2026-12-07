@@ -1,21 +1,11 @@
 """
-Module: goal_former_adapter
 Layer: engines
 Purpose: Adapts GoalFormer to the TickEngine protocol — on each tick fetches all
          active NPC ids, reads the current game time from WorldState, calls
          GoalFormer.form_goal for each NPC, then passes each formed goal to
          ActionSelector to optionally dispatch a move.
-Dependencies: npc_engine.engines.planning.goal_former,
-              npc_engine.engines.planning.action_selector,
-              npc_engine.engines.ports.character_read_port (Neo4jCharacterReadRepository),
-              npc_engine.engines.ports.world_state_port (WorldStateGraphPort),
-              npc_engine.config (get_settings).
-Used by: npc_engine.scheduler.tick_scheduler (injected as goal_formation_engine),
-         npc_engine.api.dependencies_engines.get_goal_formation_engine.
 
 Does NOT: call LLMs, open transactions, hold a session, or import from api/ or services/.
-Dependencies injected: goal_former, action_selector, character_reader,
-                       world_state_repo (via __init__).
 """
 
 from __future__ import annotations

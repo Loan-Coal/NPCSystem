@@ -1,5 +1,4 @@
 """
-Module: need_decay_engine
 Layer: engines
 Purpose: Per-tick need decay for Phase 7.3 Social Simulation.
          Each tick, every character's need level drops by decay_rate.
@@ -8,8 +7,6 @@ Purpose: Per-tick need decay for Phase 7.3 Social Simulation.
          Level is clamped to [0, 100] before writing.
 Does NOT: call LLMs, create events, modify faction/relationship state, or
           open sessions.
-Dependencies injected: Neo4jNeedRepository (graph access) via __init__.
-Used by: npc_engine.scheduler.tick_scheduler
 """
 
 from __future__ import annotations

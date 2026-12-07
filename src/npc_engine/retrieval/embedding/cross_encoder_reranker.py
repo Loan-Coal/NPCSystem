@@ -1,10 +1,7 @@
 """
-Module: cross_encoder_reranker
 Layer: retrieval
 Purpose: Cross-encoder reranking of vector search results for improved Tier B/C relevance.
 Does NOT: fetch graph data, call LLM services, or enforce token budgets.
-Dependencies injected: None (model loaded on first call via lru_cache).
-Used by: retrieval.context_builder (when CROSS_ENCODER_ENABLED=true)
 """
 
 from __future__ import annotations

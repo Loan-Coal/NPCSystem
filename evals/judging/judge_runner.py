@@ -1,5 +1,4 @@
 """
-Module: judge_runner
 Layer: evals (eval harness — not part of src/)
 Purpose: Judge pass of the two-phase eval pipeline. Reads a TranscriptFile written
          by generate_runner, scores each GenerationRecord via _run_binary_judge, and
@@ -15,15 +14,6 @@ Purpose: Judge pass of the two-phase eval pipeline. Reads a TranscriptFile writt
          Row persistence lives in judged_persistence (the single owner of the
          judged.jsonl schema, DEC-187); artifact paths and RunStatus assembly live
          in judge_run_artifacts; agreement statistics live in panel_metrics.
-Dependencies: argparse, pathlib, sys; matchers (_run_binary_judge), eval_records
-         (read_transcript, JudgedRecord), judge_case_grouping (group_by_case),
-         judge_panel_runner (judge_transcript_panel), judge_run_artifacts
-         (build_status, panel_votes_path, record_error, status_path_for),
-         judged_persistence (write_consensus_jsonl, write_judged_jsonl,
-         write_seat_votes_jsonl), panel_metrics (compute_panel_metrics),
-         judge_config (resolve_judge_panel), run_status (write_run_status),
-         summary (summarize, format_summary_lines), report (write_report)
-Used by: Makefile eval-judge target
 Does NOT: call /v1/dialogue, modify graph state, import from src/npc_engine/
 """
 

@@ -1,5 +1,4 @@
 """
-Module: knowledge_repository
 Layer: graph
 Purpose: Neo4j adapter for the belief/knowledge domain. Opens a session per call from the
          injected GraphDB and delegates to belief_queries.find_conflicting_belief and
@@ -7,8 +6,6 @@ Purpose: Neo4j adapter for the belief/knowledge domain. Opens a session per call
          abstraction and hold no session. Swap seam for cache/alternate DB/microservice
          backends (DEC-122 / SEV-24).
 Does NOT: validate facts, contain engine logic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies.get_knowledge_extraction_engine).
 """
 
 from __future__ import annotations

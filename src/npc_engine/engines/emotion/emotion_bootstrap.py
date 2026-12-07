@@ -1,12 +1,9 @@
 """
-Module: emotion_bootstrap
 Layer: engines
 Purpose: Seeds EmotionStore from persisted character-node emotion fields at boot.
          Reads graph emotion data via the injected Neo4jEmotionBootstrapRepository and
          hydrates the in-memory store so emotion state survives process restarts.
 Does NOT: write to the graph, compute emotion arithmetic, call LLMs, or open sessions.
-Dependencies injected: Neo4jEmotionBootstrapRepository (per call), EmotionStore (per call).
-Used by: main.py lifespan.
 """
 
 from __future__ import annotations

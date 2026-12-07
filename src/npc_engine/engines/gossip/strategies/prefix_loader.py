@@ -1,13 +1,7 @@
 """
-Module: prefix_loader
 Layer: engines
 Purpose: Load and cache distortion prefix strings from the YAML config file.
 Does NOT: perform I/O beyond the one-time YAML read at first call; never calls LLMs or the graph.
-Dependencies: pathlib (stdlib), yaml (pyyaml), npc_engine.config; reads Settings.DISTORTION_YAML_PATH.
-Dependencies injected: None.
-Used by: engines/gossip/strategies/exaggeration.py,
-         engines/gossip/strategies/role_swap.py,
-         engines/gossip/strategies/timeline_shift.py
 """
 
 from __future__ import annotations

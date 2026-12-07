@@ -1,12 +1,9 @@
 """
-Module: scheming_engine
 Layer: engines
 Purpose: Pydantic input/output models shared by SchemeAdvanceTick and the graph layer.
          The orchestrator class was removed in T4.1 (it was never wired to production).
          SchemeAdvanceTick in scheme_advance_tick.py is the live tick handler.
 Does NOT: call LLMs, query Neo4j directly, or wire into the tick scheduler.
-Dependencies injected: none (models only).
-Used by: engines.scheming.scheme_advance_tick, api routes (slice 2).
 """
 
 from __future__ import annotations

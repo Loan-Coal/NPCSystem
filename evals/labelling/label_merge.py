@@ -1,12 +1,9 @@
 """
-Module: label_merge
 Layer: evals (eval harness — not part of src/)
 Purpose: Reconcile a freshly-derived set of CalibrationLabel rows against the
          rows already on disk, refreshing machine-derived fields while
          preserving every human-authored field. This is what makes it safe to
          re-run the judge after fixing its criteria without re-labelling.
-Dependencies: pydantic, calibration_records
-Used by: label_import (the --merge path)
 """
 
 from __future__ import annotations

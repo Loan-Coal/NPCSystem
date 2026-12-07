@@ -1,13 +1,9 @@
 """
-Module: need_quest_queries
 Layer: graph
 Purpose: Read-only Cypher queries for NeedQuestTrigger idempotency checks.
          Determines whether an NPC already has an outstanding draft quest
          so the trigger can skip duplicate generation.
 Does NOT: write to the graph, call LLMs, or import engine-layer code.
-Dependencies: None (pure Cypher constants, session passed per call).
-Dependencies injected: AsyncSession (passed per call).
-Used by: npc_engine.engines.quest_generation.need_quest_trigger
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
 """
-Module: rate_limit
 Layer: api
 Purpose: Token-bucket rate-limiter middleware, in-memory, per API key.
 Does NOT: authenticate requests or persist rate-limit state across restarts.
-Dependencies injected: config.Settings via constructor argument.
-Used by: main.py
 """
 
 from __future__ import annotations

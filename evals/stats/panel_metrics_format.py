@@ -1,12 +1,8 @@
 """
-Module: panel_metrics_format
 Layer: evals (eval harness — not part of src/)
 Purpose: Render PanelMetrics as console lines and markdown table rows. Kept out
          of summary.py, which is already over the 300-line cap and whose job is
          the run summary, not panel statistics.
-Dependencies: typing; panel_metrics (PanelMetrics, KappaResult, ...),
-         scorer_trust_policy (HIDDEN_THRESHOLD — the pooled-kappa-inflation caveat)
-Used by: summary.py (format_summary_lines / format_summary_markdown)
 Does NOT: compute statistics — panel_metrics owns that.
 """
 

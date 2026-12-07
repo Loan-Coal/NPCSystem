@@ -1,11 +1,7 @@
 """
-Module: chapter_queries
 Layer: graph
 Purpose: Neo4j read queries for CHAPTER, NARRATIVE_BEAT, and chapter-transition detection.
 Does NOT: write to the graph or perform LLM calls.
-Dependencies: neo4j AsyncSession
-Dependencies injected: AsyncSession (per call).
-Used by: engines/chapter/chapter_engine
 """
 
 from __future__ import annotations

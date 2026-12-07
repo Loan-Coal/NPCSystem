@@ -5,7 +5,6 @@ Purpose: Loads and validates game schema configuration from YAML.
 
 Does NOT: mutate runtime graph state.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

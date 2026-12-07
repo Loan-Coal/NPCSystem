@@ -1,11 +1,8 @@
 """
-Module: seed_data
 Layer: api (tooling, not application code)
 Purpose: Static world seed data — factions, locations, characters, events, and Phase 3
          content used by the HTTP API seeder.
 Does NOT: make HTTP calls or import any npc_engine application code.
-Dependencies injected: None.
-Used by: data.api_seeder
 """
 
 from __future__ import annotations

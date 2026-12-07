@@ -1,5 +1,4 @@
 """
-Module: config_prompt_window
 Layer: config
 Purpose: Validate that the configured LLM context window can actually hold the prompt
          the engine commits to sending (system prompt + context + output + headers).
@@ -7,9 +6,7 @@ Purpose: Validate that the configured LLM context window can actually hold the p
 Does NOT: load prompt files, call a tokenizer, read settings, or mutate configuration.
           All inputs are passed in as plain token counts.
 
-Dependencies injected: None (pure functions; token counts supplied by the caller).
 
-Used by: config.Settings (_validate_prompt_window), tests.
 """
 
 from __future__ import annotations

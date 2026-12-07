@@ -1,11 +1,8 @@
 """
-Module: dependencies_engines.core
 Layer: api
 Purpose: Singleton factory providers for core simulation engines —
          gossip, event, memory, economy (pricing/trade), story pacing, and routine.
 Does NOT: create session-scoped or per-request dependencies, or call LLM clients directly.
-Dependencies injected: infra + store singletons from dependencies_infra / dependencies_stores.
-Used by: api.dependencies_engines (package __init__ and tick_slots / quest submodules).
 """
 
 from __future__ import annotations

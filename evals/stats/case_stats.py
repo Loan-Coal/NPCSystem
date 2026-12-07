@@ -1,10 +1,7 @@
 """
-Module: case_stats
 Layer: evals (utility)
 Purpose: Per-case statistics: CaseStat model, stability classification, and aggregation
          of JudgedRecords by eval slot (record_id) across repetitions.
-Dependencies: pydantic, rate_stats (evals/), eval_records (evals/)
-Used by: report generation (EVAL-P2.x onward)
 """
 
 from __future__ import annotations

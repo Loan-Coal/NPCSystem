@@ -1,10 +1,7 @@
 """
-Module: context_builder
 Layer: retrieval
 Purpose: Orchestrates context merge, relevance scoring, budget enforcement, and serialization.
 Does NOT: call LLM adapters.
-Dependencies injected: EmbeddingIndex.
-Used by: engines.dialogue.dialogue_handler
 
 This module is now ORCHESTRATOR ONLY (CLAUDE.md SRP: one module, one category).
 The reader, builder, model, protocol and cache-state categories it used to hold live in

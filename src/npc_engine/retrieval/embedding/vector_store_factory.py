@@ -5,7 +5,6 @@ Purpose: Backend selector for vector store implementations.
 
 Does NOT: compute embeddings.
 
-Dependencies injected: Settings.
 """
 from __future__ import annotations
 

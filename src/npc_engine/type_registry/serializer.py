@@ -5,7 +5,6 @@ Purpose: Client-safe serialization helpers for registry introspection payloads.
 
 Does NOT: load or merge registry contracts.
 
-Dependencies injected: TypeRegistry.
 """
 from __future__ import annotations
 

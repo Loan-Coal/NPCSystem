@@ -5,7 +5,6 @@ Purpose: Loads and validates engine contract YAML files.
 
 Does NOT: enforce contracts at runtime.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

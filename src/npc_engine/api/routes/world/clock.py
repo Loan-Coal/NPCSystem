@@ -5,7 +5,6 @@ Purpose: Clock state and manual tick advancement routes.
 
 Does NOT: define gossip or event domain logic.
 
-Dependencies injected: TickScheduler, AsyncSession.
 """
 
 from __future__ import annotations

@@ -5,7 +5,6 @@ Purpose: Persists relation edge delta logs in Neo4j.
 
 Does NOT: validate relation bounds.
 
-Dependencies injected: AsyncManagedTransaction.
 """
 from __future__ import annotations
 

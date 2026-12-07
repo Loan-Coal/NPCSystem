@@ -3,7 +3,6 @@ Package: economy
 Layer: engines
 Purpose: Economy engine — deterministic item pricing and trade offer evaluation.
 Does NOT: execute graph queries or call LLMs directly.
-Dependencies injected: None.
 Public surface: PricingEngine, PricingRules, TradeEngine, TradeResult
 """
 

@@ -1,14 +1,9 @@
 """
-Module: phase_transition_applier
 Layer: engines
 Purpose: After a dialogue relation delta lands, read the edge's current affinity
          scalars + phase, derive whether the relationship crossed a phase band,
          and persist the new phase only on a transition (F1.1 call-site wiring).
 Does NOT: apply relation deltas, open sessions/transactions, or call LLM services.
-Dependencies injected: RelationReadPort (read) + Neo4jRelationPhaseWriteRepository (write) ports
-         per call (DEC-122 / SEV-24 — no Neo4j session); composes the pure
-         affinity_engine.derive_phase.
-Used by: engines/dialogue/dialogue_handler.
 """
 
 from __future__ import annotations

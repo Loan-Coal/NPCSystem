@@ -1,11 +1,7 @@
 """
-Module: main
 Layer: api
 Purpose: FastAPI application entry point — lifespan management and app assembly.
 Does NOT: implement business logic, call LLMs, or write to the graph directly.
-Dependencies injected: api.router_registry, api.exception_handlers, auth.middleware,
-                       api.rate_limit, config, engines, retrieval, scheduler, utils
-Used by: uvicorn at process start.
 """
 
 from __future__ import annotations

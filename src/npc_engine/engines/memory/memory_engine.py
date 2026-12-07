@@ -1,13 +1,8 @@
 """
-Module: memory_engine
 Layer: engines
 Purpose: Rules-based engine for forming memories from high-arousal moments, commitment
     events, and running daily vividness decay (EXP-212, EXP-214).
 Does NOT: query or persist state directly — all I/O is delegated to a Neo4jMemoryRepository.
-Dependencies: graph.repositories.memory_repository, world.time_utils
-Dependencies injected: Neo4jMemoryRepository (via __init__; DEC-122 / SEV-24 — no session).
-Used by: engines.dialogue.dialogue_handler, api.routes.clock,
-         engines.quest.quest_lifecycle_engine
 """
 
 from __future__ import annotations

@@ -1,13 +1,9 @@
 """
-Module: corpus_refresher
 Layer: retrieval
 Purpose: The session-owning adapter that lets an engine handler refresh ONE node's
          vector-store entry without knowing anything about Neo4j or embeddings.
 Does NOT: decide whether a refresh should happen (the flag lives in the handler), encode
           text, or write the graph.
-Dependencies injected: graph_db, embedding index, reconciler — all via __init__.
-Used by: api.dependencies_engines.core (composition root), which hands it to
-         EventHandler and GossipHandler as a CorpusRefresherProtocol.
 """
 
 from __future__ import annotations

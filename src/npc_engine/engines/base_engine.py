@@ -5,7 +5,6 @@ Purpose: Declares the tick-engine contracts the scheduler calls against.
 
 Does NOT: implement domain-specific engine behavior.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

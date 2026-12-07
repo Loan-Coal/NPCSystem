@@ -1,13 +1,9 @@
 """
-Module: intent_queries
 Layer: graph
 Purpose: Cypher queries for intent formation — reads NPC/player locations, unmet
          needs, witnessed events, and unresolved goals for scoring; and all
          PendingIntent queue operations for the intent queue writer/reader.
 Does NOT: score or filter intents; does not call LLMs.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: engines.agenda.conversation_intent_service,
-         graph.intent_queue_writer, graph.intent_queue_reader
 
 300-LINE WAIVER: a flat catalog of cohesive Cypher query strings + their thin
 runners; splitting fragments the query catalog with no encapsulation gain.

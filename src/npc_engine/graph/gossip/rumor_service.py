@@ -1,12 +1,7 @@
 """
-Module: rumor_service
 Layer: graph
 Purpose: Functions for creating and querying Rumor nodes and BELIEVES_RUMOR edges.
 Does NOT: implement business logic or call LLMs.
-Dependencies: graph.rumor_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.gossip.gossip_handler, npc_engine.api.routes.rumors,
-         npc_engine.retrieval.context.context_builder
 """
 
 from __future__ import annotations

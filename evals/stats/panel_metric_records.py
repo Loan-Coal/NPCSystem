@@ -1,5 +1,4 @@
 """
-Module: panel_metric_records
 Layer: evals (eval harness — not part of src/)
 Purpose: The persisted shape of the judge panel's agreement statistics — kappa
          with its bootstrap interval, the per-criterion breakdown, and the
@@ -7,10 +6,6 @@ Purpose: The persisted shape of the judge panel's agreement statistics — kappa
          `run_status.json` (what a judge pass measured) and `trend_v1.jsonl`
          (what the trend records) cannot drift apart the way `judged.jsonl`'s
          two writers did (DEC-187).
-Dependencies: pydantic
-Used by: run_status (writes them into run_status.json), trend_store (TrendRow),
-         judge_run_artifacts (maps panel_metrics.PanelMetrics onto them),
-         instrument_gate (reads PanelKappa)
 Does NOT: compute any statistic — panel_metrics.py owns the arithmetic; this
          module is the wire format only, so it stays import-light and can be
          read by both a status writer and a trend reader without a cycle.

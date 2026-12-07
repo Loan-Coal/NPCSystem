@@ -1,10 +1,7 @@
 """
-Module: pair_selector
 Layer: engines
 Purpose: Selects gossip-eligible NPC pairs with faction-weighted deterministic ordering.
 Does NOT: mutate knowledge edges.
-Dependencies injected: Neo4jGossipRepository.
-Used by: npc_engine.engines.gossip.gossip_handler.GossipHandler.run_tick.
 """
 
 from __future__ import annotations

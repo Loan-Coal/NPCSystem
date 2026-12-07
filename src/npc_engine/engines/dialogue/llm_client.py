@@ -5,7 +5,6 @@ Purpose: Thin wrapper for dialogue structured generation with timeout fallback.
 
 Does NOT: build prompts or mutate graph state.
 
-Dependencies injected: LLMClientProtocol.
 """
 from __future__ import annotations
 

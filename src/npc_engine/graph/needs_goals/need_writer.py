@@ -1,12 +1,9 @@
 """
-Module: need_writer
 Layer: graph
 Purpose: Write operations for Need nodes (Phase 7.3 Social Simulation).
          Creates needs, updates their level (clamped to [0, 100]),
          and links satisfier relationships.
 Does NOT: read graph state, call LLMs, or import engine-layer code.
-Dependencies injected: None (pure Cypher, session passed per call).
-Used by: npc_engine.engines.need.need_decay_engine
 """
 
 from __future__ import annotations

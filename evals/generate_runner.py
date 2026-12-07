@@ -1,5 +1,4 @@
 """
-Module: generate_runner
 Layer: evals (eval harness — not part of src/)
 Purpose: Generation pass of the two-phase eval pipeline. Calls /v1/dialogue for every
          expectation (LLM-judge and deterministic alike), captures retrieval context,
@@ -7,10 +6,6 @@ Purpose: Generation pass of the two-phase eval pipeline. Calls /v1/dialogue for 
          for the judge pass. Record construction lives in generation_records and the
          HTTP collection loop in generation_collection; this module owns the CLI and
          the decision of what gets written where.
-Dependencies: httpx, argparse, logging, os, pathlib, sys; runner,
-         anti_hallucination_runner, generation_collection, paired_arms, eval_records,
-         run_config
-Used by: Makefile eval-generate target, judge_runner (reads transcript it writes)
 Does NOT: call the LLM judge, modify graph state, import from src/npc_engine/
 """
 

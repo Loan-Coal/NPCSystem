@@ -1,11 +1,8 @@
 """
-Module: negotiation_store
 Layer: engines
 Purpose: In-memory per-player NegotiationSession store for the trade barter loop.
          Holds the live session between the LLM proposal and the player's confirm click.
 Does NOT: persist to graph, perform price lookups, or call HTTP.
-Dependencies injected: None (plain Python, no I/O).
-Used by: engines.interaction.trade_handler, api.routes.interaction
 """
 
 from __future__ import annotations

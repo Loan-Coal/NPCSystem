@@ -1,11 +1,7 @@
 """
-Module: summary
 Layer: evals harness (standalone — not part of the npc_engine layer model)
 Purpose: Compute the published anti-hallucination headline metric and a
          categorized failure breakdown from a completed eval run's results.
-Dependencies: stdlib (dataclasses), battery_rates (design-effect CI correction),
-              battery_trust (scorer trust policy gate), trend_store (ScorerKappa).
-Used by: runner.py (console output), report.py (markdown summary section).
 """
 
 from __future__ import annotations

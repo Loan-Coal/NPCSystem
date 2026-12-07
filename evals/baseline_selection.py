@@ -1,16 +1,10 @@
 """
-Module: baseline_selection
 Layer: evals (eval harness — not part of src/)
 Purpose: Decide WHICH prior trend row a candidate run is gated against, and say
          so out loud. One baseline is resolved once and used by both the
          informational compare step and the authoritative trend gate, so the
          per-case delta table and the verdict can never describe different
          comparisons (EVAL-P23 Defect A/B).
-Dependencies: datetime, typing, pydantic; comparability (ComparabilityKey,
-         is_comparable), trend_store (TrendRow)
-Used by: scripts/gates/record_trend_and_gate.py (both the --print-baseline resolution
-         the PowerShell harness calls before its compare step, and the gate that
-         follows it)
 Does NOT: decide whether anything regressed — regression_gate and
          instrument_gate own the verdicts; this module only picks the pair.
 

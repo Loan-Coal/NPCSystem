@@ -5,7 +5,6 @@ Purpose: Validates and atomically applies relation deltas within one transaction
 
 Does NOT: handle currency or item transfers.
 
-Dependencies injected: AsyncSession, Settings.
 """
 from __future__ import annotations
 

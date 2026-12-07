@@ -1,10 +1,7 @@
 """
-Module: tick_budget_guard
 Layer: engines
 Purpose: Sliding-window guard that enforces a per-minute LLM backend call ceiling.
 Does NOT: call LLMs, advance the clock, or perform I/O.
-Dependencies injected: None (uses time.monotonic for wall-clock reads).
-Used by: scheduler.tick_autopilot, scheduler.tick_scheduler.
 """
 
 from __future__ import annotations

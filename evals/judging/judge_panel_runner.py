@@ -1,5 +1,4 @@
 """
-Module: judge_panel_runner
 Layer: evals (eval harness — not part of src/)
 Purpose: Panel judge scoring (EVAL-P21.1/P21.2, DEC-183/184) — every judge_kind
          record is scored by every panel seat, consensus requires >=2-of-3 to
@@ -13,10 +12,6 @@ Purpose: Panel judge scoring (EVAL-P21.1/P21.2, DEC-183/184) — every judge_kin
          judge_runner._apply_polarity is a named mutation-probe target
          (scripts/probes/mutation_probe.py, locked EVAL-P15.6 spec) that must keep its
          exact name and location, so the two cannot simply be merged.
-Dependencies: pathlib, typing; eval_records (GenerationRecord, JudgedRecord,
-         read_transcript), judge_panel (run_panel, consensus_verdict,
-         PanelVerdict, PanelScoredRecord), judged_persistence (apply_polarity)
-Used by: judge_runner.py (--panel wiring)
 Does NOT: call /v1/dialogue, modify graph state, import from src/npc_engine/
 """
 

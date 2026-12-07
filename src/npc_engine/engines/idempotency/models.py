@@ -1,11 +1,8 @@
 """
-Module: idempotency.models
 Layer: engines
 Purpose: Engine-layer data models for idempotency preflight decisions.
          IdempotencyRecord lives in graph.idempotency_models (graph layer).
 Does NOT: perform database I/O or define persistence models.
-Dependencies injected: None.
-Used by: engines.idempotency.service, engines.idempotency.service_helpers
 """
 
 from __future__ import annotations

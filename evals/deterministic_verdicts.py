@@ -1,5 +1,4 @@
 """
-Module: deterministic_verdicts
 Layer: evals (eval harness — not part of src/)
 Purpose: Replay every deterministic (judge_kind=None) record in a transcript through
          its matcher and write judged-format JSONL. Closes the gap that made
@@ -7,9 +6,6 @@ Purpose: Replay every deterministic (judge_kind=None) record in a transcript thr
          could always replay a verdict, but no CLI verb ever persisted one, so
          judged.jsonl held LLM-judge records only and label-import had no
          scorer_verdict to join for the other ~62% of the transcript.
-Dependencies: argparse, json, pathlib, sys; eval_records (read_transcript),
-         deterministic_records (score_record)
-Used by: python -m evals deterministic-verdicts; make eval-deterministic-verdicts
 Does NOT: call the LLM judge, call /v1/dialogue, modify graph state
 
 Emits the same row shape judge_runner writes (record_id, repetition, passed,

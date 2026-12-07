@@ -1,12 +1,8 @@
 """
-Module: neo4j_manager
 Layer: config
 Purpose: Manage the Neo4j graph-database lifecycle — detect if installed, check whether
          a server is already running, and launch the background process (SHIP-04).
-Dependencies: stdlib shutil/subprocess, httpx (async HTTP health check).
-Used by: npc_engine.setup.stack_launcher
 Does NOT: call any engine, services, graph, or API layer module.
-Dependencies injected: http_url and bolt_url (Neo4jManager constructor).
 """
 from __future__ import annotations
 

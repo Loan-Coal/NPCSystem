@@ -6,7 +6,6 @@ Purpose: Deterministic in-memory LLM adapter for tests and local runs. Registers
 
 Does NOT: perform external API calls.
 
-Dependencies injected: Optional canned response payload, optional structured response payload.
 """
 
 from __future__ import annotations

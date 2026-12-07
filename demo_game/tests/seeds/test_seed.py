@@ -460,13 +460,14 @@ def test_seed_quests_skips_post_quest_offer_if_quest_exists() -> None:
 
 
 def test_seed_quests_non_fatal_on_client_error() -> None:
-    from unittest.mock import patch as _patch
     from demo_game.seeds.seed import _seed_quests
 
     client = MagicMock()
+    client.get_node.return_value = None
+    client.post_quest_offer.side_effect = Exception("offer unavailable")
     client.post_quest_generate.side_effect = Exception("engine unavailable")
-    # Must not raise
     _seed_quests(client)
+    assert client.post_quest_generate.called
 
 
 def test_seed_player_items_skips_amulet_if_already_owned() -> None:

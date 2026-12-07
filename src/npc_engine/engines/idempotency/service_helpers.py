@@ -1,12 +1,9 @@
 """
-Module: service_helpers
 Layer: engines
 Purpose: Private helpers for idempotency preflight evaluation. All store calls are
          sessionless — the concrete adapter manages its own Neo4j sessions
          (DEC-122 / SEV-24).
 Does NOT: manage sessions, expose public service API, or open database connections.
-Dependencies injected: IdempotencyStoreProtocol, Settings.
-Used by: npc_engine.engines.idempotency.service.IdempotencyService.
 """
 
 from __future__ import annotations

@@ -1,10 +1,7 @@
 """
-Module: tick_lease_queries
 Layer: graph
 Purpose: Cypher queries for TickLease distributed tick-claim coordination in Neo4j.
 Does NOT: manage lease TTL math or own lease business logic.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: scheduler.tick_lease
 """
 from __future__ import annotations
 

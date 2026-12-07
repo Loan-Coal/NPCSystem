@@ -1,11 +1,8 @@
 """
-Module: entity_scorer
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: Pure unsupported-entity rate scorer. Uses alias-table whole-word matching
          (not NER) to detect entity mentions in text, then reports the fraction of
          mentions that resolve to entity IDs absent from the graph vocabulary.
-Dependencies: pydantic v2, re, pathlib, yaml, graph_vocabulary (evals/)
-Used by: evals.deterministic_pass
 
 Scope and documented limits:
 - Pronouns are invisible — only aliases listed in the table are detectable.

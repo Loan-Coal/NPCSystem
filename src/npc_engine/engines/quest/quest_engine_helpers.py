@@ -3,9 +3,6 @@ quest_engine_helpers.py - Private helpers for QuestLifecycleEngine.
 Layer: engines
 Purpose: Shared utility functions used by quest lifecycle, offer, and reward modules.
 Does NOT: expose public lifecycle API, touch HTTP concerns, or open Neo4j sessions.
-Dependencies: engines/quest/models, type_registry, utils/errors.
-Dependencies injected: None.
-Used by: engines/quest/quest_lifecycle_engine, quest_offer_service, quest_reward_router.
 """
 
 from __future__ import annotations

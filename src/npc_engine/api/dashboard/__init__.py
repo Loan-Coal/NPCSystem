@@ -4,7 +4,6 @@ Layer: api
 Purpose: Designer dashboard models and static asset registration.
 Public surface: DashboardConfigView, register_dashboard, DASHBOARD_MOUNT_PATH.
 Does NOT: define routes or middleware.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

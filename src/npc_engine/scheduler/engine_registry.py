@@ -6,8 +6,6 @@ Purpose: Groups all engine slots into one object so TickScheduler.__init__ takes
          Also exposes register_engine_slot() so dependency modules self-register at import
          time and build_engine_registry() so the composition root shrinks to imports (T31.2b).
 Does NOT: perform I/O or construct engine instances.
-Dependencies injected: None — dataclass only; callers inject concrete engine instances.
-Used by: npc_engine.scheduler.tick_scheduler; npc_engine.api.dependencies_engines
 """
 from __future__ import annotations
 

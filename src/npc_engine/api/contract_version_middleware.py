@@ -1,10 +1,7 @@
 """
-Module: contract_version_middleware
 Layer: api
 Purpose: Middleware that stamps every HTTP response with X-Contract-Version (DEC-300, DEC-324).
 Does NOT: authenticate requests, log, or modify the response body.
-Dependencies injected: None.
-Used by: main.py
 """
 
 from __future__ import annotations

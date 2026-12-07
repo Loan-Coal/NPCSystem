@@ -1,12 +1,8 @@
 """
-Module: generation_collection
 Layer: evals (eval harness — not part of src/)
 Purpose: The HTTP collection loop of the generation pass — one /v1/dialogue call per
          expectation, with the per-repetition metadata (duration, context receipt, and
          the deprecated retrieval approximation) stamped onto each frozen record.
-Dependencies: httpx, logging, time; generation_records, deterministic_records,
-         preconditions, anti_hallucination_runner, eval_records, context_receipt_record
-Used by: generate_runner (CLI and gen-dir writing), paired_arms (per-arm collection)
 Does NOT: parse CLI arguments, write files, call the LLM judge, or import from
          src/npc_engine/.
 

@@ -4,7 +4,6 @@ Layer: api
 Purpose: HTTP routers for NPC knowledge graph reads/writes (beliefs, memories, goals, secrets, gossip).
 Public surface: beliefs_router, memories_router, goals_router, secrets_router, gossip_spread_router, rumor_trace_router.
 Does NOT: define route handlers, middleware, or app lifespan.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

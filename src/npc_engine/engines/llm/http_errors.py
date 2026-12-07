@@ -3,8 +3,6 @@ http_errors.py - httpx-to-LLM error translation (D03-src-engines-010).
 Layer: engines
 Purpose: translate_http_errors maps httpx exceptions to LLMTimeoutError / LLMRequestError, once.
 Does NOT: make HTTP calls or retry.
-Dependencies injected: None.
-Used by: the Ollama and OpenAI backend adapters in engines/llm/
 """
 from __future__ import annotations
 from collections.abc import Generator

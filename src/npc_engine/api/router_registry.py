@@ -1,11 +1,8 @@
 """
-Module: router_registry
 Layer: api
 Purpose: Register all HTTP route routers (public /v1 + admin /v1/admin) and the dashboard on the app.
          Provides build_admin_app() to construct the second ASGI app (DEC-330, T32.1a).
 Does NOT: define route handlers, middleware, exception handlers, or app lifespan.
-Dependencies injected: fastapi, config.Settings, all api.routes.* routers, api.dashboard_static.
-Used by: api.main (create_app calls register_routers); api.serve (builds both apps).
 """
 
 from __future__ import annotations

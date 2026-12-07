@@ -1,10 +1,7 @@
 """
-Module: tick_scheduler_queries
 Layer: graph
 Purpose: Cypher queries for SchedulerState tick-done tracking used by the local (non-distributed) scheduler path.
 Does NOT: run engine handlers or manage leases.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: scheduler.tick_scheduler
 """
 from __future__ import annotations
 

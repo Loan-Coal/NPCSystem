@@ -1,15 +1,10 @@
 """
-Module: store_protocol
 Layer: engines
 Purpose: Sessionless storage protocol for idempotency persistence backends. The
          concrete adapter (Neo4jIdempotencyRepository in graph/repositories/) holds
          a GraphDB and opens its own sessions, so IdempotencyService needs no session
          knowledge (DEC-122 / SEV-24).
 Does NOT: provide a concrete database implementation or open Neo4j sessions.
-Dependencies injected: none (pure interface).
-Used by: npc_engine.engines.idempotency.service.IdempotencyService;
-         implemented structurally by
-         npc_engine.graph.repositories.idempotency_repository.Neo4jIdempotencyRepository.
 """
 
 from __future__ import annotations

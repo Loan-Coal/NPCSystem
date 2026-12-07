@@ -5,7 +5,6 @@ Purpose: Shared warning metadata and observability helpers for graph routes.
 
 Does NOT: execute graph operations.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

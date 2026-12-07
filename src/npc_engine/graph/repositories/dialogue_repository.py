@@ -1,13 +1,7 @@
 """
-Module: dialogue_repository
 Layer: graph
 Purpose: Neo4j adapter for DialogueGraphPort — opens a session per operation.
 Does NOT: import from engines layer; hold long-lived sessions.
-Dependencies: graph.db, graph.graph_reader, graph.world_state_reader, graph.graph_writer,
-              graph.routine_queries, engines.dialogue.dialogue_models, world.world_state,
-              utils.errors
-Used by: api.dependencies_stores (composition root)
-Dependencies injected: GraphDB
 """
 
 from __future__ import annotations

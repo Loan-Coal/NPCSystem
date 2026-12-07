@@ -1,11 +1,7 @@
 """
-Module: location_history_service
 Layer: graph
 Purpose: Functions for recording character location history via WAS_AT edges.
 Does NOT: implement business logic, validate request payloads, or call LLMs.
-Dependencies: graph.location_history_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.routine.routine_engine, npc_engine.api.routes.location_history
 """
 
 from __future__ import annotations

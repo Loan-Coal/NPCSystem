@@ -1,11 +1,7 @@
 """
-Module: context_protocols
 Layer: retrieval
 Purpose: Shared Protocol types for the retrieval layer — currently EmbeddingIndexProtocol.
 Does NOT: implement any retrieval logic; Protocol definitions only.
-Dependencies: retrieval.vector_store_protocol.
-Dependencies injected: none.
-Used by: retrieval.context_builder, engines.dialogue.dialogue_handler
 """
 
 from __future__ import annotations

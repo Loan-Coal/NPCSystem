@@ -1,11 +1,7 @@
 """
-Module: emotion_store
 Layer: engines
 Purpose: Async-safe in-memory store for NPC emotion state, protected by asyncio.Lock.
 Does NOT: synchronize state to external systems.
-Dependencies: engines/emotion/emotion_state
-Dependencies injected: None.
-Used by: engines/emotion/emotion_updater, engines/mood/mood_contagion_engine, api/routes/npc_state
 """
 
 from __future__ import annotations

@@ -1,12 +1,9 @@
 """
-Module: memory_temporal
 Layer: retrieval
 Purpose: Annotate NPC memories with a coarse temporal 'age' (recent vs long_past)
          relative to the current world game-time, so the dialogue prompt can frame
          them as past recollections rather than current events (S26.2, ISSUE-093).
 Does NOT: query Neo4j, call the LLM, or mutate its inputs.
-Dependencies injected: current game-time (TimePoint), supplied by the caller.
-Used by: retrieval.context_builder
 """
 
 from __future__ import annotations

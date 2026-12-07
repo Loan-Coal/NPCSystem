@@ -7,7 +7,6 @@ Purpose: Neo4j-backed repository adapters that implement the engine-layer graph
          never hold a Neo4j session — the swap seam for cache/alternate-DB/microservice
          backends (DEC-122 / SEV-24).
 Does NOT: contain business/decay logic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (per adapter, at the api composition root).
 Public surface: Neo4jNeedRepository, Neo4jChapterRepository,
                 Neo4jRelationReadRepository, Neo4jPlayerLocationReadRepository,
                 Neo4jCharacterReadRepository, Neo4jEmotionRepository,

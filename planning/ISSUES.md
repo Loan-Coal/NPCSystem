@@ -1276,3 +1276,16 @@ cache (by adding a new `evals/stats/` package) caused them to surface.
 attr errors is a separate task.
 **To fix:** Either install `types-PyYAML` and fix the two `npc_engine.config`
 attribute errors, or accept the baseline at 14 and shrink it over time.
+
+## ISSUE-418: political_title_writer.py has no external callers — check-dead-surface fails
+**Found:** 2026-12-07, during T41.2
+**Severity:** P2 (annoying)
+**Where:** src/npc_engine/graph/political/political_title_writer.py
+**Description:** `make check-dead-surface` reports `graph.political.political_title_writer` as
+unreachable from outside graph/. No importer outside graph/ exists (confirmed via `git grep`
+against HEAD). The module's `Used by:` docstring field named
+`npc_engine.engines.succession.succession_engine`, which was never implemented.
+**Why deferred:** Pre-existing before T41.2; T41.2's scope is docstring field removal only.
+Deleting the file requires `Pre-approved: file-deletion`.
+**To fix:** Delete `political_title_writer.py` after confirming no live callers remain
+(succession engine was never implemented per DEC-311 context).

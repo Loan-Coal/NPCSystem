@@ -5,7 +5,6 @@ Purpose: Internal dialogue domain models shared across the dialogue engine.
 
 Does NOT: define HTTP transport schemas or route-layer concerns.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

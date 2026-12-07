@@ -5,7 +5,6 @@ Purpose: CLI utility to validate engine contract YAML files.
 
 Does NOT: execute any engine behavior.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

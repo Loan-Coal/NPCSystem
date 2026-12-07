@@ -5,7 +5,6 @@ Purpose: Cypher query strings for currency transfer reads and writes.
 
 Does NOT: execute queries or validate business rules.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

@@ -4,7 +4,6 @@ Layer: retrieval
 Purpose: Graph-augmented retrieval: RAG pipeline, subgraph assembly, memory temporal annotation, and reindex jobs.
 Public surface: graph_rag_retrieve, assemble_tier_a_context, annotate_memory_ages, ReindexJobService.
 Does NOT: access Neo4j directly or call LLMs.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

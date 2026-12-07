@@ -1,16 +1,10 @@
 """
-Module: goal_former
 Layer: engines
 Purpose: Reads NPC Need nodes, identifies the most-decayed need, and forms a Goal node
          with urgency = min(MAX_URGENCY, MAX_URGENCY - need.level). Writes a GOAL_TARGETS
          edge to the first satisfying location found for that need kind.
-Dependencies: npc_engine.engines.ports.planning_port (Neo4jPlanningRepository),
-              npc_engine.engines.planning.action_priority,
-              npc_engine.utils.logging, npc_engine.world.time_utils
-Used by: npc_engine.scheduler.tick_scheduler (slice-2 wiring)
 Does NOT: call LLMs, open transactions, run Cypher, hold a session, or import from
           api/, services/, retrieval/, or the graph layer.
-Dependencies injected: Neo4jPlanningRepository (via __init__).
 """
 
 from __future__ import annotations

@@ -1,13 +1,9 @@
 """
-Module: models
 Layer: engines
 Purpose: Typed quest lifecycle models for engine orchestration, including the
     QuestStatus enum and QuestStateRecord for per-player quest state.
-Dependencies: pydantic, enum (stdlib only).
-Used by: engines/quest/quest_lifecycle_engine.py, api quest routes.
 
 Does NOT: execute graph writes.
-Dependencies injected: None.
 """
 
 from __future__ import annotations

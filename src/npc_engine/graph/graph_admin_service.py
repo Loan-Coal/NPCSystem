@@ -5,7 +5,6 @@ Purpose: Admin-only graph operations and destructive mutations.
 
 Does NOT: validate bearer token scopes.
 
-Dependencies injected: AsyncSession.
 """
 from __future__ import annotations
 

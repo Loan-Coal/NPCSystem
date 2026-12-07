@@ -1,12 +1,8 @@
 """
-Module: model_tiers
 Layer: config
 Purpose: Define size-tiered model names and select the appropriate tier based on
          available VRAM (SHIP-03 local-inference path).
-Dependencies: stdlib only.
-Used by: npc_engine.setup.first_run_flow
 Does NOT: perform I/O; all functions are pure.
-Dependencies injected: None.
 """
 from __future__ import annotations
 

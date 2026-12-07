@@ -5,7 +5,6 @@ Purpose: Metric emission helpers for context assembly.
 
 Does NOT: retrieve or modify context items.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

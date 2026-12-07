@@ -5,7 +5,6 @@ Purpose: Shared session/registry base for generic graph services.
 
 Does NOT: execute business logic or validate payloads.
 
-Dependencies injected: AsyncSession, TypeRegistry.
 """
 from __future__ import annotations
 

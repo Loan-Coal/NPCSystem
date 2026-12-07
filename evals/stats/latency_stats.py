@@ -1,5 +1,4 @@
 """
-Module: latency_stats
 Layer: evals (eval harness — not part of src/)
 Purpose: Aggregate per-turn duration_ms into p50/p95 latency. duration_ms is
          captured per turn today (generation_collection.stamp_records) and was
@@ -9,8 +8,6 @@ Purpose: Aggregate per-turn duration_ms into p50/p95 latency. duration_ms is
          with the same duration_ms, so this module dedupes to one duration per
          (case_id, repetition) turn before computing percentiles — counting each
          record would over-weight cases with more expectations.
-Dependencies: math (stdlib), typing; transcript_models (GenerationRecord, for typing)
-Used by: evals/trend_row_builder.py (TrendRow.latency_p50_ms / latency_p95_ms)
 """
 
 from __future__ import annotations

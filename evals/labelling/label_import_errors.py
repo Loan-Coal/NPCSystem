@@ -1,13 +1,8 @@
 """
-Module: label_import_errors
 Layer: evals (eval harness — not part of src/)
 Purpose: Typed exceptions for label_import.py's join, contamination and
          synthetic-target checks. Split out of label_import.py to stay under
          the 300-line cap.
-Dependencies: stdlib only
-Used by: label_import (raises), synthetic_label_guard (raises),
-         tests/unit/evals/test_label_import.py and
-         tests/unit/evals/test_synthetic_label_guard.py (catch)
 """
 
 from __future__ import annotations

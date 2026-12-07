@@ -1,5 +1,4 @@
 """
-Module: reputation_tick_adapter
 Layer: engines
 Purpose: Tick-scheduler adapter wrapping ReputationEngine with the
          run_tick(tick_id) -> dict signature expected by TickScheduler.
@@ -9,11 +8,6 @@ Purpose: Tick-scheduler adapter wrapping ReputationEngine with the
          (zero runtime cost, engine never touches the graph).
 Does NOT: run Cypher queries directly or hold a Neo4j session (Neo4jCharacterReadRepository and
           the engine's RelationReadPort/Neo4jReputationRepository own session lifecycle).
-Dependencies: engines.reputation.reputation_engine.ReputationEngine,
-              engines.reputation.propagation_config.PropagationConfig,
-              engines.ports.character_read_port.Neo4jCharacterReadRepository
-Dependencies injected: ReputationEngine, Neo4jCharacterReadRepository, player_id, PropagationConfig.
-Used by: scheduler.tick_scheduler (wired via dependencies_engines.py).
 """
 
 from __future__ import annotations

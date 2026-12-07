@@ -7,7 +7,6 @@ Purpose: Coordinate validated writes for currency transfers, item transfers, and
 
 Does NOT: define mutation policy bounds or apply relation deltas.
 
-Dependencies injected: AsyncSession, Settings.
 """
 
 from __future__ import annotations

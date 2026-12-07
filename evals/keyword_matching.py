@@ -1,5 +1,4 @@
 """
-Module: keyword_matching
 Layer: evals (eval harness — not part of src/)
 Purpose: Word-boundary-aware keyword containment for the eval matchers. A bare
          substring check treats any single-word keyword as matching inside a
@@ -9,8 +8,6 @@ Purpose: Word-boundary-aware keyword containment for the eval matchers. A bare
          Multi-word phrases keep plain substring semantics: a phrase is not a
          single regex "word", and substring matching is what tolerates its
          real variance (punctuation, possessives) across the corpus.
-Dependencies: re, functools
-Used by: matchers.py (_eval_keyword_any / _eval_keyword_all / _eval_keyword_none)
 """
 
 from __future__ import annotations

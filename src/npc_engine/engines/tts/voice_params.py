@@ -1,10 +1,7 @@
 """
-Module: voice_params
 Layer: engines
 Purpose: Pydantic model carrying per-synthesis voice configuration passed to TTS adapters.
 Does NOT: apply emotion modulation (that is S9.2 responsibility).
-Dependencies injected: None.
-Used by: dialogue_handler, piper_adapter, mock_adapter
 """
 
 from __future__ import annotations

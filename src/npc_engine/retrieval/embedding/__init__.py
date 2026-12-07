@@ -4,7 +4,6 @@ Layer: retrieval
 Purpose: Vector store, sentence encoding, cross-encoder reranking, topic classification, and embedding index.
 Public surface: VectorSearchResult, VectorStoreProtocol, create_vector_store, embed, cross_encoder_reranker, detect_dialogue_profile, EMBED_DIMENSION, EmbeddingIndex, EmbeddingReconciler, EmbeddingCorpusRefresher, ensure_corpus.
 Does NOT: access Neo4j directly or call LLMs.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

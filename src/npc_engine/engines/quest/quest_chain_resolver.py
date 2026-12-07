@@ -1,17 +1,12 @@
 """
-Module: quest_chain_resolver
 Layer: engines
 Purpose: Resolves quest chain transitions — after a quest reaches a terminal outcome,
     queries UNLOCKS edges and calls offer_quest for each unlocked successor.
     Also supports choice-based branching (EXP-218): choose() selects the successor
     whose UNLOCKS.on_choice_id matches the player's choice_id.
-Dependencies: npc_engine.engines.ports.quest_port, npc_engine.utils.logging (structured).
-Used by: npc_engine.engines.quest.quest_lifecycle_engine (injected as optional param),
-    npc_engine.api.routes.quest (POST /quest/{id}/choose)
 
 Does NOT: call the LLM, generate quests, or modify graph state directly.
     Does NOT: hold a Neo4j session (DEC-122 / SEV-24).
-Dependencies injected: offer_service (via __init__), chain_repo (via __init__).
 """
 
 from __future__ import annotations

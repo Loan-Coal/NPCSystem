@@ -4,11 +4,9 @@ Layer: api
 Purpose: Per-engine-family singleton factory providers for optional/advanced engines,
          split into cohesive submodules (politics, social, progression) by DEC-115.
 Does NOT: define factories itself — re-exports the public get_* names from submodules.
-Dependencies injected: none (re-exporter only; submodules inject infra/store singletons).
 Public surface: get_agenda_engine,
                 get_need_decay_engine, get_negotiation_store,
                 get_chapter_engine, get_investigation_engine, get_memory_consolidation_engine.
-Used by: api.dependencies_engines, api.routes.investigations, api.main.
 """
 
 from __future__ import annotations

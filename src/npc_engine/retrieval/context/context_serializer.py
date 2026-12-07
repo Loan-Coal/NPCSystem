@@ -1,11 +1,8 @@
 """
-Module: context_serializer
 Layer: retrieval
 Purpose: Turn a merged context into the fixed-schema JSON object the prompt injects, by
          walking the declaration table rather than by 114 hand-written lines.
 Does NOT: enforce the token budget, merge tiers, rank, or read configuration.
-Dependencies injected: none -- the table is imported data, the context is passed in.
-Used by: context_builder_helpers, context_budget_enforcer, and the debug retrieval route.
 
 What changed and why
 --------------------

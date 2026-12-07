@@ -1,14 +1,10 @@
 """
-Module: reset_fidelity_record
 Layer: evals (eval harness — not part of src/)
 Purpose: The evals/reset_fidelity.json artifact model and the tier rule behind
          it (EVAL-P12.1). Records what a world reset actually cleared, what
          survived it, what could not be observed at all, and how long it took —
          so evals/sequence_runner.py can decide whether k repetitions are
          independent instead of assuming it.
-Dependencies: pydantic, stdlib (typing)
-Used by: e2e/scripts/measure_reset_fidelity.py (writes it),
-         evals/sequence_fidelity.py (EVAL-P12.4, reads it)
 
 WHY THE TIER IS VALIDATED RATHER THAN ASSIGNED
 ----------------------------------------------

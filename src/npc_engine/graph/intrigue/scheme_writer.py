@@ -1,16 +1,10 @@
 """
-Module: scheme_writer
 Layer: graph
 Purpose: Upserts Scheme nodes, EXECUTES_SCHEME edges from Character to Scheme,
          SCHEME_STEP edges from Scheme to Event, and the active→discovered status
          transition. Read queries live in graph/scheme_reader.py.
 Does NOT: call LLMs, import from engines layer, derive scheme content, run read
           queries, or manage transaction lifecycle beyond what callers provide.
-Dependencies injected: AsyncSession (per call — stateless, no constructor state).
-         ``add_scheme_step`` also accepts ``AsyncTransaction`` directly so callers
-         that need atomic Event+Step writes (scheme_advance_tick) can share one tx.
-Used by: engines/scheming/scheming_engine.py, engines/scheming/scheme_advance_tick.py,
-         engines/investigation/scheme_detection_tick.py.
 """
 
 from __future__ import annotations

@@ -1,11 +1,7 @@
 """
-Module: context_tier_builders
 Layer: retrieval
 Purpose: Turn raw graph and RAG reads into the tier-0, tier-A, tier-B and tier-C ContextItem lists.
 Does NOT: read the graph, call an LLM, rank, budget or serialize - item construction only.
-Dependencies: context_merger, context_slots, context_profile_policy, context_utils, context_builder_helpers.
-Dependencies injected: Settings and RetrievalProfile are passed per call; no stateful collaborators.
-Used by: retrieval.context.context_builder
 """
 
 from __future__ import annotations

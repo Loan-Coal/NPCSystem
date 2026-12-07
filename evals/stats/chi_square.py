@@ -1,11 +1,8 @@
 """
-Module: chi_square
 Layer: evals (utility)
 Purpose: Hand-implemented chi-square upper-tail (survival) probability via the
          regularized incomplete gamma function. Uses only `math` — no scipy
          dependency, matching rate_stats.py's convention (DEC-162).
-Dependencies: math
-Used by: evals/sequence_order_effect.py (Cochran's Q p-value, EVAL-P12.4)
 """
 
 from __future__ import annotations

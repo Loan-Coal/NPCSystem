@@ -16,8 +16,6 @@ Algorithm:
   5. Return ranked list of VectorSearchResult-compatible dicts.
 
 Does NOT: write to the graph or call LLM adapters.
-Dependencies injected: EmbeddingIndexProtocol, AsyncSession.
-Used by: retrieval.context_builder (when GRAPH_RAG_ENABLED=True).
 """
 
 from __future__ import annotations

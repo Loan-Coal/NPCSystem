@@ -1,16 +1,10 @@
 """
-Module: stack_launcher
 Layer: config
 Purpose: Orchestrate the full NPC Engine stack on an end-user machine: start Neo4j,
          optionally start Ollama (local-inference path), then serve the FastAPI engine
          via uvicorn until shutdown (SHIP-04). Polls GET /readiness after uvicorn
          starts and emits "NPC_ENGINE_READY" to stdout when the engine is ready (INTEG-04).
-Dependencies: npc_engine.setup.neo4j_manager, npc_engine.setup.ollama_manager;
-              uvicorn, httpx; stdlib asyncio/subprocess.
-Used by: scripts/launcher.py (the PyInstaller entry point).
 Does NOT: import any engine, services, graph, or API layer module.
-Dependencies injected: Neo4jManager, OllamaManager (StackLauncher constructor);
-                       engine_host and engine_port (StackLauncher constructor).
 """
 from __future__ import annotations
 

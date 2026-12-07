@@ -1,11 +1,8 @@
 """
-Module: player_model
 Layer: api
 Purpose: HTTP route for reading an NPC's model of the player (perceived_trust,
          perceived_intent) — the PlayerModel nodes the scheduler updates per tick (F1.4/F2.2).
 Does NOT: execute Cypher directly; delegates to graph.player_model_writer.get_player_model.
-Dependencies injected: AsyncSession via FastAPI Depends.
-Used by: npc_engine.api.router_registry (registered at API_V1_PREFIX).
 """
 
 from __future__ import annotations

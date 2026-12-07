@@ -1,16 +1,10 @@
 """
-Module: path_validator
 Layer: config
 Purpose: Async validators for the two LLM inference paths defined in wizard_config:
          path A (local Ollama) checks the daemon and model presence; path B (BYO API
          key) probes the configured endpoint with a lightweight HTTP call.
          Also validates api_url for SSRF safety before any outbound probe (INTEG-01).
-Dependencies: httpx (async HTTP), npc_engine.setup.ollama_manager, wizard_config.
-Used by: SHIP-05b Unity wizard (drives validators via the /setup/validate API route
-         or calls directly from the Python entry point).
 Does NOT: import any engine, graph, API route, or scheduler layer.
-Dependencies injected: OllamaManager api_base comes from config; httpx.AsyncClient
-                       is module-level so tests can patch it.
 """
 from __future__ import annotations
 

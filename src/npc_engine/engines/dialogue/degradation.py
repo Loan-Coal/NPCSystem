@@ -5,7 +5,6 @@ Purpose: Tiered executor for graceful dialogue degradation.
 
 Does NOT: call LLM or graph services directly.
 
-Dependencies injected: coroutine factories for full and graph-only tiers.
 """
 
 from __future__ import annotations

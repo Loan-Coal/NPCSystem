@@ -1,18 +1,12 @@
 """
-Module: paired_arms
 Layer: evals (eval harness — not part of src/)
 Purpose: Within-run paired A/B arms. Runs every case under every named retrieval profile
          inside ONE generation, interleaved per case, and writes one generation directory
          per arm so `evals compare <a> <b>` works unchanged.
-Dependencies: pathlib, typing; eval_records (write_generation_dir), run_config
-         (RunConfig, resolve_run_config); generation_collection (imported inside
-         run_paired only, to keep this module's import graph acyclic)
-Used by: generate_runner (the --profiles CLI path); tests/unit/evals/test_paired_arms.py
 Does NOT: perform HTTP itself, build records, judge, or import from src/npc_engine/ — the
          per-case collectors are injected so this module stays a pure orchestrator and
          cannot import generation_collection in a cycle.
 
-Dependencies injected: collect_yaml / collect_ah callables and the httpx client are passed
 in per call; nothing is read from module-level state.
 
 WHY ONE DIRECTORY PER ARM RATHER THAN ONE DIRECTORY HOLDING BOTH (see DEC-195).

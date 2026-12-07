@@ -1,5 +1,4 @@
 """
-Module: player_model_tick
 Layer: engines
 Purpose: Tick-scheduler adapter that updates each NPC's model of the player (F1.4).
          For every co-located (npc, player) pair it reads the RELATES_TO scalars,
@@ -7,9 +6,6 @@ Purpose: Tick-scheduler adapter that updates each NPC's model of the player (F1.
          through the injected Neo4jPlayerModelRepository (DEC-275 — concrete injection).
 Does NOT: run Cypher directly (delegates to injected read/write ports), call LLMs,
           hold a Neo4j session, or derive trust/intent itself.
-Dependencies injected: PlayerModelEngine, PlayerLocationReadPort, RelationReadPort,
-                       Neo4jPlayerModelRepository (via __init__).
-Used by: scheduler.tick_scheduler (wired via dependencies_engines.py).
 """
 
 from __future__ import annotations

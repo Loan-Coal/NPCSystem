@@ -1,12 +1,8 @@
 """
-Module: dependencies_advanced.social
 Layer: api
 Purpose: Singleton factory providers for social/interaction engines —
          need decay, negotiation store.
 Does NOT: create session-scoped or per-request dependencies, or call LLM clients.
-Dependencies injected: none (factory functions only; infra singletons injected lazily).
-Dependencies: engines.need, engines.interaction.
-Used by: api.dependencies_advanced (package re-exporter).
 """
 
 from __future__ import annotations

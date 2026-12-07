@@ -1,12 +1,8 @@
 """
-Module: first_run_flow
 Layer: config
 Purpose: Orchestrate the SHIP-03 local-inference first-run flow: detect VRAM, pick
          a model tier, ensure Ollama is running, pull the model if absent.
-Dependencies: npc_engine.setup.vram_detector, model_tiers, ollama_manager; asyncio; pydantic.
-Used by: scripts/setup_local.py (CLI entry point).
 Does NOT: import any engine, graph, or API layer.
-Dependencies injected: api_base URL (FirstRunFlow constructor).
 """
 from __future__ import annotations
 

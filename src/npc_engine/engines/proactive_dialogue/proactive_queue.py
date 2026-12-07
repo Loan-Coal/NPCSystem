@@ -1,5 +1,4 @@
 """
-Module: proactive_queue
 Layer: engines
 Purpose: In-process per-recipient buffer for proactive dialogue lines produced
          by the tick scheduler; the API WebSocket handler drains this queue to
@@ -10,13 +9,7 @@ Does NOT:
   - hold a reference to any WebSocket or API object
   - import from api/, services/, retrieval/, or graph/
 
-Dependencies injected:
-  - None — ProactiveQueue is instantiated directly; callers inject it where
-    needed (composition root is api/dependencies.py for the WS handler).
 
-Used by:
-  - engines.proactive_dialogue.proactive_tick_adapter (enqueue side, slice 2)
-  - api.routes.dialogue_ws (drain side, slice 2)
 """
 
 from __future__ import annotations

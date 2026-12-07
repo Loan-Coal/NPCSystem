@@ -1,15 +1,10 @@
 """
-Module: arm_exposure_models
 Layer: config
 Purpose: The measured supply an A/B arm was sized against — the design-time half of the
          rule that an arm may not be declared until its exposure has been measured.
-Dependencies: pydantic
-Used by: schema/context_config_models (LLMConfig.retrieval_profile_exposure),
-         tests/unit/config/test_declared_arm_exposure.py
 
 Does NOT: read files, touch the graph, retrieve anything, or resolve a profile. It is a
 record OF a measurement, never the measurement.
-Dependencies injected: None — every field arrives from the YAML the loader validates,
 matching the sibling convention in retrieval_profile_models.py, so this module stays pure.
 
 WHY THIS EXISTS (DEC-214)

@@ -1,5 +1,4 @@
 """
-Module: record_identity
 Layer: evals (eval harness — not part of src/)
 Purpose: Compose and parse the repetition-qualified item id used by the calibration
          labelling pass. GenerationRecord.record_id is '<case>:<kind>:<index>' and
@@ -8,8 +7,6 @@ Purpose: Compose and parse the repetition-qualified item id used by the calibrat
          record_id silently collapses those repetitions (last one wins), attaching
          a label made against one response to a different response's verdict.
          This module makes the labelled unit uniquely addressable.
-Dependencies: stdlib only
-Used by: label_export (emits composite ids), label_import (joins on them)
 Does NOT: mutate records, decide verdicts
 
 Lives outside eval_records.py because that module is at its 300-line cap.

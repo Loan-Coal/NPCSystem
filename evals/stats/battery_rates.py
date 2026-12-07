@@ -1,12 +1,9 @@
 """
-Module: battery_rates
 Layer: evals (utility)
 Purpose: Rao-Scott design-effect corrected pass rate for batteries of k-repeated
          eval cases. Keeps all n·k observations for the point estimate; corrects
          only the 95% Wilson interval for intra-case correlation via the ANOVA ICC
          estimator. At rho→1 (near-identical repetitions), n_eff→n_cases.
-Dependencies: math, rate_stats
-Used by: evals/summary.py
 """
 
 from __future__ import annotations

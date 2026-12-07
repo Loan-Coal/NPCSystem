@@ -1,12 +1,7 @@
 """
-Module: trade_engine
 Layer: engines
 Purpose: Evaluates trade offers and executes atomic item+currency transfers on acceptance.
 Does NOT: apply business-policy caps, run Cypher, hold a session, or call LLMs.
-Dependencies injected: PricingEngine + Neo4jEconomyRepository (via constructor).
-Dependencies: npc_engine.engines.economy.pricing_engine,
-              npc_engine.graph.repositories.economy_repository
-Used by: npc_engine.api.routes.economy
 """
 
 from __future__ import annotations

@@ -1,13 +1,9 @@
 """
-Module: slot_validator
 Layer: engines
 Purpose: Validates proposed slot fills against the graph by checking node existence, type,
          and character skill thresholds for slots with REQUIRES_SKILL constraints.
 Does NOT: call LLMs or write to the graph.
     Does NOT: hold a Neo4j session (DEC-122 / SEV-24).
-Dependencies: engines.ports.quest_generation_port (SlotValidationGraphPort).
-Dependencies injected: SlotValidationGraphPort (graph reader port).
-Used by: npc_engine.engines.quest_generation.quest_generation_engine
 """
 
 from __future__ import annotations

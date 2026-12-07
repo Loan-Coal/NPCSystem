@@ -1,5 +1,4 @@
 """
-Module: prompt_eval_log
 Layer: engines
 Purpose: Emit the one structured record that says what the LLM backend actually
          tokenised for a request, so prompt truncation is observable.
@@ -9,8 +8,6 @@ Does NOT: call the backend, parse generation output, or log prompt or system tex
           payload, which CONTAINS the prompt; a single extra={"payload": payload} would
           leak every prompt into structured logs. Pinned by
           test_the_record_never_contains_prompt_text.
-Dependencies injected: every value is passed per call; nothing is read from Settings.
-Used by: the Ollama HTTP adapter (engines.llm).
 """
 
 from __future__ import annotations

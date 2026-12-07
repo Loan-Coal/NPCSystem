@@ -5,7 +5,6 @@ Purpose: Enforces contract-YAML to test-change synchronization in CI.
 
 Does NOT: validate contract schema correctness.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

@@ -5,7 +5,6 @@ Purpose: Pydantic contracts for package-internal base type YAML files.
 
 Does NOT: load files from disk.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

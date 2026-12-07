@@ -5,7 +5,6 @@ Purpose: Emotion state model and label derivation helpers.
 
 Does NOT: persist emotion state by itself.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

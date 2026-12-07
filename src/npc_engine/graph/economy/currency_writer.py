@@ -5,7 +5,6 @@ Purpose: Atomic currency transfer writes with audit edge persistence.
 
 Does NOT: enforce business policy bounds.
 
-Dependencies injected: AsyncSession.
 
 NOTE: This file is 327 lines — over the 300-line limit by a small margin (DEC-058).
 Splitting is artificial because execute_currency_transfer_in_tx shares private helpers

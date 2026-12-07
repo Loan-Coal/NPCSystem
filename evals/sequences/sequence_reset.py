@@ -1,14 +1,10 @@
 """
-Module: sequence_reset
 Layer: evals (eval harness — not part of src/)
 Purpose: Build the ResetFn the sequence runner calls before each repetition. Reads
          evals/reset_fidelity.json ONCE (EVAL-P12.4 validation: "reset_fidelity.json
          was read, not assumed") to learn what preconditions.reset_world structurally
          clears vs. leaves surviving, then times each live reset_world() call and
          reports that measured duration_ms in a fresh ResetReceipt per repetition.
-Dependencies: json, pathlib, time (stdlib), httpx (via injected client), preconditions
-              (evals/), reset_fidelity_record (evals/), sequence_records (evals/)
-Used by: evals/sequence_rates.py (EVAL-P12.4)
 
 Why cleared/surviving are not re-measured per repetition: EVAL-P12.1 already proved
 (by full graph + in-process-store diff) that reset_world PATCHes exactly

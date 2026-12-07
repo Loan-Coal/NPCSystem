@@ -1,11 +1,7 @@
 """
-Module: idempotency_models
 Layer: graph
 Purpose: Typed data models for idempotency records stored in Neo4j.
 Does NOT: perform database I/O.
-Dependencies injected: None.
-Used by: graph.idempotency_writer, graph.idempotency_queries,
-         engines.idempotency.store_protocol, engines.idempotency.service_helpers
 """
 
 from __future__ import annotations

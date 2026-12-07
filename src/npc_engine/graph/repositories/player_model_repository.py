@@ -1,13 +1,10 @@
 """
-Module: player_model_repository
 Layer: graph
 Purpose: Neo4j adapter for the player-model write domain. Opens a session per call from the
          injected GraphDB and delegates to player_model_writer.upsert_player_model, so the
          player-model tick depends on the PlayerModelGraphPort abstraction and holds no
          session. Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: derive perceived trust/intent, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_player_model_tick).
 """
 
 from __future__ import annotations

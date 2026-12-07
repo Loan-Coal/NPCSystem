@@ -1,12 +1,9 @@
 """
-Module: player_model_writer
 Layer: graph
 Purpose: Upserts and reads PlayerModel nodes in Neo4j via MERGE on (npc_id, player_id),
          and maintains the HAS_PLAYER_MODEL edge from the Character node.
 Does NOT: derive perceived_trust/intent, call LLMs, import from engine layer,
           or manage transaction lifecycle beyond what callers provide.
-Dependencies injected: AsyncSession (per call — stateless, no constructor state).
-Used by: (slice 2) engines/player_model tick handler.
 """
 
 from __future__ import annotations

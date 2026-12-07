@@ -1,10 +1,7 @@
 """
-Module: event_handler
 Layer: engines
 Purpose: Orchestrates weighted event generation and awareness seeding.
 Does NOT: run periodic scheduler loops, open Neo4j sessions, or hold a transaction.
-Dependencies injected: Settings, EmbeddingIndex, TypeRegistry, Neo4jEventRepository,
-    WorldStateGraphPort.
 """
 from __future__ import annotations
 

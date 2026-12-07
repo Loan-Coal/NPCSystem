@@ -1,5 +1,4 @@
 """
-Module: reputation_engine
 Layer: engines
 Purpose: 1-hop personal reputation propagation engine (EXP-52 slice-1).
          On each tick, for every source NPC S that is FRIENDLY+ toward the player,
@@ -8,9 +7,6 @@ Purpose: 1-hop personal reputation propagation engine (EXP-52 slice-1).
 Does NOT: open Neo4j sessions, run Cypher, call LLMs, or create new RELATES_TO edges.
           Reads/writes are delegated to the injected RelationReadPort +
           Neo4jReputationRepository.
-Dependencies injected: PropagationConfig, RelationReadPort (reads),
-          Neo4jReputationRepository (nudge write).
-Used by: engines.reputation.reputation_tick_adapter (wired via dependencies_engines.py).
 """
 
 from __future__ import annotations

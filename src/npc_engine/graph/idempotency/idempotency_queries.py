@@ -1,10 +1,7 @@
 """
-Module: idempotency_queries
 Layer: graph
 Purpose: Cypher query strings for idempotency record persistence.
 Does NOT: execute queries or hold connection state.
-Dependencies injected: None.
-Used by: graph.idempotency_writer
 """
 
 from __future__ import annotations

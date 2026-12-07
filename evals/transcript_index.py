@@ -1,5 +1,4 @@
 """
-Module: transcript_index
 Layer: evals (eval harness — not part of src/)
 Purpose: Build item_id-keyed indexes from a generation transcript and a judged
          verdicts file, for label_import's join step. Reuses export_item's
@@ -7,8 +6,6 @@ Purpose: Build item_id-keyed indexes from a generation transcript and a judged
          the adjudication display share one source of criteria/observed/
          player_message/output_text, rather than parsing outputs.jsonl by hand
          a second time and re-deriving criteria rendering separately.
-Dependencies: json, pathlib, eval_records, export_item, record_identity
-Used by: label_import (EVAL-P5.6 join step; makes human adjudication decidable)
 """
 
 from __future__ import annotations

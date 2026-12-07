@@ -5,7 +5,6 @@ Purpose: Isolated pagination strategy helpers for API routes.
 
 Does NOT: query storage layers directly.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

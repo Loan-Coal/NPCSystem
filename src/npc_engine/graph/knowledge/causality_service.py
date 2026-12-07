@@ -1,12 +1,7 @@
 """
-Module: causality_service
 Layer: graph
 Purpose: Functions for recording and querying CAUSED_BY edges (event consequence provenance).
 Does NOT: implement business logic, validate request payloads, or call LLMs.
-Dependencies: graph.causality_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.events.event_handler, npc_engine.engines.quest_generation,
-         npc_engine.engines.faction_politics, npc_engine.api.routes.causality
 """
 
 from __future__ import annotations

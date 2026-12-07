@@ -1,12 +1,9 @@
 """
-Module: investigation_engine
 Layer: engines
 Purpose: Query-based investigation engine for Detective/Mystery scenarios (Phase 7.1).
          Aggregates evidence, witnesses, suspects, alibi windows, and rumor contradictions
          for a given event and surfaces structural inconsistencies for LLM narration.
 Does NOT: call LLMs directly, modify graph state, hold a Neo4j session, or run on a tick.
-Dependencies injected: Neo4jInvestigationRepository (via __init__).
-Used by: npc_engine.api.dependencies_advanced (singleton), API routes (future)
 """
 
 from __future__ import annotations

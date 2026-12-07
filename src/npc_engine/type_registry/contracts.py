@@ -5,7 +5,6 @@ Purpose: Type-registry document contracts and immutable runtime models.
 
 Does NOT: read extension files from disk or apply merge policies.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

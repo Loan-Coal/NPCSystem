@@ -1,10 +1,7 @@
 """
-Module: piper_adapter
 Layer: engines
 Purpose: TTS adapter for Piper local HTTP server (no API key required).
 Does NOT: implement cloud TTS; for ElevenLabs/Azure add a separate adapter file.
-Dependencies injected: base_url, timeout_seconds.
-Used by: api/dependencies (composition root)
 """
 
 from __future__ import annotations

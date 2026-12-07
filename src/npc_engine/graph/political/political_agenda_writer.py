@@ -1,10 +1,7 @@
 """
-Module: political_agenda_writer
 Layer: graph
 Purpose: Write operations for Agenda nodes and SUPPORTS_AGENDA / OPPOSES_AGENDA edges.
 Does NOT: call LLMs or tally votes (tallying is in the engine layer).
-Dependencies injected: None (pure Cypher, session passed per call).
-Used by: npc_engine.engines.agenda.agenda_engine
 """
 
 from __future__ import annotations

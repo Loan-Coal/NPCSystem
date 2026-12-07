@@ -1,13 +1,10 @@
 """
-Module: character_read_repository
 Layer: graph
 Purpose: Neo4j adapter for the shared character-read domain. Opens a session per call from
          the injected GraphDB and delegates to character_reader.get_npc_ids, so engines
          depend on the CharacterReadPort abstraction and hold no session.
          Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: write characters, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (engines reading the active NPC roster).
 """
 
 from __future__ import annotations

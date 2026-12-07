@@ -5,7 +5,6 @@ Purpose: Defines application settings loaded from environment variables.
 
 Does NOT: initialize runtime services or perform network I/O.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 
@@ -429,43 +428,36 @@ class Settings(BaseSettings):
     @field_validator("API_KEY_SECRET")
     @classmethod
     def validate_api_key_secret(cls, value: str) -> str:
-        """Delegate to check_api_key_secret."""
         return check_api_key_secret(value)
 
     @field_validator("API_V1_PREFIX")
     @classmethod
     def validate_api_v1_prefix(cls, value: str) -> str:
-        """Delegate to check_api_v1_prefix."""
         return check_api_v1_prefix(value)
 
     @field_validator("GAME_SCHEMA_PATH")
     @classmethod
     def validate_game_schema_path(cls, value: str) -> str:
-        """Delegate to check_game_schema_path."""
         return check_game_schema_path(value, _PROJECT_ROOT)
 
     @field_validator("TYPE_REGISTRY_EXTENSION_SOURCES")
     @classmethod
     def normalize_type_registry_extension_sources(cls, value: str) -> str:
-        """Delegate to normalize_extension_sources."""
         return normalize_extension_sources(value)
 
     @field_validator("LLM_CONFIG_PATH")
     @classmethod
     def validate_llm_config_path(cls, value: str) -> str:
-        """Delegate to check_llm_config_path."""
         return check_llm_config_path(value, _PROJECT_ROOT)
 
     @field_validator("OLLAMA_KEEP_ALIVE")
     @classmethod
     def validate_ollama_keep_alive(cls, value: str) -> str:
-        """Delegate to check_ollama_keep_alive."""
         return check_ollama_keep_alive(value)
 
     @field_validator("IDEMPOTENCY_HEADER_NAME")
     @classmethod
     def validate_idempotency_header_name(cls, value: str) -> str:
-        """Delegate to check_idempotency_header_name."""
         return check_idempotency_header_name(value)
 
     @field_validator(
@@ -475,37 +467,31 @@ class Settings(BaseSettings):
     )
     @classmethod
     def validate_positive_idempotency_values(cls, value: int) -> int:
-        """Delegate to check_positive_idempotency_value."""
         return check_positive_idempotency_value(value)
 
     @field_validator("EMBEDDING_RECONCILE_INTERVAL_SECONDS")
     @classmethod
     def validate_embedding_reconcile_interval_seconds(cls, value: int) -> int:
-        """Delegate to check_embedding_reconcile_interval."""
         return check_embedding_reconcile_interval(value)
 
     @field_validator("CURRENCY_MAX_PER_TRANSACTION", "CURRENCY_MAX_PER_SESSION")
     @classmethod
     def validate_currency_transfer_limits(cls, value: int) -> int:
-        """Delegate to check_currency_transfer_limit."""
         return check_currency_transfer_limit(value)
 
     @field_validator("EVENT_POOL_PATH")
     @classmethod
     def validate_event_pool_path(cls, value: str) -> str:
-        """Delegate to check_package_data_path."""
         return check_package_data_path(value, _PROJECT_ROOT)
 
     @field_validator("DISTORTION_YAML_PATH")
     @classmethod
     def validate_distortion_yaml_path(cls, value: str) -> str:
-        """Delegate to check_distortion_yaml_path."""
         return check_distortion_yaml_path(value, _PROJECT_ROOT)
 
     @field_validator("QUEST_TEMPLATE_DIR")
     @classmethod
     def validate_quest_template_dir(cls, value: str) -> str:
-        """Delegate to check_quest_template_dir."""
         return check_quest_template_dir(value, _PROJECT_ROOT)
 
     @field_validator("TTS_BACKEND")

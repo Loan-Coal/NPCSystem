@@ -1,13 +1,8 @@
 """
-Module: clock_helpers
 Layer: api
 Purpose: Resolve the game tick a request should be applied at, so every route shares one
          definition of what an absent tick means (ISSUE-165).
-Dependencies: npc_engine.engines.ports.clock_port.
-Used by: api.routes.economy, api.routes.knowledge, api.routes.faction_politics,
-         api.routes.admin.
 Does NOT: advance the clock, read the graph, or validate the tick against world state.
-Dependencies injected: ClockPort (passed per call).
 """
 
 from __future__ import annotations

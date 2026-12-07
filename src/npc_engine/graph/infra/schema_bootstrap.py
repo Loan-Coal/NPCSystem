@@ -1,10 +1,7 @@
 """
-Module: schema_bootstrap
 Layer: graph
 Purpose: Ensure core-node uniqueness constraints exist in Neo4j at startup.
 Does NOT: execute domain queries, write graph data, or call any engine.
-Dependencies injected: neo4j.AsyncSession (caller-provided)
-Used by: npc_engine.main (lifespan bootstrap)
 """
 
 from __future__ import annotations

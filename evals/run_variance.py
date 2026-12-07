@@ -1,10 +1,7 @@
 """
-Module: run_variance
 Layer: evals (eval harness — not part of src/)
 Purpose: Describe what was DELIBERATELY VARIED between two comparable runs, so an A/B
          report names its own independent variable instead of just two gen_ids.
-Dependencies: stdlib only (typing)
-Used by: evals/compare.py (the report's "differs:" line); tests/unit/evals/test_trend_attribution.py
 
 Does NOT: decide comparability. That is compare.py's `_comparability_error`, which refuses
 on harness_version / judge_model / k. The fields described here are the opposite kind: they

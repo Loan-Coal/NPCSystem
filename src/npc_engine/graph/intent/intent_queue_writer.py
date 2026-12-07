@@ -1,12 +1,8 @@
 """
-Module: intent_queue_writer
 Layer: graph
 Purpose: Write operations for the PendingIntent queue — enqueue, mark delivered,
          and expire stale intents. Enforces per-NPC queue cap.
 Does NOT: score intents, read for delivery, or call LLMs.
-Dependencies: graph.intent_queries, engines.agenda.conversation_intent_service, config
-Dependencies injected: AsyncSession (caller-managed).
-Used by: engines.agenda.intent_formation_engine, api.routes.dialogue
 """
 from __future__ import annotations
 

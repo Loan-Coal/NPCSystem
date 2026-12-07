@@ -1,5 +1,4 @@
 """
-Module: event_emission_service
 Layer: graph
 Purpose: Atomic event-emission unit-of-work. Inside ONE run_in_tx transaction it upserts
          the Event node, seeds NPC awareness, applies faction reputation deltas + routine
@@ -7,8 +6,6 @@ Purpose: Atomic event-emission unit-of-work. Inside ONE run_in_tx transaction it
          world condition — so the EventGraphPort can expose the whole write as a single
          atomic call and no transaction leaks to the engine (DEC-122 / SEV-24).
 Does NOT: select templates, match disruption rules, call LLMs, or import the engines layer.
-Dependencies injected: AsyncSession (per call); RoutineOverridePlan data from the caller.
-Used by: npc_engine.graph.repositories.event_repository.Neo4jEventRepository.
 """
 
 from __future__ import annotations

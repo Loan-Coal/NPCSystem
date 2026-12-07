@@ -1,14 +1,8 @@
 """
-Module: comparability
 Layer: evals (eval harness — not part of src/)
 Purpose: The policy for whether two runs' numbers may be compared at all. One
          module owns it so the trend gate and compare.py cannot drift apart on the
          question — they already did once, which is DEC-197.
-Dependencies: pydantic; trend_store (TrendRow, TYPE_CHECKING only — the predicate
-         reads attributes at runtime, so the import stays type-level and no cycle
-         forms with trend_store, which imports this module for real)
-Used by: trend_store (latest_comparable_row), baseline_selection (the walk-back and
-         its refusal messages), scripts/gates/record_trend_and_gate.py
 Does NOT: read files, choose a baseline, or decide whether anything regressed.
 
 WHY THIS IS A SEPARATE MODULE

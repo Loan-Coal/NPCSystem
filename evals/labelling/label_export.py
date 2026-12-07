@@ -1,5 +1,4 @@
 """
-Module: label_export
 Layer: evals (eval harness — not part of src/)
 Purpose: Library primitives for exporting transcript records as batches of at
          most 25 items for the CLI labelling pass (EVAL-P5.6, replacing
@@ -16,8 +15,6 @@ Purpose: Library primitives for exporting transcript records as batches of at
          the `label-export-stratified` verb applied DEC-260's adequacy floor
          before writing; it was deleted in T30.2c. `write_export_batches`
          remains available as a primitive for future callers.
-Dependencies: json, pathlib, export_item
-Used by: (no active verb — write_export_batches available for future use)
 """
 
 from __future__ import annotations

@@ -5,7 +5,6 @@ Purpose: Shared JSON parse/serialize helpers with safe fallbacks.
 
 Does NOT: enforce domain schema constraints.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

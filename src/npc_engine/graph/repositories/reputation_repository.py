@@ -1,13 +1,10 @@
 """
-Module: reputation_repository
 Layer: graph
 Purpose: Neo4j adapter for the reputation-write domain. Opens a session per call from the
          injected GraphDB and delegates to reputation_nudge.apply_trust_nudge, so the
          reputation engine depends on the ReputationGraphPort abstraction and holds no
          session. Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: derive standing, contain engine logic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_engines.get_reputation_engine).
 """
 
 from __future__ import annotations

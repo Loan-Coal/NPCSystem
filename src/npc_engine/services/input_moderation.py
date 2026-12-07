@@ -1,11 +1,7 @@
 """
-Module: input_moderation
 Layer: services
 Purpose: Checks player input against the effective content rating ceiling before LLM call.
 Does NOT: call the LLM or query Neo4j.
-Dependencies injected: blocklist (frozenset[str]) and rating (str) via __init__.
-Dependencies: npc_engine.config, npc_engine.utils.errors
-Used by: npc_engine.engines.dialogue.dialogue_handler, npc_engine.api.dependencies
 """
 
 from __future__ import annotations

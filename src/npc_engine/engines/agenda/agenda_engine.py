@@ -1,12 +1,9 @@
 """
-Module: agenda_engine
 Layer: engines
 Purpose: Per-tick agenda resolution for Phase 7.2 Political Simulation.
          Tallies SUPPORTS_AGENDA and OPPOSES_AGENDA weights for agendas past
          their deadline and marks them passed or failed.
 Does NOT: call LLMs, create events, modify faction standings, or open sessions.
-Dependencies injected: Neo4jPoliticalRepository (via __init__).
-Used by: npc_engine.scheduler.tick_scheduler
 """
 
 from __future__ import annotations

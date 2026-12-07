@@ -1,13 +1,9 @@
 """
-Module: context_slot_models
 Layer: config
 Purpose: The row type for the context-slot declaration table -- one frozen record per key
          the retrieval pipeline can put in front of the model.
 Does NOT: hold the table itself (that is retrieval/context/context_slots.py), read
           configuration, or serialize anything.
-Dependencies injected: none -- this module is data and pure functions.
-Used by: retrieval.context.context_slots, retrieval.context.context_serializer,
-         retrieval.context.context_scoring, and the slot contract test.
 """
 
 from __future__ import annotations

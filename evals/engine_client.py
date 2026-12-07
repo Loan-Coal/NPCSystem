@@ -1,12 +1,9 @@
 """
-Module: engine_client
 Layer: evals (eval harness — not part of src/)
 Purpose: Shared CLI helpers and httpx.Client factory for the four eval runners.
          Centralises --base-url / --api-key argument registration, client
          construction, and the /health reachability check so each runner calls
          the same logic (D03-evals-009, rule 7, T36.1).
-Dependencies: argparse, os, httpx
-Used by: runner, generate_runner, anti_hallucination_runner
 Does NOT: import from src/npc_engine/, perform any I/O at module level.
 """
 

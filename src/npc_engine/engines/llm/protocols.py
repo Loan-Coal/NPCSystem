@@ -1,10 +1,8 @@
 """
-Module: protocols
 Layer: engines
 Purpose: ISP-split Protocols for LLM backend adapters (SEV-23 / DEC-121) — generate and
          structured surfaces so a backend implements only what it supports.
 Does NOT: implement network requests.
-Dependencies injected: None.
 """
 from __future__ import annotations
 

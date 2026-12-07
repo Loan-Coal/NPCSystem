@@ -1,13 +1,10 @@
 """
-Module: relation_read_repository
 Layer: graph
 Purpose: Neo4j adapter for the shared relation-read domain. Opens a session per call from
          the injected GraphDB and delegates to RelationReader, so engines depend on the
          RelationReadPort abstraction and hold no session.
          Swap seam for cache/alternate DB/microservice backends (DEC-122 / SEV-24).
 Does NOT: derive standing/phase, contain engine logic, call LLMs, or import engines.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (engines reading RELATES_TO edges).
 """
 
 from __future__ import annotations

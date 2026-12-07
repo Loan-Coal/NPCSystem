@@ -1,12 +1,7 @@
 """
-Module: dialogue
 Layer: api
 Purpose: REST endpoints for dialogue — full-turn response and pending intent delivery.
 Does NOT: implement dialogue orchestration logic or intent scoring.
-Dependencies: engines.dialogue.dialogue_handler, engines.dialogue.system_state_context,
-              graph.intent_queue_reader, graph.intent_queue_writer, api.schemas
-Dependencies injected: DialogueHandler, AsyncSession, Settings.
-Used by: api.main (router registration)
 """
 from __future__ import annotations
 

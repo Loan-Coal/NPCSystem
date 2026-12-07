@@ -1,18 +1,12 @@
 """
-Module: api.routes.setup.setup
 Layer: api
 Purpose: Dev-only auth-exempt setup routes for the first-run wizard.
          POST /setup/validate — validate LLM path A or B (INTEG-01).
          GET  /setup/config   — read persisted wizard config (INTEG-02).
          POST /setup/config   — write wizard config (INTEG-02).
-Dependencies: npc_engine.setup.path_validator, npc_engine.setup.wizard_config.
-Used by: api.router_registry (registered under /setup prefix); SHIP-05b Unity wizard.
 Does NOT: require auth when ENV == "dev" (auth.middleware exempts /setup/* in dev
           only; DEC-131 superseded by ISSUE-227); perform graph reads/writes;
           call LLM; accept a caller-supplied config directory.
-Dependencies injected: validate_path_a / validate_path_b imported directly.
-                       The config directory is the wizard_config process default —
-                       tests patch load_wizard_config / save_wizard_config.
 """
 from __future__ import annotations
 

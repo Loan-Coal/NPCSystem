@@ -1,13 +1,10 @@
 """
-Module: trigger_router
 Layer: engines
 Purpose: Pure composition layer that selects the highest-priority proactive
          trigger from a list of candidates emitted by the ProactiveDialogueEngine
          and (future) IntentFormationEngine.  Returns one TriggerCandidate or None.
 Does NOT: call the LLM, read the graph, emit WebSocket messages, or mutate any
           engine state.  Wiring this result back into the scheduler is slice 2.
-Dependencies injected: None (pure function; no stateful collaborators).
-Used by: (slice 2) scheduler or tick adapter that collects engine outputs.
 """
 
 from __future__ import annotations

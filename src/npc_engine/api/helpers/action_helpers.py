@@ -5,7 +5,6 @@ Purpose: Pure helpers for /action route branching and payload shaping.
 
 Does NOT: execute graph writes.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

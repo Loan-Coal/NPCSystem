@@ -1,16 +1,9 @@
 """
-Module: quest_generation_engine
 Layer: engines
 Purpose: Orchestrates quest generation: template selection, LLM slot-filling with retry,
          graph validation, flavor text generation, and quest node persistence.
 Does NOT: expose HTTP routes or manage quest lifecycle state transitions.
     Does NOT: hold a Neo4j session (DEC-122 / SEV-24).
-Dependencies: engines.quest_generation.slot_models, engines.quest_generation.slot_validator,
-              engines.quest_generation.template_loader, engines.llm.protocols,
-              engines.ports.quest_generation_port, graph.generic_graph_utils (pure util).
-Dependencies injected: LLMStructuredProtocol, QuestContextGraphPort, SlotValidationGraphPort,
-    list[QuestTemplateRecord] (via __init__).
-Used by: npc_engine.api.routes.quest_generation
 
 NOTE: This file exceeds the 300-line hard limit (~390 lines). The additional
 context-assembly delegation is one cohesive pipeline. Splitting into a

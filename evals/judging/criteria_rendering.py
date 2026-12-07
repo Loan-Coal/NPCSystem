@@ -1,5 +1,4 @@
 """
-Module: criteria_rendering
 Layer: evals (eval harness — not part of src/)
 Purpose: Render a deterministic matcher's expectation dict into the human-readable
          criteria string a labeller needs, and surface the response fields that
@@ -7,8 +6,6 @@ Purpose: Render a deterministic matcher's expectation dict into the human-readab
          criteria="" (the field is reserved for LLM-judge prompts) and keep their
          real parameters in metadata["expectation"]; without this module those
          records export as unlabelable blanks.
-Dependencies: typing, matchers (MIN_GUARD_RESPONSE_CHARS, _get_nested)
-Used by: label_export (batch construction for the calibration labelling pass)
 Does NOT: call the LLM judge, call /v1/dialogue, decide verdicts
 
 Rendering fidelity: every string here must describe what matchers.py actually

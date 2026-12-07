@@ -1,5 +1,4 @@
 """
-Module: relation_read_port
 Layer: engines
 Purpose: Shared structural Protocol for reading RELATES_TO edge state (trust/fear/
          affection scalars + persisted phase row), so engines that need relation reads
@@ -8,10 +7,6 @@ Purpose: Shared structural Protocol for reading RELATES_TO edge state (trust/fea
          Implemented in graph/repositories/relation_read_repository.py.
 Does NOT: open sessions, run Cypher, derive standing/phase, or import graph reader/writer
           functions (only the RelationPhaseRow domain model for the return type).
-Dependencies injected: none (pure interface).
-Used by: future reputation/player_model/director/relationship slices; implemented
-         structurally by
-         npc_engine.graph.repositories.relation_read_repository.Neo4jRelationReadRepository.
 """
 
 from __future__ import annotations

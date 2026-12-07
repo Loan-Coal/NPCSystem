@@ -1,11 +1,8 @@
 """
-Module: context_builder_helpers
 Layer: retrieval
 Purpose: Pure helper functions used by context_builder to normalize values, trim serialized output,
     and apply retrieval quality lifts (query expansion, keyword re-ranking).
 Does NOT: fetch graph/vector data, call LLM services, or enforce per-tier budgets.
-Dependencies injected: None.
-Used by: retrieval.context_builder
 """
 
 from __future__ import annotations

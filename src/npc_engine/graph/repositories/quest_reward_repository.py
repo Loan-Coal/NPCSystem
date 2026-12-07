@@ -1,13 +1,10 @@
 """
-Module: quest_reward_repository
 Layer: graph
 Purpose: Neo4j adapter for atomic quest reward delivery — possession check, delivery
          collection, item/currency grants, and QuestState persistence in a single
          transaction. Implements QuestRewardGraphPort structurally.
 Does NOT: contain engine-level business logic (reward eligibility is validated by the
           engine before calling this adapter), call LLMs, or import from engines/.
-Dependencies injected: GraphDB.
-Used by: api composition root (dependencies_engines.py).
 """
 
 from __future__ import annotations

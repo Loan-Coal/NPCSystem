@@ -5,7 +5,6 @@ Purpose: In-memory metrics registry and bounded label helpers for observability.
 
 Does NOT: export metrics to external backends.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

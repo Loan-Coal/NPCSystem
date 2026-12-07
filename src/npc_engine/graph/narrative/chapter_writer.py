@@ -1,11 +1,7 @@
 """
-Module: chapter_writer
 Layer: graph
 Purpose: Neo4j write operations for CHAPTER, NARRATIVE_BEAT, and PART_OF_CHAPTER edges.
 Does NOT: read from the graph or perform LLM calls.
-Dependencies: neo4j AsyncSession
-Dependencies injected: AsyncSession (per call).
-Used by: engines/chapter/chapter_engine
 """
 
 from __future__ import annotations

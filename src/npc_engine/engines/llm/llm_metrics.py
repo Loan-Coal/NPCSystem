@@ -1,12 +1,9 @@
 """
-Module: llm_metrics
 Layer: engines
 Purpose: Record the call count, wall-clock latency, and input-token counts of LLM backend
          requests so the dialogue latency budget can be checked against numbers rather than
          impressions.
 Does NOT: call a backend, log, shape a request, or decide a residency policy.
-Dependencies injected: none — every value is passed per call.
-Used by: the Ollama HTTP adapter (engines.llm) and DialogueLLMClient (engines.dialogue).
 
 ``llm_backend_latency_seconds`` is a histogram (ISSUE-319 fix) — bucket boundaries in
 ``LATENCY_BUDGET_BUCKETS`` straddle the 3–7 s dialogue budget so p50/p95 are derivable.

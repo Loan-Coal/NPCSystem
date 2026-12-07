@@ -1,10 +1,7 @@
 """
-Module: tick_lease
 Layer: engines
 Purpose: Distributed lease/claim storage for scheduler ticks in Neo4j.
 Does NOT: run engine handlers or advance clock state.
-Dependencies injected: AsyncSession (caller-managed).
-Used by: scheduler.tick_scheduler_engine
 """
 from __future__ import annotations
 

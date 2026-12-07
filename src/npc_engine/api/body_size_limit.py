@@ -1,12 +1,9 @@
 """
-Module: body_size_limit
 Layer: api
 Purpose: Pure-ASGI middleware that rejects HTTP request bodies exceeding the configured cap.
          Checks Content-Length first; when absent, pre-reads the streaming body before the
          application sees any bytes. WebSocket frames are out of scope (D01-001, T37.3).
 Does NOT: inspect auth headers, modify responses, or touch WebSocket frames.
-Dependencies injected: max_bytes passed to constructor from Settings.MAX_REQUEST_BODY_BYTES.
-Used by: main.py
 """
 
 from __future__ import annotations

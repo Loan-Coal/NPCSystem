@@ -1,14 +1,8 @@
 """
-Module: wizard_config
 Layer: config
 Purpose: Persist and load the first-run wizard configuration (LLM path choice,
          API key, model name) to/from ~/.npc_engine/wizard_config.json.
-Dependencies: stdlib pathlib, json, enum; pydantic.
-Used by: npc_engine.setup.path_validator; SHIP-05b Unity wizard (reads the JSON file
-         directly from C#).
 Does NOT: import any engine, graph, API, or scheduler layer.
-Dependencies injected: config_dir parameter on load/save functions (defaults to
-                       ~/.npc_engine so callers can inject a tmp_path in tests).
 """
 from __future__ import annotations
 

@@ -1,5 +1,4 @@
 """
-Module: judge_case_grouping
 Layer: evals (eval harness — not part of src/)
 Purpose: Adapt JudgedRecords into summary.summarize()-compatible result dicts and
          group them back to one dict per (case_id, repetition), so a case with
@@ -8,9 +7,6 @@ Purpose: Adapt JudgedRecords into summary.summarize()-compatible result dicts an
          ISSUE-123: eval-judge previously reported 74 guard turns where make eval
          reported 37 for the same run). Split out of judge_runner.py to keep that
          module under the 300-line cap.
-Dependencies: collections, typing; eval_records (JudgedRecord)
-Used by: judge_runner (main's summarize/report path, and _write_judged_jsonl's
-         case_id derivation)
 """
 
 from __future__ import annotations

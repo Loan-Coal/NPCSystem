@@ -1,17 +1,11 @@
 """
-Module: action_selector
 Layer: engines
 Purpose: Given a character's active goals, selects the highest-urgency one and
          dispatches a move action if its urgency exceeds ROUTINE_PRIORITY.
          Goals at or below ROUTINE_PRIORITY are ignored — the routine engine
          has already placed the NPC.
-Dependencies: npc_engine.engines.planning.action_priority,
-              npc_engine.engines.ports.planning_port (Neo4jPlanningRepository),
-              npc_engine.utils.logging
-Used by: npc_engine.scheduler.tick_scheduler (slice-2 wiring)
 Does NOT: call LLMs, read from Neo4j directly, hold a session, or import from api/,
           services/, or the graph layer.
-Dependencies injected: Neo4jPlanningRepository (via __init__), goal list (passed per call).
 """
 
 from __future__ import annotations

@@ -4505,7 +4505,7 @@ Validation:
 Done when: the grep prints 0, CLAUDE.md's Documentation lines match the skill, and `make check` is green.
 LOC: 0 non-test. ✅ AUTO (T41.1, 2026-12-07)
 
-- [ ] **T41.2** Strip the dropped docstring fields from every module
+- [x] **T41.2** Strip the dropped docstring fields from every module
 Files: every `src/npc_engine/**/*.py` and `evals/**/*.py` whose module docstring carries a dropped field;
 `src/npc_engine/config.py` (the "Delegate to …" validator docstrings).
 Deps: T41.1, T32.7, T33.5, T34.6, T35.8, T36.7, T37.9, T38.8, T39.10, T40.6
@@ -4524,7 +4524,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints nothing, `git diff --stat` shows only deletions, and `make check` is green.
-LOC: about −1,700 non-test. This deletion funds the phase.
+LOC: about −1,700 non-test. This deletion funds the phase. ✅ AUTO (T41.2, 2026-12-07)
 
 - [ ] **T41.3** Delete `TickLease`: `IdempotencyService` is the only tick-dedup store
 Pre-approved: file-deletion, public-interface, graph-schema · owner 2026-11-26 · DEC-362

@@ -1,13 +1,8 @@
 """
-Module: routine_queries
 Layer: graph
 Purpose: Cypher queries for character routine — schedule reads, LOCATED_AT writes,
          and routine_override writes.
 Does NOT: execute logic or open transactions.
-Dependencies: None (Cypher strings only).
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.routine.routine_engine, npc_engine.engines.events.event_handler,
-         npc_engine.engines.dialogue.dialogue_handler
 """
 
 from __future__ import annotations

@@ -1,5 +1,4 @@
 """
-Module: quest_repository
 Layer: graph
 Purpose: Neo4j adapters for quest lifecycle, offer, and chain domains. Opens a session per
          operation from the injected GraphDB; atomic operations use run_in_tx internally.
@@ -7,8 +6,6 @@ Purpose: Neo4j adapters for quest lifecycle, offer, and chain domains. Opens a s
          structurally (no import of engine Protocols — keeps graph free of engine deps).
 Does NOT: contain engine logic, validate business rules beyond basic DB constraints,
           call LLMs, or import from engines/.
-Dependencies injected: GraphDB.
-Used by: api composition root (dependencies_engines.py).
 """
 
 from __future__ import annotations

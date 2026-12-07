@@ -5,7 +5,6 @@ Purpose: Shared API request and response models.
 
 Does NOT: execute graph or LLM logic.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

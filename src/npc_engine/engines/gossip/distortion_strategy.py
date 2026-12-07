@@ -1,12 +1,8 @@
 """
-Module: distortion_strategy
 Layer: engines
 Purpose: DistortionStrategy Protocol, open STRATEGY_REGISTRY, and register_strategy().
          Built-in strategies self-register at import time (T31.1, DEC-332).
 Does NOT: perform I/O, call LLMs, or access the graph.
-Dependencies: engines/gossip/strategies/* (imported at bottom for self-registration)
-Dependencies injected: None.
-Used by: gossip_distort.py
 """
 
 from __future__ import annotations

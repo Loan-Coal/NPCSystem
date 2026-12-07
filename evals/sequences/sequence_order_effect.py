@@ -1,12 +1,9 @@
 """
-Module: sequence_order_effect
 Layer: evals (eval harness — not part of src/)
 Purpose: The order-effect check (docs/SEQUENCE_STATS_POLICY.md §4) — Cochran's Q
          across repetition indices and first-vs-last McNemar — computed pooled
          across the promoted scenario battery. It is the primary statistic a
          PARTIAL-fidelity run reports in place of the withheld Wilson interval.
-Dependencies: math (stdlib), pydantic, chi_square (evals/), paired_stats (evals/)
-Used by: evals/sequence_rates.py (EVAL-P12.4)
 
 DESIGN NOTE (documented in DECISIONS.md at EVAL-P12.4): SEQUENCE_STATS_POLICY §4.2's
 formula is stated over a per-turn block design — Lᵢ = passes at repetition i summed

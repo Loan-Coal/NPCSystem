@@ -1,12 +1,9 @@
 """
-Module: secret_share_policy
 Layer: engines
 Purpose: Pure policy mapping a relationship Standing band to the probability that an
          NPC shares a secret during gossip (F3.1) — replacing the old flat random gate
          so secret-sharing tracks how the sharer regards the receiver.
 Does NOT: read the graph, call the LLM, or hold state.
-Dependencies injected: none (pure function over the Standing enum).
-Used by: engines.gossip.gossip_handler (secret-propagation gate).
 """
 
 from __future__ import annotations

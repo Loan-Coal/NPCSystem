@@ -4,7 +4,6 @@ Layer: api
 Purpose: HTTP routers for relationships, reputation, and player-model reads.
 Public surface: relationship_router, reputation_admin_router, reputation_graph_router, player_model_router.
 Does NOT: define route handlers, middleware, or app lifespan.
-Dependencies injected: None (re-export hub).
 """
 
 from __future__ import annotations

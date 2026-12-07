@@ -1,14 +1,9 @@
 """
-Module: intent_formation_engine
 Layer: engines
 Purpose: Tick-scheduler adapter that scores proactive dialogue intents for all
          co-located NPC/player pairs and enqueues those above the threshold.
 Does NOT: run Cypher directly or hold a Neo4j session; scoring is delegated to
           conversation_intent_service; reads/queue writes go through injected ports.
-Dependencies: engines.agenda.conversation_intent_service,
-              engines.ports.intent_port, engines.ports.player_location_read_port, config
-Dependencies injected: PlayerLocationReadPort + IntentGraphPort (via __init__).
-Used by: scheduler.tick_scheduler (wired via api.dependencies_engines)
 """
 from __future__ import annotations
 

@@ -5,7 +5,6 @@ Purpose: Scope hierarchy helpers for route authorization.
 
 Does NOT: validate bearer secrets.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

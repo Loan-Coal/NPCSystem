@@ -5,7 +5,6 @@ Purpose: Per-field type, range, and byte-limit validators for registry payloads.
 
 Does NOT: orchestrate payload-level validation or resolve edge/node definitions.
 
-Dependencies injected: RuntimeFieldDefinition contracts.
 """
 from __future__ import annotations
 

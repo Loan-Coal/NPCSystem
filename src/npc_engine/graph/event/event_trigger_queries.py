@@ -1,12 +1,8 @@
 """
-Module: event_trigger_queries
 Layer: graph
 Purpose: Read-only Cypher queries for finding unprocessed trigger events and
          military NPCs, used by the EventQuestTrigger engine.
 Does NOT: write to the graph, call LLMs, or import engine-layer code.
-Dependencies: None (pure Cypher constants, session passed per call).
-Dependencies injected: AsyncSession (passed per call).
-Used by: npc_engine.engines.quest_generation.event_quest_trigger
 """
 
 from __future__ import annotations

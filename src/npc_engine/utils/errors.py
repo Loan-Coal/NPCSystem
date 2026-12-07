@@ -5,7 +5,6 @@ Purpose: Defines custom exception types for domain and boundary failures.
 
 Does NOT: map errors to HTTP responses or log exceptions.
 
-Dependencies injected: None.
 """
 # DEC-091 waiver: this file intentionally exceeds the 300-line limit. It is a flat
 # catalog of ~35 one-class exception dataclasses sharing one base; splitting it would

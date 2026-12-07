@@ -7,7 +7,6 @@ Purpose: Executes one gossip tick: selects NPC pairs, batch-reads events+trust,
 
 Does NOT: run global scheduling loops, open Neo4j sessions.
 
-Dependencies injected: Neo4jGossipRepository, Settings, GossipWeightConfig, EmbeddingIndex.
 
 300-LINE WAIVER: run_tick + _process_pairs + _build_write_params + _run_side_effects
 are tightly coupled phases of a single gossip-tick orchestration class; splitting

@@ -1,12 +1,9 @@
 """
-Module: scenario_adapters_extra
 Layer: evals (eval harness — not part of src/)
 Purpose: ScenarioFn adapters for two EVAL-P12.4 promoted scenarios that don't
          fit in scenario_adapters.py's 300-line budget: memory_consolidation,
          time_passage.
          mood_contagion was removed in T4.1 (engine deleted; ISSUE-338 superseded).
-Dependencies: httpx (injected client), uuid, typing, scenario_adapter_utils (evals/)
-Used by: evals/scenario_adapters.py (EVAL-P12.4)
 Does NOT: import from src/npc_engine/, open a Neo4j connection, hold state across calls.
 """
 

@@ -5,7 +5,6 @@ Purpose: Shared idempotent replay query helpers for graph transfer writers.
 
 Does NOT: validate transfer business rules.
 
-Dependencies injected: AsyncTransaction.
 """
 
 from __future__ import annotations

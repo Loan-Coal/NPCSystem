@@ -1,10 +1,7 @@
 """
-Module: schedule_service
 Layer: graph
 Purpose: Session-scoped service for Schedule CRUD and character assignment.
 Does NOT: implement business logic, validate request payloads, or call LLMs.
-Dependencies injected: AsyncSession.
-Used by: npc_engine.api.routes.schedules
 """
 
 from __future__ import annotations

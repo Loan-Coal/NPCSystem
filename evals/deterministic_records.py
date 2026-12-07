@@ -1,16 +1,10 @@
 """
-Module: deterministic_records
 Layer: evals (eval harness — not part of src/)
 Purpose: Build and replay judge_kind=None GenerationRecords for non-judge expectation
          kinds (schema, min_length, keyword_*, in_set, range, substring, regex,
          context_block_expected) plus grounded anti-hallucination cases, so the
          transcript path scores the full case battery instead of a strict subset
          of matchers.py (EVAL-P6.1).
-Dependencies: typing (get_args), matchers, eval_records, anti_hallucination_runner
-         (reuses the private _is_grounded predicate — stable sibling helper, same
-         pattern generate_runner already uses for _load_fixture/_PLAYER_ID)
-Used by: generate_runner (record construction), deterministic_pass/report consumers
-         that want to replay a deterministic verdict without re-calling the engine
 Does NOT: call the LLM judge, call /v1/dialogue, modify graph state
 """
 

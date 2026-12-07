@@ -1,14 +1,10 @@
 """
-Module: criteria_replay
 Layer: evals (eval harness — not part of src/)
 Purpose: Re-score selected calibration label rows' stored output_text against
          a NEW criteria file, without a full judge pass over the whole
          transcript. Makes every future judge-criteria change verifiable on a
          small subset (e.g. the discordant rows) instead of a 2.5 h panel
          pass (EVAL-P19.0b).
-Dependencies: pydantic, pathlib, yaml, matchers (_run_binary_judge),
-              calibration_records
-Used by: evals/__main__.py (verb 'replay-criteria'), make eval-replay-criteria
 Does NOT: call /v1/dialogue, modify graph state, write to the labels file —
           purely reads a labels file and a criteria YAML, issues judge calls,
           and reports agreement. The caller decides whether to act on the result.

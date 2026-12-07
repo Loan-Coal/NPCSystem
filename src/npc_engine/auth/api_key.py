@@ -5,7 +5,6 @@ Purpose: Validates Authorization Bearer tokens against configured shared secret.
 
 Does NOT: manage user sessions or token issuance.
 
-Dependencies injected: Settings.
 """
 from __future__ import annotations
 

@@ -5,7 +5,6 @@ Purpose: Pydantic models for game_schema.yaml meta-schema.
 
 Does NOT: load files from disk.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

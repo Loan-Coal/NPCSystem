@@ -1,14 +1,7 @@
 """
-Module: memory_consolidation_engine
 Layer: engines
 Purpose: Consolidates recent session turns into a Memory node via a single LLM summarisation call.
 Does NOT: query Neo4j directly — delegates to the injected Neo4jMemoryConsolidationRepository.
-Dependencies: engines.llm.protocols, engines.dialogue.session_store,
-              graph.repositories.memory_consolidation_repository,
-              config, world.time_utils, common.yaml_utils
-Dependencies injected: SessionStore, LLMGenerateProtocol,
-              Neo4jMemoryConsolidationRepository, Settings.
-Used by: scheduler.tick_scheduler
 """
 
 from __future__ import annotations

@@ -1,11 +1,8 @@
 """
-Module: content_hash
 Layer: evals (eval harness — not part of src/)
 Purpose: Content-addressing helper — stable SHA-256 of a text field, used to bind
          a human calibration judgment to the exact output_text and criteria the
          human read, so later drift is detectable rather than silent.
-Dependencies: hashlib (stdlib)
-Used by: calibration_records, label_import, label_merge, label_verify
 """
 
 from __future__ import annotations

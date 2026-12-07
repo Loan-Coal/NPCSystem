@@ -1,13 +1,9 @@
 """
-Module: evals.dashboard.app
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: FastAPI application for the local dev-facing eval dashboard (EVAL-P7). Exposes
          GET / (run list), GET /runs/{gen_id} (run detail), and
          GET /runs/{gen_id}/case?record_id=… (per-case k-repetition drill-down).
          Uses stdlib string.Template for HTML rendering — no jinja2 required.
-Dependencies: fastapi, starlette (HTMLResponse, HTTPException), pathlib, json, html,
-              string, evals.dashboard.detail (all stdlib or already-installed packages).
-Used by: python -m evals dashboard (future); tests/unit/evals/.
 """
 
 from __future__ import annotations

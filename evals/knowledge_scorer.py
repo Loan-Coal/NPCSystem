@@ -1,11 +1,8 @@
 """
-Module: knowledge_scorer
 Layer: evals (evaluation harness — standalone, outside npc_engine layer model)
 Purpose: Pure unpropagated-event-reference scorer. Detects mentions of graph event
          IDs in generated NPC text and reports the fraction that the NPC should not
          know about (i.e. absent from its KNOWS_ABOUT-derived known set).
-Dependencies: pydantic v2, re
-Used by: evals.deterministic_pass
 
 Knowledge sources deliberately excluded from npc_known_event_ids:
 - BELIEF nodes (e.g. ah_demo_sorn_walls_belief) — the NPC may hold a belief that

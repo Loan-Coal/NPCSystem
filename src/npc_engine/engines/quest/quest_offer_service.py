@@ -1,17 +1,11 @@
 """
-Module: quest_offer_service
 Layer: engines
 Purpose: Quest offer operations — transitions a draft Quest node to offered status and
     creates per-player QuestState nodes for the offered lifecycle phase.
-Dependencies: npc_engine.config, npc_engine.engines.quest.models,
-    npc_engine.engines.quest.quest_engine_helpers, npc_engine.engines.ports.quest_port,
-    npc_engine.type_registry, npc_engine.utils.errors.
-Used by: api.routes.quest (via dependency injection).
 
 Does NOT: perform state machine transitions beyond offered (accept/update/evaluate live in
     quest_lifecycle_engine). Does NOT: apply rewards.
     Does NOT: hold a Neo4j session (DEC-122 / SEV-24).
-Dependencies injected: Settings, TypeRegistry, QuestOfferGraphPort (via __init__).
 """
 
 from __future__ import annotations

@@ -1,5 +1,4 @@
 """
-Module: clock_port
 Layer: engines
 Purpose: Read-only structural Protocol exposing the current game tick, so engines and
          handlers can stamp graph writes with the authoritative GameClock tick without
@@ -7,9 +6,6 @@ Purpose: Read-only structural Protocol exposing the current game tick, so engine
 Does NOT: advance or restore the clock, expose game_time_seconds or mode, open sessions,
           or import from scheduler/. The port is deliberately read-only — only
           TickScheduler and the api lifespan may mutate clock state.
-Dependencies injected: none (pure interface).
-Used by: engines/dialogue/dialogue_handler, engines/quest/*, api/routes/dialogue/*;
-         implemented structurally by npc_engine.scheduler.game_clock.GameClock.
 """
 
 from __future__ import annotations

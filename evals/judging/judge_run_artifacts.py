@@ -1,14 +1,9 @@
 """
-Module: judge_run_artifacts
 Layer: evals (eval harness — not part of src/)
 Purpose: Decide where a judge pass's side artifacts go and assemble the RunStatus
          it records. Split out of judge_runner.py to keep that module under the
          300-line cap; judge_runner keeps the scoring flow, this keeps the
          file-layout and status-reporting conventions in one place.
-Dependencies: argparse, pathlib; panel_metrics (PanelMetrics),
-         panel_metric_records (CriterionKappa, RepeatFlips), run_status
-         (RunStatus, default_status_path, status_for, write_run_status)
-Used by: judge_runner (main and _run_judging)
 Does NOT: score records, read transcripts, import from src/npc_engine/
 """
 

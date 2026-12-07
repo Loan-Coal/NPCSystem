@@ -1,13 +1,9 @@
 """
-Module: corpus
 Layer: retrieval
 Purpose: THE owner of the vector store's contents — reconciles embeddings until dry, then
          loads every embedded node out of Neo4j and into the store, and reports what it did.
 Does NOT: encode text itself (the reconciler owns the embedding TEXT), query the graph
           directly (graph.infra.embedding_load_queries owns the Cypher), or read Settings.
-Dependencies injected: session, a store protocol, a reconciler protocol — all passed in.
-Used by: retrieval.embedding.embedding_reconciler (run_forever), api.routes.admin
-         .vector_store (the rehydrate route), npc_engine.main (boot hydration).
 
 Why this file exists
 --------------------

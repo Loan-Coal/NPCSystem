@@ -1,11 +1,7 @@
 """
-Module: pledges
 Layer: api
 Purpose: HTTP routes for creating and listing character pledges.
 Does NOT: perform authentication or implement oath engine logic.
-Dependencies: graph.pledge_service, api.dependencies.get_db_session
-Dependencies injected: AsyncSession (via FastAPI Depends).
-Used by: npc_engine.main
 """
 
 from __future__ import annotations

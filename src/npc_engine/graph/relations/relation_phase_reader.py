@@ -1,12 +1,9 @@
 """
-Module: relation_phase_reader
 Layer: graph
 Purpose: Session-scoped read of a RELATES_TO edge's affinity scalars plus the
          persisted relationship_phase, so an engine can decide whether a phase
          transition occurred after a relation delta.
 Does NOT: derive the phase, mutate graph state, or call LLM services.
-Dependencies injected: neo4j.AsyncSession (per call).
-Used by: engines/relationship/phase_transition_applier.
 """
 
 from __future__ import annotations

@@ -1,21 +1,8 @@
 """
-Module: trend_row_builder
 Layer: evals (eval harness — not part of src/)
 Purpose: Assemble one TrendRow from a completed run's on-disk artifacts — the
          published rates, the calibration kappas, the panel's agreement statistics,
          the run's variant identity, and the instrument that actually scored it.
-Dependencies: datetime, json, logging, pathlib; calibration (run_calibration),
-         calibration_records (LABELS_FILE, CalibrationLabel, read_calibration_labels),
-         eval_records (read_transcript), judge_identity (resolve_judge_identity),
-         latency_stats (latency_summary), retrieval_summary (RETRIEVAL_METRICS_FILE),
-         run_status (read_run_status),
-         summary (summarize_from_dir), trend_store (LabelsGenerationMismatchError,
-         RateWithCI, ScorerKappa, TrendRow), comparability (ComparabilityKey —
-         imported inside comparability_key, since comparability imports trend_store
-         and a module-level import would read as a cycle to a future reader even
-         though it is not one)
-Used by: scripts/gates/record_trend_and_gate.py (which re-exports build_trend_row and owns
-         the CLI, the baseline resolution and the gate flow)
 Does NOT: choose a baseline, decide whether anything regressed, or write anything.
 
 WHY THIS IS A SEPARATE MODULE

@@ -1,12 +1,9 @@
 """
-Module: kappa_stats
 Layer: evals (utility — statistics only, no eval-domain knowledge)
 Purpose: Fleiss kappa for binary multi-rater data, with a case-clustered
          bootstrap confidence interval. Hand-implemented on `random` and
          arithmetic only — no scipy/statsmodels, matching rate_stats.py's
          no-heavy-dependency convention.
-Dependencies: dataclasses, random, typing
-Used by: panel_metrics (panel agreement), tests/unit/evals/test_panel_metrics.py
 Does NOT: know what a judge, record or repetition is — callers hand it vote lists.
 
 WHY KAPPA AND NOT RAW AGREEMENT (DEC-188)

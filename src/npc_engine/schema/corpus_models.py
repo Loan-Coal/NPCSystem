@@ -1,14 +1,9 @@
 """
-Module: corpus_models
 Layer: config
 Purpose: The report `ensure_corpus` returns and the fingerprint an eval run records —
          what the vector store holds, produced by which embedding model, at what size.
-Dependencies: pydantic.
-Used by: retrieval.embedding.corpus (produces it), api.routes.admin.vector_store
-         (serves it), evals (records it beside retrieval_profile).
 
 Does NOT: read settings, touch the graph, or perform retrieval.
-Dependencies injected: None — pure data models.
 
 Why a report and not a log line
 -------------------------------

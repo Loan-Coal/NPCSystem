@@ -1,10 +1,7 @@
 """
-Module: voice_modulator
 Layer: engines
 Purpose: Pure function that maps NPC emotion state to voice parameter adjustments for TTS.
 Does NOT: call TTS adapters or perform I/O — modulation is a pure computation.
-Dependencies injected: None (pure function; imports from tts/voice_params and emotion/emotion_state).
-Used by: dialogue_handler._synthesize_audio
 """
 
 from __future__ import annotations

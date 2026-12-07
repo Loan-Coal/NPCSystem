@@ -1,13 +1,9 @@
 """
-Module: api.error_envelope
 Layer: api
 Purpose: Canonical error response envelope for all API error responses.
          Ensures integrators see a single consistent error shape regardless of
          whether the error originates from validation, auth, or application logic.
 Does NOT: contain business logic, call LLMs, or access the graph.
-Dependencies injected: None.
-Used by: npc_engine.main (exception handlers), npc_engine.auth.middleware,
-         npc_engine.auth.middleware_helpers
 """
 
 from __future__ import annotations

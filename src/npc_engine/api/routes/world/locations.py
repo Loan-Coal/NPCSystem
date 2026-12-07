@@ -1,11 +1,7 @@
 """
-Module: locations
 Layer: api
 Purpose: HTTP routes for Location node hierarchy — PART_OF containment edge admin writes.
 Does NOT: perform authentication or validate auth scopes directly.
-Dependencies: graph.location_writer, api.dependencies.get_db_session
-Dependencies injected: AsyncSession (via FastAPI Depends).
-Used by: npc_engine.main (registered at admin_prefix)
 """
 
 from __future__ import annotations

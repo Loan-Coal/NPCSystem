@@ -1,5 +1,4 @@
 """
-Module: director_tick
 Layer: engines
 Purpose: Tick-scheduler adapter that gates event-engine beat injection on the drama
          director's decide() signal (F1.5). For each co-located (npc, player) pair it
@@ -10,8 +9,6 @@ Purpose: Tick-scheduler adapter that gates event-engine beat injection on the dr
          ticks at the same Standing band per (npc, player) pair; resets on band change.
 Does NOT: call LLMs directly, write graph nodes, change event_type enums, or inject
           beat_kind into Event nodes. Beat metadata is purely in the returned dict + logs.
-Dependencies injected: PlayerLocationReadPort, RelationReadPort, EventHandler (via __init__).
-Used by: scheduler.tick_scheduler (wired via dependencies_engines.py).
 """
 
 from __future__ import annotations

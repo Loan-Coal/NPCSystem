@@ -1,12 +1,9 @@
 """
-Module: negotiation_context
 Layer: engines
 Purpose: Inject live trade-negotiation state into a dialogue turn's serialized
          context so the NPC's reply is grounded in the active barter session
          (ISSUE-071 / S22.4) instead of contradicting trade reality.
 Does NOT: open or mutate a negotiation, price items, or call the graph/LLM.
-Dependencies injected: NegotiationSession (read-only), supplied by the caller.
-Used by: engines.dialogue.dialogue_handler
 """
 
 from __future__ import annotations

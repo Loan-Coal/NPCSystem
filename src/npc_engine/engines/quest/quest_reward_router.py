@@ -1,17 +1,11 @@
 """
-Module: quest_reward_router
 Layer: engines
 Purpose: Quest reward routing — atomic delivery collection, item grant, and currency transfer
     within a single Neo4j transaction once a quest reaches completed status.
-Dependencies: npc_engine.config, npc_engine.engines.quest.models,
-    npc_engine.engines.quest.quest_engine_helpers, npc_engine.engines.ports.quest_port,
-    npc_engine.type_registry, npc_engine.utils.errors.
-Used by: api.routes.quest (via dependency injection).
 
 Does NOT: perform state machine transitions (accept/update/evaluate live in
     quest_lifecycle_engine). Does NOT: handle offer flow.
     Does NOT: hold a Neo4j session (DEC-122 / SEV-24).
-Dependencies injected: Settings, TypeRegistry, QuestRewardGraphPort (via __init__).
 """
 
 from __future__ import annotations

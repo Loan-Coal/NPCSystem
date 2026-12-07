@@ -1,11 +1,7 @@
 """
-Module: guard_expectations
 Layer: evals (standalone eval harness, outside the npc_engine layer model)
 Purpose: Own the ONE definition of what a guard case is expected to satisfy, so every
          instrument that scores a guard case scores it against the same expectations.
-Dependencies: pathlib (stdlib), yaml.
-Used by: runner (the engine's scorer), scripts/probes/hedge_responder_probe (the null
-         responder's scorer), generation_records (via runner's re-export).
 
 Why this module exists (ISSUE-256). The runner appended min_length, a fallback
 keyword_none, tone_judge and affirms_judge to every guard case; the null probe scored

@@ -1,10 +1,7 @@
 """
-Module: embedding_index
 Layer: retrieval
 Purpose: Indexes text snippets and retrieves semantically similar entries.
 Does NOT: persist vectors outside selected vector store backend.
-Dependencies injected: VectorStoreProtocol.
-Used by: retrieval.context_builder, engines.gossip.gossip_handler, engines.events.event_handler.
 """
 
 from __future__ import annotations

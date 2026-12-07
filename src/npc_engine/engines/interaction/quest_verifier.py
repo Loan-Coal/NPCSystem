@@ -1,10 +1,7 @@
 """
-Module: quest_verifier
 Layer: engines
 Purpose: Graph-based verification that a player has satisfied quest objectives.
 Does NOT: mutate quest state, call LLM, issue HTTP requests, or hold a Neo4j session.
-Dependencies injected: Neo4jInteractionRepository (read-only objective counters).
-Used by: engines.interaction.quest_handler
 
 Verifier semantics
 ------------------

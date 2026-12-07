@@ -1,11 +1,7 @@
 """
-Module: template_loader
 Layer: engines
 Purpose: Loads quest template YAML files from a directory at startup.
 Does NOT: select templates or call LLMs.
-Dependencies: common.yaml_utils, engines.quest_generation.slot_models
-Dependencies injected: dir_path (via load_templates argument).
-Used by: npc_engine.api.dependencies_engines (singleton construction)
 """
 
 from __future__ import annotations

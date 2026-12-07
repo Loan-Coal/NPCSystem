@@ -1,11 +1,7 @@
 """
-Module: quest_node_service
 Layer: graph
 Purpose: Functions for creating Quest nodes and retrieving them by ID.
 Does NOT: implement business logic, validate quest rules, or call LLMs.
-Dependencies: graph.quest_node_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.engines.quest_generation.quest_generation_engine
 """
 
 from __future__ import annotations

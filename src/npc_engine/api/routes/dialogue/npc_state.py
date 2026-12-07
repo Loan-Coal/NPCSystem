@@ -5,7 +5,6 @@ Purpose: Read endpoint for NPC emotion snapshots.
 
 Does NOT: perform dialogue generation.
 
-Dependencies injected: EmotionStore.
 """
 from __future__ import annotations
 

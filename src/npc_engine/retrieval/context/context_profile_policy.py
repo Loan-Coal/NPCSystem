@@ -1,11 +1,8 @@
 """
-Module: context_profile_policy
 Layer: retrieval
 Purpose: Apply a RetrievalProfile's ASSEMBLY knobs — enabled_tiers, disabled_slots and
          slot_cap_overrides — to the raw context items before ranking.
 Does NOT: fetch anything, rank, serialize, or read Settings.
-Dependencies injected: the profile, the llm_config and the compression cache.
-Used by: retrieval.context.context_builder.
 
 The rule this module exists to hold
 -----------------------------------

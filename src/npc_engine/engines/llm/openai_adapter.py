@@ -8,7 +8,6 @@ Purpose: SHIP-02 / DEC-126 bring-your-own-API-key path. Talks the OpenAI chat-co
 
 Does NOT: choose backend implementations (the factory does) or store the API key.
 
-Dependencies injected: base_url, api_key, model_name, timeout_seconds.
 
 Fallback contract: on timeout raises LLMTimeoutError; on transport/parse failure raises
 LLMRequestError. Callers (DialogueLLMClient) map these to canned fallback responses.

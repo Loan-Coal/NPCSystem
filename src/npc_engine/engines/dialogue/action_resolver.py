@@ -5,7 +5,6 @@ Purpose: Validates and normalizes candidate dialogue actions.
 
 Does NOT: execute gameplay side effects.
 
-Dependencies injected: None.
 """
 
 from __future__ import annotations

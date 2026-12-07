@@ -5,7 +5,6 @@ Purpose: Shared helpers for generic graph service encoding and Cypher safety.
 
 Does NOT: execute graph queries.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

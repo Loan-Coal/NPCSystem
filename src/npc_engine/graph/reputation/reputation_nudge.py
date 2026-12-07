@@ -1,13 +1,10 @@
 """
-Module: reputation_nudge
 Layer: graph
 Purpose: Thin write helper for the 1-hop reputation propagation engine (EXP-52).
          Opens a single transaction, reads the existing RELATES_TO edge between
          src_id and dst_id, applies bounded deltas, and writes back.
          Returns immediately (without writing) if no edge exists — never creates edges.
 Does NOT: contain engine logic, derive Standing, call LLMs, or open long-lived sessions.
-Dependencies injected: neo4j.AsyncSession (caller-managed).
-Used by: npc_engine.engines.reputation.reputation_engine (via injection).
 """
 
 from __future__ import annotations

@@ -5,7 +5,6 @@ Purpose: Combined registry-driven graph CRUD service.
 
 Does NOT: enforce auth scopes or define node/edge logic directly.
 
-Dependencies injected: AsyncSession, TypeRegistry.
 """
 from __future__ import annotations
 

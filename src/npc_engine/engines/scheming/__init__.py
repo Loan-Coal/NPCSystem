@@ -5,7 +5,6 @@ Purpose: Pydantic input/output models for the scheming domain; live tick work is
          scheme_advance_tick and scheme_detection_tick.
 Does NOT: call LLMs, contain Cypher queries, wire into the scheduler, or import
           from the investigation engine (graveyard).
-Dependencies injected: none (models only).
 Public surface: SchemeInput, SchemeStepInput
 """
 

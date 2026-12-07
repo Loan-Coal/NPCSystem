@@ -1,11 +1,8 @@
 """
-Module: embedding_refresh
 Layer: engines
 Purpose: Pair a handler's embedding INVALIDATION with the INSERT it has always implied,
          behind the flag that keeps an eval run's corpus frozen (DEC-210).
 Does NOT: encode text, query the graph, or decide when a node is stale.
-Dependencies injected: the embedding index, a corpus refresher, the flag, a logger.
-Used by: engines.events.event_handler, engines.gossip.gossip_handler.
 
 Why this exists
 ---------------

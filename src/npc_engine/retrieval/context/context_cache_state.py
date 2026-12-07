@@ -1,11 +1,7 @@
 """
-Module: context_cache_state
 Layer: retrieval
 Purpose: Resolve a dialogue turn's NPC context against the partial context cache.
 Does NOT: read the graph, build items, rank, budget or serialize - cache lookup and bookkeeping only.
-Dependencies: retrieval.dialogue_context caches, context_metrics, context_profile_resolver.
-Dependencies injected: PartialDialogueContextCache is passed per call.
-Used by: retrieval.context.context_builder
 """
 
 from __future__ import annotations

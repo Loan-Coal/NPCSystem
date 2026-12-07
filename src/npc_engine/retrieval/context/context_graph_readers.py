@@ -1,11 +1,7 @@
 """
-Module: context_graph_readers
 Layer: retrieval
 Purpose: Read-only graph and RAG fetches that source raw material for dialogue context tiers.
 Does NOT: rank, score, budget or serialize context; no writes and no LLM calls.
-Dependencies: graph readers/services, retrieval.graph_rag, context_need_models, context_builder_helpers.
-Dependencies injected: AsyncSession, Settings, EmbeddingIndexProtocol (per call).
-Used by: retrieval.context.context_builder
 """
 
 from __future__ import annotations

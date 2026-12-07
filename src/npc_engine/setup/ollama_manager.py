@@ -1,13 +1,9 @@
 """
-Module: ollama_manager
 Layer: config
 Purpose: Manage the Ollama local-inference server lifecycle — detect if installed,
          launch the background daemon, check whether a model is available, and stream
          a model pull (resumable via Ollama's chunked pull API).
-Dependencies: stdlib shutil/subprocess, httpx (async HTTP).
-Used by: npc_engine.setup.first_run_flow
 Does NOT: call any engine, graph, or API layer.
-Dependencies injected: api_base URL (OllamaManager constructor).
 """
 from __future__ import annotations
 

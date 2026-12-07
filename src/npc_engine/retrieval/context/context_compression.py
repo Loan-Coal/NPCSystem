@@ -5,7 +5,6 @@ Purpose: In-memory compression cache and deterministic text compression.
 
 Does NOT: call external LLM services.
 
-Dependencies injected: LLMConfig.
 """
 
 from __future__ import annotations

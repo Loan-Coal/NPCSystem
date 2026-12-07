@@ -1,5 +1,4 @@
 """
-Module: world_map
 Layer: evals (eval harness — standalone, outside npc_engine layer model)
 Purpose: Declarative mapping from e2e scenario entity IDs to seeded eval-world IDs.
          One measured scenario can reference entities by the generic IDs the scenario
@@ -7,8 +6,6 @@ Purpose: Declarative mapping from e2e scenario entity IDs to seeded eval-world I
          (e.g. aldric_merchant, loc_market_square) at runtime.
          An unmapped entity ID raises UnmappedScenarioIdError, naming both the
          scenario and the entity so the failure is immediately actionable.
-Dependencies: pydantic v2, typing
-Used by: evals.sequence_runner
 """
 
 from __future__ import annotations

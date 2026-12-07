@@ -6,7 +6,6 @@ Purpose: Stream dialogue token chunks over a WebSocket, capping concurrent
          After the first-turn done message, enters an idle drain loop that
          pushes proactive NPC lines from the shared ProactiveQueue (F1.2).
 Does NOT: mutate relation or emotion state directly.
-Dependencies injected: DialogueHandler, ProactiveQueue (via get_proactive_queue singleton).
 """
 
 from __future__ import annotations

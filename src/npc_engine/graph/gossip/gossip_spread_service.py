@@ -1,11 +1,8 @@
 """
-Module: gossip_spread_service
 Layer: graph
 Purpose: Injects a player-planted rumor as a fabricated Event node with a KNOWS_ABOUT
          edge on the target NPC, entering the normal gossip propagation pipeline.
 Does NOT: perform distortion or select gossip pairs — that is handled by the gossip engine.
-Dependencies injected: AsyncSession (caller-supplied).
-Used by: npc_engine.api.routes.gossip_spread
 """
 
 from __future__ import annotations

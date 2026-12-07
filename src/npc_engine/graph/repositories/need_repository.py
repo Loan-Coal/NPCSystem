@@ -1,5 +1,4 @@
 """
-Module: need_repository
 Layer: graph
 Purpose: Neo4j-backed implementation of the engine NeedGraphPort. Opens a session per
          operation from the injected GraphDB and delegates to need_queries/need_writer,
@@ -7,8 +6,6 @@ Purpose: Neo4j-backed implementation of the engine NeedGraphPort. Opens a sessio
          is the swap seam: a cache, alternate DB, or graph-microservice client can
          replace this adapter behind the same structural Protocol (DEC-122 / SEV-24).
 Does NOT: contain decay/business logic, call LLMs, or import the engines layer.
-Dependencies injected: GraphDB (Neo4j driver holder).
-Used by: api composition root (dependencies_advanced.social.get_need_decay_engine).
 """
 
 from __future__ import annotations

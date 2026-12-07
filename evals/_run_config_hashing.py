@@ -1,5 +1,4 @@
 """
-Module: _run_config_hashing
 Layer: evals (eval harness — not part of src/)
 Purpose: Content-hash helpers for run_config — golden_set_version, harness_version,
          case_set_version, and per-engine prompt hashes with their staleness check.
@@ -9,8 +8,6 @@ Purpose: Content-hash helpers for run_config — golden_set_version, harness_ver
          case_set_version covers only the subject (evals/cases/).
          T31.3a (DEC-334, amended 2026-11-26): one hash per engine over every prompt
          input it reads; dialogue's covers the DEC-307 set, retiring dialogue_prompt_hash.
-Dependencies: hashlib, logging, pathlib, typing (stdlib only).
-Used by: evals/run_config.py
 """
 
 from __future__ import annotations

@@ -1,11 +1,7 @@
 """
-Module: mood_queries
 Layer: graph
 Purpose: Neo4j query for reading a character's stored mood label and intensity.
 Does NOT: blend or compute mood values.
-Dependencies: neo4j AsyncSession
-Dependencies injected: AsyncSession (per call).
-Used by: graph/repositories/quest_generation_repository
 """
 
 from __future__ import annotations

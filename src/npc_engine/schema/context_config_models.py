@@ -5,7 +5,6 @@ Purpose: Typed models for v1.4 context relevance and budget settings.
 
 Does NOT: load files from disk or execute runtime prompt logic.
 
-Dependencies injected: None.
 """
 from __future__ import annotations
 

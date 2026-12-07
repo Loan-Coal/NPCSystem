@@ -5,7 +5,6 @@ Purpose: Loads weighted event templates from JSON file.
 
 Does NOT: persist generated events.
 
-Dependencies injected: event_pool_path.
 """
 from __future__ import annotations
 

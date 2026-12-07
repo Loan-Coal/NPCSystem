@@ -5,7 +5,6 @@ Purpose: Insert or update the singleton WorldState node (session and in-transact
 
 Does NOT: decide event-driven world transitions (engines own that).
 
-Dependencies injected: AsyncSession or AsyncTransaction.
 """
 
 from __future__ import annotations

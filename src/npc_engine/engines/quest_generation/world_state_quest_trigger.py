@@ -1,16 +1,9 @@
 """
-Module: world_state_quest_trigger
 Layer: engines
 Purpose: Reads the current world-state epoch on each tick and triggers quest generation
          for the most appropriate NPC when an epoch maps to a known archetype.
 Does NOT: expose HTTP routes, manage quest lifecycle, query Neo4j directly, or hold a
     Neo4j session (DEC-122 / SEV-24).
-Dependencies: engines.quest_generation.quest_generation_engine,
-              engines.ports.quest_generation_port (EventTriggerGraphPort),
-              graph.repositories.world_state_repository (WorldStateGraphPort).
-Dependencies injected: QuestGenerationEngine, EventTriggerGraphPort,
-    WorldStateGraphPort (via __init__).
-Used by: npc_engine.scheduler.tick_scheduler (slice 2)
 """
 
 from __future__ import annotations

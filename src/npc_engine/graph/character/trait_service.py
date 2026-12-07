@@ -1,11 +1,7 @@
 """
-Module: trait_service
 Layer: graph
 Purpose: Create, read, and remove character trait relationships via HAS_TRAIT edges.
 Does NOT: implement business logic or call LLMs.
-Dependencies: graph.trait_queries
-Dependencies injected: AsyncSession.
-Used by: npc_engine.api.routes.traits, npc_engine.retrieval.graph_rag.subgraph_retriever
 """
 
 from __future__ import annotations

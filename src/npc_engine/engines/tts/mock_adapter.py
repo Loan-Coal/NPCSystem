@@ -1,10 +1,7 @@
 """
-Module: mock_adapter
 Layer: engines
 Purpose: Silent TTS adapter for unit tests and TTS_ENABLED=false dry-run paths.
 Does NOT: make network calls; always returns empty bytes.
-Dependencies injected: None.
-Used by: tests, api/dependencies when TTS_BACKEND="mock"
 """
 
 from __future__ import annotations
