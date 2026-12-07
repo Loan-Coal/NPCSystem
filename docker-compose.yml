@@ -1,3 +1,5 @@
+# Dev stack: Neo4j + app server (port 8000). Used by: docker compose up -d, make boot-check, make demo
+#
 # docker-compose.yml
 #
 # Network topology

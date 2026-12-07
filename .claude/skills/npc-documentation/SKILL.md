@@ -18,12 +18,35 @@ this rule was implicit. It is explicit now.
 ```python
 """
 Module: <name>
-Layer: <api | engines | services | retrieval | graph | config>
+Layer: <one of the 18 layers — see list below>
 Purpose: One sentence describing what this module does.
 Dependencies: Which other modules this imports from.
 Used by: Which other modules import from this.
 """
 ```
+
+Valid `Layer:` values (in dependency order, lowest rank first — from `scripts/check_layers.py`):
+
+| Layer | Rank | Notes |
+|---|---|---|
+| `config` | 1 | settings, environment, schema loader |
+| `common` | 1 | zero-dep shared utilities |
+| `type_registry` | 1 | node/edge type contract system |
+| `schema` | 1 | game schema loader |
+| `utils` | 1 | error hierarchy + structured logging |
+| `observability` | 1 | Prometheus rules, Grafana dashboard |
+| `setup` | 1 | first-run bootstrap utilities |
+| `graph` | 2 | Neo4j write operations, schema enforcement |
+| `mutation` | 2 | relation delta validation + logging |
+| `world` | 2 | world-state data model + time utils |
+| `retrieval` | 3 | graph reader, vector store, context builder |
+| `services` | 4 | shared domain operations |
+| `cache` | 4 | in-process dialogue context cache |
+| `engines` | 5 | domain logic, LLM orchestration, tick schedulers |
+| `scheduler` | 5 | tick scheduler loop |
+| `api` | 6 | HTTP routes, request/response models, auth middleware |
+| `auth` | 6 | API-key authentication middleware |
+| `data` | 6 | admin endpoint schemas + seeders |
 
 2. **Function docstrings** on every public function (one-line is acceptable for
    simple functions; multi-line for anything with non-obvious behavior). Format:

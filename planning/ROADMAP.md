@@ -4399,7 +4399,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T40.3, 2026-12-07)
 
-- [ ] **T40.4** `docs/overview.md` describes the repo; the docstring skill lists every layer
+- [x] **T40.4** `docs/overview.md` describes the repo; the docstring skill lists every layer
 Files: `docs/overview.md`; `.claude/skills/npc-documentation/SKILL.md` :21; the top of each `docker-compose*.yml`;
 `README.md` (a short "Running the evals" section).
 Deps: T30.5, T31.6, T33.3c, T35.2, T40.2
@@ -4429,7 +4429,7 @@ Done when:
 - both greps meet the anchor, and every `docker-compose*.yml` starts with a comment line;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T40.4, 2026-12-07)
 
 - [ ] **T40.5** The dependency manifest says what a studio installs and downloads
 Files: `pyproject.toml` :15,36-40; `README.md` (a "Models" section) or a new `docs/MODELS.md`.

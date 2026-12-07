@@ -1,3 +1,4 @@
+# Test DB: exposes Neo4j bolt (7687) to host for integration tests. Used by: make test-integration, make app-frozen
 # Test-only override: makes Neo4j's bolt port reachable from the host so that
 # `pytest tests/integration` can run. ISSUE-232.
 #

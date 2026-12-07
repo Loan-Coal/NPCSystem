@@ -70,6 +70,18 @@ NEO4J_URI=bolt://localhost:7687 NEO4J_USER=neo4j NEO4J_PASSWORD=password   make 
 make eval
 ```
 
+## Running the evals
+
+Eval cases marked `requires_world: demo` need the demo world loaded before they run.
+
+```bash
+make eval-stack-up          # build and start the isolated eval stack (port 8001)
+make eval-stack-seed        # seed the demo world into it (make demo-seed equivalent)
+make eval                   # run all eval cases against the eval stack
+# or run one case:
+python -m evals.runner --case <case_id> --base-url http://localhost:8001
+```
+
 ## The anti-hallucination guarantee is not currently published
 
 Retired as a claim on 2026-09-02 (DEC-250). Measured on that date, through the same

@@ -1,3 +1,4 @@
+# Eval stack: isolated Neo4j + app (ports 8001/7688). Used by: make eval-stack-up, make eval-stack-seed, make eval-stack-down
 # Measurement-only override: a disposable Neo4j + app stack for the eval harness's
 # per-engine probes (measurement-remediation Phase 1, DEC-267 follow-on), isolated from
 # whatever world the default stack is demoing so a probe can mutate freely and reset

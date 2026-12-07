@@ -1,3 +1,4 @@
+# Corpus freeze: overlay disabling tick autopilot to stabilise graph counts. Used by: make app-frozen, make eval-stack-up
 # Measurement-only override: stops the engine writing to the graph on its own, so a
 # frozen eval corpus stays frozen for the length of a measurement run (M1.3, ISSUE-279).
 #
