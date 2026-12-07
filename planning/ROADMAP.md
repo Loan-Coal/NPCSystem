@@ -4256,7 +4256,7 @@ Done when:
 
 LOC: 0 non-test.
 
-- [ ] **T39.8** Tests for the auth rejection paths and `graph_reader`
+- [x] **T39.8** Tests for the auth rejection paths and `graph_reader`
 Files: a new `tests/unit/api/test_api_key_unit.py`; a new `tests/unit/graph/test_graph_reader.py`.
 Deps: none
 Spec:
@@ -4278,7 +4278,7 @@ Done when:
 - both files pass, with coverage of `auth/api_key.py` and `graph/graph_reader.py` at 90% or more each;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T39.8, 2026-12-07)
 
 - [ ] **T39.9** Cover the quest repositories' write paths
 Files: new or extended tests under `tests/unit/graph/` for `quest_reward_repository.py`, `quest_repository.py`
