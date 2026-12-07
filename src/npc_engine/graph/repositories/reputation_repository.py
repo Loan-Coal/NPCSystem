@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.reputation.reputation_nudge import apply_trust_nudge
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jReputationRepository:
+class Neo4jReputationRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the reputation nudge (ReputationGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -25,7 +26,7 @@ class Neo4jReputationRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def apply_trust_nudge(
         self,
@@ -36,8 +37,7 @@ class Neo4jReputationRepository:
         delta_affection: int,
     ) -> None:
         """Open a session and apply bounded trust/affection deltas to an existing edge."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await apply_trust_nudge(
                 session,
                 src_id=src_id,

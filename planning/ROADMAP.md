@@ -4084,7 +4084,7 @@ Validation:
 Done when: the grep meets the anchor, and `make check` is green.
 LOC: about −40 non-test (src). ✅ AUTO (T39.1c, 2026-12-07)
 
-- [ ] **T39.1d** Repositories `quest` to `world_state` use the session helper
+- [x] **T39.1d** Repositories `quest` to `world_state` use the session helper
 Files: `quest_repository.py`, `quest_reward_repository.py`, `relation_phase_write_repository.py`, `relation_read_repository.py`, `reputation_repository.py`, `routine_repository.py`, `scheming_repository.py`, `story_pacing_repository.py`, `world_state_repository.py` in `src/npc_engine/graph/repositories/`; tests in `tests/unit/graph/`.
 Deps: T39.1a, T39.1b, T39.1c
 Spec: D03-src-graph-001 (rule 7). 31 repository modules repeat `await self._graph_db.connect()` then
@@ -4100,7 +4100,7 @@ Validation:
 - `make check`.
 
 Done when: the grep meets the anchor, and `git grep -c "await self._graph_db.connect()" -- src/npc_engine/graph/repositories` totals at most 1 (the base class) or the commit bodies of T39.1a-d list every unconverted method, and `make check` is green.
-LOC: about −60 non-test (src).
+LOC: about −60 non-test (src). ✅ AUTO (T39.1d, 2026-12-07)
 
 - [ ] **T39.2** The test-quality gate catches the remaining bypass patterns
 Files: `scripts/check_test_quality.py` :43 and the pattern list; `tests/unit/scripts/test_check_test_quality.py`;

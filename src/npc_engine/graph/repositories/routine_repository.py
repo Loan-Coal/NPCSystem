@@ -17,6 +17,7 @@ from typing import Any
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.location.location_history_service import record_departure
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.scheduling.routine_queries import (
     clear_routine_override,
     get_scheduled_characters,
@@ -24,7 +25,7 @@ from npc_engine.graph.scheduling.routine_queries import (
 )
 
 
-class Neo4jRoutineRepository:
+class Neo4jRoutineRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the routine domain (RoutineGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -33,20 +34,18 @@ class Neo4jRoutineRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_scheduled_characters(self) -> list[dict[str, Any]]:
         """Open a session and return active scheduled characters with their location."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_scheduled_characters(session=session)
 
     async def update_character_location(
         self, *, character_id: str, location_id: str, arrived_at_tick: int
     ) -> bool:
         """Open a session and move a character's LOCATED_AT edge; False if nothing matched."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await update_character_location(
                 session=session,
                 character_id=character_id,
@@ -56,8 +55,7 @@ class Neo4jRoutineRepository:
 
     async def clear_routine_override(self, *, character_id: str) -> None:
         """Open a session and clear a character's expired routine override."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await clear_routine_override(session=session, character_id=character_id)
 
     async def record_departure(
@@ -70,8 +68,7 @@ class Neo4jRoutineRepository:
         reason: str,
     ) -> None:
         """Open a session and archive a character's stay as a WAS_AT edge."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await record_departure(
                 session,
                 character_id=character_id,

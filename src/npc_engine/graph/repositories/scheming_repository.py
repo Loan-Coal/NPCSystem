@@ -20,6 +20,7 @@ from neo4j import AsyncTransaction
 
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.event.event_writer import upsert_event
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.graph_reader import get_npc_location_id
 from npc_engine.graph.intrigue.scheme_reader import (
     ActiveSchemeProgress,
@@ -32,7 +33,7 @@ from npc_engine.graph.intrigue.scheme_writer import add_scheme_step, mark_scheme
 from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 
 
-class Neo4jSchemingRepository:
+class Neo4jSchemingRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for the scheming domain (SchemingGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -41,12 +42,11 @@ class Neo4jSchemingRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_active_schemes(self, npc_id: str) -> list[SchemeRecord]:
         """Open a session and return all active schemes for the NPC."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_active_schemes(session, npc_id)
 
     async def upsert_scheme(
@@ -58,8 +58,7 @@ class Neo4jSchemingRepository:
         tick: int,
     ) -> None:
         """Open a session and upsert a Scheme node + EXECUTES_SCHEME edge."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await upsert_scheme(
                 session=session,
                 scheme_id=scheme_id,
@@ -77,8 +76,7 @@ class Neo4jSchemingRepository:
         completed: bool,
     ) -> None:
         """Open a session and create/update a single SCHEME_STEP edge."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             await add_scheme_step(
                 session=session,
                 scheme_id=scheme_id,
@@ -89,14 +87,12 @@ class Neo4jSchemingRepository:
 
     async def get_all_active_schemes_with_steps(self) -> list[ActiveSchemeProgress]:
         """Open a session and return all active schemes with step counts."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_all_active_schemes_with_steps(session)
 
     async def get_npc_location_id(self, npc_id: str) -> str | None:
         """Open a session and return the NPC's current location id, or None."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_npc_location_id(session, npc_id)
 
     async def emit_scheme_step_atomic(
@@ -120,8 +116,7 @@ class Neo4jSchemingRepository:
             step_order: Ordinal position of the new step.
             completed: Whether the step is already completed.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
 
             async def _emit(tx: AsyncTransaction) -> None:
                 await upsert_event(tx=tx, event=event)
@@ -144,8 +139,7 @@ class Neo4jSchemingRepository:
         Returns:
             List of discoverable scheme IDs (may be empty).
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_discoverable_scheme_ids(session, min_steps)
 
     async def mark_scheme_discovered(self, scheme_id: str) -> bool:
@@ -157,6 +151,5 @@ class Neo4jSchemingRepository:
         Returns:
             True if the scheme transitioned active→discovered, else False.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await mark_scheme_discovered(session, scheme_id)

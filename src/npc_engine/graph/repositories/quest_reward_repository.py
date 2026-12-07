@@ -19,6 +19,7 @@ from neo4j import AsyncTransaction
 from npc_engine.config import Settings
 from npc_engine.graph.economy.currency_writer import execute_currency_transfer_in_tx, get_character_balance
 from npc_engine.graph.infra.db import GraphDB
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.event.event_writer import upsert_quest_lifecycle_event
 from npc_engine.graph.economy.item_queries import check_item_possession_in_tx
 from npc_engine.graph.economy.item_writer import execute_item_transfer_in_tx
@@ -27,7 +28,7 @@ from npc_engine.graph.infra.transaction_coordinator import run_in_tx
 from npc_engine.utils.errors import QuestTransitionError
 
 
-class Neo4jQuestRewardRepository:
+class Neo4jQuestRewardRepository(Neo4jRepositoryBase):
     """Session-per-call adapter for quest reward delivery (QuestRewardGraphPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -36,24 +37,21 @@ class Neo4jQuestRewardRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_quest_state(self, *, quest_id: str, player_id: str) -> dict[str, Any] | None:
         """Return the persisted QuestState dict[str, Any] or None if absent."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_quest_state(session=session, quest_id=quest_id, player_id=player_id)
 
     async def get_character_balance(self, *, character_id: str) -> int | None:
         """Return the character's current currency balance, or None if not found."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await get_character_balance(session, character_id=character_id)
 
     async def emit_lifecycle_event(self, *, event_node: Any) -> None:
         """Atomically write one quest lifecycle event node (idempotent path)."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             async def _work(tx: AsyncTransaction) -> None:
                 await upsert_quest_lifecycle_event(tx=tx, event=event_node)
 
@@ -75,8 +73,7 @@ class Neo4jQuestRewardRepository:
         Raises:
             QuestTransitionError: If a delivery item is missing or item transfer fails.
         """
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             async def _work(tx: AsyncTransaction) -> dict[str, Any]:
                 return await self._do_reward_work(
                     tx,

@@ -15,9 +15,10 @@ from __future__ import annotations
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.relations.relation_phase_reader import RelationPhaseRow
 from npc_engine.graph.relations.relation_reader import RelationReader
+from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 
 
-class Neo4jRelationReadRepository:
+class Neo4jRelationReadRepository(Neo4jRepositoryBase):
     """Session-per-call Neo4j adapter for relation reads (RelationReadPort)."""
 
     def __init__(self, graph_db: GraphDB) -> None:
@@ -26,12 +27,11 @@ class Neo4jRelationReadRepository:
         Args:
             graph_db: Neo4j driver holder providing connect() + get_session().
         """
-        self._graph_db = graph_db
+        super().__init__(graph_db)
 
     async def get_relation_scalars(self, *, src_id: str, dst_id: str) -> dict[str, int]:
         """Open a session and return the trust/fear/affection scalars for the edge."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await RelationReader(session).get_relation_scalars(
                 src_id=src_id, dst_id=dst_id
             )
@@ -40,8 +40,7 @@ class Neo4jRelationReadRepository:
         self, *, src_id: str, dst_id: str
     ) -> RelationPhaseRow | None:
         """Open a session and return the edge's scalars plus persisted phase row."""
-        await self._graph_db.connect()
-        async with self._graph_db.get_session() as session:
+        async with self._session() as session:
             return await RelationReader(session).get_relation_phase_row(
                 src_id=src_id, dst_id=dst_id
             )
