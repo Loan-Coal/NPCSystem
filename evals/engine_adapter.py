@@ -38,14 +38,7 @@ async def build_retrieval_stack() -> tuple[Any, Any]:
     Raises:
         Exception: Propagates any Neo4j or embedding store initialisation error.
     """
-    # The attr-defined suppression below is a resolution artifact, not a missing symbol:
-    # get_settings EXISTS at runtime (it is in dir(npc_engine.config)). mypy cannot see
-    # it when invoked as `mypy evals/` because
-    # the data-only directory src/npc_engine/config/ (it holds llm_config.yaml) shadows
-    # src/npc_engine/config.py as a namespace package. mypy.ini excludes that directory
-    # from CHECKING, which does not stop it winning import RESOLUTION here. Narrow
-    # suppression rather than a shared-config change; the shadowing itself is logged.
-    from npc_engine.config import get_settings  # type: ignore[attr-defined]
+    from npc_engine.config import get_settings
     from npc_engine.graph.infra.db import GraphDB
     from npc_engine.retrieval.embedding import EmbeddingIndex, create_vector_store
 
@@ -69,8 +62,7 @@ def neo4j_uri() -> str:
     Returns:
         The NEO4J_URI value from Settings.
     """
-    # Same shadowing artifact as build_retrieval_stack above.
-    from npc_engine.config import get_settings  # type: ignore[attr-defined]
+    from npc_engine.config import get_settings
 
     os.environ.setdefault("API_KEY_SECRET", "eval-key-placeholder")
     return str(get_settings().NEO4J_URI)
@@ -241,10 +233,7 @@ def declared_retrieval_profiles() -> dict[str, Any]:
         Mapping of arm name to RetrievalProfile. 'default' is NOT included: it is
         resolved from Settings by build_default_profile and is never declared.
     """
-    # Same namespace-package shadowing artifact as build_retrieval_stack above:
-    # get_settings exists at runtime, but src/npc_engine/config/ (the YAML directory)
-    # shadows config.py during mypy's import resolution.
-    from npc_engine.config import get_settings  # type: ignore[attr-defined]
+    from npc_engine.config import get_settings
     from npc_engine.schema.llm_schema_loader import load_llm_config
 
     return load_llm_config(config_path=get_settings().LLM_CONFIG_PATH).retrieval_profiles
@@ -266,8 +255,7 @@ def resolve_retrieval_profile(name: str) -> Any:
     Raises:
         RetrievalProfileNotFoundError: When name is neither 'default' nor declared.
     """
-    # Same namespace-package shadowing artifact as build_retrieval_stack above.
-    from npc_engine.config import get_settings  # type: ignore[attr-defined]
+    from npc_engine.config import get_settings
     from npc_engine.schema.retrieval_profile_models import (
         build_default_profile,
         resolve_retrieval_profile as _resolve,
@@ -296,8 +284,7 @@ def structured_output_temperature() -> float:
     Returns:
         The shipped STRUCTURED_OUTPUT_TEMPERATURE value.
     """
-    # See build_retrieval_stack for why get_settings needs the attr-defined suppression.
-    from npc_engine.config import get_settings  # type: ignore[attr-defined]
+    from npc_engine.config import get_settings
 
     os.environ.setdefault("API_KEY_SECRET", "eval-key-placeholder")
     return float(get_settings().STRUCTURED_OUTPUT_TEMPERATURE)
