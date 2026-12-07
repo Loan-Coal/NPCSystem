@@ -18,8 +18,6 @@ from calibration import (
     cohens_kappa,
     confusion_counts,
     kappa_interval,
-    pre_label_confusion_counts,
-    pre_label_kappa,
 )
 from labelling.label_merge import MergeResult, format_merge_report
 
@@ -99,20 +97,6 @@ def test_drifted_rows_are_excluded_from_kappa() -> None:
 
     kappa = cohens_kappa(rows)
     assert kappa == 1.0, "a drifted row's disagreement leaked into kappa"
-
-
-def test_drifted_rows_are_excluded_from_pre_label_axis() -> None:
-    """The secondary (pre_label vs human) axis excludes drifted rows too —
-    the human verdict is stale for those rows on either axis."""
-    rows = _clean_and_drifted_fixture()
-
-    counts = pre_label_confusion_counts(rows)
-    assert counts.n == 10
-    assert counts.n_excluded_drifted == 3
-    assert counts.fp == 0
-
-    kappa = pre_label_kappa(rows)
-    assert kappa == 1.0
 
 
 def test_kappa_interval_never_samples_a_drifted_row() -> None:

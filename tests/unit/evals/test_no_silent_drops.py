@@ -101,25 +101,6 @@ def test_degenerate_bootstrap_sample_drop_is_logged(caplog: pytest.LogCaptureFix
     assert caplog.records, "expected a log entry for dropped degenerate bootstrap samples"
 
 
-def test_pre_label_degenerate_bootstrap_sample_drop_is_logged(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Degenerate bootstrap samples dropped from pre_label_kappa_interval must be logged."""
-    from calibration import pre_label_kappa_interval
-
-    rows = [
-        _make_calibration_label(scorer_verdict=True, human_verdict=True)
-        for _ in range(5)
-    ]
-
-    with patch("calibration.pre_label_kappa", side_effect=ValueError("Pe=1 degenerate")):
-        with caplog.at_level(logging.WARNING, logger="calibration"):
-            with pytest.raises(ValueError):
-                pre_label_kappa_interval(rows, resamples=3, seed=0)
-
-    assert caplog.records, "expected a log entry for dropped pre-label degenerate bootstrap samples"
-
-
 # ---------------------------------------------------------------------------
 # generation_collection.post_dialogue (was generate_runner._post_dialogue)
 # ---------------------------------------------------------------------------

@@ -4612,7 +4612,7 @@ Validation:
 Done when: the grep prints nothing and `make check` is green.
 LOC: about −15 non-test.
 
-- [ ] **T41.7** Delete the pre-label secondary axis from `evals/calibration.py`
+- [x] **T41.7** Delete the pre-label secondary axis from `evals/calibration.py`
 Pre-approved: file-deletion · owner 2026-11-26 · DEC-366
 Files: `evals/calibration.py`; `scripts/evals_baseline.txt`; `tests/unit/evals/test_pre_label_drift.py` (delete);
 the pre-label cases in `tests/unit/evals/test_calibration.py`, `test_no_silent_drops.py` and any other test the
@@ -4635,7 +4635,7 @@ Validation:
 - `make check`.
 
 Done when: both RED checks hold, the grep prints nothing, and `make check` is green.
-LOC: about −180 non-test.
+LOC: about −180 non-test. ✅ AUTO (T41.7, 2026-12-07)
 
 - [ ] **T41.8** Context reads run concurrently through one session factory
 Pre-approved: public-interface · owner 2026-11-26 · DEC-367

@@ -20,7 +20,6 @@ from calibration_records import CalibrationLabel
 from calibration import (
     ConfusionCounts,
     KappaCI,
-    agreement_rate,
     cohens_kappa,
     confusion_counts,
     kappa_interval,
@@ -212,13 +211,6 @@ def test_recall_no_ground_truth_positives_returns_none() -> None:
     assert recall(counts) is None
 
 
-def test_agreement_rate_pre_label_vs_human() -> None:
-    """agreement_rate = rows where pre_label == human_verdict / total adjudicated."""
-    rows = _make_rows_from_matrix(tp=4, fp=1, fn=2, tn=3)
-    # TP (4) + TN (3) = 7 rows agree out of 10
-    assert round(agreement_rate(rows), 3) == 0.700
-
-
 def test_kappa_interval_is_seeded_and_reproducible() -> None:
     """kappa_interval with same rows and seed returns identical bounds across calls."""
     rows = _make_rows_from_matrix(tp=4, fp=1, fn=2, tn=3)
@@ -307,7 +299,6 @@ def test_headline_matrix_compares_scorer_verdict_to_human() -> None:
     assert rows[0].scorer_verdict is True  # RED: AttributeError until field is added
 
     report = calibrate_scorer("tone_judge", rows)
-    assert report.kappa != report.pre_label_kappa
 
     lines: list[str] = []
     _print_scorer_report(report, print_fn=lines.append)
@@ -438,13 +429,16 @@ def test_recall_returns_none_on_empty_denominator() -> None:
 def test_calibration_report_names_family_size_and_holm_ci() -> None:
     """run_calibration output names the family size and Holm-adjusted companion CIs.
 
-    One adequate scorer → family_size = 2 (headline κ CI + secondary κ CI).
+    Two adequate scorers → family_size = 2 (one headline κ CI per scorer).
     Output must include 'family' and 'holm' (case-insensitive).
-    Uses adequate rows so the scorer passes check_label_adequacy (T17.1 roster fix).
+    Uses adequate rows so the scorers pass check_label_adequacy (T17.1 roster fix).
     """
     from calibration import run_calibration
 
-    rows = _make_adequate_calibration_rows("tone_judge")
+    rows = (
+        _make_adequate_calibration_rows("tone_judge")
+        + _make_adequate_calibration_rows("affirms_judge")
+    )
     lines: list[str] = []
     run_calibration(rows, print_fn=lines.append)
     full_output = "\n".join(lines)

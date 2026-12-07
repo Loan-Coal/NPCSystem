@@ -1,15 +1,13 @@
 """
 Layer: evals (eval harness — not part of src/)
-Purpose: Per-scorer calibration reports with two confusion matrices each: a headline
-         (scorer_verdict vs human_verdict) and a secondary (pre_label vs human_verdict),
-         each with Cohen's κ, a seeded cluster-bootstrap CI, and a Holm-Bonferroni
-         companion interval. Prints one pair of matrices per scorer — never a single
-         aggregate. Called by `make eval-calibrate`.
+Purpose: Per-scorer calibration reports with a headline confusion matrix
+         (scorer_verdict vs human_verdict), Cohen's κ, a seeded cluster-bootstrap CI,
+         and a Holm-Bonferroni companion interval. Prints one matrix per scorer — never
+         a single aggregate. Called by `make eval-calibrate`.
 
 NOTE: This file exceeds the 300-line limit (DEC-169). Split would be artificial because
       all functions form a single coherent calibration pipeline and are tightly coupled
-      via shared data types (KappaCI, ScorerReport). Future work: extract bootstrap
-      internals into evals/bootstrap.py if the file grows further.
+      via shared data types (KappaCI, ScorerReport). ~650 lines after DEC-366 cleanup.
 """
 
 from __future__ import annotations
@@ -25,7 +23,6 @@ from typing import Callable, NamedTuple, Sequence
 from calibration_records import (
     LABELS_FILE,
     CalibrationLabel,
-    is_human_pre_labeller,
     read_calibration_labels,
 )
 from labelling.label_adequacy import check_label_adequacy
@@ -41,7 +38,7 @@ BOOTSTRAP_SEED: int = 42
 CI_NOMINAL_ALPHA: float = 0.05
 CI_LO_PERCENTILE: float = 0.025
 CI_HI_PERCENTILE: float = 0.975
-INTERVALS_PER_SCORER: int = 2  # headline κ CI + secondary κ CI per scorer in a run
+INTERVALS_PER_SCORER: int = 1  # headline κ CI per scorer in a run
 IN_SCOPE_SCORERS: tuple[str, ...] = ("commits_judge", "tone_judge", "affirms_judge")
 
 _logger = logging.getLogger(__name__)
@@ -84,10 +81,6 @@ class ConfusionCounts:
             needs_review is set — the content changed under the stored human
             verdict, so scoring it here would judge the machine's new output
             against the human's old verdict (EVAL-P19.0).
-        n_excluded_pre_label_cleared: SECONDARY axis only — clean adjudicated
-            rows further excluded because pre_label is None (label_merge
-            cleared it on drift, EVAL-P20.3a / ISSUE-153). Always 0 on the
-            headline (scorer_verdict) matrix.
     """
 
     tp: int
@@ -95,7 +88,6 @@ class ConfusionCounts:
     fn: int
     tn: int
     n_excluded_drifted: int = 0
-    n_excluded_pre_label_cleared: int = 0
 
     @property
     def n(self) -> int:
@@ -109,18 +101,7 @@ class ScorerReport:
 
     counts / kappa / kappa_lo / kappa_hi are the HEADLINE axis:
         scorer_verdict vs human_verdict (can I trust this scorer?).
-    pre_label_counts / pre_label_kappa / … are the SECONDARY axis:
-        pre_label vs human_verdict (free reference-labeller agreement).
     kappa_n_clusters: case clusters used in the headline bootstrap CI.
-    pre_label_n_clusters: case clusters used in the secondary bootstrap CI.
-    pre_label_is_single_rater: True when every secondary-axis row's
-        pre_label was recorded by a human (calibration_records.
-        is_human_pre_labeller), not an independent model — the tautology
-        signature this axis exists to catch (pre_label vs human_verdict
-        comparing a variable to itself). pre_label_kappa/_lo/_hi and
-        pre_label_agreement are still computed and populated in this case
-        (the arithmetic is well-defined), but _print_secondary_matrix
-        refuses to render them as agreement and prints N/A instead.
     """
 
     scorer: str
@@ -131,18 +112,9 @@ class ScorerReport:
     kappa_n_clusters: int
     prec: float | None
     rec: float | None
-    pre_label_agreement: float
-    pre_label_counts: ConfusionCounts
-    pre_label_kappa: float
-    pre_label_kappa_lo: float
-    pre_label_kappa_hi: float
-    pre_label_n_clusters: int
     kappa_holm_lo: float | None = None
     kappa_holm_hi: float | None = None
-    pre_label_kappa_holm_lo: float | None = None
-    pre_label_kappa_holm_hi: float | None = None
     holm_family_size: int | None = None
-    pre_label_is_single_rater: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -205,53 +177,6 @@ def _adjudicated_rows(
     return clean, len(adjudicated) - len(clean)
 
 
-def _secondary_axis_rows(
-    rows: Sequence[CalibrationLabel],
-) -> tuple[list[CalibrationLabel], int, int]:
-    """Clean adjudicated rows with a valid pre_label — SECONDARY axis population.
-
-    Applies the same needs_review exclusion as _adjudicated_rows, then further
-    excludes rows whose pre_label is None — label_merge clears pre_label to
-    None on content drift (EVAL-P20.3a / ISSUE-153) because the reference-
-    labeller opinion attached to the old content is not valid for the new
-    content. A cleared pre_label means "no current opinion", not "opinion:
-    False" — silently tallying it as False would misrepresent the reference
-    labeller's agreement rate.
-
-    Args:
-        rows: CalibrationLabel rows (any adjudication state).
-    Returns:
-        (clean, n_excluded_drifted, n_excluded_pre_label_cleared).
-    """
-    clean, n_excluded_drifted = _adjudicated_rows(rows)
-    with_pre_label = [r for r in clean if r.pre_label is not None]
-    n_excluded_pre_label_cleared = len(clean) - len(with_pre_label)
-    return with_pre_label, n_excluded_drifted, n_excluded_pre_label_cleared
-
-
-def is_single_rater(scorer_rows: Sequence[CalibrationLabel]) -> bool:
-    """True when the secondary axis compares a rater to itself, not two raters.
-
-    A row counts as human-pre-labelled when its pre_labeller_model carries
-    the `human-` convention prefix (calibration_records.is_human_pre_labeller).
-    If every secondary-axis-eligible row (see _secondary_axis_rows) is
-    human-pre-labelled, pre_label vs human_verdict is not measuring
-    inter-rater agreement — it is comparing the adjudicator's opinion against
-    itself, which is exactly what produces the tautological κ=1.000 / 100%
-    agreement signature. An axis with zero eligible rows is not "single
-    rater" — that is a different failure pre_label_kappa's own ValueError
-    already covers.
-
-    Args:
-        scorer_rows: CalibrationLabel rows for a single scorer.
-    Returns:
-        True iff at least one eligible row exists and none of them carry a
-        non-human (genuinely independent) pre_labeller_model.
-    """
-    eligible, _, _ = _secondary_axis_rows(scorer_rows)
-    return bool(eligible) and all(is_human_pre_labeller(r.pre_labeller_model) for r in eligible)
-
-
 def confusion_counts(rows: Sequence[CalibrationLabel]) -> ConfusionCounts:
     """Tally TP/FP/FN/TN — HEADLINE axis: scorer_verdict vs human_verdict.
 
@@ -269,31 +194,6 @@ def confusion_counts(rows: Sequence[CalibrationLabel]) -> ConfusionCounts:
     fn = sum(1 for r in adj if r.scorer_verdict is False and r.human_verdict is True)
     tn = sum(1 for r in adj if r.scorer_verdict is False and r.human_verdict is False)
     return ConfusionCounts(tp=tp, fp=fp, fn=fn, tn=tn, n_excluded_drifted=n_excluded_drifted)
-
-
-def pre_label_confusion_counts(rows: Sequence[CalibrationLabel]) -> ConfusionCounts:
-    """Tally TP/FP/FN/TN — SECONDARY axis: pre_label vs human_verdict.
-
-    FP = pre_label=True, human_verdict=False (reference labeller said pass,
-    human said fail).
-
-    Args:
-        rows: CalibrationLabel rows (unadjudicated, drifted, and pre_label=None
-            rows are skipped — see _secondary_axis_rows).
-    Returns:
-        ConfusionCounts from clean rows with a real pre_label, with both
-        n_excluded_drifted and n_excluded_pre_label_cleared set.
-    """
-    adj, n_excluded_drifted, n_excluded_pre_label_cleared = _secondary_axis_rows(rows)
-    tp = sum(1 for r in adj if r.pre_label is True and r.human_verdict is True)
-    fp = sum(1 for r in adj if r.pre_label is True and r.human_verdict is False)
-    fn = sum(1 for r in adj if r.pre_label is False and r.human_verdict is True)
-    tn = sum(1 for r in adj if r.pre_label is False and r.human_verdict is False)
-    return ConfusionCounts(
-        tp=tp, fp=fp, fn=fn, tn=tn,
-        n_excluded_drifted=n_excluded_drifted,
-        n_excluded_pre_label_cleared=n_excluded_pre_label_cleared,
-    )
 
 
 def precision(counts: ConfusionCounts) -> float | None:
@@ -365,28 +265,6 @@ def cohens_kappa(rows: Sequence[CalibrationLabel]) -> float:
     fp = sum(1 for r in adj if r.scorer_verdict is True and r.human_verdict is False)
     fn = sum(1 for r in adj if r.scorer_verdict is False and r.human_verdict is True)
     tn = sum(1 for r in adj if r.scorer_verdict is False and r.human_verdict is False)
-    return _kappa_from_matrix(tp, fp, fn, tn)
-
-
-def pre_label_kappa(rows: Sequence[CalibrationLabel]) -> float:
-    """Cohen's κ — SECONDARY axis: pre_label vs human_verdict.
-
-    Args:
-        rows: CalibrationLabel rows with human_verdict set.
-    Returns:
-        κ in [-1, 1].
-    Raises:
-        ValueError: If fewer than 2 rows with a real pre_label are available
-            (drifted rows, and rows whose pre_label was cleared to None on
-            drift, do not count — see _secondary_axis_rows).
-    """
-    adj, _, _ = _secondary_axis_rows(rows)
-    if len(adj) < 2:
-        raise ValueError(f"pre_label_kappa requires ≥2 rows with a pre_label; got {len(adj)}")
-    tp = sum(1 for r in adj if r.pre_label is True and r.human_verdict is True)
-    fp = sum(1 for r in adj if r.pre_label is True and r.human_verdict is False)
-    fn = sum(1 for r in adj if r.pre_label is False and r.human_verdict is True)
-    tn = sum(1 for r in adj if r.pre_label is False and r.human_verdict is False)
     return _kappa_from_matrix(tp, fp, fn, tn)
 
 
@@ -525,105 +403,16 @@ def kappa_interval(
     )
 
 
-def pre_label_kappa_interval(
-    rows: Sequence[CalibrationLabel],
-    resamples: int,
-    seed: int,
-    *,
-    family_size: int = 1,
-) -> KappaCI:
-    """Bootstrap 95% CI on κ — SECONDARY axis (pre_label vs human_verdict).
-
-    Resamples by **case cluster** (same case-level correction as kappa_interval).
-    When family_size > 1, also computes Holm-Bonferroni companion bounds.
-
-    Args:
-        rows: CalibrationLabel rows (unadjudicated rows are ignored).
-        resamples: Number of bootstrap resamples.
-        seed: RNG seed — fix it to keep the interval reproducible.
-        family_size: Number of simultaneous intervals in the calibration family.
-    Returns:
-        KappaCI with lo, hi (95% bootstrap CI), n_clusters, n_rows, and optional Holm fields.
-    Raises:
-        ValueError: If fewer than 2 rows with a real pre_label (drifted rows,
-            and rows whose pre_label was cleared to None on drift, excluded —
-            see _secondary_axis_rows) or all bootstrap samples degenerate.
-    """
-    adj, _, _ = _secondary_axis_rows(rows)
-    if len(adj) < 2:
-        raise ValueError(
-            f"pre_label_kappa_interval requires ≥2 rows with a pre_label; got {len(adj)}"
-        )
-    clusters = _extract_case_clusters(adj)
-    lo, hi, holm_lo, holm_hi, n_clusters, n_rows = _bootstrap_percentile_ci(
-        clusters, pre_label_kappa, resamples, seed, "pre_label_kappa_interval",
-        family_size=family_size,
-    )
-    return KappaCI(
-        lo=lo, hi=hi, n_clusters=n_clusters, n_rows=n_rows,
-        holm_lo=holm_lo, holm_hi=holm_hi,
-        holm_family_size=family_size if family_size > 1 else None,
-    )
-
-
-def agreement_rate(rows: Sequence[CalibrationLabel]) -> float:
-    """Fraction of adjudicated rows (with a real pre_label) where pre_label == human_verdict.
-
-    This is the free pre-label-vs-human agreement metric (DEC-153 §7). Rows
-    whose pre_label was cleared to None on drift (ISSUE-153) are excluded —
-    otherwise `None == human_verdict` is always False and silently counts as
-    disagreement rather than "no opinion to compare".
-
-    Args:
-        rows: CalibrationLabel rows.
-    Returns:
-        Agreement fraction in [0, 1].
-    Raises:
-        ValueError: If no adjudicated rows with a real pre_label exist.
-    """
-    adj = [r for r in rows if r.human_verdict is not None and r.pre_label is not None]
-    if not adj:
-        raise ValueError("agreement_rate requires at least 1 adjudicated row with a pre_label")
-    agree = sum(1 for r in adj if r.pre_label == r.human_verdict)
-    return agree / len(adj)
-
-
 # ---------------------------------------------------------------------------
 # Per-scorer report
 # ---------------------------------------------------------------------------
 
 
-def _pre_label_stats(
-    scorer_rows: Sequence[CalibrationLabel],
-    *,
-    family_size: int = 1,
-) -> tuple[ConfusionCounts, float, KappaCI]:
-    """Compute pre-label confusion counts, κ, and bootstrap CI for one scorer.
-
-    Args:
-        scorer_rows: CalibrationLabel rows for a single scorer.
-        family_size: Passed to pre_label_kappa_interval for Holm adjustment.
-    Returns:
-        (pl_counts, pl_kappa, pl_ci).
-    """
-    pl_counts = pre_label_confusion_counts(scorer_rows)
-    pl_kappa_val = pre_label_kappa(scorer_rows)
-    pl_ci = pre_label_kappa_interval(
-        scorer_rows, resamples=BOOTSTRAP_RESAMPLES, seed=BOOTSTRAP_SEED,
-        family_size=family_size,
-    )
-    return pl_counts, pl_kappa_val, pl_ci
-
-
 def _build_scorer_report(
     scorer: str,
-    scorer_rows: Sequence[CalibrationLabel],
     counts: ConfusionCounts,
     kappa_val: float,
     kci: KappaCI,
-    pl_counts: ConfusionCounts,
-    pl_kappa_val: float,
-    pl_ci: KappaCI,
     family_size: int,
 ) -> ScorerReport:
     """Assemble a ScorerReport from calibrate_scorer's computed pieces.
@@ -640,18 +429,9 @@ def _build_scorer_report(
         kappa_n_clusters=kci.n_clusters,
         prec=precision(counts),
         rec=recall(counts),
-        pre_label_agreement=agreement_rate(scorer_rows),
-        pre_label_counts=pl_counts,
-        pre_label_kappa=pl_kappa_val,
-        pre_label_kappa_lo=pl_ci.lo,
-        pre_label_kappa_hi=pl_ci.hi,
-        pre_label_n_clusters=pl_ci.n_clusters,
         kappa_holm_lo=kci.holm_lo,
         kappa_holm_hi=kci.holm_hi,
-        pre_label_kappa_holm_lo=pl_ci.holm_lo,
-        pre_label_kappa_holm_hi=pl_ci.holm_hi,
         holm_family_size=family_size if family_size > 1 else None,
-        pre_label_is_single_rater=is_single_rater(scorer_rows),
     )
 
 
@@ -661,7 +441,7 @@ def calibrate_scorer(
     *,
     family_size: int = 1,
 ) -> ScorerReport:
-    """Full calibration report for one scorer: headline + secondary matrices, κ, and Holm CIs.
+    """Full calibration report for one scorer: headline matrix, κ, and Holm CIs.
 
     Args:
         scorer, rows, family_size: scorer name, all rows (multi-scorer OK), Holm family size.
@@ -673,10 +453,7 @@ def calibrate_scorer(
     kappa_val = cohens_kappa(scorer_rows)
     kci = kappa_interval(scorer_rows, resamples=BOOTSTRAP_RESAMPLES, seed=BOOTSTRAP_SEED,
                          family_size=family_size)
-    pl_counts, pl_kappa_val, pl_ci = _pre_label_stats(scorer_rows, family_size=family_size)
-    return _build_scorer_report(
-        scorer, scorer_rows, counts, kappa_val, kci, pl_counts, pl_kappa_val, pl_ci, family_size
-    )
+    return _build_scorer_report(scorer, counts, kappa_val, kci, family_size)
 
 
 # ---------------------------------------------------------------------------
@@ -730,50 +507,8 @@ def _print_headline_matrix(report: ScorerReport, print_fn) -> None:
                  f"  (family={report.holm_family_size}, α*={alpha_adj:.4f})")
 
 
-def _print_secondary_matrix(report: ScorerReport, print_fn) -> None:
-    """Print the SECONDARY confusion matrix (pre_label vs human_verdict)."""
-    p = report.pre_label_counts
-    if p.n_excluded_pre_label_cleared:
-        print_fn(
-            f"  ⚠ {p.n_excluded_pre_label_cleared} row(s) additionally excluded from this axis: "
-            f"pre_label cleared to None on drift (see label_merge)"
-        )
-    print_fn("\n  SECONDARY — pre_label vs human_verdict:")
-    print_fn("                       human=T   human=F")
-    print_fn(
-        f"    pre=T                {p.tp:6d}    {p.fp:6d}"
-        f"  ← FP: ref-labeller said pass, human said fail"
-    )
-    print_fn(f"    pre=F                {p.fn:6d}    {p.tn:6d}")
-    if report.pre_label_is_single_rater:
-        print_fn(
-            "  Pre-label agreement : N/A (single rater) — every pre_label on "
-            "this axis was recorded by a human, not an independent model; "
-            "this compares the adjudicator to themselves, not two raters."
-        )
-        print_fn("  Secondary κ : N/A (single rater)")
-    else:
-        print_fn(f"  Pre-label agreement : {report.pre_label_agreement:.3f}")
-        secondary_ci = _kappa_ci_str(report.pre_label_kappa_lo, report.pre_label_kappa_hi, report.pre_label_n_clusters)
-        secondary_refusal = check_publication(
-            report.scorer, report.pre_label_kappa, (report.pre_label_kappa_lo, report.pre_label_kappa_hi)
-        )
-        if secondary_refusal is not None:
-            print_fn(
-                f"  Secondary κ : REFUSED ({secondary_refusal.trust_level.value}) — "
-                f"κ={secondary_refusal.kappa:.3f} does not meet the publication threshold "
-                f"(κ>={PUBLISH_THRESHOLD:.2f}); this rate must not be quoted in any report"
-            )
-        else:
-            print_fn(f"  Secondary κ : {report.pre_label_kappa:.3f}  {secondary_ci}  n_rows={p.n}  n_clusters={report.pre_label_n_clusters}")
-        if report.holm_family_size is not None and report.pre_label_kappa_holm_lo is not None:
-            alpha_adj = CI_NOMINAL_ALPHA / report.holm_family_size
-            print_fn(f"  Secondary κ Holm-adj [{report.pre_label_kappa_holm_lo:.3f}, {report.pre_label_kappa_holm_hi:.3f}]"
-                     f"  (family={report.holm_family_size}, α*={alpha_adj:.4f})")
-
-
 def _print_scorer_report(report: ScorerReport, print_fn=print) -> None:
-    """Print one scorer's two confusion matrices and κ values with bootstrap CIs."""
+    """Print one scorer's headline confusion matrix and κ value with bootstrap CI."""
     print_fn(f"\n{'=' * 62}")
     print_fn(f"Scorer: {report.scorer}  (n={report.counts.n})")
     print_fn(f"{'=' * 62}")
@@ -783,7 +518,6 @@ def _print_scorer_report(report: ScorerReport, print_fn=print) -> None:
             f"set — content drifted since adjudication (see label_merge)"
         )
     _print_headline_matrix(report, print_fn)
-    _print_secondary_matrix(report, print_fn)
 
 
 def _print_family_disclosure(eligible_count: int, family_size: int, print_fn) -> None:
