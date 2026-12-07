@@ -9927,3 +9927,25 @@ model is reloaded (8 of 37 replies identical; 35 of 37 without a reload), so mod
 
 **Accepted gaps.** An NPC's mood still carries over between players. Rerunning a case within 5 minutes on the same engine still
 finds the earlier chat. The per-case players are unit-tested, not yet run against the live stack.
+
+## DEC-401: The dialogue prompt no longer orders what the reply standard fails
+**Date:** 2026-12-07 · **Status:** 🟡 PROPOSED (owner asked for the fix; the measured result is not yet reviewed) · **Follows:** DEC-400 · **Task:** LLM lab
+
+**Context.** Several dialogue rules demanded what the owner fails: the war in every reply, every detail of a memory word for word, at
+least 20 words, and ignorance about any topic without a known event, even when a belief, goal or memory applies.
+
+**Decision.** Those rules now ask for relevance and fresh wording. Demo-world names are gone from the examples. The version is
+`stage_b_v3.0`; T44.3 also bumps it and edits Rule 5, so whoever merges second keeps both edits and takes the next version.
+
+**Measurement** (`llm_lab/runs/prompt_v3/replies.jsonl`: 37 scenes, 3 seeds, `qwen2.5:7b`, 111 replies per prompt, counted by code).
+
+| | v2.13 | v3.0 |
+|---|---|---|
+| War words when the player did not mention it | 26 of 54 | 25 of 54 |
+| Shares a four-word phrase with another reply by the same NPC | 52 | 58 |
+| More than three sentences | 42 | 30 |
+
+**Consequences.** The rules are now consistent, but this model's replies did not clearly improve. Both prompts still invent names. No
+human or certified judge has scored these replies.
+
+**Training pilot.** `llm_lab/training/` stores scenes and complete target outputs without the prompt, in worlds used for nothing else.

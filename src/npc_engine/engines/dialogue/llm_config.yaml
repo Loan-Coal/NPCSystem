@@ -13,7 +13,7 @@ llm:
   seed: 20260814
 prompt:
   name: dialogue_main
-  version: stage_b_v2.13
+  version: stage_b_v3.0
 output_schema_ref: dialogue_response_v1
 fallback:
   policy: graceful_degradation

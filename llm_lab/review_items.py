@@ -131,7 +131,7 @@ def load_items(generation_dir: Path, ground_truth: Path, judge: str) -> list[Rev
                 player_message=label["player_message"],
                 reply=label["npc_output"],
                 rule=" ".join(label["criteria"].split()),
-                facts=_facts(context),
+                facts=context_facts(context),
                 prior_label=label["label"],
                 prior_labeller=label["labeller"],
                 prior_note=label.get("note") or "",
@@ -150,8 +150,14 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def _facts(context: Mapping[str, Any]) -> dict[str, list[str]]:
-    """Turn the recorded prompt context into short readable facts, grouped by heading."""
+def context_facts(context: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Turn a prompt context into short readable facts.
+
+    Args:
+        context: The engine's context for one turn.
+    Returns:
+        Facts grouped by heading.
+    """
     npc, world = context["npc"], context["world"]
     profile = npc["profile"]
     events = [

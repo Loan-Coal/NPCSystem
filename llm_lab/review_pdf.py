@@ -3,13 +3,13 @@ Module: review_pdf
 Layer: tooling (llm_lab)
 Purpose: Render a review batch as a LaTeX document, blind part first, and compile it to PDF.
 Dependencies: pathlib, subprocess, yaml, llm_lab.review_items
-Used by: llm_lab.__main__
+Used by: llm_lab.__main__, llm_lab.training.__main__
 """
 
 from __future__ import annotations
 
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import yaml
@@ -59,7 +59,10 @@ def render_document(items: Sequence[ReviewItem]) -> str:
         Complete LaTeX source.
     """
     points = r"\par ".join(rf"\textbullet{{}} {escape_latex(point)}" for point in _POINTS)
-    blind = [_example(number, item) for number, item in enumerate(items, 1)]
+    blind = [
+        example_box(number, item.npc_name, item.facts, item.player_message, item.reply)
+        for number, item in enumerate(items, 1)
+    ]
     answers = [_answer(number, item) for number, item in enumerate(items, 1)]
     body = "\n".join(
         [
@@ -73,6 +76,17 @@ def render_document(items: Sequence[ReviewItem]) -> str:
             *answers,
         ]
     )
+    return fill_template(body)
+
+
+def fill_template(body: str) -> str:
+    """Put a document body into the shared LaTeX template.
+
+    Args:
+        body: LaTeX source between begin and end of the document.
+    Returns:
+        Complete LaTeX source.
+    """
     return _TEMPLATE.read_text(encoding="utf-8").replace("%%BODY%%", body)
 
 
@@ -101,19 +115,35 @@ def compile_pdf(source: str, out_dir: Path, name: str) -> Path:
     return out_dir / f"{name}.pdf"
 
 
-def _example(number: int, item: ReviewItem) -> str:
-    facts = "\n".join(
-        rf"\fact{{{heading}}}{{{r' \textbullet{} '.join(escape_latex(line) for line in lines)}}}"
-        for heading, lines in item.facts.items()
-        if lines
-    )
-    name = escape_latex(item.npc_name)
+def example_box(
+    number: int, npc_name: str, facts: Mapping[str, Sequence[str]], player_message: str, reply: str, *, note: str = ""
+) -> str:
+    """Render one numbered example: what the NPC knows, the player's line and the reply.
+
+    Args:
+        number: Number the reviewer uses.
+        npc_name: Shown in the title and above the reply.
+        facts: Heading to lines; empty headings are left out.
+        player_message: The player's line.
+        reply: The NPC's reply.
+        note: Small print under the reply.
+    Returns:
+        LaTeX source of the box.
+    """
+    lines = [
+        rf"\fact{{{escape_latex(heading)}}}{{{r' \textbullet{} '.join(escape_latex(line) for line in values)}}}"
+        for heading, values in facts.items()
+        if values
+    ]
+    name = escape_latex(npc_name)
+    small = [rf"{{\small\color{{muted}}{escape_latex(note)}\par}}"] if note else []
     return "\n".join(
         [
             rf"\begin{{example}}{{{number}}}{{{name}}}",
-            facts,
-            rf"\begin{{speech}}{{player}}{{Player}}{escape_latex(item.player_message)}\end{{speech}}",
-            rf"\begin{{speech}}{{npc}}{{{name}}}{escape_latex(item.reply)}\end{{speech}}",
+            *lines,
+            rf"\begin{{speech}}{{player}}{{Player}}{escape_latex(player_message)}\end{{speech}}",
+            rf"\begin{{speech}}{{npc}}{{{name}}}{escape_latex(reply)}\end{{speech}}",
+            *small,
             r"\end{example}",
         ]
     )
