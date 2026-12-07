@@ -3896,7 +3896,7 @@ Done when:
 
 LOC: about +2 non-test (src). ✅ AUTO (T38.2, 2026-12-07)
 
-- [ ] **T38.3** Split `main.lifespan` into startup and teardown helpers
+- [x] **T38.3** Split `main.lifespan` into startup and teardown helpers
 Files: `src/npc_engine/main.py` :106-247; `scripts/rules_baseline.txt`; tests in `tests/unit/api/`.
 Deps: T29.1, T32.1, T32.2, T32.5b, T37.3, T38.1, T38.6
 Spec: D04-src-api-004, D03-src-api-003. `lifespan` is 91 AST statements at depth 4. D03-src-api-003 asked for a
@@ -3916,7 +3916,7 @@ Done when:
 - the `R006|src/npc_engine/main.py::lifespan` row is gone;
 - `make check` is green.
 
-LOC: about +12 non-test (src).
+LOC: about +12 non-test (src). ✅ AUTO (T38.3, 2026-12-07)
 
 - [x] **T38.4** Delete the stale `post_interaction` baseline row
 Files: `scripts/rules_baseline.txt`.

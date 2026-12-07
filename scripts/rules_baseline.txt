@@ -4,4 +4,3 @@
 R004|src/npc_engine/setup/neo4j_manager.py
 R004|src/npc_engine/setup/ollama_manager.py
 R006|scripts/migrations/migrate_faction_strings.py::run_migration
-R006|src/npc_engine/main.py::lifespan
