@@ -360,6 +360,32 @@ To change one faction's standing, send the full dict with all factions included.
 
 ---
 
+### Quest
+
+Represents a generated quest offered to a player.
+
+| Property | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | string | yes | — | Unique identifier |
+| `description` | string | yes | — | Human-readable quest description |
+| `quest_giver_id` | string | yes | — | Character ID of the NPC offering the quest |
+| `target_id` | string | no | null | Optional target graph node ID |
+| `reward_id` | string | no | null | Optional reward node reference |
+| `success_condition` | string | yes | — | Condition text for completion |
+| `failure_condition` | string | no | null | Condition text for failure |
+| `status` | string | yes | — | Lifecycle state; see `QuestStatus` enum |
+| `severity` | int [0–100] | yes | — | Importance weight used in context scoring |
+| `created_at` | datetime | yes | — | Wall-clock creation time |
+| `completed_at` | datetime | no | null | Wall-clock completion time |
+| `definition` | JSON string | no | null | Serialized `QuestDefinition`; see `engines/quest/quest_definition.py` |
+
+`definition` is stripped from LLM prompts via `NON_PROMPT_NODE_FIELDS` — it is machine-readable
+only and must not be passed to the dialogue engine.
+
+**Runtime model:** `QuestDefinition` in `engines/quest/quest_definition.py`
+
+---
+
 ## Generic Graph Mutation Bodies
 
 Graph write endpoints now use generic registry-driven payload wrappers:

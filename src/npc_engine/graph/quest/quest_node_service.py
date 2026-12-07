@@ -49,6 +49,7 @@ async def create_quest(
             created_at=payload["created_at"],
             completed_at=payload.get("completed_at"),
             source=payload.get("source"),
+            definition=payload.get("definition"),
         )
         await result.consume()
 

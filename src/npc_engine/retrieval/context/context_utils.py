@@ -43,6 +43,8 @@ NON_PROMPT_NODE_FIELDS: frozenset[str] = frozenset({
     # Lifecycle flags used by readers, not by dialogue.
     "is_active",
     "is_player",
+    # Quest structured definition — machine-readable JSON payload, not dialogue signal.
+    "definition",
     # Audit trail on the RELATES_TO edge: one record per relation mutation, each with a
     # wall-clock `timestamp` and a `tick_id`. Read only by mutation/ for rolling-window
     # bounds. It duplicates values the edge already carries as trust/fear/affection, and

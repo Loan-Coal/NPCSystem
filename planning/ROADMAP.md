@@ -5201,7 +5201,7 @@ LOC: about +20 non-test.
 
 *Actions and quests (DEC-383, DEC-384, DEC-385).*
 
-- [ ] **T45.1** A quest can carry a definition
+- [x] **T45.1** A quest can carry a definition
 Pre-approved: graph-schema, public-interface · owner 2026-12-07 · DEC-384
 Files: a new `src/npc_engine/engines/quest/quest_definition.py`; `src/npc_engine/engines/quest/__init__.py`;
 `src/npc_engine/type_registry/base_nodes/quest.yaml`; `src/npc_engine/graph/quest/quest_node_queries.py`;
@@ -5231,7 +5231,7 @@ Validation:
 - `make check`.
 
 Done when: a test covers each validation rule and a JSON round trip, and `make check` is green.
-LOC: about +110 non-test.
+LOC: about +110 non-test. ✅ AUTO (T45.1, 2026-12-07)
 
 - [ ] **T45.2** A player's quest state stores what completing needs
 Pre-approved: graph-schema, public-interface · owner 2026-12-07 · DEC-384

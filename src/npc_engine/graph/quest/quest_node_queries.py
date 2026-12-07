@@ -18,7 +18,8 @@ SET q.description       = $description,
     q.severity          = $severity,
     q.created_at        = $created_at,
     q.completed_at      = $completed_at,
-    q.source            = $source
+    q.source            = $source,
+    q.definition        = $definition
 WITH q
 MATCH (c:Character {id: $quest_giver_id})
 MERGE (c)-[:HAS_QUEST]->(q)
@@ -38,7 +39,8 @@ RETURN q.id              AS id,
        toInteger(q.severity) AS severity,
        q.created_at      AS created_at,
        q.completed_at    AS completed_at,
-       q.source          AS source
+       q.source          AS source,
+       q.definition      AS definition
 """
 
 CYPHER_GET_DRAFT_QUESTS = """
@@ -56,7 +58,8 @@ RETURN q.id              AS id,
        toInteger(q.severity) AS severity,
        q.created_at      AS created_at,
        q.completed_at    AS completed_at,
-       q.source          AS source
+       q.source          AS source,
+       q.definition      AS definition
 ORDER BY q.created_at ASC
 """
 

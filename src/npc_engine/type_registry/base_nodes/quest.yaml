@@ -12,3 +12,4 @@ fields:
   severity:          { type: int, required: true, range: [0, 100] }
   created_at:        { type: str, required: true }
   completed_at:      { type: str, required: false }
+  definition:        { type: str, required: false }
