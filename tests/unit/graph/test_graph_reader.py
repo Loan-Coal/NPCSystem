@@ -108,7 +108,7 @@ async def test_get_character_with_relations_no_result() -> None:
 @pytest.mark.asyncio
 async def test_get_events_for_npc_returns_events() -> None:
     """Happy path: events are returned as a list of dicts."""
-    row = {"event": {"id": "evt1", "summary": "A fight"}, "knowledge_state": "active", "distorted_summary": None}
+    row = {"event": {"id": "evt1", "summary": "A fight"}, "knowledge_state": "active", "distorted_summary": None, "firsthand": True, "other_accounts": []}
     session = _mock_session_iter([row])
     result = await get_events_for_npc(session, "npc1")
     assert len(result) == 1
@@ -121,6 +121,38 @@ async def test_get_events_for_npc_empty() -> None:
     session = _mock_session_iter([])
     result = await get_events_for_npc(session, "npc1")
     assert result == []
+
+
+@pytest.mark.asyncio
+async def test_get_events_for_npc_returns_firsthand_and_other_accounts() -> None:
+    """Happy path: firsthand flag and other_accounts list are passed through."""
+    other = [{"told_by": "Alice", "account": "Alice's version"}]
+    row = {
+        "event": {"id": "evt2", "summary": "A fire"},
+        "knowledge_state": "knows",
+        "distorted_summary": None,
+        "firsthand": True,
+        "other_accounts": other,
+    }
+    session = _mock_session_iter([row])
+    result = await get_events_for_npc(session, "npc1")
+    assert result[0]["firsthand"] is True
+    assert result[0]["other_accounts"] == other
+
+
+@pytest.mark.asyncio
+async def test_get_events_for_npc_listener_has_firsthand_false() -> None:
+    """A listener row (firsthand=False) passes that value through unchanged."""
+    row = {
+        "event": {"id": "evt3", "summary": "A rumour"},
+        "knowledge_state": "rumor",
+        "distorted_summary": "garbled",
+        "firsthand": False,
+        "other_accounts": [],
+    }
+    session = _mock_session_iter([row])
+    result = await get_events_for_npc(session, "npc1")
+    assert result[0]["firsthand"] is False
 
 
 # ---------------------------------------------------------------------------

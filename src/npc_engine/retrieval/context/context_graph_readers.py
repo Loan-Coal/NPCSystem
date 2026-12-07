@@ -42,7 +42,6 @@ from npc_engine.graph.reputation.reputation_queries import (
     get_reputation_context_for_npc,
 )
 from npc_engine.graph.world_state.world_state_reader import get_world_state
-from npc_engine.retrieval.graph_rag.graph_rag import graph_rag_retrieve
 from npc_engine.retrieval.graph_rag.memory_temporal import annotate_memory_ages
 from npc_engine.schema.npc_profile_data_models import NpcProfileData
 from npc_engine.schema.retrieval_profile_models import RetrievalProfile
@@ -144,6 +143,7 @@ async def _fetch_rag_results(
     if not rag_scope:
         return []
     if settings.GRAPH_RAG_ENABLED:
+        from npc_engine.retrieval.graph_rag.graph_rag import graph_rag_retrieve  # lazy: breaks circular import
         return await _read(session_factory, lambda s: graph_rag_retrieve(
             session=s, embedding_index=embedding_index, query=rag_query,
             npc_id=npc_id, scope_ids=rag_scope,

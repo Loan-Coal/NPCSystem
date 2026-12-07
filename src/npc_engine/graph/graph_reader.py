@@ -25,13 +25,21 @@ RETURN properties(c) AS character,
 
 CYPHER_GET_EVENTS_FOR_NPC = """
 MATCH (c:Character {id: $npc_id})-[k:KNOWS_ABOUT]->(e:Event)
-WHERE c.is_active = true
-  AND (k.knowledge_state IS NULL OR k.knowledge_state <> 'corrected')
-RETURN properties(e) AS event,
-       k.knowledge_state AS knowledge_state,
-       k.distorted_summary AS distorted_summary
+WHERE c.is_active = true AND (k.knowledge_state IS NULL OR k.knowledge_state <> 'corrected')
+WITH c, k, e ORDER BY e.occurred_at DESC LIMIT $limit
+CALL {
+  WITH c, k, e
+  MATCH (c)-[h:HEARD_ACCOUNT]->(e)
+  WHERE h.source_character_id <> coalesce(k.source_character_id, '')
+    AND h.account <> coalesce(k.distorted_summary, e.summary, '')
+  OPTIONAL MATCH (teller:Character {id: h.source_character_id})
+  WITH h, coalesce(teller.name, h.source_character_id) AS told_by
+  ORDER BY h.told_at_tick DESC, h.source_character_id LIMIT 2
+  RETURN collect({told_by: told_by, account: h.account}) AS other_accounts
+}
+RETURN properties(e) AS event, k.knowledge_state AS knowledge_state, k.distorted_summary AS distorted_summary,
+       (k.source_character_id IS NULL AND coalesce(k.knowledge_state, 'knows') <> 'rumor') AS firsthand, other_accounts
 ORDER BY e.occurred_at DESC
-LIMIT $limit
 """
 
 CYPHER_GET_LOCATION_CONTEXT = """

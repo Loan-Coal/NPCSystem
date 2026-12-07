@@ -27,30 +27,44 @@ first, so `embedding` and the wall-clock timestamps survived into the prompt."""
 def _flatten_event_row(event_row: dict[str, Any]) -> dict[str, Any]:
     """Merge edge properties into event dict; isolate distorted account when present.
 
-    The graph reader returns KNOWS_ABOUT edge fields (knowledge_state, distorted_summary)
-    as siblings of the nested event dict. When distorted_summary is present the NPC has a
-    personal (possibly wrong) account — we surface ONLY that account and suppress the
-    competing ground-truth summary (to keep the gossip-distortion content, not revert to
-    ground truth). We retain knowledge_state alongside it (S26.1, ISSUE-093) so the prompt
-    can frame a rumour as hearsay rather than recasting it as a firsthand MY_ACCOUNT.
+    The graph reader returns KNOWS_ABOUT edge fields (knowledge_state, distorted_summary,
+    firsthand, other_accounts) as siblings of the nested event dict. When distorted_summary
+    is present the NPC has a personal (possibly wrong) account — we surface ONLY that
+    account and suppress the competing ground-truth summary (to keep the gossip-distortion
+    content, not revert to ground truth). We retain knowledge_state alongside it (S26.1,
+    ISSUE-093) so the prompt can frame a rumour as hearsay rather than recasting it as a
+    firsthand MY_ACCOUNT.
+
+    firsthand=True is included only when the row value is true; other_accounts is included
+    only when the list is non-empty (DEC-382).
 
     Args:
         event_row: Raw row from get_events_for_npc with keys "event", "knowledge_state",
-            and "distorted_summary".
+            "distorted_summary", "firsthand", and "other_accounts".
 
     Returns:
         Flat dict[str, Any] suitable for serialization into the LLM context.
     """
     distorted = event_row.get("distorted_summary")
     knowledge_state = event_row.get("knowledge_state")
+    firsthand = event_row.get("firsthand")
+    other_accounts = event_row.get("other_accounts") or []
     if distorted:
         account: dict[str, Any] = {"distorted_summary": distorted}
         if knowledge_state is not None:
             account["knowledge_state"] = knowledge_state
+        if firsthand is True:
+            account["firsthand"] = True
+        if other_accounts:
+            account["other_accounts"] = other_accounts
         return account
     flat = dict(event_row.get("event") or {})
     if knowledge_state is not None:
         flat["knowledge_state"] = knowledge_state
+    if firsthand is True:
+        flat["firsthand"] = True
+    if other_accounts:
+        flat["other_accounts"] = other_accounts
     return flat
 
 

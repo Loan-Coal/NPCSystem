@@ -60,3 +60,43 @@ class TestFlattenEventRow:
     def test_empty_row_returns_empty_dict(self):
         result = _flatten_event_row({})
         assert result == {}
+
+    def test_distorted_row_with_other_account_keeps_other_accounts(self):
+        """RED anchor: distorted row with one other_account must surface it after flattening."""
+        row = {
+            "event": {"id": "evt_1", "summary": "The truth happened.", "event_type": "conflict"},
+            "knowledge_state": "rumor",
+            "distorted_summary": "garbled account",
+            "firsthand": False,
+            "other_accounts": [{"told_by": "Bob", "account": "Bob's version"}],
+        }
+        result = _flatten_event_row(row)
+        assert result.get("other_accounts") == [{"told_by": "Bob", "account": "Bob's version"}]
+        # firsthand=False is not included; only True is surfaced (DEC-382)
+        assert "firsthand" not in result
+
+    def test_firsthand_true_row_surfaces_flag(self):
+        """A witness row (firsthand=True) must include firsthand=True in the flat dict."""
+        row = {
+            "event": {"id": "evt_1", "summary": "I saw it.", "event_type": "conflict"},
+            "knowledge_state": "knows",
+            "distorted_summary": None,
+            "firsthand": True,
+            "other_accounts": [],
+        }
+        result = _flatten_event_row(row)
+        assert result.get("firsthand") is True
+        assert "other_accounts" not in result
+
+    def test_other_accounts_absent_when_empty_list(self):
+        """When other_accounts is an empty list, the key must not appear in the output."""
+        row = {
+            "event": {"id": "evt_1", "summary": "quiet day", "event_type": "misc"},
+            "knowledge_state": "knows",
+            "distorted_summary": None,
+            "firsthand": False,
+            "other_accounts": [],
+        }
+        result = _flatten_event_row(row)
+        assert "other_accounts" not in result
+        assert "firsthand" not in result

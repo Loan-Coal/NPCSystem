@@ -5126,7 +5126,7 @@ Done when: the integration test proves the witness keeps the truth, two tellers 
 twice gives one updated edge, and a first-time listener gets both edges; `make check` is green.
 LOC: about −20 non-test. ✅ AUTO (T44.1, 2026-12-07)
 
-- [ ] **T44.2** The known-event read returns `firsthand` and `other_accounts`
+- [x] **T44.2** The known-event read returns `firsthand` and `other_accounts`
 Pre-approved: public-interface · owner 2026-12-07 · DEC-382
 Files: `src/npc_engine/graph/graph_reader.py` (`CYPHER_GET_EVENTS_FOR_NPC`);
 `src/npc_engine/retrieval/graph_rag/subgraph_retriever.py` (`_flatten_event_row`); tests
@@ -5167,7 +5167,7 @@ Validation:
 
 Done when: the integration test proves three tellers give the two newest accounts with the tellers' names, an account equal
 to the NPC's own is left out, and `firsthand` is true for a witness and false for a listener; `make check` is green.
-LOC: about +20 non-test.
+LOC: about +20 non-test. ✅ AUTO (T44.2, 2026-12-07)
 
 - [ ] **T44.3** The prompt shows other people's versions and says to believe your own
 Files: `src/npc_engine/engines/dialogue/prompt_builder.py`; `src/npc_engine/prompts/dialogue/system_v1.yaml` (Rule 5);
