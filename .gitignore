@@ -106,3 +106,6 @@ live_openapi.json
 # PyInstaller build output (`make package`, R5.3). The binary is ~83 MB.
 dist/
 build/pyinstaller/
+
+# llm_lab generated review documents
+llm_lab/out/

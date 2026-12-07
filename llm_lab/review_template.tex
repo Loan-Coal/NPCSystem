@@ -1,0 +1,35 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=18mm,top=20mm,bottom=18mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Segoe UI}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{1F2A37}
+\definecolor{muted}{HTML}{5B6675}
+\definecolor{player}{HTML}{EEF2F6}
+\definecolor{npc}{HTML}{FFF6E0}
+\definecolor{passc}{HTML}{1B7F4B}
+\definecolor{failc}{HTML}{B3261E}
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\headheight}{14pt}
+\emergencystretch=3em
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{muted}NPC reply review}
+\fancyhead[R]{\small\color{muted}\rightmark}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\newcommand{\fact}[2]{{\small\textbf{\color{muted}#1}\enspace #2\par}}
+\newcommand{\passv}{\textbf{\color{passc}pass}}
+\newcommand{\failv}{\textbf{\color{failc}fail}}
+\newtcolorbox{example}[2]{enhanced,colback=white,colframe=ink!55,boxrule=0.5pt,arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,before skip=9pt,after skip=9pt,
+  fonttitle=\bfseries\large,coltitle=white,colbacktitle=ink,title={#1\hfill #2}}
+\newtcolorbox{speech}[2]{enhanced,frame hidden,colback=#1,arc=2pt,left=7pt,right=7pt,top=4pt,bottom=4pt,
+  before skip=5pt,after skip=5pt,fontupper=\large,before upper={{\small\bfseries\color{muted}#2}\par}}
+\begin{document}
+%%BODY%%
+\end{document}

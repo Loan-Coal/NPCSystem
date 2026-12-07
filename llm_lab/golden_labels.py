@@ -1,0 +1,97 @@
+"""
+Module: golden_labels
+Layer: tooling (llm_lab)
+Purpose: Validate dictated verdicts against their review batch and append them to the golden set.
+Dependencies: pathlib, pydantic
+Used by: llm_lab.__main__
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+
+class LabelError(ValueError):
+    """A dictated label cannot be stored as given."""
+
+
+class _DictatedRow(BaseModel):
+    """One verdict as transcribed from dictation."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    number: int
+    verdict: Literal["pass", "fail", "unsure", "bad rule"]
+    reason: str = ""
+    blind: bool = True
+
+
+class GoldenLabel(BaseModel):
+    """One stored human verdict."""
+
+    model_config = ConfigDict(frozen=True)
+
+    key: str
+    verdict: Literal["pass", "fail", "unsure", "bad rule"]
+    reason: str
+    labeller: str = "human-lohann"
+    blind: bool = Field(default=True, description="Decided before seeing any earlier verdict.")
+
+
+def check_labels(rows: Sequence[Mapping[str, Any]], batch: Mapping[int, str], stored: set[str]) -> list[GoldenLabel]:
+    """Validate dictated rows; refuse all of them if any one is wrong.
+
+    Args:
+        rows: Parsed rows with number, verdict and optional reason.
+        batch: Example number to record key.
+        stored: Record keys that already have a label.
+    Returns:
+        Labels ready to store.
+    Raises:
+        LabelError: On an unknown number, a repeat, a bad verdict or an already stored example.
+    """
+    labels: dict[int, GoldenLabel] = {}
+    for raw in rows:
+        try:
+            row = _DictatedRow.model_validate(raw)
+        except ValidationError as error:
+            raise LabelError(f"invalid row {dict(raw)}: {error}") from error
+        if row.number not in batch:
+            raise LabelError(f"example {row.number} is not in this batch")
+        if row.number in labels:
+            raise LabelError(f"example {row.number} appears twice")
+        if batch[row.number] in stored:
+            raise LabelError(f"example {row.number} already has a stored label")
+        labels[row.number] = GoldenLabel(
+            key=batch[row.number], verdict=row.verdict, reason=row.reason, blind=row.blind
+        )
+    return list(labels.values())
+
+
+def read_labels(path: Path) -> list[GoldenLabel]:
+    """Read the stored labels.
+
+    Args:
+        path: The golden label file; it may not exist yet.
+    Returns:
+        Labels, empty when the file is missing.
+    """
+    if not path.exists():
+        return []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [GoldenLabel.model_validate_json(line) for line in lines if line.strip()]
+
+
+def append_labels(path: Path, labels: Sequence[GoldenLabel]) -> None:
+    """Append validated labels to the golden file.
+
+    Args:
+        path: The golden label file.
+        labels: Labels from `check_labels`.
+    """
+    with path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.writelines(label.model_dump_json() + "\n" for label in labels)

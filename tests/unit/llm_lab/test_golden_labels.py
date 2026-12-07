@@ -1,0 +1,44 @@
+"""
+Module: test_golden_labels
+Layer: tests
+Purpose: Dictated labels are validated against their batch before anything is stored.
+Dependencies: llm_lab.golden_labels
+Used by: pytest
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from llm_lab.golden_labels import LabelError, check_labels
+
+_BATCH = {1: "case_a#r0", 2: "case_b#r1"}
+
+
+def test_valid_labels_carry_the_record_key() -> None:
+    labels = check_labels([{"number": 2, "verdict": "bad rule", "reason": "two rules"}], _BATCH, set())
+    assert (labels[0].key, labels[0].verdict, labels[0].reason) == ("case_b#r1", "bad rule", "two rules")
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ([{"number": 3, "verdict": "pass"}], "not in this batch"),
+        ([{"number": 1, "verdict": "pass"}, {"number": 1, "verdict": "fail"}], "twice"),
+        ([{"number": 1, "verdict": "maybe"}], "verdict"),
+        ([{"verdict": "pass"}], "number"),
+    ],
+)
+def test_bad_rows_are_refused(rows: list[dict[str, object]], message: str) -> None:
+    with pytest.raises(LabelError, match=message):
+        check_labels(rows, _BATCH, set())
+
+
+def test_an_already_stored_example_is_refused() -> None:
+    with pytest.raises(LabelError, match="already"):
+        check_labels([{"number": 1, "verdict": "pass"}], _BATCH, {"case_a#r0"})
+
+
+def test_a_spoiled_example_can_be_marked_as_not_blind() -> None:
+    labels = check_labels([{"number": 1, "verdict": "fail", "blind": False}, {"number": 2, "verdict": "pass"}], _BATCH, set())
+    assert [label.blind for label in labels] == [False, True]
