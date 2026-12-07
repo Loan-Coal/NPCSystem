@@ -35,7 +35,11 @@ endif
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
         demo-snapshot demo-restore eval-world-reset restore-with-app-stopped \
         seed-tavern-world seed-village-world package eval-dashboard verify-rag bench-nfr \
-        hello chat
+        hello chat help
+
+# help: list every target that has a description comment directly above it.
+help:
+	@awk '/^# /{ desc=substr($$0,3) } /^[a-zA-Z][a-zA-Z0-9_-]*:/{ split($$1,a,":"); if(desc) printf "%-32s %s\n", a[1], desc; desc="" } /^[[:space:]]*$$/{ desc="" }' $(MAKEFILE_LIST)
 
 install:
 	uv sync --frozen --extra dev
@@ -94,7 +98,7 @@ smoke:
 # different SHA (stale image). Catches "fresh build can't boot" and "up -d served
 # an old image" regressions. Recommended for CI once CI changes are approved.
 boot-check:
-	BUILD_SHA=$$(git rev-parse --short HEAD) docker-compose up -d --build app
+	BUILD_SHA=$$(git rev-parse --short HEAD) docker compose up -d --build app
 	$(PYTHON) e2e/scripts/boot_check.py --base-url $(BASE_URL) --expect-sha $$(git rev-parse --short HEAD)
 
 # app-frozen: bring the stack up with the tick autopilot disabled, so the graph stops
@@ -748,7 +752,7 @@ eval-harness:
 # The FastAPI app serves it as static files at /dashboard once the backend is up
 # (docker-compose up -d). Paste an API key in the top bar to connect.
 dashboard:
-	@echo "Designer dashboard: http://localhost:8000/server_ui/  (start backend first: docker-compose up -d)"
+	@echo "Designer dashboard: http://localhost:8000/server_ui/  (start backend first: docker compose up -d)"
 
 # eval-dashboard: the ENGINE-DEVELOPER eval dashboard (EVAL-P7) — run list, run detail
 # with the headline card, per-case drill-down. Distinct from `dashboard` above, which is

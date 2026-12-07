@@ -54,7 +54,7 @@ uv sync --frozen --extra dev
 # NEO4J_PASSWORD must be set in .env — the stack refuses to start on a default
 # credential (R5.5). The app image is baked, not bind-mounted, so `make demo` rebuilds
 # it and verifies the running build SHA; use `make demo-stale` to skip that.
-docker-compose up -d   # start Neo4j + API server
+docker compose up -d   # start Neo4j + API server
 make hello             # seed one NPC, send one turn, print reply (hello-world check)
 make chat NPC=<npc_id> # interactive REPL: type lines, get npc_response/emotion/relation_deltas
 

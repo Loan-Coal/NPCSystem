@@ -4346,7 +4346,7 @@ Done when:
 
 LOC: about −15 non-test (evals). ✅ AUTO (T40.1, 2026-12-07)
 
-- [ ] **T40.2** Add `make help`; use Docker Compose v2 everywhere
+- [x] **T40.2** Add `make help`; use Docker Compose v2 everywhere
 Files: `Makefile` (a `help` target, `.PHONY`, :83, and the remaining `docker-compose` lines); `README.md` :57.
 Deps: none
 Spec:
@@ -4368,7 +4368,7 @@ Done when:
 - no command line calls `docker-compose`;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T40.2, 2026-12-07)
 
 - [ ] **T40.3** Fix the wrong paths, headers and warnings in the integration docs
 Files: `docs/INTEGRATION.md` :114,156-160; `docs/API.md` :155; `docs/API_STABILITY.md` :12.
