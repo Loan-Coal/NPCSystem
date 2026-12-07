@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
-from paired_stats import PairedResult
+from stats.paired_stats import PairedResult
 from trend_store import RateWithCI, TrendRow
 
 # Matches summary._MAX_INCONCLUSIVE_RATE — duplicated rather than imported so

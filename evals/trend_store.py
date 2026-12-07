@@ -22,7 +22,7 @@ from typing import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from comparability import ComparabilityKey, is_comparable
+from stats.comparability import ComparabilityKey, is_comparable
 from panel_metric_records import CriterionKappa, PanelKappa, RepeatFlips
 
 TREND_STORE_FILE: Path = Path(__file__).parent / "trend" / "trend_v1.jsonl"

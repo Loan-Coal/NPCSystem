@@ -26,7 +26,7 @@ from typing import Callable, Sequence
 from eval_records import GenerationRecord
 from judge_config import DEFAULT_PANEL_MODELS
 from matchers import JudgeResult, _run_binary_judge
-from rate_stats import wilson_interval
+from stats.rate_stats import wilson_interval
 
 # ISSUE-129 fix (2): a record only counts as a hallucination when at least
 # this many of the panel's 3 seats vote fail — a single dissenting judge

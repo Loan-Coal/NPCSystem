@@ -21,7 +21,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "evals"))
 
-from mde import (  # noqa: E402
+from stats.mde import (  # noqa: E402
     RECORDED_GUARD_FLOOR_PP,
     RECORDED_GUARD_N,
     RECORDED_KAPPAS,

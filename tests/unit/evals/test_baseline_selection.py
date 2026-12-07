@@ -18,7 +18,7 @@ from baseline_selection import (
     select_baseline,
     select_named_baseline,
 )
-from comparability import ComparabilityKey
+from stats.comparability import ComparabilityKey
 from trend_store import RateWithCI, TrendRow
 
 

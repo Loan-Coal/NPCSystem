@@ -13,7 +13,7 @@ import math
 
 import pytest
 
-from rate_stats import pass_rate, wilson_interval
+from stats.rate_stats import pass_rate, wilson_interval
 
 # ---------------------------------------------------------------------------
 # Hand-worked Wilson score arithmetic (z=1.96, z²=3.8416)

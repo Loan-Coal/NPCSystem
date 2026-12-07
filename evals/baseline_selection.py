@@ -29,7 +29,7 @@ from typing import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from comparability import ComparabilityKey, is_comparable
+from stats.comparability import ComparabilityKey, is_comparable
 from trend_store import TrendRow
 
 _SECONDS_PER_DAY: float = 86400.0

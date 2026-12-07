@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[3] / "evals"))
 
 from _run_config_hashing import resolve_case_set_version, resolve_harness_version
-from comparability import ComparabilityKey, is_comparable, key_for
+from stats.comparability import ComparabilityKey, is_comparable, key_for
 from trend_store import TrendRow
 
 _INSTRUMENT_HASH = "aabbcc112233"

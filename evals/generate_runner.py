@@ -26,7 +26,7 @@ import httpx
 import engine_client
 from eval_records import write_generation_dir, write_transcript
 from generation_collection import collect_records
-from paired_arms import PairedArmsError, parse_profiles, run_paired
+from stats.paired_arms import PairedArmsError, parse_profiles, run_paired
 from run_config import _DEFAULT_RETRIEVAL_PROFILE, RunConfig, resolve_run_config
 
 # Stable private helpers from sibling runners; generate_runner is sole two-phase consumer.

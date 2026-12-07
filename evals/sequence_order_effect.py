@@ -28,8 +28,8 @@ from typing import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from chi_square import chi2_sf
-from paired_stats import mcnemar_exact
+from stats.chi_square import chi2_sf
+from stats.paired_stats import mcnemar_exact
 
 _MIN_K_FOR_COCHRANS_Q: int = 3
 

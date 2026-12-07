@@ -3445,7 +3445,7 @@ Done when:
 
 LOC: about −20 non-test (evals). ✅ AUTO (T36.2, 2026-12-07)
 
-- [ ] **T36.3a** Move the statistical primitives into `evals/stats/`
+- [x] **T36.3a** Move the statistical primitives into `evals/stats/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/stats/`, each only if it still exists at the root and is not run as a script:
 `chi_square.py`, `kappa_stats.py`, `mde.py`, `paired_stats.py`, `paired_arms.py`, `rate_stats.py`,
@@ -3466,7 +3466,7 @@ Done when:
   prints nothing;
 - `make check` is green.
 
-LOC: about +8 non-test (package docstring).
+LOC: about +8 non-test (package docstring). ✅ AUTO (T36.3a, 2026-12-07)
 
 - [ ] **T36.3b** Move the case, panel and battery statistics into `evals/stats/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

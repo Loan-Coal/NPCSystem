@@ -13,7 +13,7 @@ Used by: pytest (make test / make check)
 
 from __future__ import annotations
 
-from latency_stats import latency_summary, percentile, unique_turn_durations
+from stats.latency_stats import latency_summary, percentile, unique_turn_durations
 from transcript_models import GenerationRecord
 
 

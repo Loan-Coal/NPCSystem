@@ -37,14 +37,14 @@ from calibration import run_calibration
 from calibration_records import LABELS_FILE, CalibrationLabel, read_calibration_labels
 from eval_records import read_transcript
 from judge_identity import resolve_judge_identity
-from latency_stats import latency_summary
+from stats.latency_stats import latency_summary
 from retrieval_summary import RETRIEVAL_METRICS_FILE
 from run_status import RunStatus, read_run_status
 from summary import EvalSummary, summarize_from_dir
 from trend_store import LabelsGenerationMismatchError, RateWithCI, ScorerKappa, TrendRow
 
 if TYPE_CHECKING:
-    from comparability import ComparabilityKey
+    from stats.comparability import ComparabilityKey
 
 _UNKNOWN_HARNESS_VERSION: str = "unknown"
 _RUN_STATUS_FILENAME: str = "run_status.json"
@@ -364,7 +364,7 @@ def comparability_key(gen_dir: Path) -> "ComparabilityKey":
         The ComparabilityKey carrying this run's harness_version and the judge
         identity that actually scored it.
     """
-    from comparability import ComparabilityKey
+    from stats.comparability import ComparabilityKey
 
     return ComparabilityKey(
         harness_version=_harness_version(gen_dir),

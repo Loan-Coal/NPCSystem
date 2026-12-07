@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from rate_stats import Z_95
+from stats.rate_stats import Z_95
 
 _Z_SQ: float = Z_95 * Z_95
 _MIN_N_EFF: float = 1.0

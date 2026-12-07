@@ -272,7 +272,7 @@ def test_interval_is_widened_by_the_design_effect() -> None:
     never in a later "fix the failing test" commit. That is how a corrected number is
     preserved rather than silently reverted.
     """
-    from rate_stats import wilson_interval
+    from stats.rate_stats import wilson_interval
 
     guard_results: list[dict] = []
     for i in range(36):
@@ -312,7 +312,7 @@ def test_rho_zero_interval_equals_plain_wilson() -> None:
     This forces SS_between=0, MSB=0, raw ICC<0, clamped to 0, DEFF=1.
     """
     import battery_rates
-    from rate_stats import wilson_interval
+    from stats.rate_stats import wilson_interval
 
     # 10 cases, each with exactly 1 pass and 1 fail (k=2)
     results = []

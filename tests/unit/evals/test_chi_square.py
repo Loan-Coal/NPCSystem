@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from chi_square import chi2_sf
+from stats.chi_square import chi2_sf
 
 # Standard chi-square critical values at alpha=0.05, from any statistics textbook table.
 _CRITICAL_VALUES_ALPHA_05 = {1: 3.841, 2: 5.991, 3: 7.815, 4: 9.488, 5: 11.070}

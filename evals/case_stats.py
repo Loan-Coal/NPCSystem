@@ -15,7 +15,7 @@ from typing import Literal, Sequence
 from pydantic import BaseModel, ConfigDict
 
 from eval_records import JudgedRecord
-from rate_stats import pass_rate, wilson_interval
+from stats.rate_stats import pass_rate, wilson_interval
 
 # ---------------------------------------------------------------------------
 # Types

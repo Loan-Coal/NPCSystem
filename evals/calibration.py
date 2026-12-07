@@ -32,7 +32,7 @@ from calibration_records import (
     read_calibration_labels,
 )
 from label_adequacy import check_label_adequacy
-from paired_stats import boundary_ci_note, is_boundary_ci
+from stats.paired_stats import boundary_ci_note, is_boundary_ci
 from scorer_trust_policy import PUBLISH_THRESHOLD, check_publication
 
 # ---------------------------------------------------------------------------

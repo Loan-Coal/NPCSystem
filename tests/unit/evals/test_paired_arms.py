@@ -24,7 +24,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from paired_arms import (
+from stats.paired_arms import (
     ARM_SEPARATOR,
     PairedArmsError,
     arm_gen_id,
@@ -223,9 +223,9 @@ def _yaml_case() -> dict:
 
 @patch("generation_collection.preconditions.ensure_player_node")
 def test_run_paired_writes_one_gen_dir_per_arm(mock_ensure: MagicMock, tmp_path: Path) -> None:
-    from paired_arms import run_paired
+    from stats.paired_arms import run_paired
 
-    with patch("paired_arms.resolve_run_config", return_value=_fake_run_config()):
+    with patch("stats.paired_arms.resolve_run_config", return_value=_fake_run_config()):
         paths = run_paired(
             yaml_cases=[_yaml_case()], ah_cases=[], client=_client(), base_url="http://x",
             out_dir=tmp_path, gen_id="k3_abc", k=1,
@@ -243,9 +243,9 @@ def test_arms_differ_only_by_retrieval_profile(mock_ensure: MagicMock, tmp_path:
     """The run config is resolved ONCE and copied per arm, so git_sha, model digests,
     harness_version and judge_model cannot drift between arms. Anything else differing
     would make the Differs: line name a cause that is not the independent variable."""
-    from paired_arms import run_paired
+    from stats.paired_arms import run_paired
 
-    with patch("paired_arms.resolve_run_config", return_value=_fake_run_config()) as resolver:
+    with patch("stats.paired_arms.resolve_run_config", return_value=_fake_run_config()) as resolver:
         paths = run_paired(
             yaml_cases=[_yaml_case()], ah_cases=[], client=_client(), base_url="http://x",
             out_dir=tmp_path, gen_id="k3_abc", k=1,
@@ -266,10 +266,10 @@ def test_each_arm_requests_its_own_profile_from_the_engine(
 ) -> None:
     """An arm labelled 'aggressive' that sent no profile would be an arm claiming a
     variant it never ran — the exact failure the strict resolver exists to prevent."""
-    from paired_arms import run_paired
+    from stats.paired_arms import run_paired
 
     client = _client()
-    with patch("paired_arms.resolve_run_config", return_value=_fake_run_config()):
+    with patch("stats.paired_arms.resolve_run_config", return_value=_fake_run_config()):
         run_paired(
             yaml_cases=[_yaml_case()], ah_cases=[], client=client, base_url="http://x",
             out_dir=tmp_path, gen_id="k3_abc", k=1,
@@ -288,9 +288,9 @@ def test_two_arms_compare_without_refusal_and_the_report_names_the_variant(
     """Acceptance for C2: `evals compare <a> <b>` must report both arms, print a Differs:
     line naming retrieval_profile, and NOT refuse them on harness_version / judge / k."""
     from compare import compare_runs, format_report
-    from paired_arms import run_paired
+    from stats.paired_arms import run_paired
 
-    with patch("paired_arms.resolve_run_config", return_value=_fake_run_config()):
+    with patch("stats.paired_arms.resolve_run_config", return_value=_fake_run_config()):
         paths = run_paired(
             yaml_cases=[_yaml_case()], ah_cases=[], client=_client(), base_url="http://x",
             out_dir=tmp_path, gen_id="k3_abc", k=1,

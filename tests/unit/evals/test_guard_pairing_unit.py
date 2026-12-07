@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mde import KAPPA_GENERATION, RECORDED_GUARD_N
+from stats.mde import KAPPA_GENERATION, RECORDED_GUARD_N
 from summary import summarize_from_dir
 
 REPO_ROOT = Path(__file__).resolve().parents[3]

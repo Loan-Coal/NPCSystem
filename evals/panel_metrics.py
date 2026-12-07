@@ -35,7 +35,7 @@ from typing import Sequence
 
 from judge_panel import AgreementResult, PanelScoredRecord, pairwise_agreement
 from judged_persistence import apply_polarity
-from kappa_stats import KappaResult, bootstrap_kappa_ci, fleiss_kappa, rateable
+from stats.kappa_stats import KappaResult, bootstrap_kappa_ci, fleiss_kappa, rateable
 
 # record_id is '<case>:<judge_kind>:<index>'; the case prefix is the bootstrap
 # cluster, since a case's several criteria and k repeats are not independent.

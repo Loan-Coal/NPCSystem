@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from mde import RECORDED_KAPPAS
+from stats.mde import RECORDED_KAPPAS
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 _TREND_ROW = REPO_ROOT / "evals" / "trend" / "trend_v1.jsonl"
