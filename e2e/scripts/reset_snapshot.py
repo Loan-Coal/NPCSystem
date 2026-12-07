@@ -42,8 +42,6 @@ UNOBSERVABLE_STORES: tuple[tuple[str, str], ...] = (
                         "debug/retrieval was removed in T30.4c"),
     ("idempotency_service", "no route"),
     ("negotiation_store", "no route; state is reachable only by continuing a negotiation"),
-    ("reindex_job_service", "no KEEP route lists reindex jobs; "
-                            "graph/reindex endpoints were removed in T30.4c"),
 )
 
 

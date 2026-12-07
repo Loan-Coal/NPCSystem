@@ -203,7 +203,7 @@ test-v13-contracts:
 	$(PYTHON) -m pytest -q tests/unit/config/test_schema_loader.py tests/unit/conformance/test_v1_route_versioning.py tests/unit/api/test_auth_permissions_v13.py
 
 test-v13-graph-admin:
-	$(PYTHON) -m pytest -q tests/unit/api/test_graph_v13_routes.py tests/unit/api/test_graph_warning_pipeline.py tests/unit/api/test_graph_admin_reindex_jobs.py
+	$(PYTHON) -m pytest -q tests/unit/api/test_graph_v13_routes.py tests/unit/api/test_graph_warning_pipeline.py
 
 test-v13-retrieval:
 	$(PYTHON) -m pytest -q tests/unit/retrieval/test_vector_store_and_index.py tests/unit/retrieval/test_context_builder.py tests/unit/retrieval/test_embedding_reconciler.py tests/unit/api/test_main_reconciler_lifespan.py

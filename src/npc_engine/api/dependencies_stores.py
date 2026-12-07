@@ -33,7 +33,6 @@ from npc_engine.engines.idempotency.service import IdempotencyService
 from npc_engine.graph.repositories.idempotency_repository import Neo4jIdempotencyRepository
 from npc_engine.retrieval.dialogue_context import PartialDialogueContextCache
 from npc_engine.retrieval.embedding import EmbeddingIndex
-from npc_engine.retrieval.graph_rag.reindex_job_service import ReindexJobService
 from npc_engine.retrieval.embedding import create_vector_store
 from npc_engine.scheduler.engine_status_store import EngineStatusStore
 from npc_engine.scheduler.game_clock import GameClock
@@ -177,11 +176,3 @@ def get_context_cache() -> PartialDialogueContextCache:
     return PartialDialogueContextCache(ttl_seconds=settings.DIALOGUE_SESSION_TTL)
 
 
-@lru_cache
-def get_reindex_job_service() -> ReindexJobService:
-    """Create singleton reindex job lifecycle manager.
-
-    Returns:
-        ReindexJobService instance.
-    """
-    return ReindexJobService()

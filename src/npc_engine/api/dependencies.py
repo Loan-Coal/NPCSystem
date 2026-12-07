@@ -28,7 +28,6 @@ from npc_engine.api.dependencies_stores import (
     get_emotion_store as get_emotion_store,  # re-exported for api.routes.npc_state
     get_emotion_updater,
     get_game_clock as get_game_clock,  # re-exported for api.routes.dialogue (ISSUE-165)
-    get_reindex_job_service as get_reindex_job_service,  # re-exported for api.routes.graph_admin
     get_session_store,
 )
 from npc_engine.api.dependencies_engines import (

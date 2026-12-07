@@ -4833,7 +4833,7 @@ Validation:
 Done when: unit tests cover both dict shapes, a string detail and no detail, and `make check` is green.
 LOC: about +20 non-test.
 
-- [ ] **T42.3** Delete the unused reindex service and the dead territorial-war scenario
+- [x] **T42.3** Delete the unused reindex service and the dead territorial-war scenario
 Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-383
 Files: `src/npc_engine/retrieval/graph_rag/reindex_job_service.py` (delete); `src/npc_engine/retrieval/graph_rag/__init__.py`;
 `src/npc_engine/api/dependencies_stores.py` (`get_reindex_job_service`); `src/npc_engine/api/dependencies.py` (its re-export);
@@ -4851,7 +4851,7 @@ Validation:
 - `make check`.
 
 Done when: both greps print nothing and `make check` is green.
-LOC: about −100 non-test.
+LOC: about −100 non-test. ✅ AUTO (T42.3, 2026-12-07)
 
 - [ ] **T42.4** Warm the graph reads at startup
 Files: `src/npc_engine/main.py` (`_warm_up_services`); a new `src/npc_engine/retrieval/dialogue_context/context_warmup.py`;
