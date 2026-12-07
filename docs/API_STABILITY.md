@@ -10,8 +10,6 @@ port, **including the WebSocket route `/v1/ws/dialogue`**. Out of scope: `/healt
 routes are served exclusively on the admin port 8081, DEC-330, T32.1d2) — these surfaces
 carry no stability promise.
 
-Measured at R5.1: **149 operations** (148 HTTP + 1 WebSocket) across **153 schemas**.
-
 ---
 
 ## What may change without a version bump

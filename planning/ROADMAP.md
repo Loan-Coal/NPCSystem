@@ -4370,7 +4370,7 @@ Done when:
 
 LOC: 0 non-test. ✅ AUTO (T40.2, 2026-12-07)
 
-- [ ] **T40.3** Fix the wrong paths, headers and warnings in the integration docs
+- [x] **T40.3** Fix the wrong paths, headers and warnings in the integration docs
 Files: `docs/INTEGRATION.md` :114,156-160; `docs/API.md` :155; `docs/API_STABILITY.md` :12.
 Deps: T30.4, T32.3, T32.1d2, T32.2
 Spec: runs after T30.4 and T32.3, which change the route set and the envelope; check each fact against the code
@@ -4397,7 +4397,7 @@ Done when:
 - API.md's `pending` row says the call consumes the intents;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T40.3, 2026-12-07)
 
 - [ ] **T40.4** `docs/overview.md` describes the repo; the docstring skill lists every layer
 Files: `docs/overview.md`; `.claude/skills/npc-documentation/SKILL.md` :21; the top of each `docker-compose*.yml`;

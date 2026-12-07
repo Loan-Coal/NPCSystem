@@ -172,7 +172,7 @@ Dialogue WebSocket. Sends the full response in frames.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/v1/dialogue/pending?player_id=` | Pending NPC-initiated (proactive) conversation intents for a player. |
+| `GET` | `/v1/dialogue/pending?player_id=` | Pending NPC-initiated (proactive) conversation intents for a player. **Consuming:** marks every returned intent as delivered — call once per poll cycle from one instance only. |
 | `GET` | `/v1/dialogue/director-beats?limit=` | Recent drama-director story beats. |
 
 ## NPC state

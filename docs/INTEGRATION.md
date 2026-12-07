@@ -111,7 +111,7 @@ Response: `{success: true, data: {status: "ok" | "ollama_not_running" | "model_n
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | POST | `/v1/dialogue` | Yes | Send player message; receive NPC reply |
-| WS | `/v1/dialogue/ws/{npc_id}` | Yes | Streaming dialogue (first-token latency) |
+| WS | `/v1/ws/dialogue` | Yes | Streaming dialogue (first-token latency). Not per-NPC; `npc_id` travels in the JSON body. |
 | GET | `/v1/dialogue/pending` | Yes | Poll NPC-initiated intents (proactive dialogue) |
 
 ### Error envelope
@@ -156,7 +156,7 @@ Unity reads this file after `POST /setup/config` to confirm persistence, or uses
 ## 6. Idempotency
 
 State-mutating routes (POST, PATCH, DELETE) that risk duplicate execution on retry
-require an `Idempotency-Key: <UUIDv4>` header. The engine stores the first response;
+require an `X-Idempotency-Key: <UUIDv4>` header. The engine stores the first response;
 subsequent requests with the same key return it immediately without re-executing.
 
 Omit the header on reads (GET). Supply a fresh UUID per user-initiated action.
