@@ -17,13 +17,13 @@ this rule was implicit. It is explicit now.
 
 ```python
 """
-Module: <name>
 Layer: <one of the 18 layers — see list below>
 Purpose: One sentence describing what this module does.
-Dependencies: Which other modules this imports from.
-Used by: Which other modules import from this.
+Does NOT: (optional) one line naming a related concern this module deliberately excludes.
 """
 ```
+
+The filename states the module name; the import block states its dependencies; "Used by" rots as callers change. Those fields are dropped (DEC-363).
 
 Valid `Layer:` values (in dependency order, lowest rank first — from `scripts/check_layers.py`):
 
@@ -77,6 +77,7 @@ Package: <name>
 Layer: <layer>
 Purpose: One sentence describing what this package contains.
 Public surface: List the names re-exported from this package.
+Does NOT: (optional) one line naming a related concern this package deliberately excludes.
 """
 ```
 
@@ -87,6 +88,7 @@ Public surface: List the names re-exported from this package.
   than 10 lines and the name is self-explanatory.
 - Test functions (the test name is the documentation).
 - Trivial property getters/setters.
+- A function whose body is a single delegating call (the name and signature already document it).
 
 If you are unsure whether a function needs a docstring, write one. The cost of a
 one-line docstring is far less than the cost of forgetting one.

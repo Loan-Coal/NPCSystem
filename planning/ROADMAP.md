@@ -4487,7 +4487,7 @@ is under 800 lines, context reads run concurrently, and the images are pinned. T
 
 ### Phase T41
 
-- [ ] **T41.1** The documentation rule says what the gate checks
+- [x] **T41.1** The documentation rule says what the gate checks
 Files: `planning/CLAUDE.md` ("Documentation" lines); `.claude/skills/npc-documentation/SKILL.md`; any template that
 prescribes the old module format (find with `grep -rln "Used by:" .claude planning/PATTERNS.md docs`).
 Deps: T40.4
@@ -4503,7 +4503,7 @@ Validation:
 - `make check`.
 
 Done when: the grep prints 0, CLAUDE.md's Documentation lines match the skill, and `make check` is green.
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T41.1, 2026-12-07)
 
 - [ ] **T41.2** Strip the dropped docstring fields from every module
 Files: every `src/npc_engine/**/*.py` and `evals/**/*.py` whose module docstring carries a dropped field;

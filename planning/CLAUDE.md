@@ -105,9 +105,10 @@ Each line is binding. The skill named after it holds the detail and the rational
 - Imports grouped stdlib / third-party / first-party. No wildcards, no `from ..x import y`.
 
 **Documentation** → `npc-documentation`
-- Module docstring on every file, including `__init__.py`, in the prescribed format.
+- Module docstring on every file, including `__init__.py`, in the prescribed format: `Layer:`, `Purpose:`, optional `Does NOT:`; `__init__.py` adds `Public surface:` (keep its `Package:` line). `Module:`, `Dependencies:`, `Dependencies injected:` and `Used by:` are dropped — the filename and import block already state them, and "Used by" rots (DEC-363).
 - Docstring on every public function and every class.
 - Private functions may skip it only when under 10 lines with a self-evident name.
+- A function whose body is a single delegating call needs no docstring.
 - Every top-level folder has a `README.md` of at most 30 lines (DEC-353). **Gate: `make check-folder-readmes`** (T31.6b).
 
 **Testing** → `npc-testing`
