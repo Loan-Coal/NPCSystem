@@ -66,3 +66,21 @@ def test_lifespan_nesting_depth_within_limit() -> None:
         f"lifespan nesting depth is {d}; limit is {_DEPTH_LIMIT}. "
         "Split helpers as described in T38.3."
     )
+
+
+def test_warm_up_services_statement_count_within_limit() -> None:
+    """_warm_up_services must stay within the 40-statement limit after T42.4 additions."""
+    source = _MAIN_PATH.read_text(encoding="utf-8")
+    count = _statement_count(source, "_warm_up_services")
+    assert count <= _STMT_LIMIT, (
+        f"_warm_up_services has {count} AST statements; limit is {_STMT_LIMIT}."
+    )
+
+
+def test_warm_up_services_nesting_depth_within_limit() -> None:
+    """_warm_up_services control-flow nesting must be no deeper than 3."""
+    source = _MAIN_PATH.read_text(encoding="utf-8")
+    d = _nesting_depth(source, "_warm_up_services")
+    assert d <= _DEPTH_LIMIT, (
+        f"_warm_up_services nesting depth is {d}; limit is {_DEPTH_LIMIT}."
+    )

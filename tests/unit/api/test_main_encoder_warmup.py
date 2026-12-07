@@ -1,9 +1,9 @@
 """
-test_main_encoder_warmup.py - Unit tests for encoder boot warm-up wiring.
+test_main_encoder_warmup.py - Unit tests for encoder and context boot warm-up wiring.
 
 Asserts that lifespan calls get_encoder once with settings.EMBEDDING_MODEL when
-EMBEDDING_WARMUP_ON_STARTUP=True, makes no call when False, and that an exception
-from get_encoder does not propagate (boot continues degraded).
+EMBEDDING_WARMUP_ON_STARTUP=True, makes no call when False, that an exception from
+get_encoder does not propagate, and that warm_up_context is called after the encoder.
 
 Does NOT: load the real SentenceTransformer model or perform any I/O.
 
@@ -44,6 +44,11 @@ class _GraphDbStub:
     @asynccontextmanager
     async def get_session(self):
         yield self._session
+
+
+class _ContextAdapterStub:
+    async def build_context(self, **_: object) -> tuple:
+        return ("{}", [], None)
 
 
 class _SchemaLoaderStub:
@@ -144,6 +149,7 @@ def _wire_lifespan(monkeypatch, *, encoder_warmup: bool, settings_overrides: dic
     monkeypatch.setattr(main, "EmbeddingReconciler", _ReconcilerStub)
     monkeypatch.setattr(main, "create_llm_client_for_engine", lambda **_: _LlmProbeStub())
     monkeypatch.setattr(main, "get_settings", lambda: _lifespan_settings(**overrides))
+    monkeypatch.setattr(main, "warm_up_context", AsyncMock())
 
     mock_encoder = MagicMock()
     monkeypatch.setattr(sentence_encoder_mod, "get_encoder", mock_encoder)
@@ -194,3 +200,29 @@ async def test_encoder_warmup_exception_does_not_abort_boot(monkeypatch) -> None
         pass
 
     mock_encoder.assert_called_once_with("all-MiniLM-L6-v2")
+
+
+@pytest.mark.asyncio
+async def test_context_warmup_called_when_encoder_warmup_enabled(monkeypatch) -> None:
+    """lifespan calls warm_up_context when EMBEDDING_WARMUP_ON_STARTUP=True."""
+    _wire_lifespan(monkeypatch, encoder_warmup=True)
+    mock_warm_up_context = AsyncMock()
+    monkeypatch.setattr(main, "warm_up_context", mock_warm_up_context)
+
+    async with main.lifespan(FastAPI()):
+        pass
+
+    mock_warm_up_context.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_context_warmup_skipped_when_encoder_warmup_disabled(monkeypatch) -> None:
+    """lifespan does not call warm_up_context when EMBEDDING_WARMUP_ON_STARTUP=False."""
+    _wire_lifespan(monkeypatch, encoder_warmup=False)
+    mock_warm_up_context = AsyncMock()
+    monkeypatch.setattr(main, "warm_up_context", mock_warm_up_context)
+
+    async with main.lifespan(FastAPI()):
+        pass
+
+    mock_warm_up_context.assert_not_called()

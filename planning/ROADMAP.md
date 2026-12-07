@@ -4853,7 +4853,7 @@ Validation:
 Done when: both greps print nothing and `make check` is green.
 LOC: about −100 non-test. ✅ AUTO (T42.3, 2026-12-07)
 
-- [ ] **T42.4** Warm the graph reads at startup
+- [x] **T42.4** Warm the graph reads at startup
 Files: `src/npc_engine/main.py` (`_warm_up_services`); a new `src/npc_engine/retrieval/dialogue_context/context_warmup.py`;
 `src/npc_engine/retrieval/dialogue_context/__init__.py`; tests: a new `tests/unit/retrieval/test_context_warmup.py`,
 `tests/unit/api/test_main_encoder_warmup.py`, `tests/unit/api/test_main_lifespan_split_t38_3.py`.
@@ -4875,7 +4875,7 @@ Validation:
 - `make check`.
 
 Done when: unit tests cover one build, no NPCs, and an adapter that raises; `make check` is green.
-LOC: about +45 non-test.
+LOC: about +45 non-test. ✅ AUTO (T42.4, 2026-12-07)
 
 - [ ] **T42.5** Delete the dialogue context cache
 Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-386

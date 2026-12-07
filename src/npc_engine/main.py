@@ -55,6 +55,8 @@ from npc_engine.graph.repositories.emotion_bootstrap_repository import Neo4jEmot
 from npc_engine.config import get_settings
 from npc_engine.setup.llm_warmup import warm_up_llm
 from npc_engine.retrieval.embedding.sentence_encoder import warm_up_encoder
+from npc_engine.retrieval.dialogue_context import Neo4jDialogueContextAdapter
+from npc_engine.retrieval.dialogue_context.context_warmup import warm_up_context
 from npc_engine.engines.contracts.contract_loader import load_engine_contracts
 from npc_engine.engines.llm.factory import create_llm_client_for_engine
 from npc_engine.engines.llm_runtime_config import validate_all_engine_llm_configs
@@ -172,12 +174,13 @@ async def _connect_infrastructure(graph_db, settings) -> None:
     await idempotency_service.ensure_constraints()
 
 
-async def _warm_up_services(settings, dialogue_engine_config) -> None:
-    """Probe the LLM backend and warm up the LLM and embedding encoder.
+async def _warm_up_services(settings, dialogue_engine_config, graph_db) -> None:
+    """Probe the LLM backend and warm up the LLM, embedding encoder and graph context.
 
     Args:
         settings: Application settings.
         dialogue_engine_config: Loaded engine config for the dialogue engine.
+        graph_db: Connected graph database adapter for context warmup.
     """
     _dialogue_probe_adapter = create_llm_client_for_engine(
         engine_config=dialogue_engine_config, settings=settings
@@ -188,6 +191,16 @@ async def _warm_up_services(settings, dialogue_engine_config) -> None:
     await asyncio.to_thread(
         warm_up_encoder, settings.EMBEDDING_MODEL, enabled=settings.EMBEDDING_WARMUP_ON_STARTUP
     )
+    if settings.EMBEDDING_WARMUP_ON_STARTUP:
+        async with graph_db.get_session() as session:
+            npc_ids = await get_npc_ids(session)
+        context = Neo4jDialogueContextAdapter(
+            graph_db=graph_db,
+            settings=settings,
+            llm_config=get_llm_config(),
+            embedding_index=get_embedding_index(),
+        )
+        await warm_up_context(context, npc_ids)
 
 
 async def _start_background_tasks(graph_db, settings) -> _TaskHandles:
@@ -305,7 +318,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         get_quest_generation_engine()
         await _connect_infrastructure(graph_db=graph_db, settings=settings)
         connected = True
-        await _warm_up_services(settings=settings, dialogue_engine_config=dialogue_engine_config)
+        await _warm_up_services(settings=settings, dialogue_engine_config=dialogue_engine_config, graph_db=graph_db)
         handles = await _start_background_tasks(graph_db=graph_db, settings=settings)
         yield
     finally:
