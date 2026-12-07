@@ -682,3 +682,11 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** T45.13 gives a `definition` only to the amulet quest and its four follow-ups. Accepting any other seeded quest will return 409 `QUEST_HAS_NO_DEFINITION`.
 **Why deferred:** the Unity slice needs only the amulet chain, and each definition is a content choice.
 **To fix:** write a `definition` for each side quest, or remove the quests the game will not use.
+
+## ISSUE-501: `test-cov-v13` passes or fails on the same code
+**Found:** 2026-12-07, during the llm_lab capture work
+**Severity:** P2 (annoying)
+**Where:** `Makefile` (`test-cov-v13`)
+**Description:** The gate fell below its 80% floor twice, then passed three times on unchanged code. It also failed without the llm_lab changes. The cause is unknown.
+**Why deferred:** It is not caused by the capture work, and finding the cause needs repeated full coverage runs.
+**To fix:** Compare the covered lines of a passing and a failing run, then make the tests that cover the difference deterministic. Do not lower the floor.

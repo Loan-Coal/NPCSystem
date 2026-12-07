@@ -132,7 +132,7 @@ class OllamaJudge:
         self.model = model
         self.digest = digest
         self._client = client
-        self._thinks = thinks
+        self.thinks = thinks
 
     def ask(self, item: JudgeInput, view: View) -> Verdict:
         """Judge one reply; a failure is returned as a problem, never as a verdict.
@@ -147,7 +147,7 @@ class OllamaJudge:
             "model": self.model, "prompt": build_prompt(item, view), "stream": False,
             "format": _Answer.model_json_schema(), "keep_alive": _KEEP_ALIVE, "options": _OPTIONS,
         }
-        if self._thinks:
+        if self.thinks:
             body["think"] = False
         started = time.perf_counter()
         passed: bool | None = None
