@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from case_stats import CaseStat
+from stats.case_stats import CaseStat
 
 # ---------------------------------------------------------------------------
 # Constants

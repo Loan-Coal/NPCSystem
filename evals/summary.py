@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from battery_rates import BatteryRate, compute_battery_rate
-from battery_trust import trust_gate
-import case_stats
+from stats.battery_rates import BatteryRate, compute_battery_rate
+from stats.battery_trust import trust_gate
+from stats import case_stats
 from headline_refusal import refusal_for_battery
-from null_baseline import load_null_baseline
-from panel_metrics import PanelMetrics
-from panel_metrics_format import console_lines, markdown_rows
+from stats.null_baseline import load_null_baseline
+from stats.panel_metrics import PanelMetrics
+from stats.panel_metrics_format import console_lines, markdown_rows
 from trend_store import ScorerKappa
 import verdict_sources
 

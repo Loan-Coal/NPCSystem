@@ -18,8 +18,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from panel_metric_records import CriterionKappa, RepeatFlips
-from panel_metrics import PanelMetrics
+from stats.panel_metric_records import CriterionKappa, RepeatFlips
+from stats.panel_metrics import PanelMetrics
 from run_status import RunStatus, default_status_path, status_for, write_run_status
 
 # Sibling of --json-out in panel mode: one row per seat per record, while

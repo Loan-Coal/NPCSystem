@@ -32,7 +32,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from panel_metric_records import CriterionKappa, PanelKappa, RepeatFlips
+from stats.panel_metric_records import CriterionKappa, PanelKappa, RepeatFlips
 
 # Exit-code convention shared by the eval runners (judge_runner.main and peers).
 _EXIT_OK: int = 0

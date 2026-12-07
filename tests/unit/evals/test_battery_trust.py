@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from battery_trust import BATTERY_JUDGED_SCORERS, battery_publication_status, trust_gate
+from stats.battery_trust import BATTERY_JUDGED_SCORERS, battery_publication_status, trust_gate
 from scorer_trust_policy import TrustLevel
 from trend_store import ScorerKappa
 

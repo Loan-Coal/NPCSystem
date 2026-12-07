@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from judge_panel import AgreementResult
 from stats.kappa_stats import KappaResult
-from panel_metrics import CriterionAgreement, PanelMetrics, RepeatFlipResult
-from panel_metrics_format import console_lines, markdown_rows
+from stats.panel_metrics import CriterionAgreement, PanelMetrics, RepeatFlipResult
+from stats.panel_metrics_format import console_lines, markdown_rows
 
 _NO_FLIPS = RepeatFlipResult(
     records_with_flips=0, unanimous_flips=0, solo_flips=0, flips_by_judge=(), n_records=0,

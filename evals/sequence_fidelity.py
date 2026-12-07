@@ -23,7 +23,7 @@ from typing import Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from case_stats import Classification, classify
+from stats.case_stats import Classification, classify
 from stats.rate_stats import pass_rate, wilson_interval
 from reset_fidelity_record import FidelityTier, assign_tier
 from sequence_records import ResetReceipt

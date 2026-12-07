@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 #: The recorded artifact. Rewritten by re-running the probe, never edited by hand.
-NULL_BASELINE_PATH: Path = Path(__file__).resolve().parent / "null_baseline.json"
+NULL_BASELINE_PATH: Path = Path(__file__).resolve().parent.parent / "null_baseline.json"
 
 #: Fields every entry must carry. A rate without these is a guess, not a measurement.
 REQUIRED_FIELDS: tuple[str, ...] = (

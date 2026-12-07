@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
-from panel_metric_records import PanelKappa
+from stats.panel_metric_records import PanelKappa
 from trend_store import TrendRow
 
 _KAPPA_METRIC: str = "panel_kappa"

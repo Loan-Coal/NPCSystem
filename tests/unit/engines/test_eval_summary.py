@@ -210,7 +210,7 @@ def test_capability_and_guard_rates_are_reported_separately() -> None:
 
 def test_unclassifiable_case_raises() -> None:
     """A case_id matching no battery and no excluded list raises in classify_battery."""
-    import case_stats
+    from stats import case_stats
 
     with pytest.raises(ValueError, match="totally_unknown_prefix_123"):
         case_stats.classify_battery("totally_unknown_prefix_123")
@@ -311,7 +311,7 @@ def test_rho_zero_interval_equals_plain_wilson() -> None:
     Build k=2 cases where every case has mean_i = grand_mean (1 pass, 1 fail each).
     This forces SS_between=0, MSB=0, raw ICC<0, clamped to 0, DEFF=1.
     """
-    import battery_rates
+    from stats import battery_rates
     from stats.rate_stats import wilson_interval
 
     # 10 cases, each with exactly 1 pass and 1 fail (k=2)

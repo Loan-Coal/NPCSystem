@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 
-from battery_trust import load_current_scorer_kappas
+from stats.battery_trust import load_current_scorer_kappas
 from retrieval_summary import RetrievalSummary, format_retrieval_summary_markdown
 from summary import format_summary_markdown, summarize
 

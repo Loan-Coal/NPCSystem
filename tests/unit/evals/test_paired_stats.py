@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from case_stats import CaseStat
+from stats.case_stats import CaseStat
 from compare import _build_case_stats
 from stats.paired_stats import PairedResult, boundary_ci_note, is_boundary_ci, mcnemar_exact, paired_compare
 from verdict_sources import VerdictRow
@@ -23,7 +23,7 @@ from verdict_sources import VerdictRow
 
 def _make_stat(case_id: str, passes: int, k: int) -> CaseStat:
     """Build a minimal CaseStat for paired_compare fixture construction."""
-    from case_stats import classify
+    from stats.case_stats import classify
     from stats.rate_stats import pass_rate, wilson_interval
 
     rate = pass_rate(passes, k)

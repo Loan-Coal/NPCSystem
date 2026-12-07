@@ -20,7 +20,7 @@ import dataclasses
 import json
 from pathlib import Path
 
-import case_stats
+from stats import case_stats
 import runner
 import summary
 

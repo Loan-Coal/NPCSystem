@@ -35,7 +35,7 @@ from judge_panel_runner import (
 )
 from judged_persistence import write_seat_votes_jsonl
 from matchers import JudgeResult
-from panel_metrics import compute_panel_metrics
+from stats.panel_metrics import compute_panel_metrics
 
 _MODELS = ("mixtral:8x7b", "qwen2.5:14b", "llama3.1:8b")
 

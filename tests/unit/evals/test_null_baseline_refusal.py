@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from headline_refusal import refusal_for_battery
-from null_baseline import NULL_BASELINE_PATH, load_null_baseline
+from stats.null_baseline import NULL_BASELINE_PATH, load_null_baseline
 
 
 def _baseline(rate: float) -> dict:

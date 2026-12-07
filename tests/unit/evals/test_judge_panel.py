@@ -216,7 +216,7 @@ def test_summary_includes_inter_judge_agreement() -> None:
         "response": {"npc_response": "y"},
         "error": None,
     }
-    from panel_metrics import compute_panel_metrics  # noqa: PLC0415 (evals/ path)
+    from stats.panel_metrics import compute_panel_metrics  # noqa: PLC0415 (evals/ path)
 
     s = summary.summarize([guard_case, cap_case])
     split = _stub_judge_fn({"mixtral:8x7b": True, "qwen2.5:14b": True, "llama3.1:8b": False})

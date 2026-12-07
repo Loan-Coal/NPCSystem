@@ -16,7 +16,7 @@ Used by: pytest (make test / make check)
 
 from __future__ import annotations
 
-from battery_rates import compute_battery_rate
+from stats.battery_rates import compute_battery_rate
 from stats.paired_stats import PairedResult
 from stats.rate_stats import wilson_interval
 from regression_gate import check_regression, format_regression_report

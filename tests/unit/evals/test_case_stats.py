@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from case_stats import CaseStat, aggregate, classify
+from stats.case_stats import CaseStat, aggregate, classify
 from eval_records import JudgedRecord
 
 

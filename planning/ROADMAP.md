@@ -3468,7 +3468,7 @@ Done when:
 
 LOC: about +8 non-test (package docstring). ✅ AUTO (T36.3a, 2026-12-07)
 
-- [ ] **T36.3b** Move the case, panel and battery statistics into `evals/stats/`
+- [x] **T36.3b** Move the case, panel and battery statistics into `evals/stats/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into `evals/stats/`, each only if it still exists at the root and is not run as a script:
 `case_stats.py`, `panel_metrics.py`, `panel_metrics_format.py`, `panel_metric_records.py`,
@@ -3490,7 +3490,7 @@ Done when:
   prints nothing;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T36.3b, 2026-12-07)
 
 - [ ] **T36.4** Move the sequence and retrieval-eval modules into `evals/sequences/` and `evals/retrieval_eval/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

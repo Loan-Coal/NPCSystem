@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from panel_metric_records import CriterionKappa, PanelKappa, RepeatFlips
+from stats.panel_metric_records import CriterionKappa, PanelKappa, RepeatFlips
 from stats.comparability import ComparabilityKey, key_for
 from trend_store import (
     DuplicateGenIdError,

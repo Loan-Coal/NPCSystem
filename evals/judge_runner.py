@@ -40,7 +40,7 @@ from judge_case_grouping import group_by_case
 from judge_panel_runner import judge_transcript_panel
 from judge_run_artifacts import build_status, panel_votes_path, record_error, status_path_for
 from judged_persistence import write_consensus_jsonl, write_judged_jsonl, write_seat_votes_jsonl
-from panel_metrics import PanelMetrics, compute_panel_metrics
+from stats.panel_metrics import PanelMetrics, compute_panel_metrics
 from report import write_report
 from run_status import write_run_status
 from summary import format_summary_lines, summarize

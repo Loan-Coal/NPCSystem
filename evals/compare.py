@@ -26,7 +26,7 @@ from typing import Literal, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from case_stats import CaseStat, classify, classify_battery
+from stats.case_stats import CaseStat, classify, classify_battery
 from judge_identity import resolve_judge_identity
 from run_variance import VARIANT_FIELDS, describe_variant_delta
 from stats.paired_stats import PairedResult, paired_compare

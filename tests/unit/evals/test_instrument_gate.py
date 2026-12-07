@@ -13,7 +13,7 @@ Used by: pytest (make test / make check)
 from __future__ import annotations
 
 from instrument_gate import check_instrument, format_instrument_report
-from panel_metric_records import PanelKappa
+from stats.panel_metric_records import PanelKappa
 from trend_store import RateWithCI, TrendRow
 
 
