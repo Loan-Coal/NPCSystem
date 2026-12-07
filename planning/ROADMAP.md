@@ -4811,7 +4811,7 @@ Done when: unit tests cover success, replay, in-flight and crash, and `make chec
 writes an engine committed before it crashed are still applied again (the rest of ISSUE-390).
 LOC: about +15 non-test.
 
-- [ ] **T42.2** An error keeps its own code and details
+- [x] **T42.2** An error keeps its own code and details
 Pre-approved: public-interface · owner 2026-12-07 · DEC-383
 Files: `src/npc_engine/api/errors/exception_handlers.py` (`_http_error_handler`); tests under `tests/unit/api/` and
 `tests/unit/conformance/` that assert an `http_4xx` code for a route named below.
@@ -4831,7 +4831,7 @@ Validation:
 - `make check`.
 
 Done when: unit tests cover both dict shapes, a string detail and no detail, and `make check` is green.
-LOC: about +20 non-test.
+LOC: about +20 non-test. ✅ AUTO (T42.2, 2026-12-07)
 
 - [x] **T42.3** Delete the unused reindex service and the dead territorial-war scenario
 Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-383

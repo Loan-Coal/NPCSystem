@@ -6,6 +6,8 @@ Does NOT: define routes, middleware, or business logic; only maps exceptions to 
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.responses import JSONResponse
@@ -46,8 +48,39 @@ async def _validation_error_handler(request: Request, exc: RequestValidationErro
     )
 
 
+def _parse_dict_detail(detail: dict[str, Any]) -> tuple[str, str, list[ErrorDetail]] | None:
+    """Extract code, message, and details from a known dict-shaped HTTPException detail.
+
+    Returns None when the dict does not match either recognised shape, so the
+    caller falls back to today's behaviour.
+    """
+    code: str | None = None
+    if isinstance(detail.get("code"), str):
+        code = detail["code"]
+    elif isinstance(detail.get("error"), str):
+        code = detail["error"]
+    if code is None:
+        return None
+
+    message: str = str(detail.get("message", ""))
+    raw = detail.get("detail")
+    details: list[ErrorDetail]
+    if raw is None:
+        details = []
+    elif isinstance(raw, str):
+        details = [ErrorDetail(reason=raw)]
+    elif isinstance(raw, list):
+        details = [ErrorDetail(reason=str(item)) for item in raw]
+    else:
+        details = [ErrorDetail(reason=str(raw))]
+    return code, message, details
+
+
 async def _http_error_handler(request: Request, exc: HTTPException) -> JSONResponse:
     """Convert FastAPI HTTPException to a canonical ErrorEnvelope.
+
+    Dict-shaped details carrying a 'code' or 'error' string key are promoted to
+    first-class error codes rather than stringified (DEC-383).
 
     Args:
         request: Incoming FastAPI request.
@@ -56,14 +89,18 @@ async def _http_error_handler(request: Request, exc: HTTPException) -> JSONRespo
     Returns:
         JSONResponse with ErrorEnvelope shape and the exception's status code.
     """
+    parsed = _parse_dict_detail(exc.detail) if isinstance(exc.detail, dict) else None
+    if parsed is not None:
+        code, message, details = parsed
+        body = ErrorBody(code=code, message=message, details=details)
+    else:
+        body = ErrorBody(
+            code=f"http_{exc.status_code}",
+            message=str(exc.detail) if exc.detail else "error",
+        )
     return JSONResponse(
         status_code=exc.status_code,
-        content=ErrorEnvelope(
-            error=ErrorBody(
-                code=f"http_{exc.status_code}",
-                message=str(exc.detail) if exc.detail else "error",
-            )
-        ).model_dump(),
+        content=ErrorEnvelope(error=body).model_dump(),
     )
 
 
