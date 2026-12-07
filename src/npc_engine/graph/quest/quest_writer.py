@@ -214,7 +214,8 @@ async def create_quest_state_if_absent(
         **write_params,
     )
     record = await result.single()
-    assert record is not None
+    if record is None:
+        raise RuntimeError("MERGE query returned null for quest state creation")
     return _record_to_state_payload(record)
 
 

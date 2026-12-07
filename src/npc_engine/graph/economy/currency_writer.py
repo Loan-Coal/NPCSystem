@@ -13,7 +13,7 @@ Splitting is artificial because execute_currency_transfer_in_tx shares private h
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, NoReturn
 
 from neo4j import AsyncSession, AsyncTransaction
 from pydantic import BaseModel, ConfigDict
@@ -177,7 +177,6 @@ async def _apply_transfer_in_tx(
     record = await result.single()
     if record is None:
         await _raise_transfer_failure(tx=tx, source_id=source_id, destination_id=destination_id, amount=amount)
-    assert record is not None
     return dict(record)
 
 
@@ -214,7 +213,7 @@ async def _try_replay(
     )
 
 
-async def _raise_transfer_failure(*, tx: AsyncTransaction, source_id: str, destination_id: str, amount: int) -> None:
+async def _raise_transfer_failure(*, tx: AsyncTransaction, source_id: str, destination_id: str, amount: int) -> NoReturn:
     source_balance = await _read_balance(tx=tx, character_id=source_id)
     destination_balance = await _read_balance(tx=tx, character_id=destination_id)
 

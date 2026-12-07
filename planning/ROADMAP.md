@@ -3872,7 +3872,7 @@ Done when:
 
 LOC: about −20 non-test (src). ✅ AUTO (T38.1, 2026-12-04)
 
-- [ ] **T38.2** `NoReturn` instead of `assert` in the graph writers; flatten the treaty check
+- [x] **T38.2** `NoReturn` instead of `assert` in the graph writers; flatten the treaty check
 Files: `src/npc_engine/graph/economy/currency_writer.py` :180; `src/npc_engine/graph/economy/item_writer.py` :94;
 `src/npc_engine/graph/quest/quest_writer.py` :217; `src/npc_engine/graph/political/treaty_service.py` :191-237;
 `scripts/rules_baseline.txt`; tests.
@@ -3894,7 +3894,7 @@ Done when:
 - the grep prints 0, the counter prints 3 or less (or the function is gone);
 - `make check` is green.
 
-LOC: about +2 non-test (src).
+LOC: about +2 non-test (src). ✅ AUTO (T38.2, 2026-12-07)
 
 - [ ] **T38.3** Split `main.lifespan` into startup and teardown helpers
 Files: `src/npc_engine/main.py` :106-247; `scripts/rules_baseline.txt`; tests in `tests/unit/api/`.

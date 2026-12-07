@@ -10,6 +10,8 @@ Dependencies injected: AsyncSession.
 
 from __future__ import annotations
 
+from typing import NoReturn
+
 from neo4j import AsyncSession, AsyncTransaction
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -91,7 +93,6 @@ async def execute_item_transfer_in_tx(
     record = await result.single()
     if record is None:
         await _raise_item_transfer_failure(tx=tx, source_id=source_id, destination_id=destination_id)
-    assert record is not None
 
     return _ItemTransferWriteResult(
         request_id=request_id,
@@ -149,7 +150,7 @@ async def transfer_item_atomic(
     return await run_in_tx(session, _work)
 
 
-async def _raise_item_transfer_failure(*, tx: AsyncTransaction, source_id: str, destination_id: str) -> None:
+async def _raise_item_transfer_failure(*, tx: AsyncTransaction, source_id: str, destination_id: str) -> NoReturn:
     source_exists = await _character_exists(tx=tx, character_id=source_id)
     destination_exists = await _character_exists(tx=tx, character_id=destination_id)
     if not source_exists:
