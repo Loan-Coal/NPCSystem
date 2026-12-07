@@ -3918,7 +3918,7 @@ Done when:
 
 LOC: about +12 non-test (src).
 
-- [ ] **T38.4** Delete the stale `post_interaction` baseline row
+- [x] **T38.4** Delete the stale `post_interaction` baseline row
 Files: `scripts/rules_baseline.txt`.
 Deps: T30.4c
 Spec: D03-src-api-002, D04-src-api-005 asked to flatten `post_interaction`, but T30.4c (`0a3dd8b5`, DEC-348) deleted
@@ -3935,7 +3935,7 @@ Done when:
 - the grep prints 0;
 - `make check` is green.
 
-LOC: 0 non-test.
+LOC: 0 non-test. ✅ AUTO (T38.4, 2026-12-07)
 
 - [ ] **T38.5** Split the two seeders' `seed_all`
 Files: `demo_game/seeds/seed.py` :128 (`seed_all`); `demo_game/seeds/worlds/seed_village_world.py` (`seed_all`, moved
