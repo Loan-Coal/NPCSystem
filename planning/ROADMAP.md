@@ -4168,7 +4168,7 @@ Validation:
 Done when: `.mypy_baseline_demo` meets the anchor (state both values in the commit body), and `make check` is green.
 LOC: about 0 non-test (demo_game). ✅ AUTO (T39.4a, 2026-12-07)
 
-- [ ] **T39.4b** Lower the demo mypy baseline: the next 25
+- [x] **T39.4b** Lower the demo mypy baseline: the next 25
 Files: `demo_game/**/*.py` (not tests); `.mypy_baseline_demo`.
 Deps: T39.4a
 Spec: as T39.4a. Together, T39.4a and T39.4b lower the baseline by at least 50 from the value T23 left, or to 0.
@@ -4180,7 +4180,7 @@ Validation:
 - `make check`.
 
 Done when: `.mypy_baseline_demo` meets the anchor (state both values in the commit body), and `make check` is green.
-LOC: about 0 non-test (demo_game).
+LOC: about 0 non-test (demo_game). ✅ AUTO (T39.4b, 2026-12-07)
 
 - [ ] **T39.5** Shared unit-test helpers: one `_patch_graph_calls`, one long test split, depth 3
 Files: `tests/unit/retrieval/test_context_builder.py` :53-165; `tests/unit/engines/test_player_relation_context.py`

@@ -9,6 +9,8 @@ Used by: demo_game.seeds.seed, demo_game.runners, demo_game.beats, demo_game.bra
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from demo_game.client._base import EngineClientBase, EngineClientError
 from demo_game.client._clock import _ClockMixin
 from demo_game.client._graph import _GraphMixin
@@ -77,7 +79,7 @@ class EngineClient(
         }
         resp = self._client.post("/v1/dialogue", json=body, timeout=self._dialogue_timeout)
         self._raise_for_status(resp, "POST /v1/dialogue")
-        return resp.json().get("data", {})
+        return cast(dict[Any, Any], resp.json().get("data", {}))
 
 
 __all__ = ["EngineClient", "EngineClientError"]

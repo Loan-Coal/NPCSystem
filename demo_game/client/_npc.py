@@ -8,6 +8,8 @@ Used by: demo_game.client
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from demo_game.client._base import EngineClientBase
 
 
@@ -34,7 +36,7 @@ class _NpcMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"GET /v1/graph/characters/{character_id}/reputation")
-        return resp.json().get("data", [])
+        return cast(list[dict[Any, Any]], resp.json().get("data", []))
 
     def get_npc_emotion(self, npc_id: str) -> dict | None:
         """Return the current in-memory emotion snapshot for an NPC.
@@ -53,7 +55,7 @@ class _NpcMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"GET /v1/npc/{npc_id}/emotion")
-        return resp.json().get("data")
+        return cast(dict[Any, Any] | None, resp.json().get("data"))
 
     def get_npc_relationship(self, npc_id: str, other_id: str) -> dict | None:
         """Fetch RELATES_TO edge properties between two characters via EXP-50 route.
@@ -75,4 +77,4 @@ class _NpcMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"GET /v1/npc/{npc_id}/relationship/{other_id}")
-        return resp.json().get("data")
+        return cast(dict[Any, Any] | None, resp.json().get("data"))

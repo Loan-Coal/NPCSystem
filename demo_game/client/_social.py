@@ -8,6 +8,8 @@ Used by: demo_game.client
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from demo_game.client._base import EngineClientBase
 
 
@@ -46,7 +48,7 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/admin/pledges/characters/{pledger_id}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def get_pledges_for_npc(self, npc_id: str) -> list[dict]:
         """Return active pledges where npc_id is the pledger.
@@ -66,7 +68,7 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"GET /v1/admin/pledges/characters/{npc_id}")
-        return resp.json().get("data", {}).get("pledges", [])
+        return cast(list[dict[Any, Any]], resp.json().get("data", {}).get("pledges", []))
 
     def put_npc_reputation(
         self,
@@ -96,7 +98,7 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, "POST /v1/graph/edges/STANDS_WITH")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def adjust_npc_reputation(
         self,
@@ -134,7 +136,7 @@ class _SocialMixin(EngineClientBase):
             resp,
             f"POST /v1/admin/characters/{character_id}/reputation/{faction_id}/adjust",
         )
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def spread_rumor(
         self,
@@ -171,7 +173,7 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, "POST /v1/admin/gossip/spread")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def trace_rumor(self, event_id: str) -> dict:
         """Return the ordered NPC chain that holds a KNOWS_ABOUT edge to event_id.
@@ -193,7 +195,7 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"GET /v1/admin/gossip/trace/{event_id}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def correct_rumor(self, npc_id: str, event_id: str) -> dict:
         """Mark one NPC's belief in a fabricated event as corrected.
@@ -219,7 +221,7 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, "POST /v1/admin/gossip/correct")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def get_pending_intents(self, player_id: str) -> list[dict]:
         """Fetch and consume pending NPC-initiated dialogue intents for a player.
@@ -243,4 +245,4 @@ class _SocialMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, "GET /v1/dialogue/pending")
-        return resp.json().get("data", [])
+        return cast(list[dict[Any, Any]], resp.json().get("data", []))

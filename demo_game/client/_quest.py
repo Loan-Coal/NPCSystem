@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from typing import Any, cast
 
 from demo_game.client._base import EngineClientBase
 
@@ -67,7 +68,7 @@ class _QuestMixin(EngineClientBase):
             timeout=self._dialogue_timeout,
         )
         self._raise_for_status(resp, "POST /v1/admin/quests/generate")
-        return resp.json().get("data", {})
+        return cast(dict[Any, Any], resp.json().get("data", {}))
 
     def get_quest(self, quest_id: str) -> dict | None:
         """Fetch a quest by ID, or None if it does not exist.
@@ -85,7 +86,7 @@ class _QuestMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"GET /v1/admin/quests/{quest_id}")
-        return (resp.json().get("data") or {}).get("quest")
+        return cast(dict[Any, Any] | None, (resp.json().get("data") or {}).get("quest"))
 
     def post_quest_offer(
         self,
@@ -135,7 +136,7 @@ class _QuestMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST {path}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def post_quest_choice(
         self,
@@ -162,4 +163,4 @@ class _QuestMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/quest/{quest_id}/choose")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())

@@ -10,6 +10,7 @@ Used by: demo_game.client
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import Any, cast
 
 from demo_game.client._base import EngineClientBase
 
@@ -37,7 +38,7 @@ class _KnowledgeMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"GET /v1/admin/beliefs/{character_id}")
-        return resp.json().get("data", {}).get("beliefs", [])
+        return cast(list[dict[Any, Any]], resp.json().get("data", {}).get("beliefs", []))
 
     def get_player_model(self, npc_id: str, player_id: str) -> dict | None:
         """Return the player model an NPC holds about a specific player.
@@ -62,7 +63,7 @@ class _KnowledgeMixin(EngineClientBase):
         )
         if resp.status_code >= 400:
             return None
-        return resp.json().get("data")
+        return cast(dict[Any, Any] | None, resp.json().get("data"))
 
     def post_belief(
         self,
@@ -102,7 +103,7 @@ class _KnowledgeMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/admin/beliefs/{character_id}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def post_goal(
         self,
@@ -145,7 +146,7 @@ class _KnowledgeMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/admin/goals/{character_id}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def post_memory(
         self,
@@ -197,7 +198,7 @@ class _KnowledgeMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/admin/memories/{character_id}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def consolidate_memory(
         self,
@@ -236,7 +237,7 @@ class _KnowledgeMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/admin/memories/consolidate/{npc_id}")
-        return resp.json().get("data", {})
+        return cast(dict[Any, Any], resp.json().get("data", {}))
 
     def post_secret(
         self,
@@ -273,7 +274,7 @@ class _KnowledgeMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/admin/secrets/{character_id}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def post_part_of(
         self,
@@ -302,7 +303,7 @@ class _KnowledgeMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/admin/locations/{child_id}/part_of")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def put_world_state(self, epoch: str, active_conditions: list[str]) -> dict | None:
         """Partially update the world state epoch and active conditions.
@@ -339,4 +340,4 @@ class _KnowledgeMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, "PATCH /v1/graph/nodes/world_state/world")
-        return resp.json().get("data")
+        return cast(dict[Any, Any] | None, resp.json().get("data"))

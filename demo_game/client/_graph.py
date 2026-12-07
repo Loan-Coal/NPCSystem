@@ -8,6 +8,8 @@ Used by: demo_game.client
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from demo_game.client._base import EngineClientBase
 
 
@@ -51,7 +53,7 @@ class _GraphMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"GET /v1/graph/edges/{edge_type}")
-        return resp.json().get("data", [])
+        return cast(list[dict[Any, Any]], resp.json().get("data", []))
 
     def get_node(self, node_type: str, node_id: str) -> dict | None:
         """Return one node by type and id, or None if it does not exist.
@@ -73,7 +75,7 @@ class _GraphMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"GET /v1/graph/nodes/{node_type}/{node_id}")
-        return resp.json().get("data")
+        return cast(dict[Any, Any] | None, resp.json().get("data"))
 
     def get_edge(self, edge_type: str, src_id: str, dst_id: str) -> dict | None:
         """Return one edge by type, source and destination, or None if absent.
@@ -96,7 +98,7 @@ class _GraphMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"GET /v1/graph/edges/{edge_type}/{src_id}/{dst_id}")
-        return resp.json().get("data")
+        return cast(dict[Any, Any] | None, resp.json().get("data"))
 
     def patch_node(self, node_type: str, node_id: str, properties: dict) -> dict | None:
         """Partially update a node; returns the updated node dict or None on 404.
@@ -120,7 +122,7 @@ class _GraphMixin(EngineClientBase):
         if resp.status_code == 404:
             return None
         self._raise_for_status(resp, f"PATCH /v1/graph/nodes/{node_type}/{node_id}")
-        return resp.json().get("data")
+        return cast(dict[Any, Any] | None, resp.json().get("data"))
 
     def upsert_node(self, node_type: str, properties: dict) -> dict:
         """Upsert a node via the generic graph endpoint.
@@ -141,7 +143,7 @@ class _GraphMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/graph/nodes/{node_type}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
 
     def upsert_edge(
         self,
@@ -170,4 +172,4 @@ class _GraphMixin(EngineClientBase):
             timeout=self._graph_timeout,
         )
         self._raise_for_status(resp, f"POST /v1/graph/edges/{edge_type}")
-        return resp.json()
+        return cast(dict[Any, Any], resp.json())
