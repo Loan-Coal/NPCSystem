@@ -62,6 +62,10 @@ class Reply(BaseModel):
     problem: ReplayProblem | None
     prompt_tokens: int
     seconds: float
+    repetition: int = 0
+    output_tokens: int = 0
+    load_seconds: float = 0.0
+    thought: bool = False
 
 
 def load_scenes(outputs: Path) -> list[Scene]:
@@ -114,7 +118,15 @@ def build_request(scene: Scene, model: str) -> dict[str, Any]:
     )
 
 
-def play(scene: Scene, model: str, digest: str, client: httpx.Client) -> Reply:
+def _request(scene: Scene, model: str, *, thinks: bool) -> dict[str, Any]:
+    """Build the engine's request, with thinking switched off for a model that would otherwise think."""
+    body = build_request(scene, model)
+    return {**body, "think": False} if thinks else body
+
+
+def play(
+    scene: Scene, model: str, digest: str, client: httpx.Client, *, repetition: int = 0, thinks: bool = False
+) -> Reply:
     """Ask the model once. A failure is recorded, never retried or replaced by a canned line.
 
     Args:
@@ -122,10 +134,12 @@ def play(scene: Scene, model: str, digest: str, client: httpx.Client) -> Reply:
         model: Ollama tag.
         digest: Content digest of the model.
         client: Client whose base URL is the Ollama server.
+        repetition: Which run this is; the request is the same in every run.
+        thinks: Whether the model has a thinking mode to switch off.
     Returns:
         The reply or its problem.
     """
-    body = build_request(scene, model)
+    body = _request(scene, model, thinks=thinks)
     started = time.perf_counter()
     payload: dict[str, Any] = {}
     text: str | None = None
@@ -140,6 +154,9 @@ def play(scene: Scene, model: str, digest: str, client: httpx.Client) -> Reply:
     return Reply(
         scene=scene.key, model=model, digest=digest, request_sha=request_sha(body), text=text, problem=problem,
         prompt_tokens=payload.get("prompt_eval_count", 0), seconds=round(time.perf_counter() - started, 2),
+        repetition=repetition, output_tokens=payload.get("eval_count", 0),
+        load_seconds=round(payload.get("load_duration", 0) / 1e9, 2),
+        thought=bool(payload.get("thinking")),
     )
 
 
@@ -154,7 +171,64 @@ def request_sha(body: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def run_replay(scenes: Sequence[Scene], model: str, digest: str, client: httpx.Client, path: Path) -> list[Reply]:
+def append_row(path: Path, row: BaseModel) -> None:
+    """Add one line to a results file, starting a new line if a crash left the last one unfinished.
+
+    Args:
+        path: JSONL file; it may not exist yet.
+        row: The row to add.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torn = path.exists() and not path.read_bytes().endswith(b"\n")
+    with path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(("\n" if torn else "") + row.model_dump_json() + "\n")
+
+
+def read_replies(path: Path) -> list[Reply]:
+    """Read saved replies.
+
+    Args:
+        path: JSONL file; it may not exist yet.
+    Returns:
+        Replies in file order. A line torn by a crash is skipped, so that reply is asked again.
+    """
+    replies = []
+    for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+        try:
+            replies.append(Reply.model_validate_json(line))
+        except ValidationError:
+            continue
+    return replies
+
+
+def finished_replies(
+    scenes: Sequence[Scene], model: str, digest: str, path: Path, *, repetition: int = 0, thinks: bool = False
+) -> dict[str, Reply]:
+    """Find the scenes one run has already answered with today's prompt.
+
+    Args:
+        scenes: Scenes of the run.
+        model: Ollama tag.
+        digest: Content digest of the model.
+        path: JSONL file of saved replies.
+        repetition: Which run to look for.
+        thinks: Whether the model has a thinking mode to switch off.
+    Returns:
+        Replies by scene key. A failed connection is not an answer; a cut-off or invalid reply is.
+    """
+    wanted = {scene.key: request_sha(_request(scene, model, thinks=thinks)) for scene in scenes}
+    return {
+        reply.scene: reply
+        for reply in read_replies(path)
+        if (reply.digest, reply.repetition) == (digest, repetition)
+        and reply.problem != "http_error" and wanted.get(reply.scene) == reply.request_sha
+    }
+
+
+def run_replay(
+    scenes: Sequence[Scene], model: str, digest: str, client: httpx.Client, path: Path,
+    *, repetition: int = 0, thinks: bool = False,
+) -> list[Reply]:
     """Play every scene that has no saved answer, saving after each one.
 
     Args:
@@ -163,20 +237,17 @@ def run_replay(scenes: Sequence[Scene], model: str, digest: str, client: httpx.C
         digest: Content digest of the model.
         client: Client whose base URL is the Ollama server.
         path: JSONL file to continue.
+        repetition: Which run this is.
+        thinks: Whether the model has a thinking mode to switch off.
     Returns:
         One reply per scene, in scene order.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-    saved = [Reply.model_validate_json(line) for line in lines]
-    # A cut-off or invalid reply is a result; only a failed connection is worth asking again.
-    done = {(r.scene, r.digest, r.request_sha): r for r in saved if r.problem != "http_error"}
+    done = finished_replies(scenes, model, digest, path, repetition=repetition, thinks=thinks)
     replies = []
     for scene in scenes:
-        reply = done.get((scene.key, digest, request_sha(build_request(scene, model))))
+        reply = done.get(scene.key)
         if reply is None:
-            reply = play(scene, model, digest, client)
-            with path.open("a", encoding="utf-8", newline="\n") as handle:
-                handle.write(reply.model_dump_json() + "\n")
+            reply = play(scene, model, digest, client, repetition=repetition, thinks=thinks)
+            append_row(path, reply)
         replies.append(reply)
     return replies

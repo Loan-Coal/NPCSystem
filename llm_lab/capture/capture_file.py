@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-PLAYER_PREFIX = "player_lab_"
+_CASE_PLAYER = re.compile(r"player_[0-9a-f]{10}\b")  # Ids made by evals/preconditions.py:player_for_case.
 _CONTEXT_LINE = "CONTEXT="
 
 
@@ -75,13 +75,13 @@ def check_clean(call: CapturedCall) -> None:
     Args:
         call: The call to check.
     Raises:
-        CaptureError: If the prompt holds earlier chat or names another lab player.
+        CaptureError: If the prompt holds earlier chat or names another case's player.
     """
     if call.context().get("recent_session_turns"):
         raise CaptureError(f"{call.key}: the prompt contains earlier chat")
-    others = set(re.findall(rf"{PLAYER_PREFIX}\d+", call.prompt)) - {call.player_id}
+    others = set(_CASE_PLAYER.findall(call.prompt)) - {call.player_id}
     if others:
-        raise CaptureError(f"{call.key}: the prompt names other lab players: {', '.join(sorted(others))}")
+        raise CaptureError(f"{call.key}: the prompt names the players of other cases: {', '.join(sorted(others))}")
 
 
 def build_capture(

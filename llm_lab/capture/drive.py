@@ -6,8 +6,8 @@ Purpose: Say each eval case's player line to the engine once, as a stranger, and
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Sequence
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,10 +15,13 @@ import httpx
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-from llm_lab.capture.capture_file import PLAYER_PREFIX, CapturedCall, CaptureError, check_clean
+from llm_lab.capture.capture_file import CapturedCall, CaptureError, check_clean
 from llm_lab.capture.recorder import Recorder
 
-_CHARACTERS = "/v1/graph/nodes/Character"
+# The modules in evals/ import each other by bare name, so that folder must be importable.
+sys.path.append(str(Path(__file__).resolve().parents[2] / "evals"))
+
+from preconditions import PreconditionError, ensure_player_node, npc_exists, player_for_case  # noqa: E402
 
 
 class Case(BaseModel):
@@ -69,42 +72,28 @@ def capture_cases(
     """
     captured = []
     skipped = []
-    for number, case in enumerate(cases, 1):
-        if engine.get(f"{_CHARACTERS}/{case.npc_id}").status_code == httpx.codes.NOT_FOUND:
+    for case in cases:
+        if not npc_exists(engine, "", case.npc_id):
             skipped.append(case.key)
             continue
-        # The id is part of the prompt, so it must not hint at what the case tests.
-        player_id = f"{PLAYER_PREFIX}{number:03}"
-        _post(engine, case.key, _CHARACTERS, {"properties": _player(player_id)})
+        player_id = player_for_case(case.key)
+        try:
+            ensure_player_node(engine, "", player_id)
+        except PreconditionError as error:
+            raise CaptureError(f"{case.key}: {error}") from error
         recorder.take()
-        reply = _post(engine, case.key, "/v1/dialogue", {
+        response = engine.post("/v1/dialogue", json={
             "player_id": player_id, "npc_id": case.npc_id, "player_message": case.player_message,
         })
+        if response.is_error:
+            raise CaptureError(f"{case.key}: the engine answered {response.status_code}: {response.text[:300]}")
         bodies = recorder.take()
         if len(bodies) != 1:
             raise CaptureError(f"{case.key}: expected one LLM request, the engine sent {len(bodies)} LLM requests")
-        level = reply.get("data", {}).get("degradation_level")
+        level = response.json().get("data", {}).get("degradation_level")
         if level != "full":
             raise CaptureError(f"{case.key}: the engine answered at level {level!r}, not 'full'")
         call = CapturedCall(**case.model_dump(), player_id=player_id, prompt=bodies[0]["prompt"])
         check_clean(call)
         captured.append((call, bodies[0]))
     return captured, skipped
-
-
-def _post(engine: httpx.Client, key: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
-    response = engine.post(path, json=body)
-    if response.is_error:
-        raise CaptureError(f"{key}: POST {path} answered {response.status_code}: {response.text[:300]}")
-    return dict(response.json())
-
-
-def _player(player_id: str) -> dict[str, Any]:
-    """Return a stranger with the same traits the eval harness gives its player."""
-    now = datetime.now(timezone.utc).isoformat()
-    return {
-        "id": player_id, "name": player_id, "archetype": "player", "biography": "The player character.",
-        "is_player": True, "is_active": True, "gossipy": 50, "credulity": 50, "honesty": 50,
-        "current_mood": "neutral", "voice_descriptor": None,
-        "created_at": now, "updated_at": now, "last_graph_updated_at": now,
-    }

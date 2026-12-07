@@ -18,12 +18,12 @@ from llm_lab.capture.capture_file import write_capture
 _SHARED = {"model": "qwen2.5:7b", "system": "rules", "options": {"seed": 1}}
 
 
-def _prompt(player: str = "player_lab_001", **context: Any) -> str:
+def _prompt(player: str = "player_00000000aa", **context: Any) -> str:
     full = {"npc": {"id": "mira"}, "recent_session_turns": [], "retrieved_context": [{"id": "inn"}], **context}
     return f"NPC_ID=mira\nPLAYER_ID={player}\nCONTEXT={json.dumps(full)}\nECHO_GUARD=x\n"
 
 
-def _call(prompt: str, key: str = "case_a", player: str = "player_lab_001") -> CapturedCall:
+def _call(prompt: str, key: str = "case_a", player: str = "player_00000000aa") -> CapturedCall:
     return CapturedCall(key=key, npc_id="mira", player_id=player, player_message="Hello", prompt=prompt)
 
 
@@ -79,6 +79,6 @@ def test_earlier_chat_in_the_prompt_is_refused() -> None:
         check_clean(_call(_prompt(recent_session_turns=["player: hi"])))
 
 
-def test_another_lab_player_in_the_prompt_is_refused() -> None:
-    with pytest.raises(CaptureError, match="player_lab_002"):
-        check_clean(_call(_prompt(retrieved_context=[{"id": "player_lab_002"}])))
+def test_another_case_player_in_the_prompt_is_refused() -> None:
+    with pytest.raises(CaptureError, match="player_00000000bb"):
+        check_clean(_call(_prompt(retrieved_context=[{"id": "player_00000000bb"}])))

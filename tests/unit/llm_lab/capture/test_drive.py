@@ -15,7 +15,7 @@ import httpx
 import pytest
 
 from llm_lab.capture.capture_file import CaptureError
-from llm_lab.capture.drive import Case, capture_cases, load_cases
+from llm_lab.capture.drive import Case, capture_cases, load_cases, player_for_case
 from llm_lab.capture.recorder import Recorder
 
 _FORMAT = {"properties": {"npc_response": {}}}
@@ -57,9 +57,10 @@ def _case(key: str, npc_id: str = "mira") -> Case:
     return Case(key=key, npc_id=npc_id, player_message="Hello")
 
 
-def test_every_case_gets_its_own_neutral_player() -> None:
+def test_every_case_talks_as_the_eval_harness_player_for_that_case() -> None:
     captured, skipped, engine = _run([_case("case_a"), _case("case_b")])
-    assert engine.players == ["player_lab_001", "player_lab_002"]
+    assert engine.players == [player_for_case("case_a"), player_for_case("case_b")]
+    assert len(set(engine.players)) == 2
     assert [call.key for call, _ in captured] == ["case_a", "case_b"]
     assert skipped == []
 
@@ -85,7 +86,7 @@ def test_requests_left_over_from_startup_are_not_mixed_into_a_case() -> None:
     recorder.answer({"prompt": "warm-up"})
     with httpx.Client(base_url="http://engine", transport=httpx.MockTransport(_Engine(recorder))) as client:
         captured, _ = capture_cases(client, recorder, [_case("case_a")])
-    assert captured[0][1]["prompt"].startswith("PLAYER_ID=player_lab_001")
+    assert f"PLAYER_ID={player_for_case('case_a')}" in captured[0][1]["prompt"]
 
 
 @pytest.fixture()
