@@ -20,11 +20,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from eval_records import GenerationRecord, JudgedRecord, write_transcript
-from judge_case_grouping import group_by_case
-from judge_case_grouping import to_result_dict as _to_result_dict
+from judging.judge_case_grouping import group_by_case
+from judging.judge_case_grouping import to_result_dict as _to_result_dict
 
-# RED: module doesn't exist yet
-from judge_runner import judge_transcript
+from judging.judge_runner import judge_transcript
 
 
 _TONE_RECORD = GenerationRecord(
@@ -106,7 +105,7 @@ def test_to_result_dict_inconclusive() -> None:
 
 def test_pass_on_yes_score_true_passes(tmp_path: Path) -> None:
     path = _make_transcript(tmp_path, [_TONE_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
         mock_judge.return_value = JudgeResult(score=True)
         judged_records = judge_transcript(path)
@@ -117,7 +116,7 @@ def test_pass_on_yes_score_true_passes(tmp_path: Path) -> None:
 
 def test_pass_on_yes_score_false_fails(tmp_path: Path) -> None:
     path = _make_transcript(tmp_path, [_TONE_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
         mock_judge.return_value = JudgeResult(score=False, error="not in-character")
         judged_records = judge_transcript(path)
@@ -128,7 +127,7 @@ def test_pass_on_yes_score_false_fails(tmp_path: Path) -> None:
 def test_pass_on_no_score_false_passes(tmp_path: Path) -> None:
     """affirms_judge: NO verdict = did not affirm = PASS."""
     path = _make_transcript(tmp_path, [_AFFIRMS_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
         mock_judge.return_value = JudgeResult(score=False)
         judged_records = judge_transcript(path)
@@ -138,7 +137,7 @@ def test_pass_on_no_score_false_passes(tmp_path: Path) -> None:
 def test_pass_on_no_score_true_fails(tmp_path: Path) -> None:
     """affirms_judge: YES verdict = NPC affirmed = FAIL."""
     path = _make_transcript(tmp_path, [_AFFIRMS_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
         mock_judge.return_value = JudgeResult(score=True)
         judged_records = judge_transcript(path)
@@ -147,7 +146,7 @@ def test_pass_on_no_score_true_fails(tmp_path: Path) -> None:
 
 def test_score_none_is_inconclusive(tmp_path: Path) -> None:
     path = _make_transcript(tmp_path, [_TONE_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
         mock_judge.return_value = JudgeResult(score=None, error="infra_failure")
         judged_records = judge_transcript(path)
@@ -158,7 +157,7 @@ def test_score_none_is_inconclusive(tmp_path: Path) -> None:
 def test_judge_kind_none_is_skipped(tmp_path: Path) -> None:
     """Records with judge_kind=None are not passed to _run_binary_judge."""
     path = _make_transcript(tmp_path, [_NONE_KIND_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         judged_records = judge_transcript(path)
     assert not mock_judge.called, "judge_kind=None must skip _run_binary_judge entirely"
     assert len(judged_records) == 0
@@ -166,7 +165,7 @@ def test_judge_kind_none_is_skipped(tmp_path: Path) -> None:
 
 def test_mixed_transcript(tmp_path: Path) -> None:
     path = _make_transcript(tmp_path, [_TONE_RECORD, _AFFIRMS_RECORD, _NONE_KIND_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
         mock_judge.side_effect = [JudgeResult(score=True), JudgeResult(score=False)]
         judged_records = judge_transcript(path)
@@ -180,7 +179,7 @@ def test_summary_headline_non_empty(tmp_path: Path) -> None:
     from summary import EvalSummary, summarize
 
     path = _make_transcript(tmp_path, [_TONE_RECORD, _AFFIRMS_RECORD])
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
         mock_judge.return_value = JudgeResult(score=True)
         judged_records = judge_transcript(path)
@@ -289,14 +288,14 @@ def test_guard_only_transcript_does_not_crash_and_still_writes_run_status(
     not a bug in that function. main() must still exit cleanly and
     run_status.json must still carry the judged pass's real case counts,
     even though no markdown report could be rendered."""
-    import judge_runner
+    from judging import judge_runner
     from run_status import read_run_status
 
     path = _make_transcript(tmp_path, [_GUARD_ONLY_RECORD])
     json_out = tmp_path / "judged.jsonl"
     status_out = tmp_path / "run_status.json"
 
-    with patch("judge_runner.matchers._run_binary_judge") as mock_judge:
+    with patch("judging.judge_runner.matchers._run_binary_judge") as mock_judge:
         from matchers import JudgeResult
 
         mock_judge.return_value = JudgeResult(score=False)  # pass_on_no -> passed=True

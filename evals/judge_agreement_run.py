@@ -24,7 +24,7 @@ from typing import Any, Callable
 
 import httpx
 
-import judge_config
+from judging import judge_config
 from check_judge_agreement import (
     AgreementReport,
     JudgeInfraAbortError,

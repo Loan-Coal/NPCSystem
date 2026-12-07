@@ -27,8 +27,8 @@ import json
 from pathlib import Path
 
 from eval_records import GenerationRecord, write_generation_dir
-from judge_panel import PanelScoredRecord, PanelVerdict
-from judge_panel_runner import (
+from judging.judge_panel import PanelScoredRecord, PanelVerdict
+from judging.judge_panel_runner import (
     _panel_fail_votes,
     _score_record_panel,
     judge_transcript_panel,

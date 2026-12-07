@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING
 from calibration import run_calibration
 from calibration_records import LABELS_FILE, CalibrationLabel, read_calibration_labels
 from eval_records import read_transcript
-from judge_identity import resolve_judge_identity
+from judging.judge_identity import resolve_judge_identity
 from stats.latency_stats import latency_summary
 from retrieval_eval.retrieval_summary import RETRIEVAL_METRICS_FILE
 from run_status import RunStatus, read_run_status

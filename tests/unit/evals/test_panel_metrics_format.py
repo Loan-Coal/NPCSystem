@@ -15,7 +15,7 @@ Used by: make test (pytest discovery)
 
 from __future__ import annotations
 
-from judge_panel import AgreementResult
+from judging.judge_panel import AgreementResult
 from stats.kappa_stats import KappaResult
 from stats.panel_metrics import CriterionAgreement, PanelMetrics, RepeatFlipResult
 from stats.panel_metrics_format import console_lines, markdown_rows

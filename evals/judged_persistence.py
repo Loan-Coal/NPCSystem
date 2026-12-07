@@ -28,8 +28,8 @@ from pathlib import Path
 from typing import Sequence
 
 from eval_records import GenerationRecord, JudgedRecord
-from judge_case_grouping import case_id_from_record_id
-from judge_panel import PanelScoredRecord
+from judging.judge_case_grouping import case_id_from_record_id
+from judging.judge_panel import PanelScoredRecord
 
 _JSONL_ENCODING: str = "utf-8"
 

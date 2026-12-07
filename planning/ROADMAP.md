@@ -3516,7 +3516,7 @@ Done when:
 
 LOC: about +16 non-test (two package docstrings). ✅ AUTO (T36.4, 2026-12-07)
 
-- [ ] **T36.5a** Move the judge modules into `evals/judging/`
+- [x] **T36.5a** Move the judge modules into `evals/judging/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329
 Files: `git mv` into a new `evals/judging/`, each only if it exists and is not run as a script:
 `judge_case_grouping.py`, `judge_config.py`, `judge_identity.py`, `judge_panel.py`, `judge_panel_runner.py`,
@@ -3540,7 +3540,7 @@ Done when:
 - `git ls-files evals/judging/` lists the moved files and `__init__.py`;
 - `make check` is green.
 
-LOC: about +8 non-test.
+LOC: about +8 non-test. ✅ AUTO (T36.5a, 2026-12-07)
 
 - [ ] **T36.5b** Move the verdict and criteria modules into `evals/judging/`
 Pre-approved: file-deletion · owner 2026-11-17 · DEC-329

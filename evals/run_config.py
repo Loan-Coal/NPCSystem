@@ -32,7 +32,7 @@ from typing import Any, Callable
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-import judge_config as _judge_config
+from judging import judge_config as _judge_config
 from _run_config_hashing import (
     ENGINE_PROMPT_DIRS,
     GoldenSetVersionError,

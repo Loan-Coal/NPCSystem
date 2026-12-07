@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 
 from eval_records import GenerationRecord, JudgedRecord
-from judge_panel import PanelScoredRecord, PanelVerdict
+from judging.judge_panel import PanelScoredRecord, PanelVerdict
 from judged_persistence import (
     consensus_rows,
     judged_rows,

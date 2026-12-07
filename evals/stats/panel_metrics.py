@@ -33,7 +33,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Sequence
 
-from judge_panel import AgreementResult, PanelScoredRecord, pairwise_agreement
+from judging.judge_panel import AgreementResult, PanelScoredRecord, pairwise_agreement
 from judged_persistence import apply_polarity
 from stats.kappa_stats import KappaResult, bootstrap_kappa_ci, fleiss_kappa, rateable
 

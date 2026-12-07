@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Callable, Sequence
 
 from eval_records import GenerationRecord
-from judge_config import DEFAULT_PANEL_MODELS
+from judging.judge_config import DEFAULT_PANEL_MODELS
 from matchers import JudgeResult, _run_binary_judge
 from stats.rate_stats import wilson_interval
 

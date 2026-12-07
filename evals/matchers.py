@@ -40,7 +40,7 @@ from typing import Any, Callable
 import httpx
 import yaml
 
-import judge_config
+from judging import judge_config
 from keyword_matching import contains_keyword
 
 

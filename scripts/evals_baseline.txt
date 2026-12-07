@@ -11,8 +11,8 @@ R002|evals/criteria_replay.py
 R002|evals/deterministic_pass.py
 R002|evals/deterministic_verdicts.py
 R002|evals/generate_runner.py
-R002|evals/judge_run_artifacts.py
-R002|evals/judge_runner.py
+R002|evals/judging/judge_run_artifacts.py
+R002|evals/judging/judge_runner.py
 R002|evals/retrieval_eval/retrieval_runner.py
 R002|evals/runner.py
 R002|evals/sequences/sequence_rates.py

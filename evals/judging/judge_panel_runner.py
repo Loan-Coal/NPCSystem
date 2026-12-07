@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from eval_records import GenerationRecord, JudgedRecord, read_transcript
-from judge_panel import (
+from judging.judge_panel import (
     PanelScoredRecord,
     PanelVerdict,
     _default_judge_fn,

@@ -17,8 +17,8 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
-import judge_panel
-import judge_runner
+from judging import judge_panel
+from judging import judge_runner
 from eval_records import GenerationRecord, write_generation_dir
 from matchers import JudgeResult
 

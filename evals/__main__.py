@@ -77,7 +77,7 @@ VERBS: dict[str, VerbTarget] = {
         "Run the generation pass (--profiles a,b for paired A/B arms in one run).",
     ),
     "judge": VerbTarget(
-        "judge_runner", "main", "Score a cached transcript with the LLM judge."
+        "judging.judge_runner", "main", "Score a cached transcript with the LLM judge."
     ),
     "score": VerbTarget(
         "deterministic_pass", "main", "Deterministic graph scorers over a transcript (no LLM)."

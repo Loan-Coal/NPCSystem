@@ -18,8 +18,8 @@ from pathlib import Path
 import pytest
 
 # evals/ is on pytest's pythonpath via pyproject.
-import judge_config
-from judge_config import (
+from judging import judge_config
+from judging.judge_config import (
     JudgeModelCollisionError,
     discover_generation_models,
     resolve_judge_model,

@@ -15,7 +15,7 @@ import logging
 
 import pytest
 
-from judge_config import (
+from judging.judge_config import (
     DEFAULT_PANEL_MODELS,
     JudgeModelCollisionError,
     resolve_judge_panel,
