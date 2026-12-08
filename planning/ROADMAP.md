@@ -5169,7 +5169,7 @@ Done when: the integration test proves three tellers give the two newest account
 to the NPC's own is left out, and `firsthand` is true for a witness and false for a listener; `make check` is green.
 LOC: about +20 non-test. ✅ AUTO (T44.2, 2026-12-07)
 
-- [ ] **T44.3** The prompt shows other people's versions and says to believe your own
+- [x] **T44.3** The prompt shows other people's versions and says to believe your own
 Files: `src/npc_engine/engines/dialogue/prompt_builder.py`; `src/npc_engine/prompts/dialogue/system_v1.yaml` (Rule 5);
 `src/npc_engine/engines/dialogue/llm_config.yaml` (prompt version); `src/npc_engine/config_prompt_window.py`
 (`SYSTEM_PROMPT_TOKEN_RESERVE`); tests `tests/unit/evals/test_run_config_hashing.py`,

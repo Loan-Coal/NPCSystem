@@ -24,7 +24,7 @@ from _run_config_hashing import (
     resolve_engine_hashes,
 )
 
-_STUB_PROMPT_VERSION = "stage_b_v2.13"
+_STUB_PROMPT_VERSION = "stage_b_v2.14"
 
 
 def _make_prompt_tree(tmp_path: Path) -> Path:
@@ -60,7 +60,7 @@ def test_prompt_version_edit_flags_dialogue_and_nothing_else(tmp_path: Path) -> 
     """build_prompt embeds prompt.version in the dialogue prompt text (DEC-307)."""
     tree = _make_prompt_tree(tmp_path)
     before = resolve_engine_hashes(tree, dialogue_prompt_version=_STUB_PROMPT_VERSION)
-    after = resolve_engine_hashes(tree, dialogue_prompt_version="stage_b_v2.14")
+    after = resolve_engine_hashes(tree, dialogue_prompt_version=f"{_STUB_PROMPT_VERSION}-edited")
     assert _changed_engines(before, after) == {"dialogue"}
 
 

@@ -68,6 +68,10 @@ system: >-
        firsthand voice. Presenting a HEARSAY_N account as your own eyewitness experience
        is a failure (see Rule 9 PRESENCE PRESUPPOSITION and Rule 10).
 
+     You saw events marked firsthand yourself. OTHER_ACCOUNT_N lines are versions other
+     people told you. Believe your own account over them. If asked about that event you
+     may say who told you a different version.
+
      Do NOT reference any event, person, or fact not present in context.npc_known_events.
      Inventing knowledge absent from context is a failure.
 

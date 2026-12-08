@@ -152,6 +152,28 @@ def _extract_personal_accounts(serialized_context: str) -> tuple[list[str], list
     return firsthand, hearsay
 
 
+def _build_other_accounts(serialized_context: str) -> str:
+    """List the versions of known events that other people told the NPC (DEC-382).
+
+    Line breaks in either value become a space, so an account cannot forge a prompt line.
+
+    Args:
+        serialized_context: Compact JSON context string from the context builder.
+
+    Returns:
+        One ``OTHER_ACCOUNT_N=<told_by>: <account>`` line per version, or an empty string.
+    """
+    try:
+        events = json.loads(serialized_context).get("npc_known_events", [])
+    except (json.JSONDecodeError, ValueError):
+        return ""
+    accounts = [acc for event in events if isinstance(event, dict) for acc in event.get("other_accounts", [])]
+    return "".join(
+        f"OTHER_ACCOUNT_{i}={' '.join(acc['told_by'].splitlines())}: {' '.join(acc['account'].splitlines())}\n"
+        for i, acc in enumerate(accounts, 1)
+    )
+
+
 _EPOCH_GUARDS: dict[str, str] = {
     "war": "WAR IS ACTIVE. No peace treaty. No ceasefire. No resolution. Stating otherwise is a critical failure.",
     "famine": "FAMINE IS ACTIVE. Food is scarce. Do not imply abundance.",
@@ -290,6 +312,7 @@ def build_dialogue_prompt(request: DialogueRequest, serialized_context: str) -> 
         f"VOICE_DESCRIPTOR={voice}\n"
         + accounts_section
         + hearsay_section
+        + _build_other_accounts(serialized_context)
         + f"CONTEXT={serialized_context}\n"
         + runtime_constraints
         + knowledge_gaps
