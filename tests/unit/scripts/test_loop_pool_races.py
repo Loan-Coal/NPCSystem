@@ -183,3 +183,25 @@ wait
     for entry in entries:
         i = re.search(r"title-(\d+)", entry.splitlines()[0]).group(1)  # type: ignore[union-attr]
         assert entry.splitlines()[2:] == [f"detail-{i}-{j}" for j in range(1, 41)], entry[:200]
+
+
+@pytest.mark.parametrize(("stack", "t2_pid", "gpu", "started"), [
+    ("0", "", "free", True),
+    ("1", "", "free", True),
+    ("0", "123", "free", False),  # never beside a running slow gate
+    ("1", "", "busy", False),  # an eval-stack task needs the shared GPU
+])
+def test_an_exclusive_task_starts_without_a_slow_gate_first(
+        tmp_path: Path, stack: str, t2_pid: str, gpu: str, started: bool) -> None:
+    """DEC-412: landings since the last slow gate (T2) no longer force one before an exclusive task."""
+    out = _bash(_PRELUDE + r"""
+cursor() { echo "PHASE=P TASK=P.1 EXCLUSIVE=1 STACK=$STACK"; }
+owner_run_gate() { return 0; }
+compat_gpu_lock_try() { [ "$GPU" = "free" ]; }
+start_t2() { echo "T2 started"; }
+start_worker() { echo "STARTED $3"; }
+WORKERS=3; LANDINGS_SINCE_T2=3; T2_PID="$T2"
+dispatch_ready; echo "landings=$LANDINGS_SINCE_T2"
+""", tmp_path, STACK=stack, T2=t2_pid, GPU=gpu)
+    assert ("STARTED P.1" in out) is started, out
+    assert "T2 started" not in out and "landings=3" in out, out

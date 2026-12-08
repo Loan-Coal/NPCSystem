@@ -74,8 +74,8 @@ bash scripts/expand_loop.sh --status                  # queue, what could start,
   (`make check-fast` + `make test`) and fast-forwards the loop branch. Failed tests are rerun
   alone once. A conflict or a red gate sends the task back, starting from its failed commit with the
   failure text. LOC growth never blocks; each change is a row in `planning/loc_log.csv` (DEC-379).
-- **The slow tier** (`make check` + `make test-integration-fresh`) runs every `T2_EVERY` landings,
-  before each exclusive task, and at the end, in the background. Red freezes landings and
+- **The slow tier** (`make check` + `make test-integration-fresh`) runs every `T2_EVERY` landings
+  and at the end, in the background (DEC-412). An exclusive task waits while it runs. Red freezes landings and
   lists the suspect commits in the morning report. Integration tests that skipped are red too
   (DEC-387), so Docker must stay up: the loop starts it at launch, or refuses to run.
 - **Failures block dependents, not the night**, up to `MAX_BLOCKED_TASKS`. An edit to a frozen path blocks its

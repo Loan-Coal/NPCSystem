@@ -79,8 +79,8 @@ export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
 WORKERS="${WORKERS:-1}"
 # pytest-xdist workers per worker's `make` runs: N workers x `auto` oversubscribes the box.
 WORKER_PYTEST_WORKERS="${WORKER_PYTEST_WORKERS:-2}"
-# The slow tier (make check + test-integration) runs after this many landings, before every
-# exclusive task, and at the end of the run.
+# The slow tier (make check + test-integration) runs after this many landings and at the end
+# of the run, never just because an exclusive task is next (DEC-412).
 T2_EVERY="${T2_EVERY:-8}"
 # Caps on the two integrator gates; a hung test must not stall the night (rc 124 = red).
 T1_TIMEOUT_SECS="${T1_TIMEOUT_SECS:-2700}"

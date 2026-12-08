@@ -183,18 +183,19 @@ resume_interrupted; echo "resumed=$? gpu=${GPU_TASK:-}"; wait
 @pytest.mark.parametrize(("gpu", "landed", "wait_secs", "expected"), [
     ("free", "0", "60", ["resumed=0 gpu=P.1", "note=[]", "left=0 running=P.1"]),
     ("busy", "0", "60", ["resumed=1 gpu=", "left=1 running="]),
-    ("free", "2", "60", ["T2 STARTED", "resumed=1 gpu=", "left=1 running="]),
+    ("free", "2", "60", ["resumed=0 gpu=P.1", "note=[]", "left=0 running=P.1"]),  # DEC-412: no T2 first
     ("busy", "0", "-1", ["resumed=0 gpu=", "left=0 running="]),
 ])
 def test_an_eval_stack_task_resumes_alone_and_never_blocks_the_scheduler(
         tmp_path: Path, gpu: str, landed: str, wait_secs: str, expected: list[str]) -> None:
-    """Busy GPU or an owed slow gate: the record waits for the next poll, up to the lock timeout."""
+    """Busy GPU: the record waits for the next poll, up to the lock timeout. Landings never delay it."""
     repo, base = _interrupted_worktree(tmp_path)
     script = _STACK_RESUME.replace("WORKERS=2\n", f"WORKERS=2; GPU_LOCK_WAIT_SECS={wait_secs}\n")
     out = _bash(script, tmp_path, TMP_REPO=repo.as_posix(), RECORD=f"P P.1 {_SESSION} {base} 1",
                 ROADMAP_FILE=(repo / "ROADMAP.md").as_posix(), GPU=gpu, LANDED=landed)
     assert all(text in out for text in expected), out
     assert ("RUN " in out) == ("note=[]" in expected), out
+    assert "T2 STARTED" not in out, out
 
 
 def test_nothing_is_dispatched_while_an_interrupted_stack_task_waits(tmp_path: Path) -> None:

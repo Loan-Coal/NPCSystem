@@ -12,7 +12,7 @@
 #   reap_workers ──► LAND_QUEUE ──► land_next: loop_integrate.py (detached HEAD in the
 #                                   -int worktree: cherry-pick + tick + issue ids)
 #                                   ──► gate_t1 ──► git merge --ff-only (the loop branch)
-#   every T2_EVERY landings, and before an exclusive task: start_t2 (make check +
+#   every T2_EVERY landings, and at the end of the run (DEC-412): start_t2 (make check +
 #   test-integration on a fixed sha, in the background; landings pause meanwhile).
 #
 # THE INVARIANT IS UNCHANGED: progress lives only as ticks on the loop branch, and each
@@ -173,9 +173,8 @@ resume_interrupted() {
       log "cannot continue the interrupted session of $task; it starts fresh"; rm -f "$f"; continue
     fi
     if [ "$stack" = "1" ]; then
-      # As in dispatch_ready: no slow gate beside it, none owed, and the shared GPU in hand.
+      # As in dispatch_ready: no slow gate beside it, and the shared GPU in hand.
       [ -z "$T2_PID" ] || return 1
-      if [ "$LANDINGS_SINCE_T2" -gt 0 ]; then start_t2; return 1; fi
       if ! compat_gpu_lock_try "npcsystem-$task"; then
         : "${GPU_WAIT_SINCE:=$(date +%s)}"
         [ $(( $(date +%s) - GPU_WAIT_SINCE )) -gt "$GPU_LOCK_WAIT_SECS" ] || return 1
@@ -532,10 +531,9 @@ dispatch_ready() {
     stack="$(echo "$line" | sed -n 's/.*STACK=\([01]\).*/\1/p')"
     [ -n "$task" ] || continue
     if [ "$excl" = "1" ]; then
-      # An exclusive task (a ledger, a phase's last task, the eval stack) runs on a quiet,
-      # slow-gated tree: nothing running, no T2 running, no landing since the last T2.
+      # An exclusive task (a ledger, a phase's last task, the eval stack) runs on a quiet
+      # tree: nothing running, no T2 running. Landings since the last T2 do not delay it (DEC-412).
       [ -n "$T2_PID" ] && return 0
-      if [ "$LANDINGS_SINCE_T2" -gt 0 ]; then start_t2; return 0; fi
       # Only a task that drives the eval stack (Ollama) holds the shared GPU, else retry at the
       # next poll. A ledger-only exclusive task never touches the GPU, so AssetLab keeps running.
       if [ "$stack" = "1" ]; then
