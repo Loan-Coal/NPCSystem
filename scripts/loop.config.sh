@@ -76,7 +76,7 @@ export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1
 # ── parallel pool (DEC-372) ───────────────────────────────────────────────────────────
 # Workers implementing tasks at once, each in its own worktree <repo>-w<k> with its own
 # .venv; the integrator lands them one at a time from <repo>-int. 1 = the serial loop.
-WORKERS="${WORKERS:-1}"
+WORKERS="${WORKERS:-3}"
 # pytest-xdist workers per worker's `make` runs: N workers x `auto` oversubscribes the box.
 WORKER_PYTEST_WORKERS="${WORKER_PYTEST_WORKERS:-2}"
 # The slow tier (make check + test-integration) runs after this many landings and at the end

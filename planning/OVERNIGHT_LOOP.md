@@ -48,12 +48,11 @@ the `claude` login has expired (ISSUE-396) or the last slow gate was red (ISSUE-
 a later night, bring the worktree's branch up to date (`git merge` or `git rebase` onto the
 work branch) and re-run `make check` there.
 
-Then widen: `--max-phases 1`, then a real night, then more workers:
+Then widen: `--max-phases 1`, then a real night. Three workers run by default (`--workers N` changes it):
 
 ```bash
 bash scripts/expand_loop.sh --start-at 20:00 --stop-at 08:00
-bash scripts/expand_loop.sh --workers 3 --dry-run     # print the dispatch schedule only
-bash scripts/expand_loop.sh --workers 3 --stop-at 08:00
+bash scripts/expand_loop.sh --dry-run                 # print the dispatch schedule only
 bash scripts/expand_loop.sh --status                  # queue, what could start, pool branches
 ```
 
@@ -245,7 +244,7 @@ control-only (act and exit): `--pause` · `--resume` · `--pause-status` · `--s
 
 | Knob | Default | Meaning |
 |---|---|---|
-| `WORKERS` | 1 | tasks implemented at once |
+| `WORKERS` | 3 | tasks implemented at once |
 | `T2_EVERY` | 8 | landings between slow-tier runs |
 | `MAX_LAND_ATTEMPTS` | 2 | reruns of a task whose landing conflicts or whose T1 gate is red |
 | `MAX_BLOCKED_TASKS` | 4 | blocked tasks in one run before the night halts |

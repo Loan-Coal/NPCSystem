@@ -68,9 +68,9 @@
 #   bash scripts/expand_loop.sh --max-phases 1
 #   bash scripts/expand_loop.sh --start-at 20:00 --stop-at 08:00
 #   bash scripts/expand_loop.sh --stop-at none           # run the queue out, any hour
-#   bash scripts/expand_loop.sh --dry-run                # no model calls at all
-#   bash scripts/expand_loop.sh --workers 3              # three tasks at once (DEC-372)
-#   bash scripts/expand_loop.sh --workers 3 --dry-run    # print the dispatch schedule only
+#   bash scripts/expand_loop.sh --dry-run                # the dispatch schedule, no model calls at all
+#   bash scripts/expand_loop.sh                          # a night: up to three tasks at once (DEC-372)
+#   bash scripts/expand_loop.sh --workers 1              # one task at a time
 #   bash scripts/expand_loop.sh --status                 # queue, what may start now, pool branches
 #   bash scripts/expand_loop.sh --ack-red                # start although the last slow gate was red
 #
