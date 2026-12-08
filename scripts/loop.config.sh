@@ -96,8 +96,13 @@ MAX_BLOCKED_TASKS="${MAX_BLOCKED_TASKS:-4}"
 # Sibling worktrees the owner works in while the loop runs (space-separated folder names): the
 # leak guard skips them, so a task that writes there by mistake goes unnoticed (DEC-388).
 GUARD_IGNORE_NAMES="${GUARD_IGNORE_NAMES-NPCSystem-llm-lab}"
-# Interpreter that creates a pool worktree's .venv.
-POOL_BOOTSTRAP_PYTHON="${POOL_BOOTSTRAP_PYTHON:-python}"
+# Interpreter that creates a pool worktree's .venv: the loop worktree's own, which preflight has checked.
+# A bare `python` depends on the shell; an Anaconda prompt gave 3.13, which pyproject.toml refuses.
+if [ -z "${POOL_BOOTSTRAP_PYTHON:-}" ]; then
+  POOL_BOOTSTRAP_PYTHON="$REPO_ROOT/.venv/Scripts/python.exe"
+  [ -x "$POOL_BOOTSTRAP_PYTHON" ] || POOL_BOOTSTRAP_PYTHON="$REPO_ROOT/.venv/bin/python"
+  [ -x "$POOL_BOOTSTRAP_PYTHON" ] || POOL_BOOTSTRAP_PYTHON="python"
+fi
 
 # ── tolerances ────────────────────────────────────────────────────────────────────────
 SOFT_REVIEW_ENABLED="${SOFT_REVIEW_ENABLED:-1}"
