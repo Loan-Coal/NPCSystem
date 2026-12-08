@@ -146,7 +146,7 @@ STOP_EPOCH=""
 
 # Paths that task sessions must never write (DEC-316). Defined here — not in Python — so
 # the running session cannot edit the list it is checked against.
-TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_pool\.sh|loop_integrate\.py|loop_gates\.py|scan_fix_diff\.py|gate_baseline\.py|classify_gate_failure\.py|worktree_guard\.py|quiet_gate\.py|loop_usage\.py|_roadmap_cursor_core\.py|_roadmap_dag\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-(next|resume)\.md$|\.claude/settings)'
+TASK_FROZEN_RE='^(evals/calibration/|evals/generations/k3_73e6c36/|scripts/(expand_loop\.sh|loop\.config\.sh|loop_compat\.sh|loop_pool\.sh|loop_integrate\.py|loop_gates\.py|scan_fix_diff\.py|check_commit_msg\.py|gate_baseline\.py|classify_gate_failure\.py|worktree_guard\.py|quiet_gate\.py|loop_usage\.py|_roadmap_cursor_core\.py|_roadmap_dag\.py|roadmap_cursor\.py)$|\.claude/commands/expand-linear-(next|resume)\.md$|\.claude/settings)'
 
 KEEP_SERVICES="${KEEP_SERVICES:-0}"
 

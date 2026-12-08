@@ -192,7 +192,8 @@ Loop-Task: <TASK>
 Loop-Status: TASK_COMPLETE"
 ```
 
-Exactly one commit on `loop/<TASK>`. The trailers are how a restarted driver recognises finished
+Exactly one commit on `loop/<TASK>`. Its message must not credit or name the AI assistant: no co-author
+line, and the word is allowed only in `CLAUDE.md`. Otherwise it does not land. The trailers are how a restarted driver recognises finished
 work. Do not tick the roadmap: the integrator ticks it in the same commit when it lands yours.
 
 ## 7. Finish

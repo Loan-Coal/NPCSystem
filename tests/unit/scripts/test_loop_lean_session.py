@@ -90,6 +90,7 @@ def test_a_worker_session_loads_no_user_settings_mcp_or_extra_tools(tmp_path: Pa
     settings = json.loads(args[args.index("--settings") + 1])
     assert "**/.claude/rules/**" in settings["claudeMdExcludes"], "--setting-sources does not drop the user's rules"
     assert settings["includeGitInstructions"] is False
+    assert settings["attribution"] == {"commit": "", "pr": ""}
     assert "Bash(git push:*)" in settings["permissions"]["deny"]
     assert "--strict-mcp-config" in args
     assert args[args.index("--disallowedTools") + 1] == "Bash(git stash:*)"

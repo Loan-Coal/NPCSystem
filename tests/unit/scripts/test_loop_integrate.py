@@ -130,6 +130,16 @@ def test_worker_commit_touching_a_ledger_is_refused(repo: Path) -> None:
     assert _git(repo, "status", "--porcelain") == ""
 
 
+def test_a_commit_message_that_names_the_assistant_is_refused(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _worker_commit(repo, "P.1", {"src/a.py": "x = 2\n"})
+    _git(repo, "checkout", "-q", "loop/P.1")
+    trailer = "Co-Authored-By: Claude <noreply@example.com>"
+    _git(repo, "commit", "-q", "--amend", "-m", f"feat: P.1 work\n\nLoop-Status: TASK_COMPLETE\n{trailer}")
+    sha = _git(repo, "rev-parse", "HEAD")
+    assert _land(repo, "P.1", sha) == loop_integrate.EXIT_SCOPE
+    assert trailer in capsys.readouterr().err
+
+
 def test_next_issue_id_counts_resolved_ids_too() -> None:
     assert loop_integrate.next_issue_id([ISSUES, RESOLVED]) == 10
 

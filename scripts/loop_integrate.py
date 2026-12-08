@@ -14,7 +14,8 @@ It never moves a branch. It prints ``LANDED=<sha>``; the driver gates that commi
 and only then fast-forwards the loop branch to it. A crash before that leaves the branch as it was.
 
 Exit codes: 0 landed; 1 error; 3 the commit does not apply to the new tip (requeue the task);
-4 the worker touched a ledger file its task does not own (a scope breach: halt the task).
+4 the worker touched a ledger file its task does not own, or its commit message is refused
+(scripts/check_commit_msg.py): a scope breach, halt the task.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "gates"))
 
 from _roadmap_cursor_core import find_task, parse_roadmap, render_marked  # noqa: E402
 from _roadmap_dag import is_exclusive  # noqa: E402
+from check_commit_msg import refused_lines  # noqa: E402
 from check_ledger_ids import declarations  # noqa: E402
 from check_loc_ratchet import LOC_LOG_REL, append_log, count_all  # noqa: E402
 
@@ -159,6 +161,10 @@ def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
     breach = sorted(touched & LEDGER_PATHS)
     if breach and not _owns_ledgers(worktree, task):
         print(f"SCOPE: {task} edited ledger files it does not own: {', '.join(breach)}", file=sys.stderr)
+        return EXIT_SCOPE
+    refused = refused_lines(_git(worktree, "log", "-1", "--format=%B", commit))
+    if refused:
+        print(f"SCOPE: {task}: refused commit message (check_commit_msg.py): {'; '.join(refused)}", file=sys.stderr)
         return EXIT_SCOPE
     loc_before = count_all(worktree)["total"]
     try:

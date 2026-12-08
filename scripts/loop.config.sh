@@ -65,9 +65,9 @@ MODEL="${MODEL:-sonnet}"
 REVIEW_MODEL="${REVIEW_MODEL:-claude-haiku-4-5-20251001}"
 EFFORT="${EFFORT:-medium}"
 # A lean session (DEC-379, DEC-380): no user plugins or hooks, no MCP servers, no Skill or Agent tool.
-# LOOP_SETTINGS drops the user's ~/.claude/rules (--setting-sources does not) and the CLI's git guide
-# (the worker contract has its own). First call: 41.5k tokens with none of this, 11.8k with all of it.
-LOOP_SETTINGS='{"claudeMdExcludes":["**/.claude/rules/**"],"includeGitInstructions":false,"permissions":{"deny":["Bash(git push:*)"]}}'
+# LOOP_SETTINGS drops the user's ~/.claude/rules (--setting-sources does not), the CLI's git guide (the
+# worker contract has its own) and its commit attribution (check_commit_msg.py refuses it). First call: 41.5k tokens with none of this, 11.8k with all of it.
+LOOP_SETTINGS='{"claudeMdExcludes":["**/.claude/rules/**"],"includeGitInstructions":false,"attribution":{"commit":"","pr":""},"permissions":{"deny":["Bash(git push:*)"]}}'
 CLAUDE_LEAN_ARGS=(--setting-sources project,local --strict-mcp-config
                   --tools "Bash,Read,Edit,Write,Glob,Grep" --effort "$EFFORT" --settings "$LOOP_SETTINGS")
 # No auto-memory in loop sessions: it costs 3.6k tokens on every call (DEC-380).

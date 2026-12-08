@@ -1,5 +1,5 @@
 # Pre-commit gates for the NPC Engine.
-#   Install once:  pip install pre-commit && pre-commit install && pre-commit install --hook-type pre-push
+#   Install once:  pip install pre-commit && pre-commit install && pre-commit install --hook-type pre-push && pre-commit install --hook-type commit-msg
 # Fast checks run on `git commit`; the slower mypy ratchet runs on `git push`.
 # These mirror the CI gates so failures surface locally, before CI.
 repos:
@@ -27,6 +27,12 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+
+      - id: check-commit-msg
+        name: commit message does not credit or name the AI assistant
+        entry: python scripts/check_commit_msg.py
+        language: system
+        stages: [commit-msg]
 
       - id: mypy-ratchet
         name: mypy error ratchet (count may not rise)
