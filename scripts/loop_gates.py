@@ -120,6 +120,7 @@ FROZEN_PATH_PREFIXES: tuple[str, ...] = (
     "scripts/classify_gate_failure.py",
     "scripts/gate_baseline.py",
     "scripts/loop_integrate.py",
+    "scripts/graph_integration_tests.py",
     "scripts/loop_usage.py",
     "scripts/quiet_gate.py",
     "scripts/_roadmap_dag.py",

@@ -10104,3 +10104,19 @@ itself.
 - Conflicts in any other file requeue the task, as before.
 
 **Rejected.** *Merging the worker's ledger edits*: parallel workers would pick the same ids, which DEC-372 exists to prevent.
+
+## DEC-415: A graph change also runs its own integration tests at landing
+**Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-412
+
+**Context.** T45.1 changed quest Cypher, passed 1294 unit tests and broke two integration tests. The fast gate (T1) has no Neo4j, so
+those tests skip there, and only the slow gate (T2) would have found it.
+
+**Decision.**
+- When a landing changes `src/npc_engine/graph/**`, T1 also runs the matching `tests/integration/test_*.py` files on the eval stack's
+  Neo4j. `scripts/graph_integration_tests.py` matches them by area word, with a short alias table. Shared graph code runs three files.
+- A failure outside `integration_baseline.txt`, or a timeout, is a red T1 and requeues the task.
+- If the eval stack is down or in use by a task or T2, or every test skips, the landing goes ahead and is flagged. T2 still covers it.
+- T1 never starts or resets the stack, and the app stays out of reach (ISSUE-410).
+
+**Accepted gaps.** An area with no matching file (`graph/group`) runs nothing extra. A break in an area the changed file does not name
+is still found only by T2.

@@ -333,12 +333,85 @@ rerun_failed_tests() {
   flag_for_human "flaky at landing: passed when rerun alone" "${ids[*]}"
 }
 
+# The eval stack's Neo4j: the Makefile's EVAL_NEO4J_URI default (a unit test pins them equal).
+# The graph integration step below never reads the dev or the release stack's address.
+T1_EVAL_NEO4J_URI="${T1_EVAL_NEO4J_URI:-bolt://localhost:7688}"
+GRAPH_TESTS_PY="$REPO_ROOT/scripts/graph_integration_tests.py"
+
+graph_tests_for_landing() {
+  # Prints the tests/integration files covering the graph modules the landed commit (HEAD of the
+  # integrator worktree, against HEAD~1) changed; nothing when it changed none, or none match.
+  local changed=()
+  mapfile -t changed < <(git -C "$INT_WT" diff --name-only HEAD~1 HEAD 2>/dev/null | tr -d '\r')
+  [ "${#changed[@]}" -gt 0 ] || return 0
+  $PY_RUN "$GRAPH_TESTS_PY" select --tests-dir "$INT_WT/tests/integration" "${changed[@]}" | tr -d '\r'
+}
+
+eval_stack_in_use() {
+  # Prints who has the eval stack, or nothing when it is free. An eval-stack task (GPU_TASK) runs
+  # on it while queued landings still land, and the slow gate resets it (T2_PID; landings pause
+  # then, so this is a second line of defence).
+  [ -n "${GPU_TASK:-}" ] && { echo "the eval-stack task ${GPU_TASK}"; return; }
+  [ -n "${T2_PID:-}" ] && echo "the slow gate (T2)"
+  return 0
+}
+
+int_neo4j_run() {
+  # Usage: int_neo4j_run <timeout> <logfile> <cmd...>. Like int_run, but the eval stack's Neo4j
+  # is in reach: NEO4J_* come from the worktree's .env (read as the Makefile's test-integration-fresh
+  # does) inside the child, so the password is in no argument, no log and no echo here. The app
+  # stays out of reach (EVAL_BASE_URL dead, ISSUE-410): tests that drive it skip.
+  local secs="$1" logf="$2"; shift 2
+  compat_run_timeout "$secs" "$logf" bash -c \
+    'cd "$1" && unset ROADMAP_FILE && export PATH="$2" EVAL_BASE_URL=http://127.0.0.1:9 EVAL_NEO4J_URI=bolt://127.0.0.1:9 \
+     && env_value() { sed -n "s/^$1=//p" .env | head -1 | tr -d "\r\""; } \
+     && export NEO4J_URI="$3" NEO4J_USER="$(env_value NEO4J_USER)" NEO4J_PASSWORD="$(env_value NEO4J_PASSWORD)" \
+     && shift 3 && "$@"' \
+    int_neo4j_run "$INT_WT" "$(worker_env_path "$INT_WT")" "$T1_EVAL_NEO4J_URI" "$@"
+}
+
+graph_integration_not_run() {
+  # Usage: graph_integration_not_run <task> <why>. Not red, not blocking: T2 still runs everything.
+  log "T1: graph integration tests not run for $1: $2"
+  flag_for_human "T1: graph integration tests not run for $1" \
+    "$2. The commit landed on the unit gates alone; the slow gate (T2) still covers it."
+}
+
+gate_t1_graph_integration() {
+  # Usage: gate_t1_graph_integration <task> <logfile>. When the landed commit changed graph code,
+  # runs the matching integration files on the eval stack's Neo4j (graph_integration_tests.py picks
+  # them and judges the output). 0 green or not run; 1 red. Not run: no stack to use (a worker or T2
+  # has it, or it is down), or every test skipped. T1 never starts, rebuilds or resets the stack.
+  # A red puts the failed test names in "$logf.test", where requeue_or_block and t1_failure_text
+  # read them; the unit log moves to "$logf.unit". rerun_failed_tests is not used: it has no Neo4j,
+  # so a failed integration test would skip there and look like a pass.
+  local task="$1" logf="$2" tests=() verdict=() rc busy
+  mapfile -t tests < <(graph_tests_for_landing)
+  [ "${#tests[@]}" -gt 0 ] || return 0
+  busy="$(eval_stack_in_use)"
+  [ -z "$busy" ] || { graph_integration_not_run "$task" "the eval stack is in use by $busy"; return 0; }
+  $PY_RUN "$GRAPH_TESTS_PY" probe "$T1_EVAL_NEO4J_URI" \
+    || { graph_integration_not_run "$task" "the eval stack's Neo4j is not reachable at $T1_EVAL_NEO4J_URI"; return 0; }
+  int_neo4j_run "$T1_TIMEOUT_SECS" "$logf.int" python -m pytest -q --tb=short -rfE -p no:cacheprovider "${tests[@]}"
+  rc=$?
+  mapfile -t verdict < <($PY_RUN "$GRAPH_TESTS_PY" judge "$logf.int" "$rc" | tr -d '\r')
+  case "${verdict[0]:-}" in
+    GREEN)   log "T1: ${#tests[@]} graph integration file(s) green for $task"; return 0 ;;
+    NOT_RUN) graph_integration_not_run "$task" "${verdict[1]:-no test really ran} (${tests[*]})"; return 0 ;;
+  esac
+  mv -f "$logf.test" "$logf.unit" 2>/dev/null
+  { printf '%s\n' "${verdict[@]:1}"; cat "$logf.int"; } > "$logf.test"
+  return 1
+}
+
 gate_t1() {
-  # Usage: gate_t1 <task> <logfile>. 0 green; 1 red or timed out.
+  # Usage: gate_t1 <task> <logfile>. 0 green; 1 red or timed out. The unit gates first, then (only
+  # when green) the graph integration step.
   local logf="$2"
   [ "$DRY_RUN" = "1" ] && return 0
   int_make "$T1_TIMEOUT_SECS" "$logf" -k check-fast || return 1
-  int_make "$T1_TIMEOUT_SECS" "$logf.test" test || rerun_failed_tests "$logf.test"
+  int_make "$T1_TIMEOUT_SECS" "$logf.test" test || rerun_failed_tests "$logf.test" || return 1
+  gate_t1_graph_integration "$1" "$logf"
 }
 
 t1_failure_text() {
@@ -363,6 +436,28 @@ ${4:-}"
   log "requeue $1 on the new tip ($2; attempt $n of $MAX_LAND_ATTEMPTS)"
 }
 
+save_dropped_edits() {
+  # Usage: save_dropped_edits <task> <worker sha> <integrator output>. The integrator drops ledger
+  # edits a worker may not make and still lands (exit 0), naming them in one `DROPPED: a, b` line.
+  # The worker's branch is deleted after landing, so its edits to those paths are kept here as a
+  # patch (from its commit) and named for the morning: nothing a worker wrote is lost silently.
+  local line paths=() patch note
+  line="$(printf '%s\n' "$3" | tr -d '\r' | sed -n 's/^DROPPED: //p' | head -1)"
+  [ -n "$line" ] || return 0
+  mapfile -t paths < <(printf '%s\n' "$line" | sed 's/, /\n/g')
+  patch="$LOOP_LOG_DIR/dropped-$1-$(date +%s).patch"
+  if git diff --binary "$2^" "$2" -- "${paths[@]}" > "$patch" 2>/dev/null; then
+    note="Saved as $patch (apply with: git apply $patch)"
+  else
+    note="Could not write the patch ($patch); the worker's commit is $2"
+  fi
+  log "$1: ledger edits dropped by the integrator: $line -> $patch"
+  flag_for_human "dropped ledger edits from $1: $line" \
+    "The integrator landed $1 without the worker's edits to: $line
+$note
+Review them: they may hold an ISSUE or a roadmap note the owner wants."
+}
+
 land_next() {
   # Lands the first queued entry. Returns 0 when it consumed one (landed or not), 1 when idle.
   [ "${#LAND_QUEUE[@]}" -gt 0 ] || return 1
@@ -373,7 +468,8 @@ land_next() {
   out="$($PY_RUN "$REPO_ROOT/scripts/loop_integrate.py" land --worktree "$INT_WT" --task "$task" \
          --commit "$sha" --onto "$LOOP_TIP" --date "$(TODAY)" 2>&1)"; rc=$?
   case "$rc" in
-    0) landed="$(printf '%s\n' "$out" | sed -n 's/^LANDED=//p')" ;;
+    0) landed="$(printf '%s\n' "$out" | sed -n 's/^LANDED=//p')"
+       save_dropped_edits "$task" "$sha" "$out" ;;
     "$LAND_RC_CONFLICT") requeue_or_block "$task" "does not apply on the new tip" "$sha"; return 0 ;;
     "$LAND_RC_SCOPE")    block_task "$task" "$out"; return 0 ;;
     *)                   block_task "$task" "integrator error: $out"; return 0 ;;
