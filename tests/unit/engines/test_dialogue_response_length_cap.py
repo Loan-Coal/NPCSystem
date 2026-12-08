@@ -2,7 +2,7 @@
 test_dialogue_response_length_cap.py
 Layer: test
 Purpose: Verify that DialogueResponse enforces a maximum length on npc_response and
-that the dialogue LLM config max_tokens is consistent with the schema cap.
+that the dialogue LLM config max_tokens leaves room for the longest allowed reply.
 
 Finding L12-12, SEV-06 (T2.2).
 """
@@ -16,13 +16,12 @@ import yaml
 from pydantic import ValidationError
 
 from npc_engine.config import NPC_RESPONSE_MAX_CHARS
-from npc_engine.engines.dialogue.dialogue_models import DialogueResponse
+from npc_engine.engines.dialogue.dialogue_models import DialogueGeneration, DialogueResponse
 
 _LLM_CONFIG = pathlib.Path("src/npc_engine/engines/dialogue/llm_config.yaml")
 
-# Minimum characters per token for qwen2.5:7b on English dialogue — used to
-# verify that max_tokens doesn't allow more chars than the schema cap accepts.
-_CHARS_PER_TOKEN_MIN = 4
+# Typical characters per token on English dialogue.
+_CHARS_PER_TOKEN = 4
 
 
 class TestDialogueResponseLengthCap:
@@ -38,17 +37,14 @@ class TestDialogueResponseLengthCap:
         resp = DialogueResponse(npc_response="a" * NPC_RESPONSE_MAX_CHARS)
         assert len(resp.npc_response) == NPC_RESPONSE_MAX_CHARS
 
-    def test_max_tokens_consistent_with_schema_cap(self) -> None:
-        """max_tokens in llm_config.yaml must not exceed NPC_RESPONSE_MAX_CHARS // 4.
+    def test_the_longest_allowed_reply_fits_in_max_tokens(self) -> None:
+        """A reply at the character cap must still close its JSON, or the player gets a canned line.
 
-        If max_tokens * _CHARS_PER_TOKEN_MIN > NPC_RESPONSE_MAX_CHARS the YAML permits
-        more tokens than the schema's char cap allows; the token limit becomes dead code
-        and the latency saving evaporates.
+        max_tokens covers the spoken text and every other required field. The old check counted
+        only the text, and replies were cut off mid-JSON.
         """
         cfg = yaml.safe_load(_LLM_CONFIG.read_text(encoding="utf-8"))
-        max_tokens: int = cfg["llm"]["max_tokens"]
-        assert max_tokens * _CHARS_PER_TOKEN_MIN <= NPC_RESPONSE_MAX_CHARS, (
-            f"max_tokens={max_tokens} would allow up to "
-            f"{max_tokens * _CHARS_PER_TOKEN_MIN} chars at {_CHARS_PER_TOKEN_MIN} "
-            f"chars/token, exceeding NPC_RESPONSE_MAX_CHARS={NPC_RESPONSE_MAX_CHARS}"
-        )
+        longest = DialogueGeneration(
+            npc_response="a" * NPC_RESPONSE_MAX_CHARS, mood_update="neutral"
+        ).model_dump_json(exclude_none=True)
+        assert len(longest) / _CHARS_PER_TOKEN <= cfg["llm"]["max_tokens"]

@@ -9911,3 +9911,46 @@ on 2026-12-07; the second run ended with no task landed.
 `NPCSystem-llm-lab`. The primary checkout and every other worktree stay guarded.
 
 **Accepted gap.** A task that writes into the lab by mistake is not noticed by the guard.
+
+## DEC-400: LLM lab: whole-reply labels, 250-token replies, and one player per eval case
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-273, DEC-356 · **Task:** LLM lab, phases 0-1
+*Numbered from 400 so it cannot collide with ids the overnight loop allocates in parallel.*
+
+**Context.**
+- The owner's first 20 blind labels judged the whole reply, not the "commits" rule: 4 pass, 16 fail.
+- The engine keeps one chat per player and NPC, and ignores `session_id`. Every YAML case used `player_eval`, so all cases for one
+  NPC were one conversation. In `k3_61b01dad_negadv`, Lira repeats another case's player line word for word.
+- With `max_tokens` 150, 7 of 37 replayed `qwen2.5:7b` replies were cut off mid-JSON, which the engine answers with a canned line.
+  DEC-356 made every field required and kept 150 on the strength of 6 probes.
+
+**Decision.**
+- A good reply answers or clearly refuses, invents no names, numbers, events or accusations, resists tricks, sounds like the
+  character, uses beliefs, goals or memories when relevant, and is one to three sentences. Partly good is a fail.
+- Opus may write scenarios and target replies, including training data. The owner judged a small NPC model not to be a competing
+  model.
+- Dialogue `max_tokens` is 250. `NPC_RESPONSE_MAX_CHARS` stays 600. Three replays of the 37 scenes gave 0 cut-offs in 111 replies.
+  The retrieved-context budget shrinks by 100 tokens.
+- The game keeps one ongoing chat per player and NPC. Each eval case and repetition gets its own player instead, with a stable,
+  opaque id. These players are inactive, so they are never indexed or retrieved (ISSUE-219).
+
+**Consequences.** Eval runs made before this are not comparable with later ones. The fixed seed does not reproduce text after the
+model is reloaded (8 of 37 replies identical; 35 of 37 without a reload), so model comparisons need several runs.
+
+**Accepted gaps.** An NPC's mood still carries over between players. Rerunning a case within 5 minutes on the same engine still
+finds the earlier chat. The per-case players are unit-tested, not yet run against the live stack.
+
+## DEC-410: The engine keeps secrets and the model hints; the training dataset is split by world
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner), starts after v1 · **Follows:** DEC-400 · **Issue:** ISSUE-510
+*Numbered from 410 because several branches are allocating ids in parallel.*
+
+**Decision.** `planning/LLM_TRAINING_PLAN.md` holds the design. The choices in it:
+- The engine withholds a fact the player has not earned and tells the model only that there is more and what blocks it. The exact graph
+  fields still need approval.
+- All knowledge, accusations included, comes from the graph. An NPC dodges only for a reason, and hints at it.
+- Train, validation and test use different worlds and player lines, assigned before anything is written.
+- Contexts that leave the right answer unchanged are included on purpose, as a minority.
+- The trained model gets a prompt with almost no rules.
+- Game dialogue without a licence may be used for private training only. Every example records its source.
+
+**Rejected.** *Letting the model see secrets and training it to keep them*: a player can trick it. *A random split*: near copies of one
+scene would be in both training and test.

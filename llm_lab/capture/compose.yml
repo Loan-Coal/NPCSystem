@@ -1,0 +1,21 @@
+# Capture stack: a throwaway engine (ports 8002/8092) whose LLM is the recorder. Used by: python -m llm_lab.capture
+services:
+  neo4j:
+    volumes: !override
+      - neo4j_lab_data:/data
+
+  app:
+    ports: !override
+      - "127.0.0.1:8002:8000"
+      - "127.0.0.1:8092:8081"
+    env_file: !override
+      - ${LAB_ENV_FILE:?set by llm_lab/capture/stack.py}
+    environment:
+      OLLAMA_API_URL: http://host.docker.internal:11435
+      # One search index for the whole capture: no refresh may add the players created for each case.
+      EMBEDDING_RECONCILE_INTERVAL_SECONDS: "86400"
+      VECTOR_STORE_INCREMENTAL_UPSERT: "false"
+      RATE_LIMIT_ENABLED: "false"
+
+volumes:
+  neo4j_lab_data:

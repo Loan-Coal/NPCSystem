@@ -35,6 +35,7 @@ demo_game/
 !demo_game/fixtures/canned/
 e2e/
 evals/
+llm_lab/
 server_ui/
 docs/
 scripts/

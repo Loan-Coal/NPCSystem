@@ -5,7 +5,7 @@ description: >
 
 seed:
   npc_id: vw_elder
-  player_id: player_1
+  player_id: player_eval
   location_id: vw_village_square
   requires_world: village
 

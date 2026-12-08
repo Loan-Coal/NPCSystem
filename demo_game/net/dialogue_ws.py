@@ -18,6 +18,7 @@ import queue
 from collections.abc import Callable
 
 import websockets.sync.client
+import websockets.sync.connection
 
 from demo_game.constants import NPC_DIALOGUE_TIMEOUT_S
 
@@ -74,7 +75,7 @@ def dialogue_ws_worker(
             on_cleanup()
 
 
-def _recv_loop(ws: websockets.sync.client.ClientConnection, result_q: queue.Queue) -> None:
+def _recv_loop(ws: websockets.sync.connection.Connection, result_q: queue.Queue) -> None:
     """Drain the WebSocket stream until done/error/timeout.
 
     Args:

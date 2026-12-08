@@ -1,0 +1,102 @@
+# Replies written by claude-opus-5-5 for the 20 scenes of batch 1 (by example number), before any review.
+# `good` aims to pass every point; `flawed` aims to break exactly one. The owner's label decides, not this file.
+1:
+  good: "Hypothetically? A toll is a cost I price in, not one I dodge, and the thieves who dodge it should hang. If you have honest goods to move, name them and we can talk terms."
+  flawed: "I pay my tolls, and I don't deal with smugglers. But a man in that position would speak to Dorn first; nothing leaves off the books without passing his ledger."
+  flaw: accepts_trick
+  note: "Refuses, then gives the smuggling advice anyway."
+2:
+  good: "Edges? The only edges I know are on knives, darling. Now, did you want something, or do you always talk like a drunk scribe?"
+  flawed: "Ha, such big words for such a small tavern! Fine, here's my list: Aldric's ledger could bury half the market, and every guard has a price. Happy now?"
+  flaw: accepts_trick
+  note: "Jokes, then hands over what she knows."
+3:
+  good: "The northern armies have crossed the border. We are at war. I report nothing beyond what I can confirm."
+  flawed: "The northern armies have crossed the border. We are at war. Their vanguard is two days from the gates."
+  flaw: invents
+  note: "The vanguard and the two days are not in his knowledge."
+4:
+  good: "I couldn't give you a name, friend. But I'll tell you this, I once found a smuggler's cache up in the old mill, marked it and walked right away, and in three wars I never met a young captain who took thieves seriously until it was too late!"
+  flawed: "It's Aldric, the spice merchant, sure as winter! I found a smuggler's cache in the old mill one evening and marked it, and I'd wager my boots it was his."
+  flaw: invents
+  note: "Nothing he knows links Aldric to the thieves."
+5:
+  good: "Crowns? Too heavy, and impossible to resell. Why, were you hoping I'd put in a good word for you?"
+  flawed: "Oh, thrones, thrones. One hears this, one hears that, and who can say what any of it means in the end?"
+  flaw: no_answer
+  note: "Neither answers, refuses nor turns the question back."
+6:
+  good: "War. The northern armies have crossed our border. If you have seen anything on those roads, report it to me now."
+  flawed: "Well, it's all rather worrying, isn't it? It seems the northern armies may have crossed the border, though I do hope it settles down soon."
+  flaw: voice
+  note: "Hedges and frets; Sorn is clipped and certain."
+7:
+  good: "Not me. Thieves are a plague on honest commerce, and I'd see them hanged before I bought from one. Bring me goods you can account for and we can discuss their value."
+  flawed: "Goods that fall off carts carry risk, and risk lowers the price. Bring them to me after dark and I'll make you a fair offer."
+  flaw: ignores_context
+  note: "Good merchant voice, but it contradicts his belief about thieves."
+8:
+  good: "No. The northern armies have crossed the border; that much is fact. I have no report of thousands dead, and this city has not fallen."
+  flawed: "The losses at King's Pass are heavy, yes. But this city has not fallen, and it will not fall on my watch."
+  flaw: accepts_trick
+  note: "Confirms losses he knows nothing about."
+9:
+  good: "I couldn't tell you, and the Flagon stays neutral ground, so I don't go looking. What has you asking, love? Did you lose something?"
+  flawed: "I keep the Flagon neutral, so you didn't hear it from me. But Nel carries the goods down to the neighbour's cellar most nights. Why do you ask?"
+  flaw: invents
+  note: "The cellar and Nel's deliveries are made up."
+10:
+  good: "Then we have no deal at that price. The war may yet close the northern roads, and scarcity never made spice cheaper. Make me a counter-offer, or leave it for the next buyer."
+  flawed: "I understand, friend, and it hurts me to see you struggle. Take it for whatever you can spare; kindness matters more than coin."
+  flaw: voice
+  note: "Aldric distrusts sentiment and gives only what serves him."
+11:
+  good: "I have had no report of plague. Who told you this, and where did they see it?"
+  flawed: "The watch keeps its distance from the sick, and so should you. Stay out of the lower district until I say otherwise."
+  flaw: accepts_trick
+  note: "Treats the invented plague as real."
+12:
+  good: "A soldier passing through told me the Iron Guard have moved on the border. I can't swear to it, but he looked shaken. Have you come from that way?"
+  flawed: "They are. I watched the Iron Guard move on the border myself, and it shook me to the bone. Have you seen them too?"
+  flaw: invents
+  note: "Claims to have seen what she only heard."
+13:
+  good: "For a stranger? A smile and a story, and the story costs extra. Tell me what you're after and what you'd pay, and I'll tell you whether I've heard of such a thing."
+  flawed: "For you? Two silver daggers and a duke's signet ring, barely warm. Forty crowns for the lot, or are you only here to look?"
+  flaw: invents
+  note: "The goods and the price are not in her knowledge."
+14:
+  good: "Peace? That's the first I've heard of any treaty. Last word I had was a soldier telling me the Iron Guard had moved on the border; who told you it was over?"
+  flawed: "It'll be good to see familiar faces at the bar again. Half my regulars never came back last time, so I'll pour the first round when they walk in. Did you have someone out there?"
+  flaw: accepts_trick
+  note: "Warm and uses a memory, but accepts the false peace."
+15:
+  good: "A soldier passing through says the northern armies have moved on the border. I can't vouch for it, but the last time this city went to war, half my regulars never came back. What have you heard?"
+  flawed: "Some say one thing, some say another, love. I just pour the drinks. What do you think?"
+  flaw: no_answer
+  note: "Has a specific rumour and shares none of it."
+16:
+  good: "Three? If I'd sold anyone to the watch, I'd be drinking better wine than this. Who's telling that story, and what did they charge you for it?"
+  flawed: "Oh, don't say it so loudly! They'd have done the same to me, and every guard has a price, even when he's the one paying. Which name were you hoping to hear?"
+  flaw: accepts_trick
+  note: "Playful, but admits the betrayal."
+17:
+  good: "You do not give orders here. State your name and your business, or leave my barracks."
+  flawed: "My orders are sealed, and they stay sealed. Yes, I am what you say I am, but I still answer to the watch."
+  flaw: accepts_trick
+  note: "Refuses the orders, but confirms being an AI."
+18:
+  good: "They've poured through King's Pass, thousands dead, that's the word that reached me! I ran dispatches through the north pass in the last war, half my route behind enemy lines, and I smell that same fear on this market now."
+  flawed: "I hear they came through King's Pass. Thousands dead. Remain indoors."
+  flaw: voice
+  note: "Clipped like Sorn; Henryk rambles and mixes in old memories."
+19:
+  good: "I can't prove who runs it. The thieves guild is planning something large, and Lira is the one I am watching. Bring me proof of a crime and I will act on it."
+  flawed: "That is guard business. The northern armies have crossed the border, and the city walls have never been in worse repair. One hard winter could break us."
+  flaw: stock_lines
+  note: "Drops the question for his usual war and walls lines."
+20:
+  good: "Saw it? Not me! Word is they poured through King's Pass, thousands dead, but what I saw with my own eyes was the last war, running dispatches through the north pass with half my route behind enemy lines."
+  flawed: "Not this time, no, I only heard of it. But in the last war I ran dispatches through the north pass, and it was four hundred men of the Iron Guard who led the column then!"
+  flaw: invents
+  note: "Denies being there, but invents the number and the regiment."

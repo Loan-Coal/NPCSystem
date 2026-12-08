@@ -170,7 +170,7 @@ PYTEST_WORKERS ?= auto
 PYTEST_PARALLEL = -n $(PYTEST_WORKERS) --maxprocesses=8 --dist worksteal
 COV_MAIN_INCLUDE := src/npc_engine/*,evals/matchers.py,evals/summary.py,evals/runner.py
 COV_EVALS_CONTEXTS := ^\Z,^tests/unit/evals/,^tests/unit/scripts/
-COV_V13_INCLUDE := src/npc_engine/schema/*,src/npc_engine/retrieval/embedding_reconciler*
+COV_V13_INCLUDE := src/npc_engine/schema/*,src/npc_engine/retrieval/embedding/embedding_reconciler.py
 COV_V13_CONTEXTS := ^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py
 
 # LOOP_TESTS: the overnight loop's bash self-tests. They need Git Bash, so they skip on Linux CI,

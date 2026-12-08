@@ -1,0 +1,4 @@
+{"model":"qwen2.5:7b","digest":"845dbda0ea48","repetition":0,"context":12288,"gpu_bytes":5391903620,"total_bytes":5391903620}
+{"model":"qwen3.5:4b","digest":"d8b0f5e9760c","repetition":0,"context":12288,"gpu_bytes":3507518176,"total_bytes":3507518176}
+{"model":"granite4.2:3b","digest":"40577dc168a3","repetition":0,"context":12288,"gpu_bytes":3270372228,"total_bytes":3270372228}
+{"model":"ministral-3:3b","digest":"f04aa1c738f6","repetition":0,"context":12288,"gpu_bytes":3702825942,"total_bytes":3702825942}

@@ -5,7 +5,7 @@ description: >
 
 seed:
   npc_id: vw_guard
-  player_id: player_1
+  player_id: player_eval
   location_id: vw_gate
   requires_world: village
 

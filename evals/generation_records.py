@@ -92,7 +92,7 @@ def build_yaml_case_records(
     case: dict,
     response: dict[str, Any],
     *,
-    default_player_id: str,
+    player_id: str,
 ) -> list[GenerationRecord]:
     """Build one GenerationRecord per expectation in a YAML case.
 
@@ -106,14 +106,13 @@ def build_yaml_case_records(
     Args:
         case: YAML eval case dict (case_id, seed, input, expected).
         response: Full parsed /v1/dialogue response body.
-        default_player_id: Player id to use when the case's seed omits one.
+        player_id: The player the case talked as.
     Returns:
         List of GenerationRecords, one per judge or deterministic expectation.
     """
     records: list[GenerationRecord] = []
     case_id: str = case.get("case_id", "")
     npc_id: str = case.get("seed", {}).get("npc_id", "")
-    player_id: str = case.get("seed", {}).get("player_id", default_player_id)
     player_message: str = case.get("input", {}).get("player_message", "")
     npc_response: str = response.get("npc_response", "") or ""
 

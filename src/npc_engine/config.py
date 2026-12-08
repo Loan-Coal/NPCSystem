@@ -61,8 +61,8 @@ MAX_CHOICE_ID_CHARS: int = 200
 # down from 84 on a saturated tick with 21 trigger firings.
 QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK: int = 10
 
-# DEC-273: ~70-token typical dialogue turn; 150 tokens * 4 chars/token gives the cap.
-# Lowering max_tokens in llm_config.yaml to match reduces decode latency (SEV-06, T2.2).
+# DEC-273: 150 tokens * 4 chars/token. Caps the spoken text only; max_tokens in the dialogue
+# llm_config.yaml is higher because the required JSON fields need tokens too.
 NPC_RESPONSE_MAX_CHARS: int = 600
 
 # GraphRAG composite-score weights (must sum to 1.0).
@@ -348,7 +348,7 @@ class Settings(BaseSettings):
         Overhead is PROMPT_WINDOW_OVERHEAD_TOKENS, a SUM OF NAMED RESERVES declared in
         config_prompt_window.py: SYSTEM_PROMPT_TOKEN_RESERVE (5850, measured against the
         real assembly and bounded in both directions by
-        test_prompt_window_constants_are_honest) + DIALOGUE_OUTPUT_TOKEN_RESERVE (512)
+        test_prompt_window_constants_are_honest) + DIALOGUE_OUTPUT_TOKEN_RESERVE
         + PROMPT_HEADER_RESERVE_TOKENS (768) = 7130. The remaining tokens are available
         for the context_builder to fill.
 

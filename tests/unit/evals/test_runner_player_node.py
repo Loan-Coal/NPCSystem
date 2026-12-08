@@ -39,4 +39,4 @@ def test_main_ensures_player_node_for_non_reputation_case() -> None:
         runner.main(["--base-url", "http://x", "--api-key", "k"])
 
     ensure.assert_called_once()
-    assert ensure.call_args.args[2] == "player_eval"
+    assert ensure.call_args.args[2] == runner.preconditions.player_for_case("case_no_rep")

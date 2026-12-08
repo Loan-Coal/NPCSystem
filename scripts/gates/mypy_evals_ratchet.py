@@ -26,7 +26,19 @@ _SUCCESS_RE = re.compile(r"Success: no issues")
 
 # Own cache dir: sharing .mypy_cache with `make type` (mypy src/) made each run invalidate
 # the other's entries, ~10 s extra per run on every `make check` (DEC-283).
-MYPY_COMMAND: tuple[str, ...] = (sys.executable, "-m", "mypy", "--cache-dir", ".mypy_cache/evals", "evals/")
+# config.py is passed as an explicit source because src/npc_engine/config/ (a data-only folder)
+# and src/npc_engine/config.py both claim `npc_engine.config`, and npc_engine has no __init__.py:
+# mypy ties the two candidates and takes the folder, so a module reached only by following an
+# import saw no `Settings`/`get_settings` (ISSUE-272). A named source is resolved to the file.
+MYPY_COMMAND: tuple[str, ...] = (
+    sys.executable,
+    "-m",
+    "mypy",
+    "--cache-dir",
+    ".mypy_cache/evals",
+    "src/npc_engine/config.py",
+    "evals/",
+)
 
 
 def _run_mypy() -> int:

@@ -117,7 +117,7 @@ def build_ah_grounded_record(
         response: Full parsed /v1/dialogue response body.
         player_id: The player id used for the dialogue call (AH cases don't carry
             their own — the caller passes the fixture-wide player, mirroring
-            generate_runner._build_ah_record's use of _AH_PLAYER_ID).
+            generation_collection.collect_ah_case_records).
     Returns:
         GenerationRecord or None (refusal cases).
     """
