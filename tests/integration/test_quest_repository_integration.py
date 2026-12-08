@@ -130,6 +130,7 @@ def _quest_props(quest_id: str, **overrides: Any) -> dict[str, Any]:
         "created_at": "2026-02-03T04:05:06+00:00",
         "completed_at": None,
         "source": "integration_test",
+        "definition": '{"title": "Recover the ledger"}',
     }
     return {**props, **overrides}
 
