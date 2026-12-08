@@ -16,6 +16,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
+The first tagged release (`engine-v0.1.0`), made so that the Unity game can start on its engine work.
+
+**What it does.** NPCs remember a player, change how they feel about them, and pass on news, which can get distorted on the way.
+The engine keeps this in a Neo4j graph and writes dialogue with a local LLM (`qwen2.5:7b` through Ollama).
+
+**Routes a game uses** (exact fields: `contracts/openapi.json`)
+- `POST /v1/dialogue` and `WS /v1/ws/dialogue`: talk to an NPC. `GET /v1/dialogue/pending`: NPCs that want to talk to the player.
+- `GET /v1/npc/{npc_id}/emotion` and `GET /v1/npc/{npc_id}/relationship/{other_id}`: mood and standing.
+- `POST /v1/clock/advance` and `GET /v1/clock/state`: move and read game time. Gossip and routines run when time advances.
+- `GET /v1/graph/nodes/{node_type}`: read the world, for example its characters.
+- `GET /health` and `GET /readiness`: no key needed. Readiness is `degraded` when the model is not installed.
+
+**Responses.** Every successful `/v1` response, dialogue included, is `{"success": true, "data": ...}`.
+
+**When the LLM fails.** The answer is HTTP 503, or a WS `error` frame, with the code `llm_unavailable`, `llm_timeout`,
+`llm_invalid_output` or `llm_output_blocked`. The turn is not saved, so the game can send it again.
+
+**Known limits**
+- `POST /v1/action` is in the contract but does nothing yet: every action type returns an error. It is planned for 0.2.0.
+- `POST /v1/quest/offer` and `POST /v1/quest/{quest_id}/choose` are deprecated. 0.2.0 replaces them with `/v1/action`, so do not
+  build on them.
+- `docs/API.md` still lists routes that no longer exist. Use `contracts/openapi.json`.
+- An NPC can tell a stranger a memory that its secret should hide (ISSUE-510).
+- If Neo4j fails just after a reply, part of that turn can be saved. If Neo4j restarts while the engine runs, the next reply is
+  several seconds slower.
+
+### Before 0.1.0
+
 > **This section is not a complete log.** It was last touched 2026-08-14 and the repo has
 > moved 161 commits since. Rather than reconstruct them and schedule the next drift, the
 > authoritative records are named here (R4.6):

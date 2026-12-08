@@ -9912,6 +9912,22 @@ on 2026-12-07; the second run ended with no task landed.
 
 **Accepted gap.** A task that writes into the lab by mistake is not noticed by the guard.
 
+## DEC-389: Tag `engine-v0.1.0` before the action and quest work
+**Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-381, DEC-383 (release timing) · **Task:** release
+
+**Context.** The plan was to tag 0.1.0 after T46. Unity waits only for the tag: its transport, dialogue, clock, trust and seed tasks
+use routes that already work. Only its quest tasks (G5, and G6 after them) need `/v1/action`.
+
+**Decision.**
+- 0.1.0 holds everything up to T43 and T44, plus the `llm-lab` branch. The rest of T45 and all of T46 become 0.2.0, so the two
+  projects can run in parallel.
+- `main` is the released line: it moves to each release commit and is pushed with the tag.
+- `/v1/action` stays in the 0.1.0 contract without handlers, and the changelog says so. The old quest routes are deprecated in 0.1.0
+  and removed in 0.2.0 without the 30-day window, because the only consumer is told not to use them.
+- `llm-lab-pilot` (pricing, trader stock, prompt rework) is not in 0.1.0.
+
+**Accepted gaps.** `docs/API.md` is out of date until T46. The six-step release proof (T46.6) was not run for 0.1.0.
+
 ## DEC-400: LLM lab: whole-reply labels, 250-token replies, and one player per eval case
 **Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-273, DEC-356 · **Task:** LLM lab, phases 0-1
 *Numbered from 400 so it cannot collide with ids the overnight loop allocates in parallel.*

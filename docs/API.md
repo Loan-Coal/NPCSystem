@@ -1,5 +1,8 @@
 # NPC Engine — HTTP & WebSocket API Reference
 
+> **Partly out of date in 0.1.0.** Many routes below no longer exist, and the `/v1/action` example is wrong. Use
+> `contracts/openapi.json` for what this version serves. T46.1 and T46.2 rewrite this page for 0.2.0.
+
 This document covers the **complete mounted API surface** across all three audiences:
 
 | Surface | Prefix | Port | Audience | Auth |

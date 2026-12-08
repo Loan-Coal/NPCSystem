@@ -71,8 +71,8 @@ more pulls a deletion from the T28 pool forward into its own commit, rather than
 *Cheap context for the next session. Keep this to 10 lines or fewer, and delete a line once it is consumed.*
 
 - **Flagged tasks:** **0** tasks in the fence are flagged; all are loop work. Work needing a person is under "Owner work".
-- **What is left (2026-12-07):** the rest of T39 and T41, then T42-T46 (39 tasks), which make the engine ready to tag
-  `engine-v0.1.0` for the Unity game (DEC-381 to DEC-386). The whole roadmap is archived at that release.
+- **What is left (2026-12-08):** `engine-v0.1.0` is tagged for the Unity game. The rest of T45 and T46 are 0.2.0: actions, quests
+  and the API docs (DEC-389). The whole roadmap is archived at that release.
 - **Docker must stay up for T42-T46:** most T44 and T45 tasks check their Cypher on the eval stack, one at a time.
 - **The app image is not bind-mounted.** Every live check first runs
   `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`, then checks `:8001` and bolt `:7688`.
@@ -5976,18 +5976,19 @@ Validation:
 Done when: the file is committed with six PASS lines, and `make check` is green.
 LOC: 0 non-test.
 
-- [ ] **T46.7** Contracts are current, and the changelog has 0.1.0
-Files: `CHANGELOG.md`; `contracts/openapi_v1.json`; `contracts/openapi.json`; `docs/API_STABILITY.md`.
+- [ ] **T46.7** Contracts are current, and the changelog has 0.2.0
+Files: `CHANGELOG.md`; `contracts/openapi_v1.json`; `contracts/openapi.json`; `docs/API_STABILITY.md`; `pyproject.toml`; `uv.lock`.
 Deps: T46.2, T46.3, T46.4, T46.6
 Spec:
 - Run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi`. If either file changes, include it.
-- In `CHANGELOG.md`, add `## [0.1.0] - <today>` under `[Unreleased]`, for a game developer who has never seen the engine, at most 40
+- In `CHANGELOG.md`, add `## [0.2.0] - <today>` under `[Unreleased]`, for a game developer who has never seen the engine, at most 40
   lines: what it does, the routes a game uses, what an LLM failure looks like, how to retry an action, and known limits (the accepted
-  gaps of DEC-381 to DEC-386). Move the old `[Unreleased]` entries under a `### Before 0.1.0` heading, unchanged.
-- In `docs/API_STABILITY.md`, say that the deprecation window applies from `engine-v0.1.0` on.
+  gaps of DEC-381 to DEC-386). Say what changed since 0.1.0, and drop the 0.1.0 limits that no longer hold. Leave the 0.1.0 entry as it is.
+- In `docs/API_STABILITY.md`, remove the exception for the two old quest routes and the line about `/v1/action` (DEC-389).
+- In `pyproject.toml`, set the version to `0.2.0`, and refresh `uv.lock` if it records it.
 - Do not create a tag and do not push.
 
-RED anchor: `grep -c "^## \[0.1.0\]" CHANGELOG.md` prints 0 today and must print 1.
+RED anchor: `grep -c "^## \[0.2.0\]" CHANGELOG.md` prints 0 today and must print 1.
 Validation:
 - the grep;
 - `python scripts/gates/check_api_contract.py`;
