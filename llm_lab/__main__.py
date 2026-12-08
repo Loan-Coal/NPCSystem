@@ -73,11 +73,12 @@ def _review_pdf(batch: int) -> int:
     return 0
 
 
-def _save_labels(path: Path, batch: int, *, confirmed: bool) -> int:
+def _save_labels(path: Path, batch: int, *, confirmed: bool, correct: bool) -> int:
     """Check a label file, and store it only when the reviewer has confirmed it."""
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     try:
-        labels = check_labels(rows, _read_batch(batch), {label.key for label in read_labels(_LABEL_FILE)})
+        stored = {label.key for label in read_labels(_LABEL_FILE)}
+        labels = check_labels(rows, _read_batch(batch), stored, correct=correct)
     except LabelError as error:
         sys.stderr.write(f"nothing stored: {error}\n")
         return 1
@@ -117,6 +118,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     save.add_argument("file", type=Path)
     save.add_argument("--batch", type=int, choices=_BATCHES, required=True)
     save.add_argument("--confirmed", action="store_true", help="the reviewer confirmed these labels")
+    save.add_argument("--correct", action="store_true", help="replace stored labels; the old lines are kept")
     judge = commands.add_parser("judge", help="run a judge model; needs Ollama")
     judge.add_argument("model")
     judge.add_argument("--view", action="append", choices=get_args(View), help="default: all three")
@@ -135,7 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         from llm_lab.replay_command import replay_command  # Only this command needs the engine.
 
         return replay_command(args.model, _GENERATION / "outputs.jsonl")
-    return _save_labels(args.file, args.batch, confirmed=args.confirmed)
+    return _save_labels(args.file, args.batch, confirmed=args.confirmed, correct=args.correct)
 
 
 if __name__ == "__main__":

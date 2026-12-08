@@ -682,3 +682,11 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** T45.13 gives a `definition` only to the amulet quest and its four follow-ups. Accepting any other seeded quest will return 409 `QUEST_HAS_NO_DEFINITION`.
 **Why deferred:** the Unity slice needs only the amulet chain, and each definition is a content choice.
 **To fix:** write a `definition` for each side quest, or remove the quests the game will not use.
+
+## ISSUE-510: An NPC's memories give strangers what its secret hides
+**Found:** 2026-12-07, while designing the LLM training plan
+**Severity:** P2 (annoying)
+**Where:** `demo_game/seeds/seed_world_data.py`; `src/npc_engine/retrieval/context/` (slots `memories`, `beliefs`, `goals`, `event:`)
+**Description:** Secret nodes are withheld from the dialogue prompt, but memories, beliefs, goals and known events are sent whatever the player's standing. Mira's secret is that she hid a deserter, and her memory "I hid him in the cellar for a week" goes into the prompt for any player. The model can be talked into telling it. The NPC also cannot hint at a secret, because it never learns that it has one.
+**Why deferred:** it changes the graph schema and the prompt context, and the owner scheduled it after the v1 release (DEC-410).
+**To fix:** section 1 of `planning/LLM_TRAINING_PLAN.md`: the engine withholds a fact below its required standing and sends only a safe topic and what blocks it.

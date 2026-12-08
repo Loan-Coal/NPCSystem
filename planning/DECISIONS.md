@@ -9927,3 +9927,19 @@ model is reloaded (8 of 37 replies identical; 35 of 37 without a reload), so mod
 
 **Accepted gaps.** An NPC's mood still carries over between players. Rerunning a case within 5 minutes on the same engine still
 finds the earlier chat. The per-case players are unit-tested, not yet run against the live stack.
+
+## DEC-410: The engine keeps secrets and the model hints; the training dataset is split by world
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner), starts after v1 · **Follows:** DEC-400 · **Issue:** ISSUE-510
+*Numbered from 410 because several branches are allocating ids in parallel.*
+
+**Decision.** `planning/LLM_TRAINING_PLAN.md` holds the design. The choices in it:
+- The engine withholds a fact the player has not earned and tells the model only that there is more and what blocks it. The exact graph
+  fields still need approval.
+- All knowledge, accusations included, comes from the graph. An NPC dodges only for a reason, and hints at it.
+- Train, validation and test use different worlds and player lines, assigned before anything is written.
+- Contexts that leave the right answer unchanged are included on purpose, as a minority.
+- The trained model gets a prompt with almost no rules.
+- Game dialogue without a licence may be used for private training only. Every example records its source.
+
+**Rejected.** *Letting the model see secrets and training it to keep them*: a player can trick it. *A random split*: near copies of one
+scene would be in both training and test.

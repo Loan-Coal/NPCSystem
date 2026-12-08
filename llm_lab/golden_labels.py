@@ -54,17 +54,21 @@ class GoldenLabel(BaseModel):
     blind: bool = Field(default=True, description="Decided before seeing any earlier verdict.")
 
 
-def check_labels(rows: Sequence[Mapping[str, Any]], batch: Mapping[int, str], stored: set[str]) -> list[GoldenLabel]:
+def check_labels(
+    rows: Sequence[Mapping[str, Any]], batch: Mapping[int, str], stored: set[str], *, correct: bool = False
+) -> list[GoldenLabel]:
     """Validate dictated rows; refuse all of them if any one is wrong.
 
     Args:
         rows: Parsed rows with number, verdict and optional reason.
         batch: Example number to record key.
         stored: Record keys that already have a label.
+        correct: The rows replace stored labels instead of adding new ones.
     Returns:
         Labels ready to store.
     Raises:
-        LabelError: On an unknown number, a repeat, a bad verdict or an already stored example.
+        LabelError: On an unknown number, a repeat, a bad verdict, an already stored example,
+            or a correction of an example that has no label.
     """
     labels: dict[int, GoldenLabel] = {}
     for raw in rows:
@@ -76,8 +80,8 @@ def check_labels(rows: Sequence[Mapping[str, Any]], batch: Mapping[int, str], st
             raise LabelError(f"example {row.number} is not in this batch")
         if row.number in labels:
             raise LabelError(f"example {row.number} appears twice")
-        if batch[row.number] in stored:
-            raise LabelError(f"example {row.number} already has a stored label")
+        if (batch[row.number] in stored) != correct:
+            raise LabelError(f"example {row.number} {'has no stored label' if correct else 'already has a stored label'}")
         labels[row.number] = GoldenLabel(
             key=batch[row.number], verdict=row.verdict, reason=row.reason, problems=row.problems,
             blind=row.blind,
@@ -91,12 +95,13 @@ def read_labels(path: Path) -> list[GoldenLabel]:
     Args:
         path: The golden label file; it may not exist yet.
     Returns:
-        Labels, empty when the file is missing.
+        The latest label of each reply, empty when the file is missing. A correction is a later line.
     """
     if not path.exists():
         return []
     lines = path.read_text(encoding="utf-8").splitlines()
-    return [GoldenLabel.model_validate_json(line) for line in lines if line.strip()]
+    labels = [GoldenLabel.model_validate_json(line) for line in lines if line.strip()]
+    return list({label.key: label for label in labels}.values())
 
 
 def append_labels(path: Path, labels: Sequence[GoldenLabel]) -> None:

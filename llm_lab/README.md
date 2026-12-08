@@ -16,7 +16,7 @@ Generated PDFs go to `llm_lab/out/`, which git ignores.
 ## Entry points
 
 - `python -m llm_lab review-pdf` — build the blind review PDF (needs XeLaTeX).
-- `python -m llm_lab save-labels FILE --batch N` — check a JSONL file of verdicts; add `--confirmed` to store it.
+- `python -m llm_lab save-labels FILE --batch N` — check a JSONL file of verdicts; add `--confirmed` to store it, `--correct` to change stored ones.
 - `python -m llm_lab judge MODEL` — run a judge (needs Ollama); it continues where it stopped.
 - `python -m llm_lab replay MODEL` — play saved scenes without chat history, using the engine's prompt.
 - `python -m llm_lab judge-report` — compare judges with the human labels.

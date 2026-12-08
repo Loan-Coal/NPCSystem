@@ -160,3 +160,18 @@ def test_a_label_for_different_text_is_refused(lab: Path) -> None:
     truth.write_text(truth.read_text(encoding="utf-8").replace("reply 1", "edited"), encoding="utf-8")
     with pytest.raises(ValueError, match="does not belong"):
         load_items(lab, truth, "commits_judge")
+
+
+def test_a_correction_replaces_the_verdict_and_keeps_the_old_line(lab: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    cli.main(["save-labels", "--batch", "1", _dictate(lab, {"number": 1, "verdict": "pass"}), "--confirmed"])
+    changed = _dictate(lab, {"number": 1, "verdict": "fail", "blind": False})
+    assert cli.main(["save-labels", "--batch", "1", changed, "--confirmed"]) == 1
+    assert cli.main(["save-labels", "--batch", "1", changed, "--confirmed", "--correct"]) == 0
+    assert [(label.key, label.verdict) for label in read_labels(lab / "labels.jsonl")] == [(_KEYS[1], "fail")]
+    assert len((lab / "labels.jsonl").read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_only_a_stored_label_can_be_corrected(lab: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    file = _dictate(lab, {"number": 1, "verdict": "fail"})
+    assert cli.main(["save-labels", "--batch", "1", file, "--confirmed", "--correct"]) == 1
+    assert "no stored label" in capsys.readouterr().err
