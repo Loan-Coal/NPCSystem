@@ -19,9 +19,8 @@ import httpx
 from llm_lab.gpu_lock import GpuBusyError, default_lock_path, gpu_lock
 from llm_lab.judge import connect_judge
 from llm_lab.judge_commands import OLLAMA_URL, TIMEOUT_SECONDS
-from llm_lab.replay import load_scenes, run_replay
+from llm_lab.replay import Scene, run_replay
 
-_REPLIES = Path(__file__).parent / "runs" / "replies.jsonl"
 _PHRASE_WORDS = 4
 
 
@@ -41,22 +40,22 @@ def repeated_phrases(replies: Sequence[str], *, least: int) -> list[tuple[str, i
     return [(phrase, count) for phrase, count in counts.most_common() if count >= least]
 
 
-def replay_command(model: str, outputs: Path) -> int:
+def replay_command(model: str, scenes: Sequence[Scene], replies_path: Path) -> int:
     """Play all scenes with one model.
 
     Args:
         model: Ollama tag.
-        outputs: The eval run whose contexts are replayed.
+        scenes: The scenes to play.
+        replies_path: JSONL file of replies to continue.
     Returns:
         Process exit code.
     """
-    scenes = load_scenes(outputs)
     with httpx.Client(base_url=OLLAMA_URL, timeout=TIMEOUT_SECONDS) as client:
         try:
             handle = connect_judge(model, client)
             with gpu_lock(default_lock_path()):
                 try:
-                    replies = run_replay(scenes, model, handle.digest, client, _REPLIES)
+                    replies = run_replay(scenes, model, handle.digest, client, replies_path)
                 finally:
                     handle.unload()
         except (GpuBusyError, LookupError, httpx.HTTPError) as error:

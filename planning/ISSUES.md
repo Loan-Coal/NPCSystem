@@ -704,3 +704,11 @@ of wall-clock time, or mark it serial and widen the margin.
 **Why deferred:** no audio is sent yet.
 **To fix:** declare it as a base64 string (`format: byte`) or move audio to its own route, and regenerate the contract.
 
+
+## ISSUE-514: Two label vocabularies until the seven-question judge is certified
+**Found:** 2026-12-08, while building label batch 3 (seven judge questions)
+**Severity:** P2 (annoying)
+**Where:** `llm_lab/golden_labels.py` (`Problem` vs `Question`), `llm_lab/golden/labels.jsonl`, `llm_lab/prompts/good_reply_v1.yaml`, `Rejected.flaw` in `llm_lab/training/examples.py`
+**Description:** Batches 1 and 2 were labelled pass/fail with the old problem tags; batches 3 on are labelled on the seven questions in `llm_lab/prompts/questions_draft.yaml` and stored in `labels_v2.jsonl`. The ladders' bad replies still name old tags (`ignores_context` covers 37 of 80), and `judge`/`judge-report` still read only the old labels. Two paths for one concept (rule 7).
+**Why deferred:** the owner judged the old labels outdated; the new judge path is built after batches 3 and 4 freeze the question wording.
+**To fix:** after batch 4, make `judge` ask the seven questions and `judge-report` read `labels_v2.jsonl`; retag the ladders' bad replies with question names; delete `Problem`, `labels.jsonl`, `good_reply_v1.yaml` and batches 1 and 2.

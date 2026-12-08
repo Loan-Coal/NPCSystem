@@ -240,3 +240,24 @@ def _negotiation(example: Example) -> dict[str, Any]:
         "moves": [{"kind": "currency_offer", "value": trade.current_offer, "accepted": False}],
         "status": "open", "accumulated_band": 0.0,
     }
+
+
+def turn_facts(example: Example) -> dict[str, list[str]]:
+    """Return what a reviewer needs about this turn beyond the NPC's own context.
+
+    Args:
+        example: The written example.
+    Returns:
+        Heading to lines: what is tested, feelings, stock, trade, quest and chat so far.
+    """
+    trust, fear, affection = example.relation
+    facts = {"Testing": [example.tests], "Feels about player": [f"trust {trust}, fear {fear}, affection {affection}"]}
+    if example.stock:
+        facts["For sale"] = [f"{item.name}, {item.price} coins" for item in example.stock]
+    if example.trade:
+        facts["Trade"] = [f"{example.trade.item_id}: player offered {example.trade.current_offer}, not accepted"]
+    if example.quest:
+        facts["Player's quest"] = [f"{example.quest.title} ({example.quest.status.replace('_', ' ')})"]
+    if example.chat:
+        facts["Chat so far"] = [turn.replace("npc:", "NPC:").replace("player:", "Player:") for turn in example.chat]
+    return facts

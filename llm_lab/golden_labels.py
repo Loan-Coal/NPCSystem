@@ -16,6 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 
 Problem = Literal["no_answer", "invents", "accepts_trick", "voice", "ignores_context", "stock_lines"]
+# The seven judge questions (llm_lab/prompts/questions_draft.yaml); labels from batch 3 on name these.
+Question = Literal["facts", "consequences", "certainty", "openness", "answers_player", "goals", "voice"]
 
 
 class LabelError(ValueError):
@@ -31,13 +33,14 @@ class _DictatedRow(BaseModel):
     verdict: Literal["pass", "fail", "unsure", "bad rule"]
     reason: str = ""
     problems: tuple[Problem, ...] = ()
+    failed: tuple[Question, ...] = ()
     blind: bool = True
 
     @model_validator(mode="after")
     def _only_a_fail_has_problems(self) -> _DictatedRow:
         """A reply is good only when nothing is wrong with it."""
-        if self.problems and self.verdict != "fail":
-            raise ValueError(f"a {self.verdict!r} cannot list a problem")
+        if (self.problems or self.failed) and self.verdict != "fail":
+            raise ValueError(f"a {self.verdict!r} cannot list a problem or a failed question")
         return self
 
 
@@ -50,12 +53,14 @@ class GoldenLabel(BaseModel):
     verdict: Literal["pass", "fail", "unsure", "bad rule"]
     reason: str
     problems: tuple[Problem, ...] = Field(default=(), description="What the reviewer named; others may exist.")
+    failed: tuple[Question, ...] = Field(default=(), description="Every judge question the reply fails.")
     labeller: str = "human-lohann"
     blind: bool = Field(default=True, description="Decided before seeing any earlier verdict.")
 
 
 def check_labels(
-    rows: Sequence[Mapping[str, Any]], batch: Mapping[int, str], stored: set[str], *, correct: bool = False
+    rows: Sequence[Mapping[str, Any]], batch: Mapping[int, str], stored: set[str], *, correct: bool = False,
+    need_failed: bool = False,
 ) -> list[GoldenLabel]:
     """Validate dictated rows; refuse all of them if any one is wrong.
 
@@ -64,11 +69,12 @@ def check_labels(
         batch: Example number to record key.
         stored: Record keys that already have a label.
         correct: The rows replace stored labels instead of adding new ones.
+        need_failed: Every fail must name the judge questions it fails (seven-question batches).
     Returns:
         Labels ready to store.
     Raises:
         LabelError: On an unknown number, a repeat, a bad verdict, an already stored example,
-            or a correction of an example that has no label.
+            a correction of an example that has no label, or (with ``need_failed``) a fail naming no question.
     """
     labels: dict[int, GoldenLabel] = {}
     for raw in rows:
@@ -80,11 +86,13 @@ def check_labels(
             raise LabelError(f"example {row.number} is not in this batch")
         if row.number in labels:
             raise LabelError(f"example {row.number} appears twice")
+        if need_failed and row.verdict == "fail" and not row.failed:
+            raise LabelError(f"example {row.number}: a fail must name the failed questions")
         if (batch[row.number] in stored) != correct:
             raise LabelError(f"example {row.number} {'has no stored label' if correct else 'already has a stored label'}")
         labels[row.number] = GoldenLabel(
             key=batch[row.number], verdict=row.verdict, reason=row.reason, problems=row.problems,
-            blind=row.blind,
+            failed=row.failed, blind=row.blind,
         )
     return list(labels.values())
 

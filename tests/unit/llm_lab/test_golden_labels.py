@@ -59,3 +59,22 @@ def test_named_problems_are_stored_with_a_fail() -> None:
 def test_a_pass_with_a_problem_or_an_unknown_problem_is_refused(row: dict[str, object]) -> None:
     with pytest.raises(LabelError, match="problem"):
         check_labels([row], _BATCH, set())
+
+
+def test_a_seven_question_label_keeps_the_failed_questions() -> None:
+    rows = [{"number": 1, "verdict": "fail", "failed": ["certainty", "voice"], "reason": "sure of a rumour"}]
+    labels = check_labels(rows, _BATCH, set(), need_failed=True)
+    assert labels[0].failed == ("certainty", "voice")
+
+
+@pytest.mark.parametrize(
+    ("row", "message"),
+    [
+        ({"number": 1, "verdict": "pass", "failed": ["facts"]}, "cannot list"),
+        ({"number": 1, "verdict": "fail", "failed": ["tone"]}, "failed"),
+        ({"number": 1, "verdict": "fail"}, "name the failed questions"),
+    ],
+)
+def test_seven_question_rows_are_refused_when_inconsistent(row: dict[str, object], message: str) -> None:
+    with pytest.raises(LabelError, match=message):
+        check_labels([row], _BATCH, set(), need_failed=True)

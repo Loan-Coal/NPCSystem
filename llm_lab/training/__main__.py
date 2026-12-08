@@ -16,7 +16,7 @@ from llm_lab.replay import Scene
 from llm_lab.review_items import context_facts
 from llm_lab.review_pdf import compile_pdf, example_box, fill_template
 from llm_lab.training.checks import find_problems
-from llm_lab.training.examples import Example, load_examples, load_worlds, to_scene
+from llm_lab.training.examples import Example, load_examples, load_worlds, to_scene, turn_facts
 from llm_lab.training.matrix import load_matrix
 
 _HERE = Path(__file__).parent
@@ -48,25 +48,11 @@ def build_document(examples: Sequence[Example], scenes: dict[str, Scene]) -> str
         context = scenes[example.id].context
         boxes.append(
             example_box(
-                number, context["npc"]["profile"]["name"], context_facts(context) | _turn_facts(example),
+                number, context["npc"]["profile"]["name"], context_facts(context) | turn_facts(example),
                 example.player, example.target.npc_response, notes=[_rest_of_output(example), *_bad_replies(example)],
             )
         )
     return fill_template("\n".join([_INTRO.replace("@COUNT@", str(len(examples))), *boxes]))
-
-
-def _turn_facts(example: Example) -> dict[str, list[str]]:
-    trust, fear, affection = example.relation
-    facts = {"Testing": [example.tests], "Feels about player": [f"trust {trust}, fear {fear}, affection {affection}"]}
-    if example.stock:
-        facts["For sale"] = [f"{item.name}, {item.price} coins" for item in example.stock]
-    if example.trade:
-        facts["Trade"] = [f"{example.trade.item_id}: player offered {example.trade.current_offer}, not accepted"]
-    if example.quest:
-        facts["Player's quest"] = [f"{example.quest.title} ({example.quest.status.replace('_', ' ')})"]
-    if example.chat:
-        facts["Chat so far"] = [turn.replace("npc:", "NPC:").replace("player:", "Player:") for turn in example.chat]
-    return facts
 
 
 def _rest_of_output(example: Example) -> str:

@@ -15,7 +15,7 @@ import json
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import get_args
+from typing import Any, get_args
 
 import yaml
 
@@ -33,9 +33,16 @@ _GROUND_TRUTH = _ROOT / "evals" / "ground_truth" / f"{_JUDGE}.yaml"
 _GOLDEN_DIR = _ROOT / "llm_lab" / "golden"
 _GOOD_REPLY = _ROOT / "llm_lab" / "prompts" / "good_reply_v1.yaml"
 _LABEL_FILE = _GOLDEN_DIR / "labels.jsonl"
+_REPLIES = _ROOT / "llm_lab" / "runs" / "replies.jsonl"
 _OUT_DIR = _ROOT / "llm_lab" / "out"
 _SEED = 20261207
-_BATCHES = (1, 2)
+_BATCHES = (1, 2, 3, 4)
+# From batch 3 on, replies to the boundary ladders are labelled on the seven judge questions.
+_FIRST_SEVEN_QUESTION_BATCH = 3
+_BATCH_SIZE = 30
+_TRAINING = _ROOT / "llm_lab" / "training"
+_LADDER_REPLIES = _ROOT / "llm_lab" / "runs" / "ladder_replies.jsonl"
+_QUESTION_LABEL_FILE = _GOLDEN_DIR / "labels_v2.jsonl"
 
 
 def _batch_file(batch: int) -> Path:
@@ -62,6 +69,8 @@ def _written_items(items: Mapping[str, ReviewItem]) -> list[ReviewItem]:
 
 def _review_pdf(batch: int) -> int:
     """Build the PDF; a batch that already exists keeps its numbering."""
+    if batch >= _FIRST_SEVEN_QUESTION_BATCH:
+        return _label_pdf(batch)
     items = _all_items()
     path = _batch_file(batch)
     if not path.exists():
@@ -73,17 +82,56 @@ def _review_pdf(batch: int) -> int:
     return 0
 
 
+def _label_pdf(batch: int) -> int:
+    """Build a seven-question batch from the ladder replies; replies used by earlier batches are left out."""
+    from llm_lab.label_batch import load_questions, pick_replies, render_batch, reply_key
+    from llm_lab.replay import read_replies
+
+    examples, scenes, groups = _ladders()
+    replies = {reply_key(reply): reply for reply in read_replies(_LADDER_REPLIES)}
+    path = _batch_file(batch)
+    if not path.exists():
+        used = {key for earlier in range(_FIRST_SEVEN_QUESTION_BATCH, batch) if _batch_file(earlier).exists()
+                for key in _read_batch(earlier).values()}
+        fresh = [reply for key, reply in replies.items() if key not in used]
+        try:
+            chosen = pick_replies(fresh, groups, _BATCH_SIZE, seed=_SEED + batch)
+        except ValueError as error:
+            sys.stderr.write(f"no batch built: {error}. Run `replay MODEL --ladders` with more models first.\n")
+            return 1
+        numbered = {number: reply_key(reply) for number, reply in enumerate(chosen, 1)}
+        path.write_text(json.dumps(numbered, indent=1) + "\n", encoding="utf-8", newline="\n")
+    ordered = [replies[key] for _, key in sorted(_read_batch(batch).items())]
+    source = render_batch(batch, ordered, examples, scenes, load_questions())
+    sys.stdout.write(f"{compile_pdf(source, _OUT_DIR, path.stem)}\n")
+    return 0
+
+
+def _ladders() -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
+    """Return the ladder examples and expanded scenes by scene key, and each scene's ladder."""
+    from llm_lab.label_batch import ladder_groups
+    from llm_lab.training.examples import load_worlds, to_scene
+    from llm_lab.training.matrix import load_matrix
+
+    examples = {example.id: example for example in load_matrix(_TRAINING / "dialogue_ladders.yaml")}
+    worlds = load_worlds(_TRAINING / "worlds.yaml")
+    scenes = {key: to_scene(example, worlds) for key, example in examples.items()}
+    return examples, scenes, ladder_groups(_TRAINING / "dialogue_ladders.yaml")
+
+
 def _save_labels(path: Path, batch: int, *, confirmed: bool, correct: bool) -> int:
     """Check a label file, and store it only when the reviewer has confirmed it."""
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    seven = batch >= _FIRST_SEVEN_QUESTION_BATCH
+    label_file = _QUESTION_LABEL_FILE if seven else _LABEL_FILE
     try:
-        stored = {label.key for label in read_labels(_LABEL_FILE)}
-        labels = check_labels(rows, _read_batch(batch), stored, correct=correct)
+        stored = {label.key for label in read_labels(label_file)}
+        labels = check_labels(rows, _read_batch(batch), stored, correct=correct, need_failed=seven)
     except LabelError as error:
         sys.stderr.write(f"nothing stored: {error}\n")
         return 1
     if confirmed:
-        append_labels(_LABEL_FILE, labels)
+        append_labels(label_file, labels)
     sys.stdout.write(f"{len(labels)} labels {'stored' if confirmed else 'valid, not stored (add --confirmed)'}\n")
     return 0
 
@@ -126,6 +174,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("judge-report", help="compare judges with the human labels")
     replay = commands.add_parser("replay", help="play the saved scenes with a model; needs Ollama")
     replay.add_argument("model")
+    replay.add_argument("--ladders", action="store_true", help="play the boundary-ladder scenes instead")
     args = parser.parse_args(argv)
     if args.command == "judge":
         return judge_command(args.model, _labelled_inputs(), [] if args.checks_only else args.view or get_args(View))
@@ -136,7 +185,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "replay":
         from llm_lab.replay_command import replay_command  # Only this command needs the engine.
 
-        return replay_command(args.model, _GENERATION / "outputs.jsonl")
+        if args.ladders:
+            _, scenes, _ = _ladders()
+            return replay_command(args.model, list(scenes.values()), _LADDER_REPLIES)
+        from llm_lab.replay import load_scenes
+
+        return replay_command(args.model, load_scenes(_GENERATION / "outputs.jsonl"), _REPLIES)
     return _save_labels(args.file, args.batch, confirmed=args.confirmed, correct=args.correct)
 
 
