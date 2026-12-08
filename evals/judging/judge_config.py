@@ -9,7 +9,7 @@ models are discovered by reading the per-engine ``llm_config.yaml`` files — al
 currently declare qwen2.5:7b (DEC-149). An exact collision (judge == a generation
 model, e.g. qwen2.5:7b) is a hard failure (JudgeModelCollisionError). A same-family
 judge (e.g. qwen2.5:14b against a qwen2.5:7b fleet) is allowed but logs a loud
-warning. Default judge: mixtral:8x7b (different family, per DEC-143).
+warning. Default judge: gemma4:31b (different family, per DEC-143; chosen in DEC-413).
 """
 
 from __future__ import annotations
@@ -21,20 +21,20 @@ from pathlib import Path
 
 import yaml
 
-DEFAULT_JUDGE_MODEL = "mixtral:8x7b"
+DEFAULT_JUDGE_MODEL = "gemma4:31b"
 DEFAULT_JUDGE_URL = "http://localhost:11434"
 DEFAULT_JUDGE_TIMEOUT_S = 30.0
 DEFAULT_JUDGE_TEMPERATURE = 0.0
 
-# Three-model judge panel roster (EVAL-P21.0, DEC-183). mixtral:8x7b + qwen2.5:14b
+# Three-model judge panel roster (EVAL-P21.0, DEC-183, DEC-413). gemma4:31b + qwen2.5:14b
 # (same-family-as-generation, allowed with a warning) + llama3.1:8b (the
-# out-of-family third seat, chosen via AskUserQuestion over gemma2:9b — both are
-# fully independent from Qwen/Mixtral; llama3.1:8b was picked for its smaller
+# out-of-family third seat, chosen via AskUserQuestion over gemma2:9b — both were
+# fully independent from Qwen and the first seat's model then; llama3.1:8b was picked for its smaller
 # footprint). qwen2.5:14b and qwen2.5:7b are NOT independent raters (shared
 # tokenizer/corpus/tuning recipe → correlated errors); under 2-of-3 consensus a
 # same-family pair would effectively cast one vote with a veto, outvoting the
 # out-of-family judge whenever the pair agrees — see EVAL-P21.0's roadmap text.
-DEFAULT_PANEL_MODELS: tuple[str, ...] = ("mixtral:8x7b", "qwen2.5:14b", "llama3.1:8b")
+DEFAULT_PANEL_MODELS: tuple[str, ...] = ("gemma4:31b", "qwen2.5:14b", "llama3.1:8b")
 
 _ENGINES_GLOB = "src/npc_engine/engines/*/llm_config.yaml"
 _LLM_KEY = "llm"

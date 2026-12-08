@@ -10089,6 +10089,18 @@ Three workers then ran one task at a time.
 **Accepted gaps.** A product bug that only the integration tests catch is found at the group check or the next T2, not in the task
 that caused it.
 
+## DEC-413: `gemma4:31b` replaces `mixtral:8x7b` as the judge
+**Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-143, DEC-183
+
+**Context.** The owner wants one larger, newer local judge, and Mixtral removed. On the LLM lab's 20 obvious checks, `gemma4:31b` got
+20 right and Mixtral 16. Gemma shares no family with the generation model or with the small-model candidates (Qwen, Granite, Ministral).
+
+**Decision.** `gemma4:31b` is the default judge and takes Mixtral's seat on the old panel. The judge is told not to think, because a
+thinking model spends the 80-token limit before it writes a verdict.
+
+**Consequences.** Judged runs made with Mixtral are not comparable with new ones. No judge is certified yet: that waits for new human
+labels in the new format.
+
 ## DEC-414: A worker's edits to planning ledgers are dropped at landing, not a halt
 **Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-372
 

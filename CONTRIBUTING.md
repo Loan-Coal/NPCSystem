@@ -4,7 +4,7 @@
 
 - Python 3.14+
 - Neo4j 5 (Docker recommended — see quick start below)
-- Ollama with `qwen2.5:7b` (DEC-149). `mixtral:8x7b` is additionally required only for
+- Ollama with `qwen2.5:7b` (DEC-149). `gemma4:31b` is additionally required only for
   the LLM-judge eval suite (DEC-143).
 
 ### Running without a local LLM

@@ -2,7 +2,7 @@
 test_judge_config.py — Unit tests for the judge model-separation invariant.
 
 Covers (evals/judge_config.py):
-- default judge model is mixtral:8x7b (different family from qwen2.5 generation)
+- default judge model is gemma4:31b (different family from qwen2.5 generation)
 - exact collision (judge == a generation model) raises JudgeModelCollisionError
 - same-family judge (qwen2.5:7b vs qwen2.5:14b) warns loudly but does NOT raise
 - different-family judge resolves cleanly
@@ -28,10 +28,10 @@ from judging.judge_config import (
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_default_judge_model_is_mixtral() -> None:
-    """With no env and a qwen-only generation set, the judge defaults to mixtral:8x7b."""
+def test_default_judge_model_is_gemma() -> None:
+    """With no env and a qwen-only generation set, the judge defaults to gemma4:31b (DEC-413)."""
     resolved = resolve_judge_model(requested=None, generation_models=("qwen2.5:14b",))
-    assert resolved == "mixtral:8x7b"
+    assert resolved == "gemma4:31b"
 
 
 def test_exact_collision_raises_and_names_both() -> None:

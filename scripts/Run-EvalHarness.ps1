@@ -99,7 +99,7 @@ $Plan = @(
     "   ollama panel models present, eval worlds seeded, inside a git work tree, and the"
     "   tree clean of SOURCE changes"
     "2. Generate (make eval-generate, k=$K)"
-    "3. Panel judge (make eval-judge, --panel: mixtral:8x7b + qwen2.5:14b + llama3.1:8b)"
+    "3. Panel judge (make eval-judge, --panel: gemma4:31b + qwen2.5:14b + llama3.1:8b)"
     "4. Deterministic verdicts (make eval-deterministic-verdicts)"
     "5. Score / report (make eval-score)"
     "6. Calibrate (make eval-calibrate)"
@@ -171,9 +171,9 @@ Test-EnginePrecondition "running build matches the source SHA (not a stale image
     return $LASTEXITCODE -eq 0
 }
 
-Test-EnginePrecondition "ollama panel models present (mixtral:8x7b, qwen2.5:14b, llama3.1:8b)" {
+Test-EnginePrecondition "ollama panel models present (gemma4:31b, qwen2.5:14b, llama3.1:8b)" {
     $models = (& ollama list 2>$null) -join "`n"
-    return ($models -match "mixtral:8x7b") -and ($models -match "qwen2\.5:14b") -and ($models -match "llama3\.1:8b")
+    return ($models -match "gemma4:31b") -and ($models -match "qwen2\.5:14b") -and ($models -match "llama3\.1:8b")
 }
 
 Test-EnginePrecondition "eval worlds seeded (demo + village + tavern representative NPCs)" {

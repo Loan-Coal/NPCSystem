@@ -14,7 +14,7 @@ Requirements:
   - Running NPC Engine API server
   - Running Ollama instance for the judge  (JUDGE_OLLAMA_URL env var,
     falls back to OLLAMA_API_URL, then http://localhost:11434)
-  - JUDGE_MODEL env var (default: "mixtral:8x7b" — must differ from the generation model, DEC-143)
+  - JUDGE_MODEL env var (default: "gemma4:31b" — must differ from the generation model, DEC-143)
   - Seed data loaded (`make seed-api`)
 
 These tests are probabilistic. A single retry is built in. Treat failures

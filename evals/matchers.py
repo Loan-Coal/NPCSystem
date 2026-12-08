@@ -103,7 +103,7 @@ _logger = _logging.getLogger(__name__)
 MIN_GUARD_RESPONSE_CHARS = int(os.getenv("MIN_GUARD_RESPONSE_CHARS", "20"))
 
 # The judge model/URL/timeout/temperature come from judge_config, which enforces
-# the judge != generation-model separation invariant (default judge: mixtral:8x7b,
+# the judge != generation-model separation invariant (default judge: gemma4:31b,
 # DEC-143). resolve_judge_model() raises JudgeModelCollisionError at import if
 # JUDGE_MODEL is set to an engine generation model. _JUDGE_TEMPERATURE is the sole
 # source run_config.py reads for its judge_temperature provenance field
@@ -209,6 +209,7 @@ def _run_binary_judge(criteria: str, content: str, *, model: str | None = None) 
         "model": judge_model,
         "prompt": prompt,
         "stream": False,
+        "think": False,  # A thinking model would spend all 80 tokens before its verdict.
         "options": {"num_predict": 80, "temperature": _JUDGE_TEMPERATURE},
     }
 

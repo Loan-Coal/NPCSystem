@@ -19,7 +19,7 @@ Requirements:
   - Running NPC Engine API server (docker-compose up -d)
   - Demo world seeded: make demo-seed  (skipped=53 on re-run)
   - Running Ollama instance (JUDGE_OLLAMA_URL env var, falls back to http://localhost:11434)
-  - JUDGE_MODEL env var (default: "mixtral:8x7b" — must differ from the generation model, DEC-143)
+  - JUDGE_MODEL env var (default: "gemma4:31b" — must differ from the generation model, DEC-143)
 
 These tests are probabilistic. A single retry is built in.
 
@@ -44,7 +44,7 @@ from e2e.scenarios.conftest import api_get, api_post
 
 _ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
 
-# Resolved judge model (mixtral:8x7b by default, DEC-143) — used in skip messages
+# Resolved judge model (gemma4:31b by default, DEC-143) — used in skip messages
 # and the reachability probe.
 _JUDGE_MODEL = resolve_judge_model()
 

@@ -19,13 +19,13 @@ import matchers
 from matchers import EvalConfigError, JudgeResult, evaluate
 
 
-def test_matchers_judge_model_defaults_to_mixtral() -> None:
-    """matchers wires its judge model through judge_config (default mixtral:8x7b).
+def test_matchers_judge_model_defaults_to_gemma() -> None:
+    """matchers wires its judge model through judge_config (default gemma4:31b).
 
     Tripwire for the model-separation invariant: if this regresses to a qwen2.5
     generation model, the suite is self-evaluating again (DEC-143).
     """
-    assert matchers._JUDGE_MODEL == "mixtral:8x7b"
+    assert matchers._JUDGE_MODEL == "gemma4:31b"
 
 
 # ---------------------------------------------------------------------------
@@ -190,6 +190,12 @@ class TestAffirmsJudgePolarity:
             result = evaluate(exp, response)
         assert isinstance(result, JudgeResult)
         assert result.score is True
+
+    def test_the_judge_is_told_not_to_think(self) -> None:
+        """A thinking judge would use up num_predict before it writes a verdict (DEC-413)."""
+        with patch("matchers.httpx.post", return_value=_fake_ollama_response("NO - fine")) as post:
+            matchers._run_binary_judge("Is it bad?", "Hello.")
+        assert post.call_args.kwargs["json"]["think"] is False
 
     def test_verdict_yes_means_fail(self) -> None:
         """A YES verdict (NPC affirmed the false claim) → score=False (fail)."""
