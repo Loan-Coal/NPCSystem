@@ -73,6 +73,8 @@ more pulls a deletion from the T28 pool forward into its own commit, rather than
 - **Flagged tasks:** **0** tasks in the fence are flagged; all are loop work. Work needing a person is under "Owner work".
 - **What is left (2026-12-08):** `engine-v0.1.0` is tagged for the Unity game. T45 to T47 are 0.2.0: actions, quests, the API
   docs and bargaining (DEC-389, DEC-403). T48 then starts the LLM work (DEC-410, DEC-411).
+- **LLM training (T49-T51, DEC-416):** merge `llm/labels-v2` into `v2` before T49 starts; the loop builds the tooling,
+  the owner runs each training night (O17-O22).
 - **Docker must stay up for T42-T46:** most T44 and T45 tasks check their Cypher on the eval stack, one at a time.
 - **The app image is not bind-mounted.** Every live check first runs
   `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`, then checks `:8001` and bolt `:7688`.
@@ -6202,6 +6204,304 @@ Validation: `pytest tests/unit/llm_lab -q`; `python -m llm_lab.training check-sp
 Done when: a test covers each failure, and both files pass.
 LOC: about +50 non-test.
 
+### Phase T49
+
+*A judge we can trust, and one score per model (DEC-413, LLM_TRAINING_PLAN section 6). No GPU training. T49.1 to T49.3
+touch only `llm_lab/` and may run beside T48.*
+
+- [ ] **T49.1** Agreement maths lives in `llm_lab/`
+Files: a new `llm_lab/agreement.py`; `llm_lab/judge_report.py`; a new `tests/unit/llm_lab/test_agreement.py`;
+`tests/unit/llm_lab/test_judge_report.py`.
+Deps: none
+Spec: `llm_lab/judge_report.py` puts `evals/` on `sys.path` to import `cohens_kappa` and `kappa_interval` from
+`evals/calibration.py`. T49.4b deletes the old judge machinery, so the lab must own its maths. Copy the two functions and
+`BOOTSTRAP_RESAMPLES`/`BOOTSTRAP_SEED` into `agreement.py` unchanged; `judge_report.py` imports them from there and no
+longer touches `sys.path` or `calibration_records`. Do not edit `evals/`.
+RED anchor: `git grep -n "sys.path" -- llm_lab/judge_report.py` prints a line today and must print nothing.
+Validation: the grep; `pytest tests/unit/llm_lab -q`; `make check-fast`.
+Done when: the grep is empty, a test shows `cohens_kappa` gives the same value as `evals/calibration.py` on three fixed
+label lists (perfect, chance, inverted), and `make check-fast` is green.
+LOC: about +10 non-test.
+
+- [ ] **T49.2** The judge answers the seven questions, after proving it is not broken
+Files: `llm_lab/judge.py`; `llm_lab/judge_commands.py`; `llm_lab/__main__.py`; a new `llm_lab/prompts/judge_v2.yaml`;
+`tests/unit/llm_lab/test_judge.py`; `tests/unit/llm_lab/test_judge_commands.py`.
+Deps: none
+Spec: the seven questions are in `llm_lab/prompts/questions_draft.yaml` (renamed `questions_v1.yaml` when the owner
+freezes them; read the path from one constant, `QUESTIONS`, in `llm_lab/label_batch.py`).
+- `judge_v2.yaml` is `judge_v1.yaml` with the facts block always on: each question is asked with the NPC's facts, the
+  player's line and the reply. The verdict for a question is a fail when the answer equals its `fail_answer`.
+- `python -m llm_lab judge MODEL --questions` first runs every `checks` entry of the questions file. One wrong check
+  stops the run with exit 2 and names the check: a broken or inverted judge never labels anything.
+- Then it asks the seven questions for every reply, and stores one verdict row per reply and question in
+  `llm_lab/runs/verdicts.jsonl` (existing store; the key gains the question id). A reply passes only when all seven pass.
+- Options stay as today: temperature 0, fixed seed, thinking off, `num_predict` 300.
+RED anchor: a new test that runs the check step with a fake client answering every question inverted passes today
+(no check step) and must exit 2.
+Validation: `pytest tests/unit/llm_lab/test_judge.py tests/unit/llm_lab/test_judge_commands.py -q`; `make check-fast`.
+Done when: tests show an inverted fake judge stops at the checks, a correct fake judge stores seven rows per reply, and a
+reply with one failing question is a fail; `make check-fast` is green.
+LOC: about +80 non-test.
+
+- [ ] **T49.3** A judge is certified per question, by a fixed rule
+Files: `llm_lab/judge_report.py`; `llm_lab/__main__.py`; a new `llm_lab/certification.py`; a new
+`tests/unit/llm_lab/test_certification.py`.
+Deps: T49.1, T49.2
+Spec: `python -m llm_lab certify MODEL` compares the judge's verdicts with the human labels that name `failed`
+questions (batch 3 on).
+- Per question: Cohen's kappa between "human listed this question in `failed`" and "judge failed this question", with its
+  bootstrap interval. Also the whole-reply kappa (pass/fail).
+- **The rule:** a question is certified when it has at least 40 labelled replies, at least 8 of them failing it, and a
+  kappa of 0.60 or more. The judge is certified when the whole-reply kappa is 0.60 or more and every question is either
+  certified or listed as `code_only` (scored by code or not scored).
+- Writes `llm_lab/runs/certification.json`: model, model digest, sha256 of the questions file, label count, every kappa,
+  and the verdict. Any change to the questions file or the model digest makes the certificate stale.
+- `certified_judge() -> Certificate` raises `JudgeNotCertified` when the file is missing or stale. T49.5 calls it.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/test_certification.py tests/unit/llm_lab/test_judge_report.py -q`; `make check-fast`.
+Done when: tests cover a certified judge, one question below 0.60, too few failing labels, and a stale certificate after
+the questions file changes; `make check-fast` is green.
+LOC: about +90 non-test.
+
+- [ ] **T49.4a** Census of the old judge machinery
+Files: a new `planning/evidence/T49.4a_judging_census.txt`.
+Deps: T49.1
+Spec: owner decision 2026-12-08: one judge path, in `llm_lab/` (rule 7). List every file in `evals/judging/`, every
+module, test, script and `Makefile` target that imports or calls it (`git grep -n "judging" -- . ':!planning'`), and for
+each line say `delete` or `keep-and-edit` with the reason. A line under `src/` or `e2e/` is `halt`: the engine must not
+depend on it.
+RED anchor: `git ls-files planning/evidence/T49.4a_judging_census.txt` prints nothing today and must print the path.
+Validation: the file exists and every hit of the grep appears in it.
+Done when: the census is committed.
+LOC: 0 non-test.
+
+- [ ] **T49.4b** Delete `evals/judging/`
+Pre-approved: file-deletion · owner 2026-12-08
+Files: `evals/judging/`; and exactly the paths T49.4a lists.
+Deps: T49.4a
+Spec: delete or edit what the census says. If the census has any `halt` line, halt `blocked-prerequisite T49.4b <line>`
+and change nothing. Update the baselines the deletion resolves in the same commit (README item 5).
+RED anchor: `git ls-files evals/judging` prints files today and must print nothing.
+Validation: the grep; `make check-fast`; `make test`.
+Done when: `evals/judging` is gone, nothing imports it, `make check-fast` and `make test` are green.
+LOC: about −1,500 non-test (exact figure in the census).
+
+- [ ] **T49.5** One command scores a model on a split
+Files: a new `llm_lab/bench/__init__.py`; a new `llm_lab/bench/__main__.py`; a new `llm_lab/bench/run.py`; a new
+`llm_lab/bench/summary.py`; a new `llm_lab/runs/bench/.gitkeep`; tests under a new `tests/unit/llm_lab/bench/`.
+Deps: T49.3, T48.6
+Spec: `python -m llm_lab.bench MODEL --split validation|test --prompt long|short`.
+- Loads every example whose `split` matches from the files listed in `llm_lab/training/splits.yaml`, turns each into a
+  scene with `to_scene`, plays it with `llm_lab.replay.play` under the GPU lock, then runs the code checks
+  (`llm_lab/training/checks.py`) and the certified judge (`certified_judge()`; no certificate, exit 2).
+- A scene passes when the JSON is usable, the code checks pass and all seven questions pass.
+- Writes `llm_lab/runs/bench/<model>_<split>_<prompt>.jsonl` (one row per scene) and a `.md` beside it: pass rate with a
+  95% Wilson interval, fail rate per question, unusable JSON, over three sentences, typical and slow latency, memory.
+  It continues where it stopped, like `replay`.
+- **Locked test.** `--split test` also needs `--locked`, and appends `model, digest, prompt, date, sha` to
+  `llm_lab/runs/test_log.csv`. It refuses a model digest that already has a row: the test set scores each finished model once.
+RED anchor: the new tests fail at import today.
+Validation: `pytest tests/unit/llm_lab/bench -q`; `make check-fast`.
+Done when: tests with a fake Ollama and a fake certificate show the pass rule, the interval, the resume, the refusal
+without `--locked`, and the refusal of a second test run of one digest; `make check-fast` is green.
+LOC: about +170 non-test.
+
+- [ ] **T49.6** Each ladder is scored on flips and holds
+Files: a new `llm_lab/bench/ladders.py`; `llm_lab/bench/summary.py`; a new `tests/unit/llm_lab/bench/test_ladders.py`.
+Deps: T49.5, T50.2
+Spec: a ladder is the examples sharing one player line in `dialogue_ladders.yaml` (and later ladder files), in file order.
+For each neighbouring pair of rungs: when the gold `decision` differs, the model's `decision` must differ too (a **flip**);
+when it is the same, the model's must be the same (a **hold**). Score per ladder and per rule tested (`tests` field):
+correct flips / flips and correct holds / holds. The bench summary gains a table with both, per rule, and the 5 worst ladders.
+No judge needed: `decision` is in the JSON.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/bench -q`; `make check-fast`.
+Done when: a test with a three-rung fixture ladder gets flip 1/1, hold 0/1 for a model that never changes its decision, and
+1/1, 1/1 for one that copies the gold; `make check-fast` is green.
+LOC: about +60 non-test.
+
+### Phase T50
+
+*Training data in the shape the game uses (LLM_TRAINING_PLAN sections 2, 5). No GPU.*
+
+- [ ] **T50.1** The engine has a short prompt for a trained model
+Pre-approved: public-interface · owner 2026-12-08
+Files: a new `src/npc_engine/prompts/dialogue/system_short_v1.yaml`; `src/npc_engine/engines/dialogue/prompt_builder.py`;
+`src/npc_engine/engines/dialogue/llm_config.yaml` (`prompt.variant`); `tests/unit/engines/test_prompt_builder.py`;
+`tests/unit/evals/test_run_config_hashing.py`.
+Deps: T48.4
+Spec: plan section 5 step 2. `system_short_v1.yaml` holds one paragraph: who the model plays, that every fact comes from the
+context, and that it answers in the JSON the engine asks for. No rules list. `llm_config.yaml` gets
+`prompt.variant: long` (today's prompt, the default) or `short`. `build_system_prompt` picks the file from the variant;
+the content-rating lines apply to both. Changing the default is owner work (O22).
+RED anchor: a new test that builds the system prompt with `variant="short"` fails today.
+Validation: `pytest tests/unit/engines/test_prompt_builder.py tests/unit/evals/test_run_config_hashing.py -q`; `make check-fast`.
+Done when: tests show the short prompt is under 120 tokens by the engine's counter, the long one is unchanged byte for byte,
+and an unknown variant fails at config load; `make check-fast` is green.
+LOC: about +25 non-test.
+
+- [ ] **T50.2** The reply states its decision first
+Pre-approved: public-interface · owner 2026-12-08
+Files: `src/npc_engine/engines/dialogue/dialogue_models.py`; `src/npc_engine/engines/dialogue/response_parser.py`;
+`src/npc_engine/prompts/dialogue/system_v1.yaml`; `src/npc_engine/prompts/dialogue/system_short_v1.yaml`;
+`src/npc_engine/engines/dialogue/llm_config.yaml` (prompt version); `llm_lab/training/examples.py`;
+`llm_lab/training/dialogue_matrix.yaml`; `llm_lab/training/dialogue_ladders.yaml`; `llm_lab/training/dialogue_pilot.yaml`;
+`tests/unit/engines/test_response_parser.py`; `tests/unit/evals/test_run_config_hashing.py`; tests under
+`tests/unit/llm_lab/training/`.
+Deps: T50.1, T48.5
+Spec: the model's JSON gains `decision`, first key, one of `share`, `hint`, `refuse`, `unknown`, `chat`
+(`Literal`). It is an LLM-output field only: the parser reads it, logs it, and does not put it on the API response, so the
+public contract and Unity do not change. A reply without it is still accepted (the current model), logged as `none`.
+Every example's gold output gets the field; the bad replies keep theirs blank. Set it by the rule: tells a fact the
+question asks → `share`; withholds with a reason → `hint` when a `withheld` topic matches, else `refuse`; says it does
+not know → `unknown`; small talk with no fact asked → `chat`. `validate` fails a gold output without it.
+RED anchor: a parser test with `"decision": "hint"` fails today (unknown key).
+Validation: `pytest tests/unit/engines/test_response_parser.py tests/unit/llm_lab tests/unit/evals/test_run_config_hashing.py -q`;
+`python -m llm_lab.training validate llm_lab/training/*.yaml`; `make check-fast`.
+Done when: the three files validate, `git diff contracts/` is empty, and `make check-fast` is green.
+LOC: about +20 non-test.
+
+- [ ] **T50.3** A training example renders through the engine's own prompt code
+Files: `llm_lab/training/examples.py` (`to_scene`); a new `llm_lab/training/render.py`; a new
+`tests/unit/llm_lab/training/test_render.py`.
+Deps: T50.1, T48.4
+Spec: training must use exactly the prompt the game sends (plan section 5). `render(example, worlds, variant) ->
+list[ChatMessage]` returns `system` from `build_system_prompt` with that variant, `user` from `build_dialogue_prompt`
+with the example's context serialized as the engine does, and `assistant` as the gold JSON with keys in the engine's
+order. `to_scene` uses `render`, so bench, labels and training share one path (rule 7). The context is validated against
+`contracts/dialogue_context_v1.schema.json`; an example that does not fit fails with its id.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab -q`; `make check-fast`.
+Done when: a test shows that for one captured engine prompt in `llm_lab/captures/` with a matching fixture example,
+`render` gives the same system and user text byte for byte; every example in the three files renders; `make check-fast` is green.
+LOC: about +60 non-test.
+
+- [ ] **T50.4** The gold filter: code and judge check every written reply
+Files: `llm_lab/training/__main__.py`; a new `llm_lab/training/gold_filter.py`; a new
+`tests/unit/llm_lab/training/test_gold_filter.py`.
+Deps: T50.3, T49.3
+Spec: distillation step 2. `python -m llm_lab.training filter FILE...` runs the code checks and the certified judge on
+every gold output. A failing gold output is moved into that example's bad replies with `flaw: judge_<question>` or
+`flaw: code_<check>`, and the example is marked `gold: missing` until a session rewrites it. The command writes the files
+in place and prints counts per question. The judge sees the full facts; the student never sees this step.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/training -q`; `make check-fast`.
+Done when: tests with a fake judge show a failing gold reply moved to the bad replies with its flaw, a passing one kept, and
+an example marked `gold: missing` failing `validate`; `make check-fast` is green.
+LOC: about +70 non-test.
+
+- [ ] **T50.5** Export the SFT set
+Files: `llm_lab/training/__main__.py`; a new `llm_lab/training/export.py`; `.gitignore` (`llm_lab/datasets/*/*.jsonl`);
+a new `tests/unit/llm_lab/training/test_export.py`.
+Deps: T50.4
+Spec: `python -m llm_lab.training export-sft NAME --split train --variant short` writes
+`llm_lab/datasets/NAME/sft.jsonl` (one `{"messages": [...]}` per example, from `render`) and `validation.jsonl` (the
+validation split, same shape). It refuses to write when `validate`, `check-split` or the format check fails, or an
+example is `gold: missing`. It drops examples longer than 4,096 tokens (base tokenizer counted by the engine's counter) and
+prints how many. `manifest.json` (committed) records the source files' sha256, counts per split and source, the
+`context_format`, the prompt version and variant. `--sources opus,owner` keeps only those sources (plan section 4).
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/training -q`; `make check-fast`.
+Done when: tests show the refusals, the source filter, and a manifest that changes when one example changes; `make check-fast` is green.
+LOC: about +80 non-test.
+
+- [ ] **T50.6** Export preference pairs, the student's own failures first
+Files: `llm_lab/training/export.py`; `llm_lab/training/__main__.py`; `tests/unit/llm_lab/training/test_export.py`.
+Deps: T50.5, T49.5
+Spec: `python -m llm_lab.training export-pairs NAME --bench FILE...` writes `llm_lab/datasets/NAME/pairs.jsonl`, rows
+`{"prompt", "chosen", "rejected", "origin"}`. `chosen` is always the example's gold output. `rejected` comes from:
+1. `student`: the bench rows (T49.5) of a train-split example that failed, the model's own reply;
+2. `written`: the example's bad replies (near misses, borrowed rungs, judge rejects from T50.4).
+Every `student` pair is kept; `written` pairs fill up to as many as the `student` ones, at most one per example, near misses
+first. Bench rows from validation or test are refused. The manifest gains the counts per origin.
+RED anchor: a test asking for pairs fails today (no command).
+Validation: `pytest tests/unit/llm_lab/training -q`; `make check-fast`.
+Done when: tests show the 1:1 cap, the refusal of a validation bench file, and that `chosen` is never a bad reply; `make check-fast` is green.
+LOC: about +50 non-test.
+
+### Phase T51
+
+*Train, compress and load into Ollama, inside one Docker image (12 GB VRAM). The loop builds and smoke-tests; real runs
+are owner rows O19 to O22.*
+
+- [ ] **T51.1** A training image with fixed settings
+Files: a new `llm_lab/train/Dockerfile`; a new `llm_lab/train/compose.yml`; a new `llm_lab/train/config.yaml`;
+a new `llm_lab/train/settings.py`; a new `llm_lab/train/README.md`; a new `tests/unit/llm_lab/train/test_settings.py`.
+Deps: none
+Spec: the image is `FROM unsloth/unsloth` at a pinned digest (write the digest you pull in the Dockerfile), and adds
+nothing else; `pyproject.toml` gains nothing. `compose.yml` runs one service with the NVIDIA GPU, mounts the repo at
+`/work` and the Hugging Face cache at a named volume `npc-train-hf` (never removed by `docker system prune` without
+`--volumes`). `config.yaml` holds every number, so no run decides any:
+- base `Qwen/Qwen2.5-0.5B-Instruct` (smoke only; O19 sets the real one), 4-bit load, `max_seq_length` 4096;
+- LoRA r 16, alpha 16, dropout 0, all attention and MLP projections, gradient checkpointing `unsloth`;
+- SFT: lr 2e-4, cosine, warmup 5%, batch 2, gradient accumulation 8, at most 3 epochs, loss on the assistant turn only,
+  validation loss every 25 steps, keep the best, stop after 3 evaluations without improvement;
+- DPO: from the SFT adapter, beta 0.1, `rpo_alpha` 1.0 (keeps the gold likely), lr 5e-6, 1 epoch;
+- export: quantization `q4_k_m`, Ollama options temperature 0.15, `num_predict` 250, as `llm_config.yaml`.
+`settings.py` loads it into Pydantic models (no torch import), so the loop's tests run without a GPU.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/train -q`; `docker compose -f llm_lab/train/compose.yml config`; `make check-fast`.
+Done when: a test loads the config and rejects a negative lr and an unknown key; the compose file validates; `make check-fast` is green.
+LOC: about +50 non-test.
+
+- [ ] **T51.2** SFT and DPO scripts
+Files: a new `llm_lab/train/sft.py`; a new `llm_lab/train/dpo.py`; a new `llm_lab/train/run_dir.py`; `.gitignore`
+(`llm_lab/models/`); a new `tests/unit/llm_lab/train/test_run_dir.py`.
+Deps: T51.1, T50.6
+Spec: run inside the image as `python -m llm_lab.train.sft DATASET RUN` and `python -m llm_lab.train.dpo DATASET RUN
+--from SFT_RUN`. They use Unsloth's `FastLanguageModel` and TRL's `SFTTrainer`/`DPOTrainer` with the settings of T51.1,
+and nothing else. Each run writes `llm_lab/models/RUN/` (adapter, `metrics.jsonl` with train and validation loss) and a
+committed `llm_lab/runs/train/RUN.json`: dataset manifest sha, config sha, base, steps, best validation loss, image digest.
+A run directory that exists is refused. `run_dir.py` (the record, no torch) is unit-tested; torch imports stay inside
+`main()`.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/train -q`; `make check-fast`.
+Done when: tests show the record's fields and the refusal of an existing run; `make check-fast` is green.
+LOC: about +140 non-test.
+
+- [ ] **T51.3** Export a run to Ollama, and check it loads right
+Files: a new `llm_lab/train/export_ollama.py`; a new `llm_lab/train/modelfile.py`; a new
+`tests/unit/llm_lab/train/test_modelfile.py`.
+Deps: T51.2
+Spec: `python -m llm_lab.train.export_ollama RUN` (in the image) merges the adapter and writes
+`llm_lab/models/RUN/model-q4_k_m.gguf` with Unsloth's `save_pretrained_gguf`. Then, on the host,
+`python -m llm_lab.train.modelfile RUN` writes `llm_lab/models/RUN/Modelfile` from Unsloth's generated one, sets the
+options of T51.1, and runs `ollama create npc-RUN -f ...`. A wrong chat template is the usual failure, so it then plays 10
+validation scenes and exits 1 unless all 10 give usable JSON with a `decision`. The run record gains the GGUF sha256 and
+size. The bench scores this file, never the training weights (plan section 5 step 7).
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/train -q`; `make check-fast`.
+Done when: tests show the Modelfile keeps the template, sets the options, and that 9 of 10 usable replies is exit 1; `make check-fast` is green.
+LOC: about +80 non-test.
+
+- [ ] **T51.4** Live smoke: train, export and bench a tiny model end to end
+Files: a new `planning/evidence/T51.4_train_smoke.txt`; fixes inside `llm_lab/train/` only.
+Deps: T51.3
+Spec: exclusive, holds the GPU lock (`scripts/gpu_run.sh`). With the smoke base of T51.1 and `--max-steps 20`: export the
+SFT set from the current train files, run SFT, export pairs from a 10-scene bench of the result, run DPO for 10 steps,
+export to Ollama, bench 10 validation scenes with `--prompt short`. Remove the `npc-smoke-*` Ollama model afterwards.
+A failure outside `llm_lab/train/` halts `blocked-prerequisite live-check T51.4 <cause>`.
+RED anchor: `git ls-files planning/evidence/T51.4_train_smoke.txt` prints nothing today and must print the path.
+Validation: the commands above; write each with its exit code, the peak GPU memory and the bench summary line in the evidence file.
+Done when: the evidence file shows every step exit 0 and peak GPU memory under 11 GB.
+LOC: 0 non-test.
+
+- [ ] **T51.5** One command trains overnight
+Files: a new `llm_lab/train/night.py`; `llm_lab/train/README.md`; a new `tests/unit/llm_lab/train/test_night.py`.
+Deps: T51.4
+Spec: the owner starts a run with one command and reads the result in the morning:
+`python -m llm_lab.train.night DATASET RUN [--dpo-from-bench FILE]`. On the host it waits for the shared GPU lock (it
+shares the GPU with the Unity loop; Ollama models are unloaded first), then runs in order: `export-sft` (and
+`export-pairs` when `--dpo-from-bench` is given), SFT in the image, DPO when pairs exist, the Ollama export, and the
+validation bench with `--prompt short`. Each step's command, exit code and duration go to
+`llm_lab/runs/train/RUN_night.log`; the first failing step stops the run and releases the lock. The last line of the log
+is the bench summary line or `FAILED <step>`.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab/train -q`; `make check-fast`.
+Done when: tests with fake steps show the order, the stop at the first failure with the lock released, and that DPO is
+skipped without `--dpo-from-bench`; `make check-fast` is green.
+LOC: about +70 non-test.
+
 <!-- LOOP:QUEUE end -->
 
 ---
@@ -6228,6 +6528,12 @@ Each item names the date it is due and what it unblocks.
 | O14 | ~~**Calibration data artefacts** (DEC-336, D08-004). `evals/calibration/` is frozen (DEC-316), so T30.2a-c delete only the `evals/*.py` machinery. Delete by hand, with the loop stopped: `raw_labels.jsonl`, `raw_labels_negadv.jsonl`, `label_order_*`, `stratified_batches_negadv/`, `case_strata.yaml`, and any label prompt no surviving target reads. Keep `labels_v1.jsonl`. Also confirm T31.4a's `evals/ground_truth/` location.~~ **Done:** 2026-11-26. Deleted the raw/negadv labels, `label_order_*`, `stratified_batches_negadv/`, `case_strata.yaml` and `p04_grounded_responses.json`; kept `labels_v1.jsonl` and, by owner choice, `LABEL_PROMPT.md` / `OPUS_LABEL_PROMPT.md` as history. `evals/ground_truth/` confirmed (246+111+267 = 624, the in-scope part of labels_v1). | after T30.2c | the judged-layer rebuild being the only copy |
 | O15 | **LLM lab prompt capture:** in a checkout with `llm_lab/capture/` and Docker running, run `python -m llm_lab.capture --smoke` (3 cases), then `python -m llm_lab.capture`. It starts its own stack (project `npcsystem-lab`, ports 8002/8092), records the prompt of every eval case into `llm_lab/captures/<sha>.json`, and removes the stack. It uses no GPU and does not touch the dev or eval stack. Commit the file. Repeat after T44, which changes the dialogue prompt. Not a loop task: `llm_lab/` is not on the loop's branch. | when the smoke run passes; again after T44 | LLM lab model comparison |
 | O16 | **Small NPC model and engine-kept secrets:** follow `planning/LLM_TRAINING_PLAN.md` (DEC-410, ISSUE-510). Fields approved 2026-12-08 (DEC-411); the loop builds them in T48. Owner next: review the 40 ladders in `llm_lab/training/dialogue_ladders.yaml`. | after the v1 release | a 4 GB dialogue model |
+| O17 | **Certify the judge** (the labelling work): batches 1 and 2, freeze the questions as `questions_v1.yaml`, about 200 labels, then `python -m llm_lab certify gemma4:31b`. | after T49.3 | T50.4, T49.5 |
+| O18 | **Write and freeze the validation and test sets** in a session: Opus writes them in their own worlds, `filter` (T50.4), owner samples 20 of each. Test first. | after T50.4 | O19 |
+| O19 | **Baselines:** bench `qwen3.5:4b`, `granite4.2:3b`, `ministral-3:3b` with the long and short prompts on validation. The base is the highest validation pass rate with the short prompt after O20's 100-example run; ties go to the smaller memory. Set `base` in `config.yaml`. | after O18 | O20 |
+| O20 | **SFT runs** on 100, 300, then 1,000 train examples (written in sessions). Stop growing when validation pass rate gains less than 3 points. | after O19 | O21 |
+| O21 | **On-policy DPO:** bench the best SFT model on the train split, `export-pairs`, DPO, bench validation. Keep DPO only if pass rate rises and the `refuse`+`hint` share does not grow by more than 5 points. Then the locked test, once. | after O20 | O22 |
+| O22 | **Ship:** switch `llm_config.yaml` to the trained model with `prompt.variant: short`, run the demo-world check, then delete the long prompt (rule 7). | after O21 | 4 GB dialogue model |
 
 ### Waiting on owner (audit-2026-11)
 

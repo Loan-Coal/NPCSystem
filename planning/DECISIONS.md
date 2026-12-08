@@ -10132,3 +10132,22 @@ those tests skip there, and only the slow gate (T2) would have found it.
 
 **Accepted gaps.** An area with no matching file (`graph/group`) runs nothing extra. A break in an area the changed file does not name
 is still found only by T2.
+
+## DEC-416: The small model is trained in a Docker image, decides before it replies, and trains overnight on one command
+**Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner) · **Follows:** DEC-410, DEC-411, DEC-413 · **Tasks:** T49-T51
+
+**Decision.**
+- **Training runs in one Docker image** (`FROM unsloth/unsloth`, pinned), with every setting in `llm_lab/train/config.yaml`.
+  `pyproject.toml` gains no dependency, and the venv's Python version does not matter. CUDA through WSL2 runs close to native.
+- **The model's JSON starts with `decision`:** `share`, `hint`, `refuse`, `unknown` or `chat`. Opus writes it in every gold
+  example; the engine parses and logs it and never puts it on the API, so the contract and Unity do not change. Code then scores
+  each ladder's flips and holds without a judge.
+- **The loop builds and smoke-tests the tooling; the owner starts each real run overnight** with
+  `python -m llm_lab.train.night`, which waits for the GPU lock shared with the Unity loop.
+- **Preference pairs use the student's own failures first;** written bad replies fill up to 1:1. DPO keeps an SFT term
+  (`rpo_alpha`). Off-policy rejects alone teach little (Tajwar et al. 2024).
+- **A judge is certified per question** (kappa at least 0.60, at least 40 labels and 8 failing ones), runs its sanity checks before
+  every run, and the locked test scores each model digest once. The bench scores the shipped Q4 GGUF.
+
+**Rejected.** *A native Windows install*: a second Python to maintain, since the venv's 3.14 is ahead of torch. *Training inside the
+loop*: each run follows a data batch written in a session.
