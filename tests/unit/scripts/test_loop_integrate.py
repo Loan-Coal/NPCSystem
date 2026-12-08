@@ -124,10 +124,118 @@ def test_conflict_exits_for_requeue_and_leaves_a_clean_tree(repo: Path) -> None:
     assert _git(repo, "status", "--porcelain") == ""
 
 
-def test_worker_commit_touching_a_ledger_is_refused(repo: Path) -> None:
+def _landed(capsys: pytest.CaptureFixture[str]) -> str:
+    return capsys.readouterr().out.strip().split("LANDED=")[1]
+
+
+def _move_tip(repo: Path, files: dict[str, str]) -> None:
+    """Land another commit on ``integration`` after a worker branched off it."""
+    _git(repo, "checkout", "-q", "integration")
+    for rel, text in files.items():
+        _write(repo, rel, text)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "someone else landed first")
+    _git(repo, "checkout", "-q", "--detach")
+
+
+def test_a_worker_issues_edit_is_dropped_while_code_and_tick_land(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     sha = _worker_commit(repo, "P.1", {"src/a.py": "x = 2\n", "planning/ISSUES.md": ISSUES + "## ISSUE-10: self-assigned\n"})
-    assert _land(repo, "P.1", sha) == loop_integrate.EXIT_SCOPE
+    base = _git(repo, "rev-parse", "integration")
+    assert _land(repo, "P.1", sha) == 0
+    landed = _landed(capsys)
+    assert _git(repo, "rev-parse", f"{landed}~1") == base
+    assert _git(repo, "show", f"{landed}:src/a.py") == "x = 2"
+    assert _git(repo, "show", f"{landed}:planning/ISSUES.md") == ISSUES.strip()
+    assert "- [x] **P.1**" in _git(repo, "show", f"{landed}:planning/ROADMAP.md")
+
+
+def test_a_worker_roadmap_edit_is_dropped_and_only_the_integrator_ticks(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ticked_p2 = ROADMAP.replace("- [ ] **P.2**", "- [x] **P.2**")
+    sha = _worker_commit(repo, "P.1", {"src/a.py": "x = 2\n", "planning/ROADMAP.md": ticked_p2.replace("- [ ] **P.1**", "- [x] **P.1**")})
+    assert _land(repo, "P.1", sha) == 0
+    roadmap = _git(repo, "show", f"{_landed(capsys)}:planning/ROADMAP.md")
+    assert "- [x] **P.1**" in roadmap and "- [ ] **P.2**" in roadmap
+
+
+def test_a_loc_log_written_by_the_worker_is_removed_when_the_tip_has_none(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sha = _worker_commit(repo, "P.1", {"docs/a.md": "text\n", "planning/loc_log.csv": "date,task,change,total\n1,X,9,9\n"})
+    assert _land(repo, "P.1", sha) == 0
+    landed = _landed(capsys)
+    assert "planning/loc_log.csv" not in _git(repo, "ls-tree", "-r", "--name-only", landed)
+
+
+def test_a_ledger_hunk_that_conflicts_with_a_moved_tip_is_resolved_to_the_tip(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sha = _worker_commit(repo, "P.1", {"src/a.py": "x = 2\n", "planning/ISSUES.md": ISSUES + "worker line\n"})
+    _move_tip(repo, {"planning/ISSUES.md": ISSUES + "tip line\n"})
+    assert _land(repo, "P.1", sha) == 0
+    landed = _landed(capsys)
+    assert _git(repo, "show", f"{landed}:planning/ISSUES.md") == (ISSUES + "tip line\n").strip()
+    assert _git(repo, "show", f"{landed}:src/a.py") == "x = 2"
     assert _git(repo, "status", "--porcelain") == ""
+
+
+def test_a_code_conflict_next_to_a_ledger_edit_still_requeues(repo: Path) -> None:
+    sha = _worker_commit(repo, "P.1", {"src/a.py": "x = 3\n", "planning/ISSUES.md": ISSUES + "worker line\n"})
+    _move_tip(repo, {"src/a.py": "x = 99\n", "planning/ISSUES.md": ISSUES + "tip line\n"})
+    assert _land(repo, "P.1", sha) == loop_integrate.EXIT_CONFLICT
+    assert _git(repo, "status", "--porcelain") == ""
+
+
+def test_a_commit_that_only_touches_ledgers_is_refused_and_leaves_a_clean_tree(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sha = _worker_commit(repo, "P.1", {"planning/ISSUES.md": ISSUES + "worker line\n"})
+    assert _land(repo, "P.1", sha) == loop_integrate.EXIT_SCOPE
+    captured = capsys.readouterr()
+    assert "LANDED" not in captured.out
+    assert "nothing to land" in captured.err
+    assert _git(repo, "status", "--porcelain") == ""
+
+
+def test_a_ledger_edit_together_with_a_refused_message_is_refused(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _worker_commit(repo, "P.1", {"src/a.py": "x = 2\n", "planning/ISSUES.md": ISSUES + "worker line\n"})
+    _git(repo, "checkout", "-q", "loop/P.1")
+    trailer = "Co-Authored-By: Claude <noreply@example.com>"
+    _git(repo, "commit", "-q", "--amend", "-m", f"feat: P.1 work\n\n{trailer}")
+    sha = _git(repo, "rev-parse", "HEAD")
+    assert _land(repo, "P.1", sha) == loop_integrate.EXIT_SCOPE
+    assert trailer in capsys.readouterr().err
+    assert _git(repo, "status", "--porcelain") == ""
+
+
+def test_an_exclusive_task_keeps_its_ledger_edit(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    exclusive = ROADMAP.replace("- [ ] **P.2** do another thing\nFiles: `src/a.py`.", "- [ ] **P.2** do another thing\nFiles: `planning/ISSUES.md`.")
+    _move_tip(repo, {"planning/ROADMAP.md": exclusive})
+    sha = _worker_commit(repo, "P.2", {"planning/ISSUES.md": ISSUES + "## ISSUE-10: kept\n"})
+    assert _land(repo, "P.2", sha) == 0
+    captured = capsys.readouterr()
+    assert "DROPPED" not in captured.err
+    landed = captured.out.strip().split("LANDED=")[1]
+    assert "## ISSUE-10: kept" in _git(repo, "show", f"{landed}:planning/ISSUES.md")
+
+
+def test_dropped_paths_are_reported_on_one_sorted_stderr_line(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sha = _worker_commit(
+        repo,
+        "P.1",
+        {"src/a.py": "x = 2\n", "planning/ISSUES.md": ISSUES + "x\n", "planning/DECISIONS.md": "# D\n"},
+    )
+    assert _land(repo, "P.1", sha) == 0
+    captured = capsys.readouterr()
+    assert captured.err.strip().splitlines() == ["DROPPED: planning/DECISIONS.md, planning/ISSUES.md"]
+    assert captured.out.strip().startswith("LANDED=") and captured.out.count("\n") == 1
 
 
 def test_a_commit_message_that_names_the_assistant_is_refused(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -10089,3 +10089,18 @@ Three workers then ran one task at a time.
 **Accepted gaps.** A product bug that only the integration tests catch is found at the group check or the next T2, not in the task
 that caused it.
 
+## DEC-414: A worker's edits to planning ledgers are dropped at landing, not a halt
+**Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-372
+
+**Context.** `loop_integrate.py` blocked a finished task when its commit touched any ledger file (`LEDGER_PATHS`: ROADMAP, ISSUES,
+DECISIONS, PATTERNS, `loc_baseline.txt`, `loc_log.csv`). The code was often fine, and the integrator writes the tick and the LOC row
+itself.
+
+**Decision.**
+- For a task that does not own ledgers, each ledger file goes back to its version on the tip, also when those hunks conflict. The rest
+  lands with the integrator's own tick, issue ids and LOC row, in one commit.
+- The driver saves the dropped edits as a patch in the loop's log folder and flags them, so nothing a worker wrote is lost.
+- A commit that touched only ledgers still halts the task: there is no work to tick. So does a refused commit message.
+- Conflicts in any other file requeue the task, as before.
+
+**Rejected.** *Merging the worker's ledger edits*: parallel workers would pick the same ids, which DEC-372 exists to prevent.

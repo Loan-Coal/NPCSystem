@@ -13,9 +13,14 @@ Used by: scripts/loop_pool.sh (`land_task`), tests/unit/scripts/test_loop_integr
 It never moves a branch. It prints ``LANDED=<sha>``; the driver gates that commit (tier T1)
 and only then fast-forwards the loop branch to it. A crash before that leaves the branch as it was.
 
-Exit codes: 0 landed; 1 error; 3 the commit does not apply to the new tip (requeue the task);
-4 the worker touched a ledger file its task does not own, or its commit message is refused
-(scripts/check_commit_msg.py): a scope breach, halt the task.
+A worker may not edit the ledger files (LEDGER_PATHS) unless its task owns them (an exclusive task).
+Instead of failing the task, the integrator DROPS those edits: each such path is restored to its
+version on the tip (or removed when the tip has none), even when the hunks conflict with the tip.
+The rest of the commit lands, and one line ``DROPPED: <path>, <path>`` (sorted) goes to stderr.
+
+Exit codes: 0 landed; 1 error; 3 a non-ledger path does not apply to the new tip (requeue the task);
+4 a scope breach, halt the task: the commit message is refused (scripts/check_commit_msg.py), or
+nothing but ledger files was touched, so there is no work to land and the task must not be ticked.
 """
 
 from __future__ import annotations
@@ -142,8 +147,34 @@ def _log_loc(worktree: Path, task: str, date: str, before: int) -> None:
     _git(worktree, "add", "--", LOC_LOG_REL.as_posix())
 
 
+def _drop_ledger_edits(worktree: Path, onto: str, paths: list[str]) -> None:
+    """Restore each path to its ``onto`` version (or remove it when ``onto`` has none)."""
+    for path in paths:
+        if subprocess.run(["git", "-C", str(worktree), "cat-file", "-e", f"{onto}:{path}"], capture_output=True).returncode == 0:
+            _git(worktree, "checkout", onto, "--", path)
+        else:
+            _git(worktree, "rm", "-q", "-f", "--ignore-unmatch", "--", path)
+
+
+def _replay(worktree: Path, commit: str, onto: str, droppable: list[str]) -> str | None:
+    """Cherry-pick ``commit`` without committing; return an error text when it cannot apply.
+
+    A conflict confined to ``droppable`` paths is not an error: those paths are dropped anyway.
+    """
+    try:
+        _git(worktree, "cherry-pick", "--no-commit", commit)
+    except GitError as error:
+        unmerged = set(_git(worktree, "diff", "--name-only", "--diff-filter=U").splitlines())
+        if not unmerged or not unmerged <= set(droppable):
+            _git(worktree, "reset", "-q", "--hard", onto)
+            return str(error)
+    return None
+
+
 def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
     """Build the landing commit for ``task`` on a detached ``onto``; print ``LANDED=<sha>``.
+
+    Ledger edits by a task that does not own ledgers are dropped (see the module docstring).
 
     Args:
         worktree: The integrator's worktree (its HEAD is moved; no branch is).
@@ -158,21 +189,22 @@ def land(worktree: Path, task: str, commit: str, onto: str, date: str) -> int:
     # Gate runs leave untracked files here; none may ride along with a task's commit.
     _git(worktree, "clean", "-q", "-fdx", *(arg for keep in CLEAN_KEEP for arg in ("-e", keep)))
     touched = set(_git(worktree, "diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines())
-    breach = sorted(touched & LEDGER_PATHS)
-    if breach and not _owns_ledgers(worktree, task):
-        print(f"SCOPE: {task} edited ledger files it does not own: {', '.join(breach)}", file=sys.stderr)
-        return EXIT_SCOPE
+    dropped = [] if _owns_ledgers(worktree, task) else sorted(touched & LEDGER_PATHS)
     refused = refused_lines(_git(worktree, "log", "-1", "--format=%B", commit))
     if refused:
         print(f"SCOPE: {task}: refused commit message (check_commit_msg.py): {'; '.join(refused)}", file=sys.stderr)
         return EXIT_SCOPE
+    if dropped and not touched - set(dropped):
+        print(f"SCOPE: {task} touched only ledger files ({', '.join(dropped)}): nothing to land", file=sys.stderr)
+        return EXIT_SCOPE
     loc_before = count_all(worktree)["total"]
-    try:
-        _git(worktree, "cherry-pick", "--no-commit", commit)
-    except GitError as error:
-        _git(worktree, "reset", "-q", "--hard", onto)
-        print(f"CONFLICT: {task}: {error}", file=sys.stderr)
+    failure = _replay(worktree, commit, onto, dropped)
+    if failure is not None:
+        print(f"CONFLICT: {task}: {failure}", file=sys.stderr)
         return EXIT_CONFLICT
+    _drop_ledger_edits(worktree, onto, dropped)
+    if dropped:
+        print(f"DROPPED: {', '.join(dropped)}", file=sys.stderr)
     _apply_inbox(worktree, task, date)
     _tick(worktree, task, date)
     _log_loc(worktree, task, date, loc_before)
