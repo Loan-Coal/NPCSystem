@@ -5058,7 +5058,7 @@ Done when: tests cover an installed model, a missing one, a name with no tag and
 adapter registered once; `make check` is green.
 LOC: about +15 non-test. ✅ AUTO (T43.4, 2026-12-07)
 
-- [ ] **T43.5** An infinite relation delta is invalid output
+- [x] **T43.5** An infinite relation delta is invalid output
 Files: `src/npc_engine/engines/dialogue/dialogue_models.py` (`_clamp_deltas`); tests
 `tests/unit/engines/test_relation_delta_clamping.py`.
 Deps: T43.3b

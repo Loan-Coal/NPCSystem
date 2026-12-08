@@ -18,6 +18,7 @@ from typing import Any, AsyncIterator
 from unittest.mock import AsyncMock, call
 
 import pytest
+from pydantic import ValidationError
 
 from npc_engine.api.schemas import DialogueRequest
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
@@ -126,6 +127,13 @@ def test_relation_deltas_clamps_negative_overflow() -> None:
     assert deltas.trust == 0
     assert deltas.fear == -15
     assert deltas.affection == -15
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+def test_relation_deltas_reject_non_finite_values(value: float) -> None:
+    """A non-finite delta is invalid output, so the retry path runs instead of a crash (ISSUE-384)."""
+    with pytest.raises(ValidationError):
+        RelationDeltas.model_validate({"trust": value, "fear": 0, "affection": 0})
 
 
 def test_dialogue_generation_survives_out_of_range_deltas() -> None:

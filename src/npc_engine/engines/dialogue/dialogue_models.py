@@ -9,6 +9,7 @@ Does NOT: define HTTP transport schemas or route-layer concerns.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Annotated, Any, Literal
 
@@ -90,13 +91,13 @@ class RelationDeltas(FrozenDialogueModel):
     @model_validator(mode="before")
     @classmethod
     def _clamp_deltas(cls, data: object) -> object:
-        """Clamp LLM-provided deltas to [-15, 15] instead of failing validation."""
+        """Clamp finite deltas to [-15, 15]; leave any other value for field validation to reject."""
         if not isinstance(data, dict):
             return data
         result = dict(data)
         for field in _DELTA_FIELDS:
             raw = result.get(field)
-            if isinstance(raw, (int, float)):
+            if isinstance(raw, (int, float)) and math.isfinite(raw):
                 result[field] = max(_DELTA_MIN, min(_DELTA_MAX, int(raw)))
         return result
 

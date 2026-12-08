@@ -7791,3 +7791,16 @@ Deleting the file requires `Pre-approved: file-deletion`.
 **Why deferred:** It is not caused by the capture work, and finding the cause needs repeated full coverage runs.
 **To fix:** Fixed 2026-12-07 (llm-lab-fix-cov): `core = "ctrace"` under `[tool.coverage.run]`; corrected the include path; `tests/unit/scripts/test_makefile_cov_contexts.py` now fails when a `COV_*_INCLUDE` pattern matches no file.
 **Fixed:** 2026-12-07, in llm-lab-fix-cov
+
+## [FIXED] ISSUE-384: Relation-delta clamp lets non-finite and string values escape
+**Found:** 2026-11-16, during the T25.2–T25.5 audit
+**Fixed:** 2026-12-08, in T43.5. Non-finite values now fail validation and retry. A numeric string over the bound still fails validation, which also retries, and `True` still counts as 1; both are accepted.
+**Severity:** P3 (nice-to-fix)
+**Where:** `src/npc_engine/engines/dialogue/dialogue_models.py` (`RelationDeltas._clamp_deltas`)
+**Description:**
+- `float('inf')` makes `int(raw)` raise `OverflowError`, which escapes Pydantic.
+- `"20"` is not clamped and fails validation.
+- `True` is clamped as 1.
+The constrained grammar (DEC-356) makes these unlikely from Ollama, but other backends parse through the same model.
+**Why deferred:** no live occurrence; low risk under the constrained grammar.
+**To fix:** clamp only finite `int` or `float` values (`math.isfinite`, excluding `bool`); coerce numeric strings first. Add parametrized tests.

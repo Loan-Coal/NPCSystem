@@ -514,18 +514,6 @@ Then replace the `HOME_LOCATION` sentinel with that choice. The WORLD pillar mus
 **To fix:** either set source, level and summary together on every write, or only `ON CREATE`, and add an integration test for a re-tell.
 **Update 2026-12-07:** a re-tell also overwrites an eyewitness's own account. DEC-382 decides it: the own account is never overwritten, and each teller's version is kept beside it. T44.1 fixes it.
 
-## ISSUE-384: Relation-delta clamp lets non-finite and string values escape
-**Found:** 2026-11-16, during the T25.2–T25.5 audit
-**Severity:** P3 (nice-to-fix)
-**Where:** `src/npc_engine/engines/dialogue/dialogue_models.py` (`RelationDeltas._clamp_deltas`)
-**Description:**
-- `float('inf')` makes `int(raw)` raise `OverflowError`, which escapes Pydantic.
-- `"20"` is not clamped and fails validation.
-- `True` is clamped as 1.
-The constrained grammar (DEC-356) makes these unlikely from Ollama, but other backends parse through the same model.
-**Why deferred:** no live occurrence; low risk under the constrained grammar.
-**To fix:** clamp only finite `int` or `float` values (`math.isfinite`, excluding `bool`); coerce numeric strings first. Add parametrized tests.
-
 ## ISSUE-386: A failing beat aborts the rest of the scripted demo
 **Found:** 2026-11-16, during T25.6's live run
 **Severity:** P2 (annoying)
