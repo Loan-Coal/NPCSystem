@@ -2,9 +2,9 @@
 
 **Status (2026-10-21): the T programme's Sprints 0-8 are complete and archived** at
 `archive/ROADMAP_T-programme_2026-10-21.md` (C1, DEC-310). This roadmap is the **drain programme**
-(Sprints 11-20). It is built from the 2026-10-21 review (`REVIEW_2026-10-21.md`), the owner's decisions
+(Sprints 11-20). It is built from the 2026-10-21 review (`archive/REVIEW_2026-10-21.md`), the owner's decisions
 (DEC-296..DEC-315) and the challenge session that amended them (DEC-316..DEC-327). The handoff is
-`OWNER_DECISIONS_2026-10-21.md`.
+`archive/OWNER_DECISIONS_2026-10-21.md`.
 
 ## The goal
 
@@ -153,7 +153,7 @@ because `tests/unit/scripts/test_roadmap_audit.py` reads it. It must list exactl
 | The M programme + R6 | `archive/ROADMAP_M-programme_2026-09-08.md` |
 | The 2026-08 remediation programme (R0-R5) | `archive/ROADMAP_remediation-2026-08_2026-09-03.md` |
 | Pre-remediation roadmap (phases 0-26, eval P0-P31) | `archive/ROADMAP_pre-remediation_2026-08-28.md` |
-| The 2026-10-21 review, and the decisions that shaped this programme | `REVIEW_2026-10-21.md`, `OWNER_DECISIONS_2026-10-21.md`, DEC-296..DEC-327 |
+| The 2026-10-21 review, and the decisions that shaped this programme | `archive/REVIEW_2026-10-21.md`, `archive/OWNER_DECISIONS_2026-10-21.md`, DEC-296..DEC-327 |
 
 <!-- LOOP:QUEUE start -->
 <!-- Everything between these markers is the overnight loop's work queue.

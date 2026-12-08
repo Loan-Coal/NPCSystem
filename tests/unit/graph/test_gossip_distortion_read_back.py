@@ -4,7 +4,7 @@ Layer: tests/unit/graph
 Purpose: Verifies that the batch event-trust read query exposes k.distorted_summary from
          the KNOWS_ABOUT edge so gossip distortion accumulated over multiple hops is
          preserved on read rather than silently replaced by canonical Event.summary.
-         Finding CR-L01-01 (review-2026-08/TRIAGE.md). DEC-284.
+         Finding CR-L01-01 (archive/review-2026-08/TRIAGE.md). DEC-284.
 Does NOT: run against a live Neo4j instance.
 Dependencies: pytest, gossip_batch_queries
 """

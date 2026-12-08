@@ -50,7 +50,7 @@ HARNESS_ROOT = REPO_ROOT / "planning"
 _DECISION_FILES = ("DECISIONS.md", "archive/DECISIONS_history.md")
 _ISSUE_FILES = ("ISSUES.md", "archive/ISSUES_RESOLVED.md")
 # Documents that CITE ids and must not name one that was never assigned.
-_CITING_GLOBS = ("ROADMAP.md", "review-2026-08/*.md")
+_CITING_GLOBS = ("ROADMAP.md", "archive/review-2026-08/*.md")
 
 # A declaration: an optional [STATUS] tag, the id, then a colon. `## DEC-116 outcome (...)`
 # has no colon straight after the id and is a continuation of its parent decision.

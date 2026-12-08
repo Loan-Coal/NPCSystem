@@ -27,7 +27,7 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r demo_game/requirements.txt  # pygame for the demo gate
 
 # 3. the .env (API_KEY for the Makefile, settings for the tests)
-cp C:/Users/lohan/Documents/hackathons/NPCSystem/.env .env
+cp C:/Users/lohan/Documents/hackathons/GameEngine/NPCSystem/.env .env
 
 # 4. one hand-run green gate, so the first red the loop sees is not the environment
 make check                                # must be green; the FIRST run on a fresh
@@ -338,7 +338,7 @@ touching the loop. When copying a fixed script into the rig, copy it **after** a
   For GPU work by hand, use `bash scripts/gpu_run.sh --owner <name> -- <command>`: it waits for the lock, and unloads and releases
   however the command ends. Not inside a loop task, where the loop already holds the lock.
 - **Claude usage:** both loops use one account; on a limit this loop sleeps until the reset the message names.
-- **Never** touch the `npc-engine-release` worktree during a night: the worktree guard stops the loop.
+- **Never** touch the `npc-engine-release` worktree (`../_work/NPCSystem/npc-engine-release`) during a night: the worktree guard stops the loop.
 
 ## Known Windows facts
 
