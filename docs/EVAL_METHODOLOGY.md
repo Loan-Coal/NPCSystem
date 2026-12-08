@@ -266,7 +266,7 @@ turns is not measured.
 
 ### One judge
 
-The LLM judge is a single model (`judge_config.py`, default `mixtral:8x7b`). All
+The LLM judge is a single model (`judge_config.py`, default `gemma4:31b`). All
 `tone_judge` and `affirms_judge` verdicts come from this one model. Its systematic
 biases (over-strictness, over-permissiveness for certain phrasing patterns) affect every
 judged case in the same direction. A second judge with different architecture was

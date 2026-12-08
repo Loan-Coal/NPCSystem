@@ -1,14 +1,12 @@
 """
 Module: judge_client
 Layer: e2e (test harness — not part of src/)
-Purpose: Single factory for the LLM-as-judge OllamaAdapter, enforcing the
+Purpose: Single factory for the LLM-as-judge client, enforcing the
          judge != generation-model separation invariant via judge_config.
-Dependencies: httpx, judge_config (evals/), npc_engine.engines.llm.ollama_adapter.
-Used by: e2e/scenarios/scenario_llm_judge.py, scenario_demo_game_judge.py.
 
 Consolidates the previously duplicated ``_make_judge()`` / ``_ollama_reachable()``
 helpers so both scenario suites build their judge the same way and inherit the
-mixtral:8x7b default + collision guard (DEC-143).
+gemma4:31b default + collision guard (DEC-143).
 """
 
 from __future__ import annotations
@@ -19,7 +17,7 @@ import httpx
 from judging import judge_config
 
 _REACHABLE_TIMEOUT_S = 2.0
-_DEFAULT_JUDGE_TIMEOUT_S = 60.0
+_DEFAULT_JUDGE_TIMEOUT_S = 180.0  # Covers loading the 20 GB default judge.
 
 # Ollama's own default, pinned here so the engine fleet's OLLAMA_KEEP_ALIVE does not
 # reach the judge. The judge model does not fit alongside the generation model on a 12 GB
@@ -29,28 +27,58 @@ _DEFAULT_JUDGE_TIMEOUT_S = 60.0
 _JUDGE_KEEP_ALIVE = "5m"
 
 
-def make_judge(*, model: str | None = None, base_url: str | None = None, timeout_s: float = _DEFAULT_JUDGE_TIMEOUT_S):
-    """Create an OllamaAdapter for the LLM judge with the separation invariant applied.
+class OllamaJudgeClient:
+    """Text generation for the judge, with thinking off.
+
+    The engine's OllamaAdapter cannot switch thinking off, and a thinking judge spends its whole
+    token limit before it writes a verdict (DEC-413).
+    """
+
+    def __init__(self, *, base_url: str, model: str, timeout_s: float) -> None:
+        """Store the server, the model tag and the per-request timeout in seconds."""
+        self._url = f"{base_url.rstrip('/')}/api/generate"
+        self._model = model
+        self._timeout_s = timeout_s
+
+    async def generate(self, prompt: str, max_tokens: int, temperature: float) -> str:
+        """Return the model's reply.
+
+        Args:
+            prompt: Full judge prompt.
+            max_tokens: Most tokens to generate.
+            temperature: Sampling temperature.
+        Returns:
+            The reply text.
+        Raises:
+            httpx.HTTPError: If Ollama is unreachable, times out or returns an error status.
+        """
+        body = {
+            "model": self._model, "prompt": prompt, "stream": False, "think": False, "keep_alive": _JUDGE_KEEP_ALIVE,
+            "options": {"num_predict": max_tokens, "temperature": temperature},
+        }
+        async with httpx.AsyncClient(timeout=self._timeout_s) as client:
+            response = await client.post(self._url, json=body)
+        response.raise_for_status()
+        return str(response.json()["response"])
+
+
+def make_judge(
+    *, model: str | None = None, base_url: str | None = None, timeout_s: float = _DEFAULT_JUDGE_TIMEOUT_S
+) -> OllamaJudgeClient:
+    """Create the LLM judge with the separation invariant applied.
 
     Args:
-        model: Explicit judge model; falls back to env JUDGE_MODEL then mixtral:8x7b.
+        model: Explicit judge model; falls back to env JUDGE_MODEL then gemma4:31b.
         base_url: Ollama base URL; falls back to env JUDGE_OLLAMA_URL then default.
         timeout_s: Per-request timeout in seconds.
     Returns:
-        A configured OllamaAdapter instance.
+        A configured judge client.
     Raises:
         JudgeModelCollisionError: If the resolved judge equals an engine generation model.
     """
-    from npc_engine.engines.llm.ollama_adapter import OllamaAdapter
-
     resolved_model = judge_config.resolve_judge_model(requested=model)
     resolved_url = base_url or judge_config.resolve_judge_url()
-    return OllamaAdapter(
-        base_url=resolved_url,
-        model_name=resolved_model,
-        timeout_seconds=timeout_s,
-        keep_alive=_JUDGE_KEEP_ALIVE,
-    )
+    return OllamaJudgeClient(base_url=resolved_url, model=resolved_model, timeout_s=timeout_s)
 
 
 def resolve_judge_model() -> str:

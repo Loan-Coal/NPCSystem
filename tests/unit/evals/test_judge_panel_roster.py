@@ -52,9 +52,9 @@ def test_default_panel_has_three_distinct_families() -> None:
     assert "qwen2.5" not in families or all(m != "qwen2.5:7b" for m in panel)
 
 
-def test_default_panel_is_mixtral_qwen14b_llama() -> None:
-    """Pins the roster chosen via AskUserQuestion (DEC-183)."""
-    assert DEFAULT_PANEL_MODELS == ("mixtral:8x7b", "qwen2.5:14b", "llama3.1:8b")
+def test_default_panel_is_gemma_qwen14b_llama() -> None:
+    """Pins the roster (DEC-183, first seat changed by DEC-413)."""
+    assert DEFAULT_PANEL_MODELS == ("gemma4:31b", "qwen2.5:14b", "llama3.1:8b")
 
 
 def test_same_family_seat_warns_but_does_not_raise(caplog: pytest.LogCaptureFixture) -> None:

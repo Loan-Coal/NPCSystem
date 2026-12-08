@@ -24,7 +24,7 @@ import pytest
 from e2e.helpers.judge_client import make_judge, ollama_reachable, resolve_judge_model
 from e2e.scenarios.conftest import api_post
 
-# Resolved judge model (mixtral:8x7b by default, DEC-143) — used in skip messages
+# Resolved judge model (gemma4:31b by default, DEC-143) — used in skip messages
 # and the reachability probe. Previously this module hardcoded a qwen2.5:14b default
 # and built its own adapter, bypassing the judge != generation-model collision guard
 # entirely; routing through judge_client restores the invariant (DEC-149).

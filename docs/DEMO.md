@@ -16,7 +16,7 @@ One-time model pull:
 
 ```bash
 ollama pull qwen2.5:7b     # generation (all five engines, DEC-149)
-ollama pull mixtral:8x7b   # LLM judge, only needed for make eval-llm-demo (DEC-143)
+ollama pull gemma4:31b     # LLM judge, only needed for make eval-llm-demo (DEC-143)
 ```
 
 ## Setup
@@ -114,7 +114,7 @@ make eval-llm-demo
 ```
 
 Requires Ollama with **both** the generation model `qwen2.5:7b` and the judge model
-`mixtral:8x7b` pulled. The judge must differ from every engine generation model
+`gemma4:31b` pulled. The judge must differ from every engine generation model
 (DEC-143) — `judge_config.resolve_judge_model()` hard-fails on a collision. Override
 the judge with `JUDGE_MODEL=…`. Runs 2 judge tests:
 
