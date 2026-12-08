@@ -16,7 +16,8 @@
 #   test-integration on a fixed sha, in the background; landings pause meanwhile).
 #
 # THE INVARIANT IS UNCHANGED: progress lives only as ticks on the loop branch, and each
-# tick is inside its task's commit. Nothing here is persisted. A killed run relaunches,
+# tick is inside its task's commit. Only a red slow gate is persisted (T2_RED_FILE, a stop
+# sign, not progress). A killed run relaunches,
 # lands any pool branch whose tip says `Loop-Status: TASK_COMPLETE`, and re-runs the rest.
 #
 # Exit codes of run_one_task inside a worker (see handle_task_result):
@@ -25,6 +26,7 @@
 POOL_PARENT="${POOL_PARENT:-$(dirname "$REPO_ROOT")}"
 POOL_NAME="$(basename "$REPO_ROOT")"
 INT_WT="$POOL_PARENT/$POOL_NAME-int"
+T2_RED_FILE="$LOOP_STATE_DIR/t2-red"    # read by preflight_t2_red (ISSUE-407)
 
 TASK_RC_BLOCKED=5
 TASK_RC_USAGE=7
@@ -488,13 +490,15 @@ reap_t2() {
   T2_PID=""
   if [ "$rc" -eq 0 ]; then
     LAST_GREEN_T2="$T2_SHA"; log "T2 GREEN at $(git rev-parse --short "$T2_SHA")"
+    rm -f "$T2_RED_FILE"
     push_verified "$T2_SHA"
     return 0
   fi
   FROZEN=1
+  printf 'sha=%s\nlog=%s\ntime=%s\n' "$T2_SHA" "$T2_LOG" "$(TIMESTAMP)" > "$T2_RED_FILE"
   if grep -qaE "$T2_NOT_RUN_RE" "$T2_LOG"; then
     flag_for_human "slow gate (T2) could not run at $(git rev-parse --short "$T2_SHA") — landings frozen" \
-      "The integration tests did not run, so no commit is accused. Check Docker and the eval stack, then relaunch.
+      "The integration tests did not run, so no commit is accused. Check Docker and the eval stack, then relaunch with --ack-red.
 Log: $T2_LOG
 $(tail -30 "$T2_LOG")"
     log "T2 DID NOT RUN — landings frozen; workers finish and park their branches"
@@ -504,6 +508,7 @@ $(tail -30 "$T2_LOG")"
     "Task commits since the last green T2 ($(git rev-parse --short "$LAST_GREEN_T2")); one of them broke it:
 $(git log --oneline "$LAST_GREEN_T2..$T2_SHA")
 
+The loop refuses to start until you fix it and relaunch with --ack-red.
 Failed targets: $(failed_make_targets "$T2_LOG" | tr '\n' ' ')
 Log: $T2_LOG
 $(tail -30 "$T2_LOG")"

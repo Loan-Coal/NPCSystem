@@ -564,17 +564,6 @@ engine with fakes; `test_quest_repository_integration.py` covers the repository 
 **To fix:** Write a new integration test that builds the engine as `api/dependencies_engines/quest.py:65`
 does (real `TypeRegistry`, Neo4j-backed `quest_repo`, `GameClock`) and walks the full lifecycle.
 
-## ISSUE-396: an expired `claude` login halts the loop as "no status token"
-**Found:** 2026-11-19, during the post-halt recovery of the 2026-11-19 loop night
-**Severity:** P2 (annoying)
-**Where:** `scripts/expand_loop.sh` `run_claude_session` / status-token handling
-**Description:** Task T17.1's whole log was `Not logged in · Please run /login`. The loop reported
-`FLAGGED FOR HUMAN: no status token` and halted, which hides the cause. The task also ran 14:19 → 09:43
-(19h) before halting, which means `CLAUDE_TIMEOUT` did not bound it (probably the machine slept).
-**Why deferred:** found while finishing T17.1; not in that task's scope.
-**To fix:** match `Not logged in` in the task log and halt with an explicit `HALT: claude auth expired —
-run claude /login` line; add a preflight auth probe; check `compat_run_timeout` against wall-clock across sleep.
-
 ## ISSUE-399: `make check-judge-agreement` keeps the 30 s judge timeout
 **Found:** 2026-11-26, during the pre-launch judge-command build
 **Severity:** P3 (nice-to-fix)
@@ -608,18 +597,6 @@ landings. The phase gate, its classification and the bounded `/fix-make-failure`
 exit 0) to `/fix-make-failure` in the worker's worktree, then retry the landing once.
 
 
-## ISSUE-407: A relaunch after a red T2 resumes landing on the red tip with no memory of the freeze
-**Found:** 2026-12-03, during the parallel-loop race hunt (DEC-373)
-**Severity:** P2 (annoying)
-**Where:** scripts/loop_pool.sh `run_pool` (`LAST_GREEN_T2="$LOOP_TIP"` at start)
-**Description:** A red slow gate freezes landings and flags the owner, but the freeze lives in memory only. If the
-loop is relaunched without fixing the red, it treats the red tip as the last green, lands parked branches on top,
-and the next red T2 names only this run's commits as suspects — the real culprit is no longer in the list.
-**Why deferred:** Not a lost-work race; fixing it means either persisting run state (against DEC-372's invariant) or
-running T2 at startup (~12 min every launch). Needs an owner choice.
-**To fix:** Run T2 once at launch before the first landing when the tip is not the last T2-green sha (e.g. compare
-with `origin/<branch>`, which only ever receives T2-green commits).
-
 ## ISSUE-411: `test_run_tick_parallelises_up_to_max_concurrent_ticks` is a wall-clock test that flakes under load
 **Found:** 2026-12-04, during the DEC-375 relaunch fix (T1 gate for T35.5)
 **Severity:** P2 (annoying)
@@ -630,22 +607,6 @@ In the parallel loop such a red requeues an innocent task and counts toward its 
 **Why deferred:** not part of the loop-relaunch fix; the test's intent (bounded parallelism) needs a non-timing check.
 **To fix:** assert the semaphore's peak concurrency (count in-flight ticks with a counter in the fake engine) instead
 of wall-clock time, or mark it serial and widen the margin.
-
-## ISSUE-414: A self-test moves the real night tag
-**Found:** 2026-12-06, during DEC-379
-**Severity:** P3 (nice-to-fix)
-**Where:** `tests/unit/scripts/test_expand_loop_night_guard.py::test_night_tag_written`
-**Description:** The test calls `write_night_tag` in the repository itself. Tags are shared by all worktrees, so every `make test-loop` moves today's `loop-night-<date>` to the HEAD of the worktree it runs in, and the tag stops marking where the night ended.
-**Why deferred:** Not part of DEC-379; only the marker is wrong, no commit is lost.
-**To fix:** Run the harness in a temporary git repository.
-
-## ISSUE-415: demo_game/tests check-test-quality has 8 pre-existing failures
-**Found:** 2026-12-06, during T37.6
-**Severity:** P2 (annoying)
-**Where:** demo_game/tests (test_branch_node.py, test_sev37_demo_hygiene.py, test_anti_hallucination_beat.py, test_sandbox_loop.py, test_seed.py)
-**Description:** `make check-fast` exits 2 due to demo_game/tests having 8 test-quality violations (1 CONSTANT_EQ_LITERAL, 3 EXISTENCE_ONLY_ASSERTION, 4 NO_ASSERTION). These failures existed before T37.6 was started — my diff only touches retrieval/dialogue_context_cache.py and its unit test.
-**Why deferred:** Outside T37.6 Files: list; single-task focus.
-**To fix:** Fix each test in demo_game/tests to assert real values (replace hasattr checks, add assertions to no-assertion tests, replace constant-eq-literal with computed values).
 
 ## ISSUE-419: `make check-mutations` cannot run: the probe names files that moved
 **Found:** 2026-12-07, during the pre-release issue audit
@@ -678,6 +639,14 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** The test runs a subprocess with `python.exe` that imports `npc_engine`, but the subprocess cannot find the package because `src/` is not on its path. Fails with `ModuleNotFoundError: No module named 'npc_engine'`. Pre-existing; not introduced by T43.3a.
 **Why deferred:** Outside T43.3a scope; test does not test dialogue handler.
 **To fix:** Either install the package in the venv (`pip install -e .`) so the subprocess can find it, or add `src/` to `PYTHONPATH` in the subprocess call.
+
+## ISSUE-423: A session timeout does not count the time the machine was asleep
+**Found:** 2026-12-08, while fixing ISSUE-396 (split from it)
+**Severity:** P3 (nice-to-fix)
+**Where:** `scripts/loop_compat.sh` `compat_run_timeout`
+**Description:** The timeout adds up its own polling sleeps, not wall-clock time. Task T17.1 ran for 19 hours against a 90-minute cap, probably because the machine slept.
+**Why deferred:** Windows sleep is meant to be off during a night, and a wall-clock cap would kill a session as soon as the machine wakes.
+**To fix:** decide whether time asleep counts. If it does, compare `date +%s` with a deadline, as `wait_for_usage_reset` does.
 
 ## ISSUE-502: War and plague change prices everywhere at once, never by place
 **Found:** 2026-12-07, during DEC-404 (owner). Numbered from 500 so it cannot collide with ids the loop allocates.

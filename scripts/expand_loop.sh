@@ -19,6 +19,8 @@
 # TASK_COMPLETE`), and continues. There is no cursor file and no run-state JSON. Do not add one.
 # The one exception is a hint, never a source of truth: .loop-state/resume-w<k> names the session
 # a usage limit interrupted (DEC-379). It is used once; losing it only costs a fresh start.
+# And one is a stop sign, never progress: .loop-state/t2-red names the last red slow gate
+# (ISSUE-407). Preflight refuses while it exists; a green slow gate or --ack-red removes it.
 #
 # RESUME ONCE (DEC-361): each task session gets a fresh `--session-id <uuid>`. If it ends
 # with no status token (and it is not a usage limit, a timeout or a bare "Execution
@@ -70,6 +72,7 @@
 #   bash scripts/expand_loop.sh --workers 3              # three tasks at once (DEC-372)
 #   bash scripts/expand_loop.sh --workers 3 --dry-run    # print the dispatch schedule only
 #   bash scripts/expand_loop.sh --status                 # queue, what may start now, pool branches
+#   bash scripts/expand_loop.sh --ack-red                # start although the last slow gate was red
 #
 # Pause / resume a RUNNING loop (e.g. before losing wifi). Run from any cwd:
 #   bash scripts/expand_loop.sh --pause         # start nothing new; idle once running tasks land
@@ -135,6 +138,7 @@ PHASES_DONE=0
 # counts one task's retries (ISSUE-370, ISSUE-388).
 TRANSIENT_RETRIES=0
 ACK_UNVERIFIED=0
+ACK_RED=0
 START_BRANCH=""
 SESSION_LOG=""
 # Absolute epoch instant, resolved once in main(). Empty = the stop guard is disabled.
@@ -216,6 +220,7 @@ while [ $# -gt 0 ]; do
     --commit-dirty)     COMMIT_DIRTY=1; shift ;;
     --dry-run)          DRY_RUN=1; shift ;;
     --ack)              ACK_UNVERIFIED=1; shift ;;
+    --ack-red)          ACK_RED=1; shift ;;
     --pause)            pause_ctl pause ;;
     --resume)           pause_ctl resume ;;
     --pause-status)     pause_ctl status ;;
@@ -262,7 +267,7 @@ preflight_worktree() {
   if [ "$git_dir" = "$common_dir" ]; then
     fatal "refusing to run in the primary checkout — interactive edits here get swept into
   the loop's commits (ISSUE-139). Run it from a dedicated worktree:
-    git worktree add ../NPCSystem-loop -b auto/roadmap-night
+    git worktree add C:/Users/lohan/loops/NPCSystem/NPCSystem-loop -b auto/roadmap-night main
   then provision it and start the loop there — see planning/OVERNIGHT_LOOP.md § Quick start."
   fi
 
@@ -279,6 +284,36 @@ preflight_worktree() {
   fi
   [ -f "$REPO_ROOT/.env" ] || fatal "no .env in this worktree ($REPO_ROOT). Copy it:
     cp <primary-checkout>/.env \"$REPO_ROOT/.env\""
+}
+
+preflight_t2_red() {
+  # ISSUE-407: the freeze after a red slow gate must outlive the process that saw it. Otherwise
+  # a relaunch lands on the red tip, and the next red accuses only the new commits.
+  [ -f "$T2_RED_FILE" ] || return 0
+  local sha logf when
+  sha="$(sed -n 's/^sha=//p' "$T2_RED_FILE")"
+  logf="$(sed -n 's/^log=//p' "$T2_RED_FILE")"
+  when="$(sed -n 's/^time=//p' "$T2_RED_FILE")"
+  if [ "$ACK_RED" != "1" ]; then
+    fatal "the last slow gate (T2) was red, or could not run, at $sha ($when).
+  Log: $logf
+  Fix the cause, then relaunch with --ack-red."
+  fi
+  log "preflight: red slow gate at $sha ($when) acknowledged (--ack-red); log: $logf"
+  [ "$DRY_RUN" = "1" ] || rm -f "$T2_RED_FILE"
+}
+
+preflight_claude_auth() {
+  # ISSUE-396: one tiny call finds an expired login now, not in the first task. Any other
+  # failure only warns: the task sessions have their own retries.
+  [ "$DRY_RUN" = "1" ] && return 0
+  local logf="$LOOP_LOG_DIR/auth-probe.log" rc=0
+  echo "Reply with: ok" > "$logf.prompt"
+  COMPAT_STDIN="$logf.prompt" compat_run_timeout "$AUTH_PROBE_TIMEOUT_SECS" "$logf" \
+    claude -p --model "$REVIEW_MODEL" "${CLAUDE_LEAN_ARGS[@]}" || rc=$?
+  if is_logged_out "$logf"; then log "$AUTH_HALT_LINE"; exit 1; fi
+  [ "$rc" -eq 0 ] && log "preflight: claude login works" \
+    || log "WARNING: claude login probe exited $rc: $(head -1 "$logf")"
 }
 
 preflight() {
@@ -310,8 +345,10 @@ preflight() {
 
   [ -f "$PAUSE_FILE" ] && log "WARNING: a pause request is pending — the loop will idle until --resume"
 
+  preflight_t2_red
   command -v claude >/dev/null 2>&1 || fatal "claude CLI not on PATH"
   command -v make   >/dev/null 2>&1 || fatal "make not on PATH"
+  preflight_claude_auth
 
   START_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
   [ "$START_BRANCH" != "HEAD" ] || fatal "detached HEAD — check out a branch first"
@@ -580,6 +617,13 @@ usage_reset_sleep_secs() {
   echo $((target - now + 300))
 }
 
+# ISSUE-396: the CLI prints this as its whole output. Only a first line counts, so a worker's
+# report that mentions the message is not an expired login.
+AUTH_HALT_LINE="HALT: claude auth expired - run claude /login"
+is_logged_out() {
+  grep -am1 '[^[:space:]]' "$1" 2>/dev/null | grep -qa '^Not logged in'
+}
+
 # ISSUE-370: a session whose whole log is the CLI's "Execution error" did no work and is
 # transient. Anything else in the log (a traceback, partial output) is not.
 is_bare_execution_error() {
@@ -711,7 +755,7 @@ phase_now_complete() {
 
 handle_task_result() {
   # Usage: handle_task_result <phase> <task> <token> <tasklog>. Runs INSIDE a worker, so it
-  # only answers; the pool acts (DEC-372): 0 committed, 5 block this task, 7 usage limit.
+  # only answers; the pool acts (DEC-372): 0 committed, 2 halt, 5 block this task, 7 usage limit.
   local phase="$1" task="$2" token="$3" tasklog="$4"
   case "$token" in
     TASK_COMPLETE|DRY_RUN) return 0 ;;
@@ -720,6 +764,11 @@ handle_task_result() {
       log "task $task halted: ${token#HALT }"
       return "$TASK_RC_BLOCKED" ;;
     "")
+      if is_logged_out "$tasklog"; then
+        flag_for_human "$AUTH_HALT_LINE" "Task $task was not done. Log: $tasklog"
+        log "$AUTH_HALT_LINE"
+        return 2
+      fi
       looks_like_usage_limit "$tasklog" && { cp "$tasklog" "$LOOP_STATE_DIR/last_usage.log" 2>/dev/null; return "$TASK_RC_USAGE"; }
       flag_for_human "no status token from task $task" \
         "The session ended without a bare AUTO_STATUS line, and so did its one resume
@@ -823,9 +872,9 @@ run_one_task() {
       fi
       return $?
     fi
-  # DEC-361: resume the same session once. Never for a usage limit (its own restart path) or
-  # a transient failure (handled above).
-  elif [ -z "$token" ] && ! looks_like_usage_limit "$tasklog"; then
+  # DEC-361: resume the same session once. Never for a usage limit (its own restart path), an
+  # expired login (halts the night) or a transient failure (handled above).
+  elif [ -z "$token" ] && ! looks_like_usage_limit "$tasklog" && ! is_logged_out "$tasklog"; then
     tasklog="$LOOP_LOG_DIR/task-$task$suffix-resume-$(date +%s).log"
     log "task $task: no status token; resuming session $session_id once -> $tasklog"
     write_resume_prompt "$task" "$tasklog.prompt" "Your last turn ended without a status token."

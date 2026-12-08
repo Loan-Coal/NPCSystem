@@ -7822,3 +7822,46 @@ The constrained grammar (DEC-356) makes these unlikely from Ollama, but other ba
 **Description:** The queries follow an `AT` link, but characters use `LOCATED_AT`. They also read `Location.location_type`, `Event.type` and `Event.tick`. The graph stores `location_tag`, `event_type` and `tick_id`, so no modifier ever matches. The dialogue quote does not pass a location or events at all. The demo world also has no `war` event: its war is the world's epoch, and its battle is a `conflict` event.
 **Why deferred:** which events count as war, and which location tags count as a market or frontier, is a balance choice for the owner.
 **To fix:** correct the three property names, match the rules to the tags and event types the worlds use, and pass the same location, events and faction to the quote and to the trade.
+
+## [FIXED] ISSUE-396: an expired `claude` login halts the loop as "no status token"
+**Found:** 2026-11-19, during the post-halt recovery of the 2026-11-19 loop night
+**Fixed:** 2026-12-08, by hand. Preflight probes the login, and a task log that starts with `Not logged in` halts the night by name. The sleep part of the report is now ISSUE-423.
+**Severity:** P2 (annoying)
+**Where:** `scripts/expand_loop.sh` `run_claude_session` / status-token handling
+**Description:** Task T17.1's whole log was `Not logged in · Please run /login`. The loop reported
+`FLAGGED FOR HUMAN: no status token` and halted, which hides the cause. The task also ran 14:19 → 09:43
+(19h) before halting, which means `CLAUDE_TIMEOUT` did not bound it (probably the machine slept).
+**Why deferred:** found while finishing T17.1; not in that task's scope.
+**To fix:** match `Not logged in` in the task log and halt with an explicit `HALT: claude auth expired —
+run claude /login` line; add a preflight auth probe; check `compat_run_timeout` against wall-clock across sleep.
+
+## [FIXED] ISSUE-407: A relaunch after a red T2 resumes landing on the red tip with no memory of the freeze
+**Found:** 2026-12-03, during the parallel-loop race hunt (DEC-373)
+**Fixed:** 2026-12-08, by hand. Owner choice: the red is remembered in `.loop-state/t2-red` and preflight refuses until `--ack-red` or a green slow gate, instead of running T2 at launch.
+**Severity:** P2 (annoying)
+**Where:** scripts/loop_pool.sh `run_pool` (`LAST_GREEN_T2="$LOOP_TIP"` at start)
+**Description:** A red slow gate freezes landings and flags the owner, but the freeze lives in memory only. If the
+loop is relaunched without fixing the red, it treats the red tip as the last green, lands parked branches on top,
+and the next red T2 names only this run's commits as suspects — the real culprit is no longer in the list.
+**Why deferred:** Not a lost-work race; fixing it means either persisting run state (against DEC-372's invariant) or
+running T2 at startup (~12 min every launch). Needs an owner choice.
+**To fix:** Run T2 once at launch before the first landing when the tip is not the last T2-green sha (e.g. compare
+with `origin/<branch>`, which only ever receives T2-green commits).
+
+## [FIXED] ISSUE-414: A self-test moves the real night tag
+**Found:** 2026-12-06, during DEC-379
+**Fixed:** 2026-12-08, by hand. The test uses a temporary repository and checks that the real tags do not move.
+**Severity:** P3 (nice-to-fix)
+**Where:** `tests/unit/scripts/test_expand_loop_night_guard.py::test_night_tag_written`
+**Description:** The test calls `write_night_tag` in the repository itself. Tags are shared by all worktrees, so every `make test-loop` moves today's `loop-night-<date>` to the HEAD of the worktree it runs in, and the tag stops marking where the night ended.
+**Why deferred:** Not part of DEC-379; only the marker is wrong, no commit is lost.
+**To fix:** Run the harness in a temporary git repository.
+
+## [FIXED] ISSUE-415: demo_game/tests check-test-quality has 8 pre-existing failures
+**Found:** 2026-12-06, during T37.6
+**Fixed:** 2026-12-08, no change needed: `make check-test-quality` reports 0 issues in `demo_game/tests`.
+**Severity:** P2 (annoying)
+**Where:** demo_game/tests (test_branch_node.py, test_sev37_demo_hygiene.py, test_anti_hallucination_beat.py, test_sandbox_loop.py, test_seed.py)
+**Description:** `make check-fast` exits 2 due to demo_game/tests having 8 test-quality violations (1 CONSTANT_EQ_LITERAL, 3 EXISTENCE_ONLY_ASSERTION, 4 NO_ASSERTION). These failures existed before T37.6 was started — my diff only touches retrieval/dialogue_context_cache.py and its unit test.
+**Why deferred:** Outside T37.6 Files: list; single-task focus.
+**To fix:** Fix each test in demo_game/tests to assert real values (replace hasattr checks, add assertions to no-assertion tests, replace constant-eq-literal with computed values).

@@ -113,29 +113,32 @@ def test_unverified_in_prose_does_not_block(tmp_path: Path) -> None:
 _HARNESS_NIGHT_TAG = """\
 source scripts/expand_loop.sh
 log() { :; }
+cd "$TMP_REPO" || exit 9
 write_night_tag
 echo "rc=$?"
 """
 
 
-def test_night_tag_written() -> None:
-    """write_night_tag creates a loop-night-<date> tag in the current repo."""
-    result = _run_bash(_HARNESS_NIGHT_TAG)
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
+    ).stdout.strip()
 
-    for line in result.stdout.splitlines():
-        if line.startswith("rc="):
-            rc = int(line[3:])
-            break
-    else:
-        pytest.fail(
-            f"harness did not print rc=: stdout={result.stdout!r} stderr={result.stderr!r}"
-        )
 
-    assert rc == 0, f"write_night_tag returned {rc}: stderr={result.stderr!r}"
+def _night_tags(repo: Path) -> str:
+    return _git(repo, "for-each-ref", "--format=%(refname) %(objectname)", "refs/tags/loop-night-*")
 
-    tags_out = subprocess.check_output(
-        ["git", "tag", "--list", "loop-night-*"],
-        cwd=_REPO_ROOT,
-        text=True,
-    ).strip()
-    assert tags_out, f"no loop-night-* tag found after write_night_tag ran"
+
+def test_night_tag_written(tmp_path: Path) -> None:
+    """write_night_tag tags HEAD of the repo it runs in, and the real repo's tags stay put (ISSUE-414)."""
+    repo = tmp_path / "repo"
+    _git(tmp_path, "init", "-q", str(repo))
+    _git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com",
+         "commit", "-q", "--allow-empty", "-m", "base")
+    real_before = _night_tags(_REPO_ROOT)
+
+    result = _run_bash(_HARNESS_NIGHT_TAG, extra_env={"TMP_REPO": repo.as_posix()})
+
+    assert "rc=0" in result.stdout.splitlines(), f"{result.stdout!r} {result.stderr!r}"
+    assert _night_tags(repo).endswith(_git(repo, "rev-parse", "HEAD")), "no loop-night-<date> tag on HEAD"
+    assert _night_tags(_REPO_ROOT) == real_before

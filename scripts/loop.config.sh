@@ -47,6 +47,8 @@ MORNING_STOP_HOUR_LOCAL="${MORNING_STOP_HOUR_LOCAL:-none}"
 CLAUDE_TIMEOUT="${CLAUDE_TIMEOUT:-5400}"
 # Cap on the cheap per-phase soft review (10 min).
 REVIEW_SESSION_TIMEOUT="${REVIEW_SESSION_TIMEOUT:-600}"
+# Cap on the preflight call that checks the claude login (ISSUE-396).
+AUTH_PROBE_TIMEOUT_SECS="${AUTH_PROBE_TIMEOUT_SECS:-120}"
 # While paused (expand_loop.sh --pause): how often to re-check the request, and how often
 # to log a "still paused" heartbeat.
 PAUSE_POLL_SECS="${PAUSE_POLL_SECS:-30}"

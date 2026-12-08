@@ -14,9 +14,11 @@ refuses to start: sessions commit with `git add -A`, so a concurrent interactive
 swept into a roadmap commit nobody gated. From the primary checkout, once:
 
 ```bash
-# 1. a worktree on its own branch (the loop also refuses to run on main)
-git worktree add ../NPCSystem-loop -b auto/roadmap-night
-cd ../NPCSystem-loop
+# 1. a worktree on its own branch (the loop also refuses to run on main), in its own parent
+#    folder: the pool creates its -int and -w<k> worktrees beside it
+mkdir -p C:/Users/lohan/loops/NPCSystem
+git worktree add C:/Users/lohan/loops/NPCSystem/NPCSystem-loop -b auto/roadmap-night main
+cd C:/Users/lohan/loops/NPCSystem/NPCSystem-loop
 
 # 2. a FRESH .venv — do not link the primary one: its editable install imports the
 #    primary checkout's src/, so the gate would test the wrong code
@@ -25,7 +27,7 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r demo_game/requirements.txt  # pygame for the demo gate
 
 # 3. the .env (API_KEY for the Makefile, settings for the tests)
-cp ../NPCSystem/.env .env
+cp C:/Users/lohan/Documents/hackathons/NPCSystem/.env .env
 
 # 4. one hand-run green gate, so the first red the loop sees is not the environment
 make check                                # must be green; the FIRST run on a fresh
@@ -41,7 +43,8 @@ bash scripts/expand_loop.sh --max-tasks 1 # watch one task, foreground
 ```
 
 The preflight refuses, with the command to fix it, when run in the primary checkout, when
-`.venv` is missing or cannot import `pytest`/`mypy`/`ruff`, or when `.env` is missing. Before
+`.venv` is missing or cannot import `pytest`/`mypy`/`ruff`, or when `.env` is missing. It also refuses when
+the `claude` login has expired (ISSUE-396) or the last slow gate was red (ISSUE-407, `--ack-red`). Before
 a later night, bring the worktree's branch up to date (`git merge` or `git rebase` onto the
 work branch) and re-run `make check` there.
 
@@ -107,7 +110,7 @@ finish and land, then the loop idles. It never interrupts a running task. Use th
 directory. Git Bash must be called by its full path, because bare `bash` is the WSL shim:
 
 ```powershell
-$loop = 'C:\Users\lohan\Documents\hackathons\NPCSystem-loop\scripts\expand_loop.sh'
+$loop = 'C:\Users\lohan\loops\NPCSystem\NPCSystem-loop\scripts\expand_loop.sh'
 & 'C:\Program Files\Git\bin\bash.exe' $loop --pause         # request the pause
 & 'C:\Program Files\Git\bin\bash.exe' $loop --pause-status  # repeat until it says idle
 & 'C:\Program Files\Git\bin\bash.exe' $loop --resume        # back online
@@ -212,7 +215,8 @@ Widen the list when a new long run appears; do not loosen it to silence a findin
    tasks are in the report, their work on `loop/<task>` branches (`--status` lists them).
 3. A `slow gate (T2) red` entry lists the commits since the last green slow gate: one of
    them broke `make check` or the integration tests, and landings stopped there. A `slow gate
-   (T2) could not run` entry is Docker or the eval stack, not a commit: fix it and relaunch.
+   (T2) could not run` entry is Docker or the eval stack, not a commit. Either way the loop refuses to
+   start again (`.loop-state/t2-red` names the sha and the log): fix the cause and relaunch with `--ack-red`.
 4. The session log's two end-of-run reports. Neither is a gate: neither fails a task nor
    turns anything red, and both always let the run finish.
    - `deferred work (end):` — flagged tasks the loop never dispatches (`make roadmap-audit`).
@@ -234,7 +238,7 @@ Widen the list when a new long run appears; do not loosen it to silence a findin
 
 `--workers N` · `--t2-every N` · `--max-blocked N` · `--max-tasks N` · `--max-phases N` ·
 `--start-at HH:MM` · `--stop-at HH:MM` · `--timeout-secs N` · `--model M` · `--no-review` ·
-`--with-services` · `--push` · `--allow-main` · `--commit-dirty` · `--dry-run` ·
+`--with-services` · `--push` · `--allow-main` · `--commit-dirty` · `--dry-run` · `--ack` · `--ack-red` ·
 control-only (act and exit): `--pause` · `--resume` · `--pause-status` · `--status`
 
 ## Tolerances (why one bad test does not cost the night)
@@ -293,7 +297,7 @@ machine, so plan on two nights) run by hand, in the foreground, **from the loop 
 with the loop stopped:
 
 ```powershell
-cd C:\Users\lohan\Documents\hackathons\NPCSystem-loop
+cd C:\Users\lohan\loops\NPCSystem\NPCSystem-loop
 & 'C:\Program Files\Git\bin\bash.exe' scripts/judge_agreement_run.sh   # = make judge-agreement-run
 ```
 
@@ -333,7 +337,7 @@ touching the loop. When copying a fixed script into the rig, copy it **after** a
   ledger-only exclusive task takes no lock (DEC-377); the live demo waits up to `GPU_LOCK_WAIT_SECS`, then skips. The holder
   unloads Ollama's models before releasing. `cat "$LOCALAPPDATA/hackathons/gpu.lock/owner"` shows who holds it.
 - **Claude usage:** both loops use one account; on a limit this loop sleeps until the reset the message names.
-- **Never** touch `../npc-engine-release` during a night: the worktree guard stops the loop.
+- **Never** touch the `npc-engine-release` worktree during a night: the worktree guard stops the loop.
 
 ## Known Windows facts
 
