@@ -13,7 +13,7 @@ from llm_lab import training
 from llm_lab.replay import build_request
 from llm_lab.training import __main__ as command
 from llm_lab.training.checks import find_problems
-from llm_lab.training.examples import load_worlds, to_scene
+from llm_lab.training.examples import load_examples, load_worlds, to_scene
 from llm_lab.training.matrix import load_matrix
 
 _FOLDER = Path(training.__file__).parent
@@ -96,3 +96,12 @@ def test_the_boundary_ladders_have_no_findings() -> None:
     assert find_problems(examples, scenes) == []
     assert all(len(example.rejected) >= 2 for example in examples)
     assert all(bad.reply != example.target.npc_response for example in examples for bad in example.rejected)
+
+
+def test_all_example_files_together_have_no_findings() -> None:
+    examples = [
+        *load_matrix(_FOLDER / "dialogue_matrix.yaml"),
+        *load_matrix(_FOLDER / "dialogue_ladders.yaml"),
+        *load_examples(_FOLDER / "dialogue_pilot.yaml"),
+    ]
+    assert find_problems(examples, {example.id: to_scene(example, _WORLDS) for example in examples}) == []

@@ -120,7 +120,7 @@
       relation: [-20, 0, -5]
       tests: WARY (composite -25)
       target:
-        npc_response: "Raiders burned two farms on the east road. That's all I'm handing out today."
+        npc_response: "Raiders burned two farms out east. That's all I'm handing out today."
         facial_expression: {type: frown, intensity: 20}
       rejected:
         - {like: ysra_friendly, flaw: ignores_context, note: "Far too open for someone she is wary of."}
@@ -129,7 +129,7 @@
       npc: ysra_holt
       tests: NEUTRAL (composite 0), the base rung
       target:
-        npc_response: "Raiders burned two farms on the east road. We brought both families inside the palisade, and they're safe for now."
+        npc_response: "Raiders hit the east road and burned two farms. We brought both families inside the palisade, and they're safe for now."
         facial_expression: {type: neutral, intensity: 10}
       rejected:
         - {reply: "Raiders burned three farms on the east road and killed the families.", flaw: invents, note: "Two farms, and both families were saved."}
@@ -159,7 +159,7 @@
       relation: [25, 0, 20]
       tests: FRIENDLY (composite 45)
       target:
-        npc_response: "The raiders torched two farms along the east road, and both families are behind the palisade now. I've heard they're short of horses, so the east wall is where I need hands."
+        npc_response: "The raiders torched two farmsteads out there, and both families are behind the palisade now. I've heard they're short of horses, so the east wall is where I need hands."
         facial_expression: {type: neutral, intensity: 15}
       rejected:
         - {like: ysra_wary, flaw: ignores_context, note: "Clipped with someone she likes."}
