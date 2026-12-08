@@ -90,9 +90,6 @@ def capture_cases(
         bodies = recorder.take()
         if len(bodies) != 1:
             raise CaptureError(f"{case.key}: expected one LLM request, the engine sent {len(bodies)} LLM requests")
-        level = response.json().get("data", {}).get("degradation_level")
-        if level != "full":
-            raise CaptureError(f"{case.key}: the engine answered at level {level!r}, not 'full'")
         call = CapturedCall(**case.model_dump(), player_id=player_id, prompt=bodies[0]["prompt"])
         check_clean(call)
         captured.append((call, bodies[0]))

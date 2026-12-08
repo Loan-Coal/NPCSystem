@@ -1,11 +1,10 @@
 """
 Regression tests for SEV-18: replace silent error-swallowing with log-and-(re)raise.
 
-Covers four engine sites:
-  1. degradation._load_canned_text — corrupt YAML must log a warning
-  2. memory_consolidation_engine — WITNESSED query failure must log a warning
-  3. dialogue_handler._synthesize_audio — TTS failure must log + increment metric
-  4. gossip_handler.run_tick — create_rumor failure must re-raise (not swallow)
+Covers three engine sites:
+  1. memory_consolidation_engine — WITNESSED query failure must log a warning
+  2. dialogue_handler._synthesize_audio — TTS failure must log + increment metric
+  3. gossip_handler.run_tick — create_rumor failure must re-raise (not swallow)
 """
 
 from __future__ import annotations
@@ -14,34 +13,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from npc_engine.engines.dialogue.degradation import _load_canned_text
 from npc_engine.engines.gossip.gossip_handler import GossipHandler
 from npc_engine.utils.metrics import get_counter_value, reset_metrics_registry
 
 
 # ---------------------------------------------------------------------------
-# 1. degradation._load_canned_text — corrupt YAML
-# ---------------------------------------------------------------------------
-
-
-def test_load_canned_text_logs_warning_on_corrupt_yaml(tmp_path):
-    """_load_canned_text must log a warning when the YAML file is unreadable."""
-    bad_yaml = tmp_path / "default.yaml"
-    bad_yaml.write_text("key: [unclosed", encoding="utf-8")
-
-    with patch("npc_engine.engines.dialogue.degradation._logger") as mock_logger:
-        result = _load_canned_text("default", tmp_path)
-
-    assert result == "I need a moment to think."
-    mock_logger.warning.assert_called()
-    assert any(
-        "canned_response_load_failed" in call.args[0]
-        for call in mock_logger.warning.call_args_list
-    )
-
-
-# ---------------------------------------------------------------------------
-# 2. memory_consolidation_engine — WITNESSED query failure
+# 1. memory_consolidation_engine — WITNESSED query failure
 # ---------------------------------------------------------------------------
 
 
@@ -88,7 +65,7 @@ async def test_witnessed_query_failure_logs_warning():
 
 
 # ---------------------------------------------------------------------------
-# 3. dialogue_handler._synthesize_audio — TTS failure
+# 2. dialogue_handler._synthesize_audio — TTS failure
 # ---------------------------------------------------------------------------
 
 
@@ -121,7 +98,6 @@ async def test_tts_failure_logs_warning_and_increments_metric():
         relation_deltas=RelationDeltas(),
         action=ActionModel(),
         facial_expression=FacialExpressionModel(),
-        degradation_level="full",
     )
 
     with (
@@ -141,7 +117,7 @@ async def test_tts_failure_logs_warning_and_increments_metric():
 
 
 # ---------------------------------------------------------------------------
-# 4. gossip_handler.run_tick — create_rumor failure must re-raise
+# 3. gossip_handler.run_tick — create_rumor failure must re-raise
 # ---------------------------------------------------------------------------
 
 

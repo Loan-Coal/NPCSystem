@@ -206,7 +206,7 @@ class DialogueHandler:
             system_state_context: Optional engine-resolved live facts (ISSUE-071).
 
         Returns:
-            DialogueResponse with resolved action, updated session_id, degradation level,
+            DialogueResponse with resolved action, updated session_id,
             and memories_recalled listing which Memory node IDs appeared in context (ISSUE-107).
         """
         self._input_mod.check(
@@ -243,7 +243,7 @@ class DialogueHandler:
         final_response = parsed_response.model_copy(update={
             "action": resolved_action,
             "session_id": request.session_id or f"{request.player_id}:{request.npc_id}",
-            "cached": False, "degradation_level": "full",
+            "cached": False,
             "memories_recalled": tuple(memory_ids_captured),
             "context_receipt": _selected_receipt(request, receipt),
         })

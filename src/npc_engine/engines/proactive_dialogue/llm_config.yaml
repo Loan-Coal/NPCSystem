@@ -12,9 +12,6 @@ prompt:
 output_schema_ref: proactive_dialogue_response_v1
 fallback:
   policy: graceful_degradation
-  tiers:
-    - full
-    - deterministic
 timeouts_ms:
   full: 20000
   deterministic: 100

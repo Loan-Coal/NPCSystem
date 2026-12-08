@@ -27,7 +27,6 @@ def _fake_ws_worker(ws_url: str, api_key: str, payload: dict, result_q: queue.Qu
     result_q.put(("done", {
         "emotion": "neutral",
         "relation_deltas": {"trust": 0},
-        "degradation_level": "full",
         "action": {},
         "facial_expression": {},
         "audio_bytes": None,
@@ -77,7 +76,6 @@ class TestChatRepl:
             result_q.put(("done", {
                 "emotion": "happy",
                 "relation_deltas": {"trust": 5},
-                "degradation_level": "full",
                 "audio_bytes": None,
             }))
 

@@ -48,19 +48,6 @@ def repo(fake_db: _FakeGraphDB) -> Neo4jDialogueRepository:
 
 
 # ---------------------------------------------------------------------------
-# get_npc_archetype
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_get_npc_archetype_opens_one_session(repo, fake_db) -> None:
-    with patch("npc_engine.graph.repositories.dialogue_repository.get_npc_archetype", AsyncMock(return_value="guard")):
-        result = await repo.get_npc_archetype("captain_sorn")
-    assert result == "guard"
-    assert fake_db.sessions_opened == 1
-
-
-# ---------------------------------------------------------------------------
 # get_npc_voice_descriptor
 # ---------------------------------------------------------------------------
 

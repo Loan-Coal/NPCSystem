@@ -119,7 +119,7 @@ believable emotional reactions.
 - Actions must be validated: an NPC cannot give an item they do not own.
 - Relation deltas are bounded per-turn and per-window (sliding window of last N interactions).
 - WebSocket endpoint streams tokens progressively so the player sees the NPC "thinking."
-- If the LLM times out, serve a canned fallback response appropriate to the NPC's archetype.
+- If the LLM times out or fails, return HTTP 503 (or a WS `error` frame); no partial state is saved.
 - Conversation sessions persist for `DIALOGUE_SESSION_TTL` seconds so NPCs remember recent exchanges.
 
 **Out of scope:** Voice synthesis, lip sync. Rendering of expressions/animations is the game engine's responsibility.

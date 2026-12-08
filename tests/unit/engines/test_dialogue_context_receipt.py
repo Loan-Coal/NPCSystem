@@ -15,15 +15,11 @@ scored against context it never saw.
 from __future__ import annotations
 
 import inspect
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, AsyncIterator
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 from npc_engine.api.schemas import DialogueRequest, DialogueResponse
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
@@ -59,10 +55,8 @@ def _engine_model_config() -> EngineModelConfig:
         ),
         prompt=EnginePromptRef(name="dialogue_main", version="v1"),
         output_schema_ref="dialogue_response_v1",
-        fallback=EngineFallbackPolicy(
-            policy="graceful_degradation", tiers=["full", "graph_only", "canned"],
-        ),
-        timeouts_ms=EngineTimeoutsMs(full=30000, graph_only=10000, canned=100),
+        fallback=EngineFallbackPolicy(policy="graceful_degradation"),
+        timeouts_ms=EngineTimeoutsMs(full=30000),
     )
 
 
@@ -105,10 +99,7 @@ def _make_handler(context_port: MagicMock) -> DialogueHandler:
     repo.apply_relation_deltas = AsyncMock(return_value=None)
     repo.set_routine_override = AsyncMock(return_value=None)
     return DialogueHandler(
-        settings=SimpleNamespace(
-            CANNED_RESPONSES_DIR=_CANNED_DIR,
-            LOG_LLM_PROMPTS=False,
-        ),
+        settings=SimpleNamespace(LOG_LLM_PROMPTS=False),
         llm_client=_MinimalLLMClient(),
         llm_config=SimpleNamespace(),
         engine_model_config=_engine_model_config(),

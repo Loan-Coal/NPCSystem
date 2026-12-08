@@ -8,15 +8,11 @@ Dependencies injected: fake LLM client, mock DialogueGraphPort, mock DialogueCon
 
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 from npc_engine.api.schemas import DialogueRequest
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler, LLM_VALIDATION_FAILURES_METRIC
@@ -47,8 +43,8 @@ def _make_engine_model_config() -> EngineModelConfig:
         ),
         prompt=EnginePromptRef(name="dialogue_main", version="v1"),
         output_schema_ref="dialogue_response_v1",
-        fallback=EngineFallbackPolicy(policy="graceful_degradation", tiers=["full", "graph_only", "canned"]),
-        timeouts_ms=EngineTimeoutsMs(full=30000, graph_only=10000, canned=100),
+        fallback=EngineFallbackPolicy(policy="graceful_degradation"),
+        timeouts_ms=EngineTimeoutsMs(full=30000),
     )
 
 
@@ -114,7 +110,6 @@ def _make_handler(
 ) -> DialogueHandler:
     """Build a minimal DialogueHandler for tests."""
     settings_ns = {
-        "CANNED_RESPONSES_DIR": _CANNED_DIR,
         "LOG_LLM_PROMPTS": False,
     }
     if extra_settings:

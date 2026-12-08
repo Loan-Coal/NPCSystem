@@ -1,8 +1,8 @@
 """
-test_fallback_payload_unified.py - Verify the unified fallback payload (T28.2 / T43.2).
+test_fallback_payload_unified.py - Verify the fallback payload (T28.2 / T43.2 / T43.3b).
 
-DEFAULT_FALLBACK_PAYLOAD is defined once in degradation.py and reused by mock_adapter.
-LLM errors now raise instead of returning the fallback (DEC-381).
+DEFAULT_RESPONSE is defined in mock_adapter.py.
+LLM errors raise instead of returning the fallback (DEC-381).
 
 Does NOT: hit Neo4j or external LLM services.
 """
@@ -11,24 +11,18 @@ from __future__ import annotations
 
 import pytest
 
-from npc_engine.engines.dialogue.degradation import DEFAULT_FALLBACK_PAYLOAD
 from npc_engine.engines.llm.mock_adapter import DEFAULT_RESPONSE
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.llm.mock_adapter import MockLLMAdapter
 from npc_engine.utils.errors import LLMRequestError
 
 
-def test_default_fallback_payload_has_required_keys() -> None:
-    """DEFAULT_FALLBACK_PAYLOAD must have the full dialogue response structure."""
-    assert "npc_response" in DEFAULT_FALLBACK_PAYLOAD
-    assert "relation_deltas" in DEFAULT_FALLBACK_PAYLOAD
-    assert "action" in DEFAULT_FALLBACK_PAYLOAD
-    assert "facial_expression" in DEFAULT_FALLBACK_PAYLOAD
-
-
-def test_mock_adapter_default_response_is_unified_payload() -> None:
-    """mock_adapter.DEFAULT_RESPONSE must reference the same object as degradation.DEFAULT_FALLBACK_PAYLOAD."""
-    assert DEFAULT_RESPONSE is DEFAULT_FALLBACK_PAYLOAD
+def test_default_response_has_required_keys() -> None:
+    """DEFAULT_RESPONSE must have the full dialogue response structure."""
+    assert "npc_response" in DEFAULT_RESPONSE
+    assert "relation_deltas" in DEFAULT_RESPONSE
+    assert "action" in DEFAULT_RESPONSE
+    assert "facial_expression" in DEFAULT_RESPONSE
 
 
 def test_dialogue_llm_client_accepts_no_fallback_path() -> None:

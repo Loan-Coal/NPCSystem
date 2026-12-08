@@ -131,8 +131,8 @@ class DialogueGeneration(FrozenDialogueModel):
     by scripts/api_contract_baseline.json, and inheritance would reorder its properties.
     The duplication here is the price of leaving the public contract untouched.
 
-    The seven fields this omits -- emotion, memories_recalled, session_id, cached,
-    degradation_level, audio_bytes, context_receipt -- are all written by DialogueHandler
+    The six fields this omits -- emotion, memories_recalled, session_id, cached,
+    audio_bytes, context_receipt -- are all written by DialogueHandler
     after generation via model_copy, so any token the model spent on them was discarded.
     Dropping them also keeps ContextReceipt, DroppedItem and TierSpend out of the grammar.
     """
@@ -189,7 +189,6 @@ class DialogueResponse(FrozenDialogueModel):
     )
     session_id: str | None = None
     cached: bool = False
-    degradation_level: str = "full"
     audio_bytes: bytes | None = None
     context_receipt: ContextReceipt | None = Field(
         default=None,

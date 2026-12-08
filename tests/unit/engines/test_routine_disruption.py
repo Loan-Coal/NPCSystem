@@ -163,11 +163,9 @@ def _make_dialogue_handler(valence_after_mood: int):
     session_store.append_turns = AsyncMock()
 
     settings = MagicMock()
-    settings.CANNED_RESPONSES_DIR = "/tmp/canned"
 
     engine_model_config = MagicMock()
     engine_model_config.timeouts_ms.full = 5000
-    engine_model_config.timeouts_ms.graph_only = 3000
 
     from npc_engine.services.moderation import build_input_check, build_output_check
 

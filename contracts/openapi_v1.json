@@ -537,11 +537,6 @@
             ],
             "description": "What actually reached the model this turn: resolved retrieval profile, the context item keys assembled, per-tier token spend, and whether the prompt budget trimmed anything. Populated only when the request set include_context_receipt; None also on a cached-context turn, which has no assembly to report."
           },
-          "degradation_level": {
-            "default": "full",
-            "title": "Degradation Level",
-            "type": "string"
-          },
           "emotion": {
             "anyOf": [
               {
@@ -3070,11 +3065,6 @@
             ],
             "default": null,
             "description": "What actually reached the model this turn: resolved retrieval profile, the context item keys assembled, per-tier token spend, and whether the prompt budget trimmed anything. Populated only when the request set include_context_receipt; None also on a cached-context turn, which has no assembly to report."
-          },
-          "degradation_level": {
-            "default": "full",
-            "title": "Degradation Level",
-            "type": "string"
           },
           "emotion": {
             "anyOf": [

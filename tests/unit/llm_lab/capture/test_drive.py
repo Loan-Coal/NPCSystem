@@ -24,10 +24,9 @@ _FORMAT = {"properties": {"npc_response": {}}}
 class _Engine:
     """A fake engine that sends `calls` LLM requests for each dialogue turn."""
 
-    def __init__(self, recorder: Recorder, *, calls: int = 1, level: str = "full", status: int = 200) -> None:
+    def __init__(self, recorder: Recorder, *, calls: int = 1, status: int = 200) -> None:
         self._recorder = recorder
         self._calls = calls
-        self._level = level
         self._status = status
         self.players: list[str] = []
 
@@ -42,7 +41,7 @@ class _Engine:
         context = json.dumps({"recent_session_turns": []})
         for _ in range(self._calls):
             self._recorder.answer({"prompt": f"PLAYER_ID={body['player_id']}\nCONTEXT={context}\n", "format": _FORMAT})
-        return httpx.Response(self._status, json={"data": {"degradation_level": self._level}})
+        return httpx.Response(self._status, json={"data": {}})
 
 
 def _run(cases: list[Case], **behaviour: Any) -> tuple[Any, list[str], _Engine]:
@@ -73,8 +72,7 @@ def test_a_case_whose_npc_is_missing_is_listed_not_hidden() -> None:
 
 @pytest.mark.parametrize(
     ("behaviour", "message"),
-    [({"calls": 2}, "2 LLM requests"), ({"calls": 0}, "0 LLM requests"), ({"level": "canned"}, "canned"),
-     ({"status": 500}, "500")],
+    [({"calls": 2}, "2 LLM requests"), ({"calls": 0}, "0 LLM requests"), ({"status": 503}, "503")],
 )
 def test_unexpected_engine_behaviour_stops_the_capture(behaviour: dict[str, Any], message: str) -> None:
     with pytest.raises(CaptureError, match=message):

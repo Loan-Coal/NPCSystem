@@ -31,7 +31,6 @@ def _make_response(audio_bytes: bytes | None = None) -> DialogueResponse:
         action=ActionModel(),
         facial_expression=FacialExpressionModel(),
         session_id="p:n",
-        degradation_level="full",
         audio_bytes=audio_bytes,
     )
 
@@ -61,11 +60,11 @@ class TestDialogueWsRouteAudio:
         assert data["audio_bytes_b64"] is None
 
     def test_done_message_contains_standard_fields(self) -> None:
-        """done data always contains degradation_level, emotion, relation_deltas, action, facial_expression."""
+        """done data always contains emotion, relation_deltas, action, facial_expression."""
         from npc_engine.api.routes.dialogue.ws_frames import DoneFrame
 
         response = _make_response()
         data = DoneFrame.from_response(response).model_dump(mode="json")["data"]
 
-        for key in ("degradation_level", "emotion", "relation_deltas", "action", "facial_expression"):
+        for key in ("emotion", "relation_deltas", "action", "facial_expression"):
             assert key in data, f"Missing key: {key}"

@@ -16,7 +16,6 @@ from npc_engine.graph.graph_reader import (
     get_events_for_npc,
     get_known_event_ids_for_npc,
     get_location_context,
-    get_npc_archetype,
     get_npc_location_id,
     get_npc_player_edge,
     get_npc_voice_descriptor,
@@ -239,27 +238,6 @@ async def test_get_npc_player_edge_no_result() -> None:
     """No-result path: missing edge returns None."""
     session = _mock_session(None)
     result = await get_npc_player_edge(session, "npc1", "player1")
-    assert result is None
-
-
-# ---------------------------------------------------------------------------
-# get_npc_archetype
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_get_npc_archetype_returns_string() -> None:
-    """Happy path: archetype string is returned."""
-    session = _mock_session({"archetype": "merchant"})
-    result = await get_npc_archetype(session, "npc1")
-    assert result == "merchant"
-
-
-@pytest.mark.asyncio
-async def test_get_npc_archetype_no_result() -> None:
-    """No-result path: missing NPC returns None."""
-    session = _mock_session(None)
-    result = await get_npc_archetype(session, "unknown")
     assert result is None
 
 

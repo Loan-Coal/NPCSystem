@@ -63,20 +63,17 @@ class EnginePromptRef(BaseModel):
 
 
 class EngineFallbackPolicy(BaseModel):
-    """Degradation policy applied when the primary LLM tier fails."""
+    """Fallback policy applied when the primary LLM tier fails."""
 
     policy: _VALID_FALLBACK_POLICIES
-    tiers: list[str] = Field(min_length=1)
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
 
 class EngineTimeoutsMs(BaseModel):
-    """Per-tier timeout budgets in milliseconds."""
+    """Per-engine timeout budgets in milliseconds."""
 
     full: int = Field(gt=0)
-    graph_only: int | None = Field(default=None, gt=0)
-    canned: int | None = Field(default=None, gt=0)
     deterministic: int | None = Field(default=None, gt=0)
 
     model_config = ConfigDict(frozen=True, extra="forbid")

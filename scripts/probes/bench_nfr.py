@@ -115,9 +115,9 @@ def unmeasured_nfrs() -> list[dict[str, Any]]:
     return [
         _result("service uptime", "99.5% during active sessions", None, None,
                 "not measurable in a dev checkout: needs production observability over time"),
-        _result("LLM fallback on timeout", "< 100 ms canned response", None, None,
+        _result("LLM failure on timeout", "503 returned, turn not saved", None, None,
                 "needs a forced LLM timeout (LLM_TIMEOUT_SECONDS near 0) and an app restart; "
-                "out of scope for a read-only benchmark"),
+                "out of scope for a read-only benchmark; a 503 counts as a failed turn"),
     ]
 
 

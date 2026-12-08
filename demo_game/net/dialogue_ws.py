@@ -50,8 +50,7 @@ def dialogue_ws_worker(
     Events pushed onto result_q:
     - ``("token", chunk: str)`` — one word-chunk arrived; append to the log.
     - ``("done", metadata: dict)`` — stream complete; metadata has keys
-      ``degradation_level``, ``emotion``, ``relation_deltas``, ``action``,
-      ``facial_expression``.
+      ``emotion``, ``relation_deltas``, ``action``, ``facial_expression``.
     - ``("error", exc: Exception)`` — connection or protocol failure.
 
     Args:

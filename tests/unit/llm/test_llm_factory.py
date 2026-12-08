@@ -49,8 +49,8 @@ def _make_engine_config(backend: str, model: str = "test-model") -> EngineModelC
         ),
         prompt=EnginePromptRef(name="dialogue_main", version="v1"),
         output_schema_ref="dialogue_response_v1",
-        fallback=EngineFallbackPolicy(policy="graceful_degradation", tiers=["full", "graph_only", "canned"]),
-        timeouts_ms=EngineTimeoutsMs(full=30000, graph_only=10000, canned=100),
+        fallback=EngineFallbackPolicy(policy="graceful_degradation"),
+        timeouts_ms=EngineTimeoutsMs(full=30000),
     )
 
 

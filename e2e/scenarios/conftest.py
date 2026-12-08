@@ -149,13 +149,12 @@ class Narrator:
             )
             print(wrapped[:600])
 
-            degradation = body.get("degradation_level") if isinstance(body, dict) else None
-            is_canned = degradation == "canned" or npc_text.strip() in CANNED_PHRASES
+            is_canned = npc_text.strip() in CANNED_PHRASES
             if is_canned:
                 self._canned_failures.append(
-                    f"[{label}] degradation_level={degradation!r} response={npc_text!r}"
+                    f"[{label}] response={npc_text!r}"
                 )
-                print(f"  ! CANNED RESPONSE DETECTED (degradation_level={degradation!r})")
+                print("  ! CANNED RESPONSE DETECTED")
 
         # For NPC emotion state
         if isinstance(body, dict) and body.get("label"):

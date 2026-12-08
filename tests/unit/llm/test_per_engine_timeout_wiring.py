@@ -65,7 +65,7 @@ def _ollama_config(full_ms: int, engine: str = "test") -> EngineModelConfig:
         ),
         prompt=EnginePromptRef(name="chapter_label_v1", version="1"),
         output_schema_ref="chapter_label_response_v1",
-        fallback=EngineFallbackPolicy(policy="graceful_degradation", tiers=["full"]),
+        fallback=EngineFallbackPolicy(policy="graceful_degradation"),
         timeouts_ms=EngineTimeoutsMs(full=full_ms),
     )
 
@@ -119,7 +119,7 @@ def test_per_engine_full_timeout_overrides_global_for_openai(monkeypatch: Any) -
         ),
         prompt=EnginePromptRef(name="chapter_label_v1", version="1"),
         output_schema_ref="chapter_label_response_v1",
-        fallback=EngineFallbackPolicy(policy="graceful_degradation", tiers=["full"]),
+        fallback=EngineFallbackPolicy(policy="graceful_degradation"),
         timeouts_ms=EngineTimeoutsMs(full=45000),
     )
 

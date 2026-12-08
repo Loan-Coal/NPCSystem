@@ -37,7 +37,6 @@ _SERVER_POPULATED_FIELDS = (
     "memories_recalled",
     "session_id",
     "cached",
-    "degradation_level",
     "audio_bytes",
     "context_receipt",
 )
@@ -152,7 +151,6 @@ def test_a_generated_payload_still_parses_into_a_full_response() -> None:
     assert response.npc_response == "Well met."
     assert response.session_id is None
     assert response.cached is False
-    assert response.degradation_level == "full"
     assert response.memories_recalled == ()
 
 

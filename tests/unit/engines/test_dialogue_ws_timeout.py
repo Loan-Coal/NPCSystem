@@ -88,7 +88,7 @@ class TestDialogueWsTimeout:
         """on_cleanup is called even on a successful done frame (finally always runs)."""
         import json
 
-        done_frame = json.dumps({"type": "done", "data": {"degradation_level": "full"}})
+        done_frame = json.dumps({"type": "done", "data": {}})
         ws = MagicMock()
         ws.recv.side_effect = [done_frame]
         ws.send = MagicMock()

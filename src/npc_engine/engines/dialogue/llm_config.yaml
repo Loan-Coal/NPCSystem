@@ -17,11 +17,5 @@ prompt:
 output_schema_ref: dialogue_response_v1
 fallback:
   policy: graceful_degradation
-  tiers:
-    - full
-    - graph_only
-    - canned
 timeouts_ms:
   full: 200000
-  graph_only: 200000
-  canned: 100

@@ -36,14 +36,8 @@ prompt:
 output_schema_ref: dialogue_response_v1
 fallback:
   policy: graceful_degradation
-  tiers:
-    - full
-    - graph_only
-    - canned
 timeouts_ms:
   full: 30000
-  graph_only: 10000
-  canned: 100
 """
 
 
@@ -92,9 +86,7 @@ def test_get_config_returns_valid_model_for_well_formed_yaml(tmp_path: Path, mon
     assert config.llm.temperature == 0.8
     assert config.llm.max_tokens == 512
     assert config.timeouts_ms.full == 30000
-    assert config.timeouts_ms.graph_only == 10000
     assert config.fallback.policy == "graceful_degradation"
-    assert config.fallback.tiers == ["full", "graph_only", "canned"]
 
 
 def test_get_config_accepts_registered_backends(tmp_path: Path, monkeypatch) -> None:

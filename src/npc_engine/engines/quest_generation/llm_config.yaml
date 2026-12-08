@@ -12,9 +12,6 @@ prompt:
 output_schema_ref: quest_generation_response_v1
 fallback:
   policy: graceful_degradation
-  tiers:
-    - full
-    - deterministic
 timeouts_ms:
   full: 30000
   deterministic: 100

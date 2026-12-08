@@ -56,7 +56,7 @@ class TestDialogueWsTokens:
         """Single token followed by done → one token event then done event."""
         ws = _make_ws_mock([
             {"type": "token", "data": "Hello "},
-            {"type": "done", "data": {"degradation_level": "full", "emotion": "happy",
+            {"type": "done", "data": {"emotion": "happy",
                                       "relation_deltas": {}, "action": {"type": "speak"},
                                       "facial_expression": {"type": "smile"}}},
         ])
@@ -67,7 +67,7 @@ class TestDialogueWsTokens:
         items = list(result_q.queue)
         assert items[0] == ("token", "Hello ")
         assert items[1][0] == "done"
-        assert items[1][1]["degradation_level"] == "full"
+        assert items[1][1]["emotion"] == "happy"
 
     def test_multiple_tokens_accumulated(self) -> None:
         """Three token messages appear as three separate token events."""
@@ -91,7 +91,6 @@ class TestDialogueWsTokens:
     def test_done_metadata_forwarded(self) -> None:
         """done metadata dict is forwarded intact into the result queue."""
         metadata = {
-            "degradation_level": "graph_only",
             "emotion": "neutral",
             "relation_deltas": {"trust": 3, "fear": 0, "affection": 0},
             "action": {"type": "speak", "target_id": None, "parameters": {}},
@@ -105,7 +104,6 @@ class TestDialogueWsTokens:
         item = result_q.get_nowait()
         assert item[0] == "done"
         # audio_bytes is always injected (None when absent from server data)
-        assert item[1]["degradation_level"] == "graph_only"
         assert item[1]["emotion"] == "neutral"
         assert item[1]["relation_deltas"] == {"trust": 3, "fear": 0, "affection": 0}
         assert item[1].get("audio_bytes") is None
@@ -212,7 +210,6 @@ class TestDialogueWsAudio:
         import base64
         wav_bytes = b"RIFF\x00\x00\x00\x00WAVEfmt "
         metadata = {
-            "degradation_level": "full",
             "emotion": None,
             "relation_deltas": {},
             "action": {"type": "speak"},
@@ -230,7 +227,7 @@ class TestDialogueWsAudio:
 
     def test_done_without_audio_bytes_b64_gives_none(self) -> None:
         """When audio_bytes_b64 is absent from done data, audio_bytes is None in metadata."""
-        metadata = {"degradation_level": "full", "emotion": None}
+        metadata = {"emotion": None}
         ws = _make_ws_mock([{"type": "done", "data": metadata}])
         result_q: queue.Queue = queue.Queue()
         with _patch_ws(ws):

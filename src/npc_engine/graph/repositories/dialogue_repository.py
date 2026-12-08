@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from npc_engine.config import Settings
 from npc_engine.graph.infra.db import GraphDB
-from npc_engine.graph.graph_reader import get_npc_archetype, get_npc_voice_descriptor
+from npc_engine.graph.graph_reader import get_npc_voice_descriptor
 from npc_engine.graph.graph_writer import apply_relation_delta, ensure_relation_edge
 from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.scheduling.routine_queries import set_routine_override as _set_routine_override
@@ -40,17 +40,6 @@ class Neo4jDialogueRepository(Neo4jRepositoryBase):
             graph_db: Shared database connection pool.
         """
         super().__init__(graph_db)
-
-    async def get_npc_archetype(self, npc_id: str) -> str | None:
-        """Fetch the archetype string for an NPC node.
-
-        Args:
-            npc_id: NPC identifier.
-        Returns:
-            Archetype string, or None if not set.
-        """
-        async with self._session() as session:
-            return await get_npc_archetype(session, npc_id)
 
     async def get_npc_voice_descriptor(self, npc_id: str) -> str | None:
         """Fetch the voice_descriptor property for an NPC node.

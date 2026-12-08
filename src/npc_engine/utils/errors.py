@@ -17,7 +17,7 @@ Does NOT: map errors to HTTP responses or log exceptions.
 # exception machinery can still set __traceback__/__cause__/__context__ explicitly — as
 # asyncio/concurrent.futures do when an exception crosses an executor or await boundary.
 # Without it, frozen=True raises FrozenInstanceError there, surfacing as an HTTP 500 on
-# the LLM-error/degradation path instead of a graceful fallback.
+# the LLM-error path instead of a 503.
 # All P1 deferred migrations completed as of service #17.
 
 from __future__ import annotations

@@ -30,7 +30,6 @@ def _make_response(audio_bytes: bytes | None = None) -> DialogueResponse:
         action=ActionModel(),
         facial_expression=FacialExpressionModel(),
         session_id="p:n",
-        degradation_level="full",
         audio_bytes=audio_bytes,
     )
 
@@ -81,7 +80,6 @@ class TestDoneFrameDataKeys:
             action=ActionModel(),
             facial_expression=FacialExpressionModel(),
             session_id="p:n",
-            degradation_level="full",
             learned_facts=("The gate opens at dawn.",),
         )
         frame = DoneFrame.from_response(response)
@@ -100,7 +98,6 @@ class TestDoneFrameDataKeys:
             action=ActionModel(),
             facial_expression=FacialExpressionModel(),
             session_id="p:n",
-            degradation_level="full",
             memories_recalled=("mem_42",),
         )
         frame = DoneFrame.from_response(response)

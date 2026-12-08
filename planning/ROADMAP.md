@@ -4999,7 +4999,7 @@ Validation:
 Done when: the "saves nothing" test runs for timeout, request error, invalid output and blocked output; `make check` is green.
 LOC: about −60 non-test. ✅ AUTO (T43.3a, 2026-12-07)
 
-- [ ] **T43.3b** Delete the degradation ladder and `degradation_level`
+- [x] **T43.3b** Delete the degradation ladder and `degradation_level`
 Pre-approved: file-deletion, public-interface · owner 2026-12-07 · DEC-381
 Files: `src/npc_engine/engines/dialogue/degradation.py` (delete); `src/npc_engine/engines/dialogue/__init__.py`;
 `src/npc_engine/engines/dialogue/dialogue_handler.py`; `src/npc_engine/engines/dialogue/dialogue_models.py`;
@@ -5033,7 +5033,7 @@ Validation:
 - `make check`.
 
 Done when: both greps hold and `make check` is green.
-LOC: about −250 non-test.
+LOC: about −250 non-test. ✅ AUTO (T43.3b, 2026-12-07)
 
 - [x] **T43.4** Readiness is degraded when the model is missing
 Pre-approved: public-interface · owner 2026-12-07 · DEC-381

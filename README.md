@@ -12,7 +12,7 @@ A game backend service that gives non-player characters persistent knowledge, re
 | Idempotency (header-enforced, Neo4j-persisted) | ✅ |
 | Dialogue engine (context tiers A/B, LLM call, response parse, relation mutation) | ✅ |
 | Dialogue context cache (in-memory, TTL + graph-version invalidation) | ✅ |
-| Graceful degradation tiers (full → graph_only → canned) | ✅ |
+| LLM failure returns 503 (`llm_unavailable`, `llm_timeout`, `llm_invalid_output`, `llm_output_blocked`) | ✅ |
 | Gossip engine (deterministic distortion, KNOWS_ABOUT propagation) | ✅ |
 | Event engine (event pool, location scoping, awareness seeding) | ✅ |
 | Emotion engine (valence/arousal/label, decay, dialogue mood update) | ✅ |
@@ -134,10 +134,10 @@ a number here without one of these comments.
 |---|---|
 | [src/npc_engine/main.py](src/npc_engine/main.py) | FastAPI app entry point and lifespan |
 | [src/npc_engine/config.py](src/npc_engine/config.py) | All environment settings |
-| [src/npc_engine/engines/dialogue/](src/npc_engine/engines/dialogue/) | Dialogue orchestration, degradation tiers |
+| [src/npc_engine/engines/dialogue/](src/npc_engine/engines/dialogue/) | Dialogue orchestration, LLM pipeline |
 | [src/npc_engine/type_registry/](src/npc_engine/type_registry/) | Schema contracts and runtime registry |
 | [src/npc_engine/retrieval/](src/npc_engine/retrieval/) | Context assembly, cache, embedding reconciler |
-| [demo_game/fixtures/canned/](demo_game/fixtures/canned/) | Canned response YAML files per archetype |
+| [demo_game/fixtures/canned/](demo_game/fixtures/canned/) | Canned response YAML files (eval fixtures) |
 | [evals/](evals/) | Eval runner, matchers, cases, reports |
 | [e2e/scenarios/](e2e/scenarios/) | E2E story scenarios with transcript output |
 | [docs/overview.md](docs/overview.md) | Repo layout, stack, and where things live |

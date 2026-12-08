@@ -11,7 +11,6 @@ Dependencies injected: tmp_path fixture, monkeypatch.
 
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, AsyncIterator
 
@@ -28,10 +27,6 @@ from npc_engine.engines.llm_config_models import (
     EngineTimeoutsMs,
 )
 from npc_engine.engines.llm_runtime_config import get_config
-
-
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-_CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
 
 
 # ---------------------------------------------------------------------------
@@ -52,8 +47,8 @@ def _make_engine_config(max_tokens: int, temperature: float) -> EngineModelConfi
         ),
         prompt=EnginePromptRef(name="dialogue_main", version="v1"),
         output_schema_ref="dialogue_response_v1",
-        fallback=EngineFallbackPolicy(policy="graceful_degradation", tiers=["full", "graph_only", "canned"]),
-        timeouts_ms=EngineTimeoutsMs(full=30000, graph_only=10000, canned=100),
+        fallback=EngineFallbackPolicy(policy="graceful_degradation"),
+        timeouts_ms=EngineTimeoutsMs(full=30000),
     )
 
 
@@ -132,7 +127,7 @@ def _build_handler(adapter: _CapturingLLMClient, config: EngineModelConfig) -> D
     dialogue_context = AsyncMock()
     dialogue_context.build_context = AsyncMock(return_value=("{}", [], None))
     return DialogueHandler(
-        settings=SimpleNamespace(CANNED_RESPONSES_DIR=_CANNED_DIR, LOG_LLM_PROMPTS=False),
+        settings=SimpleNamespace(LOG_LLM_PROMPTS=False),
         llm_client=adapter,
         llm_config=SimpleNamespace(),
         engine_model_config=config,
@@ -161,7 +156,6 @@ def test_dialogue_engine_real_config_loads_correctly() -> None:
     assert config.llm.max_tokens > 0
     assert 0.0 <= config.llm.temperature <= 2.0
     assert config.timeouts_ms.full > 0
-    assert config.timeouts_ms.graph_only > 0
     assert config.fallback.policy in ("graceful_degradation", "fail_fast")
 
 
@@ -196,7 +190,7 @@ def test_two_handlers_with_distinct_configs_have_independent_timeout_values() ->
         prompt=config_fast.prompt,
         output_schema_ref=config_fast.output_schema_ref,
         fallback=config_fast.fallback,
-        timeouts_ms=EngineTimeoutsMs(full=5000, graph_only=2000, canned=50),
+        timeouts_ms=EngineTimeoutsMs(full=5000),
     )
     config_slow = _make_engine_config(max_tokens=512, temperature=0.8)
 

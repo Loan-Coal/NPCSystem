@@ -18,7 +18,6 @@ Does NOT: connect to Neo4j, call an LLM, or read from disk.
 
 from __future__ import annotations
 
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, AsyncIterator
 from unittest.mock import AsyncMock, MagicMock
@@ -26,10 +25,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 pytest.importorskip("neo4j")
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-_CANNED_DIR = str(_REPO_ROOT / "prompts" / "canned")
-
 
 # ---------------------------------------------------------------------------
 # Helpers / fixtures
@@ -256,10 +251,8 @@ def _make_engine_model_config():  # type: ignore[return]
         ),
         prompt=EnginePromptRef(name="dialogue_main", version="v1"),
         output_schema_ref="dialogue_response_v1",
-        fallback=EngineFallbackPolicy(
-            policy="graceful_degradation", tiers=["full", "graph_only", "canned"]
-        ),
-        timeouts_ms=EngineTimeoutsMs(full=30000, graph_only=10000, canned=100),
+        fallback=EngineFallbackPolicy(policy="graceful_degradation"),
+        timeouts_ms=EngineTimeoutsMs(full=30000),
     )
 
 
@@ -270,7 +263,6 @@ def _make_handler(knowledge_engine=None, knowledge_learning_enabled: bool = Fals
     from npc_engine.services.moderation import build_input_check, build_output_check
 
     settings = SimpleNamespace(
-        CANNED_RESPONSES_DIR=_CANNED_DIR,
         LOG_LLM_PROMPTS=False,
         ENV="dev",
         TTS_ENABLED=False,

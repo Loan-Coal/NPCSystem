@@ -145,14 +145,14 @@ Response `200 OK`:
   "data": {
     "npc_response": "Aye, there was a fire at the docks last night.",
     "action": {"type": "none"},
-    "facial_expression": {"type": "neutral"},
-    "degradation_level": "full"
+    "facial_expression": {"type": "neutral"}
   }
 }
 ```
 
-`degradation_level` is one of `full | graph_only | canned` — see
-[dialogue degradation tiers](ARCHITECTURE.md#dialogue-degradation-tiers).
+An LLM failure returns HTTP 503, or a WS `error` frame, with one of the codes
+`llm_unavailable`, `llm_timeout`, `llm_invalid_output`, or `llm_output_blocked`,
+and saves nothing to the graph.
 `player_message` is capped at `MAX_PLAYER_MESSAGE_CHARS` (default 1000).
 
 ### `WS /v1/ws/dialogue`

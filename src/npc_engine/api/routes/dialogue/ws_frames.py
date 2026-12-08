@@ -61,7 +61,6 @@ class DoneFrameData(DialogueResponse):
             memories_recalled=response.memories_recalled,
             session_id=response.session_id,
             cached=response.cached,
-            degradation_level=response.degradation_level,
             audio_bytes=response.audio_bytes,
             context_receipt=response.context_receipt,
             audio_bytes_b64=audio_b64,
