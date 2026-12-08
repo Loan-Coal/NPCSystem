@@ -15,7 +15,7 @@ from typing import Any
 import httpx
 import pytest
 
-from llm_lab import replay
+from llm_lab import replay, replay_command
 from llm_lab.replay import Scene, build_request, load_scenes, play, run_replay
 from llm_lab.replay_command import repeated_phrases
 
@@ -105,3 +105,26 @@ def test_a_phrase_counts_once_per_reply() -> None:
     assert repeated_phrases(["One hard winter could break.", "Aye, one hard winter could"], least=2) == [
         ("one hard winter could", 2)
     ]
+
+
+@pytest.mark.parametrize("capabilities, think", [(["completion", "thinking"], False), (["completion"], None)])
+def test_the_command_switches_thinking_off_only_where_it_exists(
+    scenes: list[Scene], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capabilities: list[str], think: bool | None
+) -> None:
+    played: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "m", "digest": "d" * 64}]})
+        if request.url.path == "/api/show":
+            return httpx.Response(200, json={"capabilities": capabilities})
+        body = json.loads(request.content)
+        if "prompt" in body:
+            played.append(body)
+        return httpx.Response(200, json={"response": _GOOD})
+
+    client = httpx.Client(base_url="http://test", transport=httpx.MockTransport(handle))
+    monkeypatch.setattr(replay_command.httpx, "Client", lambda **_: client)
+    monkeypatch.setattr(replay_command, "default_lock_path", lambda: tmp_path / "gpu.lock")
+    assert replay_command.replay_command("m", scenes, tmp_path / "replies.jsonl") == 0
+    assert [body.get("think") for body in played] == [think] * len(scenes)

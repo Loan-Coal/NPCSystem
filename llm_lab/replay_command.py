@@ -55,7 +55,7 @@ def replay_command(model: str, scenes: Sequence[Scene], replies_path: Path) -> i
             handle = connect_judge(model, client)
             with gpu_lock(default_lock_path()):
                 try:
-                    replies = run_replay(scenes, model, handle.digest, client, replies_path)
+                    replies = run_replay(scenes, model, handle.digest, client, replies_path, thinks=handle.thinks)
                 finally:
                     handle.unload()
         except (GpuBusyError, LookupError, httpx.HTTPError) as error:
