@@ -49,6 +49,14 @@ reap_t2
 echo "frozen=$FROZEN"
 """
 
+# run_pool with nothing to do: every external step is stubbed.
+_RUN_POOL = r"""
+source scripts/expand_loop.sh
+POOL_POLL_SECS=0; HALT_NIGHT=1
+pool_provision() { :; }
+recover_pool_branches() { :; }
+"""
+
 _TASK = r"""
 source scripts/expand_loop.sh
 CALLS=0
@@ -112,12 +120,19 @@ def test_preflight_refuses_after_a_red_slow_gate(tmp_path: Path) -> None:
     assert red.exists()
 
 
-@pytest.mark.parametrize(("dry_run", "kept"), [("0", False), ("1", True)])
-def test_ack_red_passes_and_only_a_real_run_deletes_the_record(tmp_path: Path, dry_run: str, kept: bool) -> None:
+def test_ack_red_passes_but_a_later_preflight_failure_keeps_the_record(tmp_path: Path) -> None:
     red = _red_file(tmp_path)
-    out = _bash(f"set -- --ack-red\n{_PREFLIGHT}\nDRY_RUN={dry_run}\npreflight", tmp_path)
+    out = _bash(f"set -- --ack-red\n{_PREFLIGHT}\npreflight", tmp_path)
     assert "acknowledged" in out and "abc1234" in out, out
     assert "FATAL: working tree not clean" in out, "preflight must get past the red check"
+    assert red.exists(), "a launch that never started must not forget the red"
+
+
+@pytest.mark.parametrize(("dry_run", "kept"), [("0", False), ("1", True)])
+def test_an_acknowledged_red_is_cleared_once_a_real_run_starts(tmp_path: Path, dry_run: str, kept: bool) -> None:
+    red = _red_file(tmp_path)
+    out = _bash(f"set -- --ack-red\n{_RUN_POOL}\nDRY_RUN={dry_run}\nrun_pool; echo rc=$?", tmp_path)
+    assert "rc=0" in out, out
     assert red.exists() is kept
 
 

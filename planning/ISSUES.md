@@ -648,6 +648,14 @@ of wall-clock time, or mark it serial and widen the margin.
 **Why deferred:** Windows sleep is meant to be off during a night, and a wall-clock cap would kill a session as soon as the machine wakes.
 **To fix:** decide whether time asleep counts. If it does, compare `date +%s` with a deadline, as `wait_for_usage_reset` does.
 
+## ISSUE-424: A run that ends before its slow gate leaves unverified landings as the next baseline
+**Found:** 2026-12-08, in the review of the ISSUE-407 fix
+**Severity:** P2 (annoying)
+**Where:** `scripts/loop_pool.sh` (`run_pool`, `finish_pool`, `start_t2`)
+**Description:** Only a slow gate (T2) that ran and failed writes `.loop-state/t2-red`. If the loop is killed while T2 runs, or landing stops (`LAND_HALT`), commits that landed since the last green T2 were never slow-gated. The next launch takes that tip as the last green one, so a later red names only newer commits.
+**Why deferred:** not part of ISSUE-407; each landing has still passed the fast gate and the unit tests.
+**To fix:** record the last green sha and, at launch, count the landings since it, so that the first slow gate covers them.
+
 ## ISSUE-502: War and plague change prices everywhere at once, never by place
 **Found:** 2026-12-07, during DEC-404 (owner). Numbered from 500 so it cannot collide with ids the loop allocates.
 **Severity:** P3 (nice-to-fix)

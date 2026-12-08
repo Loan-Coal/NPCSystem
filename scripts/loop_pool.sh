@@ -587,6 +587,7 @@ run_pool() {
   LAST_GREEN_T2="$LOOP_TIP"
   if [ "$DRY_RUN" != "1" ]; then
     pool_provision "$INT_WT" || fatal "cannot provision the integrator worktree $INT_WT"
+    rm -f "$T2_RED_FILE"   # preflight only lets a red through once it is acknowledged
   fi
   recover_pool_branches
   log "pool: $WORKERS worker(s), slow gate every $T2_EVERY landings, integrator at $INT_WT"

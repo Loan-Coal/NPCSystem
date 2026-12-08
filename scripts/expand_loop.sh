@@ -300,7 +300,7 @@ preflight_t2_red() {
   Fix the cause, then relaunch with --ack-red."
   fi
   log "preflight: red slow gate at $sha ($when) acknowledged (--ack-red); log: $logf"
-  [ "$DRY_RUN" = "1" ] || rm -f "$T2_RED_FILE"
+  # run_pool deletes the record: a launch that dies later in preflight must not forget the red.
 }
 
 preflight_claude_auth() {
