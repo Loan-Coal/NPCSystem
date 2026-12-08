@@ -11,6 +11,7 @@ from neo4j import AsyncSession
 from fastapi import APIRouter, Depends, HTTPException
 
 from npc_engine.api.dependencies import get_db_session, get_dialogue_handler, get_settings
+from npc_engine.api.dependencies_engines import get_pricing_engine
 from npc_engine.api.helpers.route_helpers import OkEnvelope, ok_response
 from npc_engine.api.schemas import ConversationIntentResponse, DialogueRequest, DialogueResponse
 from npc_engine.config import Settings
@@ -81,7 +82,8 @@ async def dialogue(
         session=session,
         npc_id=request.npc_id,
         player_id=request.player_id,
-        settings=settings,
+        pricing_engine=get_pricing_engine(),
+        world_id=settings.WORLD_ID,
     )
     try:
         result = await handler.handle(request=request, system_state_context=system_ctx)

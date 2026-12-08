@@ -8,12 +8,8 @@ Does NOT: persist to graph, perform price lookups, or call HTTP.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
-
-
-_BAND_MIN: float = -0.10
-_BAND_MAX: float = +0.15
 
 
 @dataclass(frozen=True)
@@ -41,19 +37,21 @@ class NegotiationSession:
         item_id: Graph ID of the item being negotiated.
         item_type: Item category string used by the pricing engine.
         seller_id: NPC character ID.
-        center_price: Deterministic fair price from the pricing engine.
-        threshold: Current acceptance floor — ``center_price × (1 − band)``.
+        center_price: Opening price from the pricing engine.
+        lowest_price: Best price the player can bargain for; never shown to the model.
+        threshold: Current asking price, ``center_price × (1 − band)``, never below ``lowest_price``.
         current_offer: Most recent currency offer from the player (or None).
         moves: Ordered list of moves made this session.
         status: Lifecycle — ``"open"``, ``"pending_confirm"``, ``"accepted"``,
             ``"declined"``.
-        accumulated_band: Running disposition band in ``[−0.10, +0.15]``.
+        accumulated_band: Discount won so far, from 0 to what reaches ``lowest_price``.
     """
 
     item_id: str
     item_type: str
     seller_id: str
     center_price: int
+    lowest_price: int
     threshold: int
     current_offer: int | None
     moves: tuple[MoveRecord, ...]
@@ -71,19 +69,10 @@ class NegotiationSession:
             Updated NegotiationSession with recalculated threshold.
         """
         delta = trust * 0.005 + affection * 0.003
-        new_band = max(_BAND_MIN, min(_BAND_MAX, self.accumulated_band + delta))
-        new_threshold = max(1, math.floor(self.center_price * (1.0 - new_band)))
-        return NegotiationSession(
-            item_id=self.item_id,
-            item_type=self.item_type,
-            seller_id=self.seller_id,
-            center_price=self.center_price,
-            threshold=new_threshold,
-            current_offer=self.current_offer,
-            moves=self.moves,
-            status=self.status,
-            accumulated_band=new_band,
-        )
+        max_band = 1.0 - self.lowest_price / self.center_price
+        new_band = max(0.0, min(max_band, self.accumulated_band + delta))
+        new_threshold = max(self.lowest_price, math.floor(self.center_price * (1.0 - new_band)))
+        return replace(self, threshold=new_threshold, accumulated_band=new_band)
 
     def with_move(self, move: MoveRecord, *, new_offer: int | None = None, new_status: str | None = None) -> NegotiationSession:
         """Return a new session with a move appended and optional field overrides.
@@ -101,6 +90,7 @@ class NegotiationSession:
             item_type=self.item_type,
             seller_id=self.seller_id,
             center_price=self.center_price,
+            lowest_price=self.lowest_price,
             threshold=self.threshold,
             current_offer=new_offer if new_offer is not None else self.current_offer,
             moves=self.moves + (move,),

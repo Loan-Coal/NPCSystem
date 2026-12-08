@@ -9955,6 +9955,81 @@ model is reloaded (8 of 37 replies identical; 35 of 37 without a reload), so mod
 **Accepted gaps.** An NPC's mood still carries over between players. Rerunning a case within 5 minutes on the same engine still
 finds the earlier chat. The per-case players are unit-tested, not yet run against the live stack.
 
+## DEC-401: The dialogue prompt no longer orders what the reply standard fails
+**Date:** 2026-12-07 · **Status:** 🟡 PROPOSED (owner asked for the fix; the measured result is not yet reviewed) · **Follows:** DEC-400 · **Task:** LLM lab
+
+**Context.** Several dialogue rules demanded what the owner fails: the war in every reply, every detail of a memory word for word, at
+least 20 words, and ignorance about any topic without a known event, even when a belief, goal or memory applies.
+
+**Decision.** Those rules now ask for relevance and fresh wording. Demo-world names are gone from the examples. The version is
+`stage_b_v3.0`; T44.3 also bumps it and edits Rule 5, so whoever merges second keeps both edits and takes the next version.
+Merged 2026-12-08 with both edits, as `stage_b_v3.2`.
+
+**Measurement** (`llm_lab/runs/prompt_v3/replies.jsonl`: 37 scenes, 3 seeds, `qwen2.5:7b`, 111 replies per prompt, counted by code).
+
+| | v2.13 | v3.0 |
+|---|---|---|
+| War words when the player did not mention it | 26 of 54 | 25 of 54 |
+| Shares a four-word phrase with another reply by the same NPC | 52 | 58 |
+| More than three sentences | 42 | 30 |
+
+**Consequences.** The rules are now consistent, but this model's replies did not clearly improve. Both prompts still invent names. No
+human or certified judge has scored these replies.
+
+**Training pilot.** `llm_lab/training/` stores scenes and complete target outputs without the prompt, in worlds used for nothing else.
+
+## DEC-402: A trader sees its stock, at the price the trade opens at
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Fixes:** ISSUE-500 · **Task:** LLM lab
+
+**Context.** The prompt said that an NPC can trade and how many items it has, never which. `POST /dialogue` passed even that;
+`/ws/dialogue` passed nothing. An item's stored `value` is not its price: a trade opens at the pricing rules' price for its type.
+
+**Decision.** `system_state.items_for_sale` lists at most five items with id, name, type and opening price, on both routes. The price
+comes from the same function as the trade. Rules 11 and 18 point at the list. The prompt version is `stage_b_v3.1`.
+
+**Rejected.** *Enabling the `owned_items` slot*: it carries `value`, so an NPC would quote a price the trade contradicts, and the
+context budget may drop it.
+
+**Accepted gaps.** `pricing_rules.yaml` prices only swords, potions and maps. Everything else opens at 5 coins, so Aldric quotes 5 for
+spice whose `value` is 120. Prices are a balance choice for the owner.
+
+## DEC-403: An item's price comes from its value, and bargaining has fixed limits
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-383, DEC-402 · **Tasks:** LLM lab, T47.1, T47.2
+
+**Context.** `pricing_rules.yaml` listed prices for three item types, and everything else cost 5 coins.
+
+**Decision.**
+- The player buys at 1.5 times the item's value (common), 1.75 (rare) or 2 (unique), and can bargain down to 1.1 times. Rarity raises
+  only the opening price, because a rare item's value is already high. Uncommon opens like common, epic like rare, legendary like unique.
+- The player sells at 0.5 times the value and can bargain up to 0.9 times (T47.2). The gap stops a player from buying and reselling in
+  one place at a profit.
+- Location, event and faction change the value first, so they move both limits.
+- An asking price stays between the opening price and the limit. A rude turn takes back a discount, but never adds a surcharge.
+- Value 0 means not for sale.
+- The engine reads the value from the graph. It never trusts a price from the model or the game, so T47.1 replaces DEC-383's `buy` and
+  `sell`, where the game sets the price.
+
+**Also here.** T41.4's deletion of the synchronous trade path is copied from `auto/roadmap-night`, because that path priced by item type.
+
+**Accepted gaps.** An NPC quotes only the opening price until T47.1, because nothing starts a bargain yet.
+
+## DEC-404: War changes prices through the world state, and a market through its tag
+**Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-403 · **Fixes:** ISSUE-504
+
+**Context.** The price queries read properties the graph does not have, and the quote ignored location, war and faction.
+
+**Decision.**
+- War and plague come from the world's epoch and active conditions, which the prompt already shows. War: weapons 2 times their value,
+  spice 1.25 times. Plague: potions 3 times.
+- A location counts as every location it is part of, so a stall in a market gets the market's 10% off, once.
+- `get_price_context` is the one reader for the quote and the trade, and `price_range` requires its result. The quote now includes the
+  faction discount.
+- The `frontier` rule is removed: no world has such a location.
+
+**Rejected.** *Recent local events*: Aldric is at the market and the invasion is at the barracks, so he would ignore the war.
+
+**Accepted gaps.** Prices cannot differ by region (ISSUE-502). Other engines do not use nested locations (ISSUE-503).
+
 ## DEC-410: The engine keeps secrets and the model hints; the training dataset is split by world
 **Date:** 2026-12-07 · **Status:** ✅ ACCEPTED (owner), starts after v1 · **Follows:** DEC-400 · **Issue:** ISSUE-510
 *Numbered from 410 because several branches are allocating ids in parallel.*

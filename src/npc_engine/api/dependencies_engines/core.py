@@ -137,6 +137,7 @@ def get_trade_engine() -> TradeEngine:
     return TradeEngine(
         pricing_engine=get_pricing_engine(),
         economy_repo=Neo4jEconomyRepository(get_graph_db()),
+        world_id=get_settings().WORLD_ID,
     )
 
 

@@ -6,6 +6,7 @@ Measures the engine's LLM offline: which judge to trust, which model to ship, wh
 
 - `golden/` — review batches and the human labels given to them. Labels are only ever added.
 - `prompts/`, `runs/` — judge prompts, every verdict a judge gave and every replayed reply.
+- `training/` — invented worlds and target outputs to train on. Never the demo or eval worlds.
 - Judge, model and prompt experiments, and the documents used for human review.
 
 ## Does not belong here
@@ -20,3 +21,4 @@ Generated PDFs go to `llm_lab/out/`, which git ignores.
 - `python -m llm_lab judge MODEL` — run a judge (needs Ollama); it continues where it stopped.
 - `python -m llm_lab replay MODEL` — play saved scenes without chat history, using the engine's prompt.
 - `python -m llm_lab judge-report` — compare judges with the human labels.
+- `python -m llm_lab.training` — check the training examples and build their review PDF.

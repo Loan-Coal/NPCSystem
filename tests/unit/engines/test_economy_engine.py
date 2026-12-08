@@ -1,7 +1,7 @@
 """
-Unit tests for the economy engine (Phase 4.4).
+Unit tests for the economy engine: what an item costs, and whether an offer is enough.
 
-Tests use fake async session stubs — no live DB required.
+Tests use fake repository doubles; no live DB required.
 """
 
 from __future__ import annotations
@@ -11,207 +11,139 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from npc_engine.engines.economy.pricing_engine import PricingEngine
-from npc_engine.engines.economy.pricing_rules_loader import PricingRules, load_pricing_rules
+from npc_engine.engines.economy.pricing_engine import PriceRange, PricingEngine
+from npc_engine.engines.economy.pricing_rules_loader import (
+    ConditionModifier,
+    LocationModifier,
+    PricingRules,
+    load_pricing_rules,
+)
 from npc_engine.engines.economy.trade_engine import TradeEngine
-from npc_engine.engines.economy.trade_models import TradeResult
-
+from npc_engine.graph.economy.pricing_queries import PriceContext
 
 _RULES_PATH = (
     Path(__file__).resolve().parent.parent.parent.parent
     / "src" / "npc_engine" / "engines" / "economy" / "pricing_rules.yaml"
 )
 
+_NOWHERE = PriceContext()
 
-def _make_rules(
-    base_prices: dict | None = None,
-    location_modifiers: tuple = (),
-    event_modifiers: tuple = (),
-    faction_discount: float = 0.1,
-    default_price: int = 5,
-) -> PricingRules:
-    """Build a PricingRules instance with sensible defaults for testing."""
-    return PricingRules(
-        base_prices=base_prices or {"sword": 50, "potion": 20},
-        default_price=default_price,
+
+def _engine(
+    location_modifiers: tuple[LocationModifier, ...] = (), condition_modifiers: tuple[ConditionModifier, ...] = ()
+) -> PricingEngine:
+    return PricingEngine(PricingRules(
+        opening_multipliers={"common": 1.5, "rare": 1.75, "unique": 2.0},
+        lowest_multiplier=1.1,
         location_modifiers=location_modifiers,
-        event_modifiers=event_modifiers,
-        faction_discount=faction_discount,
+        condition_modifiers=condition_modifiers,
+        faction_discount=0.1,
+    ))
+
+
+@pytest.mark.parametrize(("rarity", "opening"), [
+    ("common", 180), ("uncommon", 180), ("rare", 210), ("epic", 210), ("legendary", 240), ("unique", 240),
+])
+def test_shipped_rules_raise_only_the_opening_price_with_rarity(rarity: str, opening: int) -> None:
+    """A rare item's value is already high, so its lowest price does not count rarity again."""
+    engine = PricingEngine(load_pricing_rules(_RULES_PATH))
+    prices = engine.price_range(value=120, item_type="spice", rarity=rarity, context=_NOWHERE)
+    assert prices == PriceRange(opening=opening, lowest=132)
+
+
+@pytest.mark.parametrize("rarity", [None, "shiny"])
+def test_an_unknown_rarity_is_priced_as_common(rarity: str | None) -> None:
+    prices = _engine().price_range(value=120, item_type="spice", rarity=rarity, context=_NOWHERE)
+    assert prices == PriceRange(opening=180, lowest=132)
+
+
+@pytest.mark.parametrize("value", [0, None, -5])
+def test_an_item_without_value_is_not_for_sale(value: int | None) -> None:
+    """The quest amulet has value 0; it must not be free."""
+    assert _engine().price_range(value=value, item_type="artifact", rarity="unique", context=_NOWHERE) is None
+
+
+def test_a_cheap_item_never_costs_nothing() -> None:
+    prices = _engine().price_range(
+        value=1, item_type="pin", rarity="common", context=PriceContext(shares_faction=True)
     )
+    assert prices == PriceRange(opening=1, lowest=1)
 
 
-# ---------------------------------------------------------------------------
-# Loader tests
-# ---------------------------------------------------------------------------
+_WAR_AT_THE_FRONTIER = PriceContext(
+    location_tags=frozenset({"gate", "frontier"}), world_conditions=frozenset({"war"}), shares_faction=True
+)
 
 
-def test_pricing_rules_loader_loads_yaml() -> None:
-    """load_pricing_rules reads the real pricing_rules.yaml and returns correct fields."""
-    rules = load_pricing_rules(_RULES_PATH)
-
-    assert "sword" in rules.base_prices
-    assert rules.base_prices["sword"] == 50
-    assert rules.default_price == 5
-    assert len(rules.location_modifiers) > 0
-    assert len(rules.event_modifiers) > 0
-    assert rules.faction_discount == pytest.approx(0.1)
+def test_location_war_and_faction_move_both_prices() -> None:
+    """They change the value first: 100 x 1.5 x 2 x 0.9 = 270."""
+    engine = _engine((LocationModifier("frontier", "sword", 1.5),), (ConditionModifier("war", "sword", 2.0),))
+    prices = engine.price_range(value=100, item_type="sword", rarity="common", context=_WAR_AT_THE_FRONTIER)
+    assert prices == PriceRange(opening=405, lowest=297)
 
 
-# ---------------------------------------------------------------------------
-# PricingEngine pure computation tests
-# ---------------------------------------------------------------------------
+def test_modifiers_for_other_items_do_not_apply() -> None:
+    engine = _engine((LocationModifier("frontier", "sword", 1.5),), (ConditionModifier("war", "sword", 2.0),))
+    context = _WAR_AT_THE_FRONTIER.model_copy(update={"shares_faction": False})
+    prices = engine.price_range(value=100, item_type="map", rarity="common", context=context)
+    assert prices == PriceRange(opening=150, lowest=110)
 
 
-def test_compute_price_base_only() -> None:
-    """No location or event modifiers → base price returned unchanged."""
-    rules = _make_rules(base_prices={"sword": 50})
-    engine = PricingEngine(rules=rules)
+@pytest.mark.parametrize(("item_type", "tags", "conditions", "expected"), [
+    ("spice", {"market", "city"}, {"age_of_peace"}, PriceRange(162, 118)),
+    ("spice", {"market", "city"}, {"war", "northern_war"}, PriceRange(202, 148)),
+    ("weapon", {"forge", "city"}, {"war"}, PriceRange(360, 264)),
+    ("potion", {"temple", "city"}, {"plague"}, PriceRange(540, 396)),
+    ("map", {"tavern", "city"}, {"war", "plague"}, PriceRange(180, 132)),
+])
+def test_shipped_rules_for_war_plague_and_market(
+    item_type: str, tags: set[str], conditions: set[str], expected: PriceRange
+) -> None:
+    context = PriceContext(location_tags=frozenset(tags), world_conditions=frozenset(conditions))
+    engine = PricingEngine(load_pricing_rules(_RULES_PATH))
+    assert engine.price_range(value=120, item_type=item_type, rarity="common", context=context) == expected
 
-    price = engine.compute_price(
-        item_type="sword",
-        location_type="village",
-        active_event_types=[],
-        is_faction_member=False,
+
+@pytest.mark.parametrize("text", [
+    "faction_discount: 0.1",
+    "{opening_multipliers: {rare: 2}, lowest_multiplier: 1.1, faction_discount: 0.1}",
+    "{opening_multipliers: {common: 1.0}, lowest_multiplier: 1.1, faction_discount: 0.1}",
+])
+def test_rules_that_cannot_price_an_item_are_refused(text: str, tmp_path: Path) -> None:
+    """Missing multipliers, no common fallback, and an opening price below the lowest."""
+    path = tmp_path / "rules.yaml"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match="pricing rules"):
+        load_pricing_rules(path)
+
+
+def _repo(item: dict[str, object] | None) -> AsyncMock:
+    repo = AsyncMock()
+    repo.get_item.return_value = item
+    repo.get_price_context.return_value = PriceContext(shares_faction=True)
+    return repo
+
+
+_SPICE: dict[str, object] = {"id": "spice", "type": "spice", "value": 120, "rarity": "common"}
+
+
+@pytest.mark.parametrize(("item", "offer", "accepted", "fair_price"), [
+    (_SPICE, 162, True, 162),
+    (_SPICE, 161, False, 162),
+    ({**_SPICE, "value": 0}, 1000, False, None),
+    (None, 1000, False, None),
+])
+async def test_an_offer_is_judged_by_the_stored_item(
+    item: dict[str, object] | None, offer: int, accepted: bool, fair_price: int | None
+) -> None:
+    repo = _repo(item)
+    result = await TradeEngine(_engine(), repo, "w").evaluate_offer(
+        buyer_id="b", seller_id="s", item_id="spice", offered_price=offer
     )
-
-    assert price == 50
-
-
-def test_compute_price_location_modifier() -> None:
-    """frontier + sword modifier (1.5x) raises sword from 50 to 75."""
-    from npc_engine.engines.economy.pricing_rules_loader import LocationModifier
-
-    rules = _make_rules(
-        base_prices={"sword": 50},
-        location_modifiers=(LocationModifier(location_type="frontier", item_type="sword", multiplier=1.5),),
-    )
-    engine = PricingEngine(rules=rules)
-
-    price = engine.compute_price(
-        item_type="sword",
-        location_type="frontier",
-        active_event_types=[],
-        is_faction_member=False,
-    )
-
-    assert price == 75
-
-
-def test_compute_price_event_modifier() -> None:
-    """war event → weapon modifier (2.0x) doubles the base price."""
-    from npc_engine.engines.economy.pricing_rules_loader import EventModifier
-
-    rules = _make_rules(
-        base_prices={"sword": 50},
-        event_modifiers=(EventModifier(event_type="war", item_type="sword", multiplier=2.0),),
-    )
-    engine = PricingEngine(rules=rules)
-
-    price = engine.compute_price(
-        item_type="sword",
-        location_type="village",
-        active_event_types=["war"],
-        is_faction_member=False,
-    )
-
-    assert price == 100
-
-
-def test_compute_price_faction_discount() -> None:
-    """Faction member receives 10% off the base price (50 → 45)."""
-    rules = _make_rules(base_prices={"sword": 50}, faction_discount=0.1)
-    engine = PricingEngine(rules=rules)
-
-    price = engine.compute_price(
-        item_type="sword",
-        location_type="village",
-        active_event_types=[],
-        is_faction_member=True,
-    )
-
-    assert price == 45
-
-
-def test_compute_price_stacked_modifiers() -> None:
-    """Location modifier (1.5x) and event modifier (2.0x) stack multiplicatively: 50*1.5*2 = 150."""
-    from npc_engine.engines.economy.pricing_rules_loader import EventModifier, LocationModifier
-
-    rules = _make_rules(
-        base_prices={"sword": 50},
-        location_modifiers=(LocationModifier(location_type="frontier", item_type="sword", multiplier=1.5),),
-        event_modifiers=(EventModifier(event_type="war", item_type="sword", multiplier=2.0),),
-    )
-    engine = PricingEngine(rules=rules)
-
-    price = engine.compute_price(
-        item_type="sword",
-        location_type="frontier",
-        active_event_types=["war"],
-        is_faction_member=False,
-    )
-
-    assert price == 150
-
-
-# ---------------------------------------------------------------------------
-# TradeEngine tests (async, with mocked graph calls)
-# ---------------------------------------------------------------------------
-
-
-def _economy_port(location_type: str = "village", location_id: str | None = None,
-                  faction: bool = False) -> AsyncMock:
-    """EconomyGraphPort double with configurable read returns."""
-    port = AsyncMock()
-    port.get_character_location_type.return_value = location_type
-    port.get_character_location_id.return_value = location_id
-    port.get_active_event_types_at_location.return_value = []
-    port.check_faction_membership.return_value = faction
-    return port
-
-
-@pytest.mark.asyncio
-async def test_trade_engine_accepts_fair_offer() -> None:
-    """offered_price >= fair_price → accepted=True, transfers executed via the port."""
-    pricing_engine = PricingEngine(rules=_make_rules(base_prices={"sword": 50}))
-    port = _economy_port()
-    trade_engine = TradeEngine(pricing_engine=pricing_engine, economy_repo=port)
-
-    result: TradeResult = await trade_engine.evaluate_offer(
-        buyer_id="buyer-1",
-        seller_id="seller-1",
-        item_id="item-sword-1",
-        item_type="sword",
-        offered_price=50,
-        current_tick=1,
-    )
-
-    assert result.accepted is True
-    assert result.fair_price == 50
-    assert result.final_price == 50
-    assert result.rejection_reason is None
-    port.transfer_item_atomic.assert_awaited_once()
-    port.transfer_currency_atomic.assert_awaited_once()
-
-
-@pytest.mark.asyncio
-async def test_trade_engine_rejects_low_offer() -> None:
-    """offered_price < fair_price → accepted=False, no transfers executed."""
-    pricing_engine = PricingEngine(rules=_make_rules(base_prices={"sword": 50}))
-    port = _economy_port()
-    trade_engine = TradeEngine(pricing_engine=pricing_engine, economy_repo=port)
-
-    result: TradeResult = await trade_engine.evaluate_offer(
-        buyer_id="buyer-1",
-        seller_id="seller-1",
-        item_id="item-sword-1",
-        item_type="sword",
-        offered_price=30,
-        current_tick=1,
-    )
-
-    assert result.accepted is False
-    assert result.fair_price == 50
-    assert result.final_price is None
-    assert result.rejection_reason is not None
-    port.transfer_item_atomic.assert_not_awaited()
-    port.transfer_currency_atomic.assert_not_awaited()
+    repo.get_item.assert_awaited_once_with(item_id="spice")
+    if item is not None:
+        repo.get_price_context.assert_awaited_once_with(seller_id="s", buyer_id="b", world_id="w")
+    assert (result.accepted, result.fair_price) == (accepted, fair_price)
+    assert result.final_price == (offer if accepted else None)
+    assert (result.rejection_reason is None) == accepted
+    assert repo.transfer_item_atomic.await_count == repo.transfer_currency_atomic.await_count == int(accepted)

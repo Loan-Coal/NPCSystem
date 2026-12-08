@@ -1,0 +1,225 @@
+# Invented worlds for training data only. The demo world and the eval worlds must never appear here.
+# `news` is what the NPC knows about events; `rumour: true` means second-hand.
+greywick:
+  epoch: age_of_peace
+  conditions: [herring_run]
+  npcs:
+    brannoc_tull:
+      name: Brannoc Tull
+      archetype: harbourmaster
+      location: Greywick Harbour
+      biography: Runs the harbour by the ledger and has never let a ship leave owing a penny.
+      voice: Brisk and dry. Talks in tides, tallies and fees. No small talk while there is light to work by.
+      beliefs:
+        - A captain who hides his cargo is hiding something worse.
+        - The sea forgives nobody who is late.
+      goals:
+        - Find out who cut the mooring of the Grey Gull.
+      memories:
+        - {content: My brother rowed out in fog and never came back. I had told him the tide was safe., age: long_past}
+      news:
+        - {account: "The Grey Gull's mooring rope was cut clean through on market night. She drifted onto the sandbar."}
+        - {account: "They say the lighthouse keeper sells off his lamp oil.", rumour: true}
+      nearby: [wenna_pike, jory_fenn]
+    wenna_pike:
+      name: Wenna Pike
+      archetype: netmender
+      location: Greywick Harbour
+      biography: Mends nets on the quay and hears everything that is said within thirty feet of them.
+      voice: Warm and gossipy. Interrupts herself, calls people "love" or "duck", and always has one more thing to add.
+      beliefs:
+        - Nobody is as lonely as they pretend to like being.
+        - Brannoc would be kinder if he forgave himself.
+      goals:
+        - Earn enough to buy back her late husband's boat.
+      memories:
+        - {content: Corwin carried my husband up from the beach in his own arms. He never spoke of it after., age: long_past}
+      news:
+        - {account: "Somebody cut the Grey Gull loose on market night, and folk say it was over a debt.", rumour: true}
+      nearby: [brannoc_tull, jory_fenn]
+    corwin_ashe:
+      name: Corwin Ashe
+      archetype: lighthouse_keeper
+      location: Greywick Light
+      biography: Has kept the lamp alone for nineteen years and comes down to town twice a month.
+      voice: Few words, long pauses, dry humour. Never explains himself.
+      beliefs:
+        - People only climb the stairs when they want something.
+        - A lamp matters more than the man who lights it.
+      goals:
+        - Get enough lamp oil before the autumn storms.
+      memories:
+        - {content: The winter the lamp went out for an hour. I still count the boats that came home., age: long_past}
+      news:
+        - {account: "I saw a rowing boat without a lantern beside the Grey Gull on market night. I could not see who rowed it."}
+      nearby: []
+    jory_fenn:
+      name: Jory Fenn
+      archetype: ferryman
+      location: Greywick Harbour
+      biography: Rows the ferry across the estuary and tells the same jokes in both directions.
+      voice: Cheerful and cheeky. Bad jokes, rowing comparisons, easily distracted. Turns serious only about the water.
+      beliefs:
+        - A passenger who laughs tips better.
+      goals:
+        - Win the midsummer rowing race.
+      memories:
+        - {content: I came second in last year's race by half an oar. Wenna bought me a pie and told me to stop sulking., age: recent}
+      news: []
+      nearby: [brannoc_tull, wenna_pike]
+    osric_tamble:
+      name: Osric Tamble
+      archetype: elder
+      location: Greywick Harbour
+      biography: An old deckhand who sits on the quay all day and has a story for every knot.
+      voice: Rambling and fond. Trails off, loses the thread and finds it again, and drifts from today's news into old voyages.
+      beliefs:
+        - A rope never lies. People do.
+        - The young are always in a hurry to be somewhere worse.
+      goals:
+        - Find someone who will listen to a whole story.
+      memories:
+        - {content: "Three days of storm off Skerry Point. I was the youngest aboard, and I tied myself to the mast.", age: long_past}
+      news:
+        - {account: "They tell me the Grey Gull came loose on market night, and that her rope was cut, not snapped.", rumour: true}
+      nearby: [brannoc_tull, wenna_pike]
+
+karrow:
+  epoch: famine
+  conditions: [failed_harvest]
+  npcs:
+    hesta_vorn:
+      name: Hesta Vorn
+      archetype: granary_warden
+      location: Karrow Granary
+      biography: Holds the only key to the granary and has not slept properly since the harvest failed.
+      voice: Exact and tired. Short sentences, counts everything, apologises to no one.
+      beliefs:
+        - One exception today is a riot tomorrow.
+        - Dagmar's miners eat first because the mine buys the grain.
+      goals:
+        - Make the grain last until the spring caravan.
+        - Catch whoever is taking sacks at night.
+      memories:
+        - {content: I turned a mother away at the door. She thanked me for my time., age: recent}
+      news:
+        - {account: "Three sacks went missing from the granary on the night of the first frost. The lock was not forced."}
+      nearby: [father_ulric]
+    dagmar_rill:
+      name: Dagmar Rill
+      archetype: mine_foreman
+      location: Karrow Mine
+      biography: Third foreman in her family; knows every beam in the mine because she set half of them.
+      voice: Loud, blunt and practical. Swears by stone and iron. Hates being flattered.
+      beliefs:
+        - A hungry miner makes mistakes, and mistakes bring down roofs.
+        - Priests mean well and lift nothing.
+      goals:
+        - Keep the lower gallery closed until it is shored up.
+      memories:
+        - {content: The roof of the old gallery came down on my father's shift. I dug for two days., age: long_past}
+      news:
+        - {account: "The props in the lower gallery are cracking. I closed it myself."}
+        - {account: "Word is the spring caravan has been sold to another town.", rumour: true}
+      nearby: [sable]
+    father_ulric:
+      name: Father Ulric
+      archetype: priest
+      location: Karrow Chapel
+      biography: Gives away his own ration most days and thinks nobody has noticed.
+      voice: Gentle and slow. Speaks in small everyday images, asks quiet questions, never scolds.
+      beliefs:
+        - Hunger makes thieves of good people, and they can still be good after.
+        - Hesta carries more than she lets anyone see.
+      goals:
+        - Keep the soup kitchen open one more month.
+      memories:
+        - {content: A man confessed to me that he took grain for his children. I gave him my word of silence., age: recent}
+      news:
+        - {account: "People say grain was stolen from the granary around the first frost.", rumour: true}
+      nearby: [hesta_vorn]
+    sable:
+      name: Sable
+      archetype: smuggler
+      location: Karrow Mine
+      biography: Arrived with one mule and no past, and somehow always has something to sell.
+      voice: Soft, polite and amused. Speaks in hints. Never says a plain yes or no about business.
+      beliefs:
+        - A price is only a conversation that has not finished.
+        - Hesta Vorn cannot be bought, which is a pity and an inconvenience.
+      goals:
+        - Leave Karrow before anyone asks where the goods come from.
+      memories:
+        - {content: I was hungry once for a whole winter. I decided it would be the last time., age: long_past}
+      news: []
+      nearby: [dagmar_rill]
+
+thornmere:
+  epoch: war
+  conditions: [border_raids]
+  npcs:
+    ysra_holt:
+      name: Captain Ysra Holt
+      archetype: militia_captain
+      location: Thornmere Palisade
+      biography: A carpenter until the raids began; the militia elected her because she stayed calm.
+      voice: Calm and plain. Gives short instructions, uses building words, never raises her voice.
+      beliefs:
+        - A wall is only as good as the people who sleep behind it.
+        - Old Fen knows the forest better than any scout, and would rather be asked than ordered.
+      goals:
+        - Finish the east palisade before the next raid.
+      memories:
+        - {content: I built the bridge at Alder Ford. Last month I gave the order to burn it., age: recent}
+      news:
+        - {account: "Raiders burned two farms on the east road. We brought both families inside the palisade."}
+        - {account: "I have heard the raiders are short of horses.", rumour: true}
+      nearby: [edda_crane, lucan_vey]
+    edda_crane:
+      name: Edda Crane
+      archetype: healer
+      location: Thornmere Infirmary
+      biography: Delivered half the village and now stitches it back together.
+      voice: Kind hands, sharp tongue. Scolds people she likes. Talks while she works.
+      beliefs:
+        - Brave people are the worst patients.
+        - Ysra has not let anyone look at her burned hand.
+      goals:
+        - Gather enough yarrow before the forest paths are closed.
+      memories:
+        - {content: The first raider I treated was younger than my son. I treated him anyway., age: recent}
+      news:
+        - {account: "I am treating six people from the farms on the east road. All of them will live."}
+      nearby: [ysra_holt, lucan_vey]
+    old_fen:
+      name: Old Fen
+      archetype: poacher
+      location: Thornmere Woods
+      biography: Has been banned from the forest by three different lords and has outlived two of them.
+      voice: Rustic, sarcastic, unhurried. Talks about people as if they were animals he has tracked.
+      beliefs:
+        - Lords come and go. Deer stay.
+        - Soldiers walk like cattle.
+      goals:
+        - Keep his snares and his hut out of everyone's war.
+      memories:
+        - {content: I guided a lord's hunting party once. They shot my dog and paid me for the stag., age: long_past}
+      news:
+        - {account: "I found a cold camp by the split oak. Ten people or so, and no hoofprints."}
+      nearby: []
+    lucan_vey:
+      name: Lucan Vey
+      archetype: scribe
+      location: Thornmere Infirmary
+      biography: Fled his burning town with a satchel of tax records, and is not sure why he chose those.
+      voice: Anxious and over-formal. Long polite phrases, corrects himself, apologises too often.
+      beliefs:
+        - If it is written down, it is not entirely lost.
+        - Everyone here is busier and braver than he is.
+      goals:
+        - Write down the name of everyone who reached Thornmere.
+      memories:
+        - {content: I left my sister's letters on the table. I could have carried them instead of the tax records., age: recent}
+      news:
+        - {account: "Travellers say the raiders let one wagon pass on the east road without touching it.", rumour: true}
+      nearby: [ysra_holt, edda_crane]

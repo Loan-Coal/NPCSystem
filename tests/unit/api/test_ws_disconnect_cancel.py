@@ -16,15 +16,18 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from npc_engine.api.routes.dialogue.dialogue_ws import (
     _active_ws_connections,
+    _handle_with_state,
     _ws_turn_rate_buckets,
     dialogue_ws,
 )
+from npc_engine.api.schemas import DialogueRequest
 from npc_engine.config import Settings
 
 
@@ -63,6 +66,22 @@ _PERMISSIVE_SETTINGS = Settings(
 )
 
 
+async def _no_database() -> AsyncGenerator[str, None]:
+    yield "session"
+
+
+async def test_a_websocket_turn_carries_the_npcs_live_trade_state() -> None:
+    """Without it, a trader on this route cannot know what it sells."""
+    handler, resolve = AsyncMock(), AsyncMock(return_value="STATE")
+    request = DialogueRequest(npc_id="n", player_id="p", player_message="What do you sell?")
+    module = "npc_engine.api.routes.dialogue.dialogue_ws"
+    with patch(f"{module}.get_db_session", new=_no_database), patch(f"{module}.resolve_system_state", new=resolve):
+        await _handle_with_state(handler, request, "w")
+    handler.handle.assert_awaited_once_with(request=request, system_state_context="STATE")
+    assert resolve.await_args is not None
+    assert [resolve.await_args.kwargs[k] for k in ("session", "npc_id", "world_id")] == ["session", "n", "w"]
+
+
 class TestWsDisconnectCancelsHandler:
     """Disconnect during handler.handle cancels the in-flight task and frees the slot."""
 
@@ -79,7 +98,7 @@ class TestWsDisconnectCancelsHandler:
 
         handler_cancelled = asyncio.Event()
 
-        async def _slow_handle(request):  # type: ignore[no-untyped-def]
+        async def _slow_handle(request, system_state_context):  # type: ignore[no-untyped-def]
             try:
                 await asyncio.sleep(10.0)
                 raise AssertionError("unreachable: handle should have been cancelled")
@@ -105,6 +124,8 @@ class TestWsDisconnectCancelsHandler:
                 "npc_engine.api.routes.dialogue.dialogue_ws.build_dialogue_handler",
                 return_value=mock_handler,
             ),
+            patch("npc_engine.api.routes.dialogue.dialogue_ws.get_db_session", new=_no_database),
+            patch("npc_engine.api.routes.dialogue.dialogue_ws.resolve_system_state", new=AsyncMock()),
             patch("npc_engine.api.routes.dialogue.dialogue_ws.get_llm_client"),
             patch("npc_engine.api.routes.dialogue.dialogue_ws.get_llm_config"),
             patch(

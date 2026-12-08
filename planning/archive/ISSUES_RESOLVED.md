@@ -7804,3 +7804,21 @@ Deleting the file requires `Pre-approved: file-deletion`.
 The constrained grammar (DEC-356) makes these unlikely from Ollama, but other backends parse through the same model.
 **Why deferred:** no live occurrence; low risk under the constrained grammar.
 **To fix:** clamp only finite `int` or `float` values (`math.isfinite`, excluding `bool`); coerce numeric strings first. Add parametrized tests.
+
+## [FIXED] ISSUE-500: A trader cannot see what it sells, so it must refuse or invent
+**Found:** 2026-12-07, while writing the LLM lab training pilot. Numbered from 500 so it cannot collide with ids the loop allocates.
+**Fixed:** 2026-12-07, in DEC-402
+**Severity:** P2 (annoying)
+**Where:** `src/npc_engine/retrieval/context/context_slots.py` (`owned_items`, `default_enabled=False`); `system_v1.yaml` Rule 11
+**Description:** The prompt tells an NPC that it can trade and how many items it has, but never which. Rule 11 asks for the first item id "from `items`", which is in no context. "What goods do you have?" therefore has no good answer, with any model. Only a trade already in progress names its item.
+**Why deferred:** it changes what every prompt contains and spends context tokens, so it is the owner's choice.
+**To fix:** enable the `owned_items` slot with name, id, type and price only, point Rule 11 at it, then add trade examples to `llm_lab/training/`.
+
+## [FIXED] ISSUE-504: War and location never change a price
+**Found:** 2026-12-07, during DEC-403. Numbered from 500 so it cannot collide with ids the loop allocates.
+**Fixed:** 2026-12-07, in DEC-404
+**Severity:** P2 (annoying)
+**Where:** `src/npc_engine/graph/economy/pricing_queries.py`; `src/npc_engine/engines/economy/pricing_rules.yaml`; `src/npc_engine/engines/dialogue/system_state_context.py`
+**Description:** The queries follow an `AT` link, but characters use `LOCATED_AT`. They also read `Location.location_type`, `Event.type` and `Event.tick`. The graph stores `location_tag`, `event_type` and `tick_id`, so no modifier ever matches. The dialogue quote does not pass a location or events at all. The demo world also has no `war` event: its war is the world's epoch, and its battle is a `conflict` event.
+**Why deferred:** which events count as war, and which location tags count as a market or frontier, is a balance choice for the owner.
+**To fix:** correct the three property names, match the rules to the tags and event types the worlds use, and pass the same location, events and faction to the quote and to the trade.

@@ -11,10 +11,21 @@ from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
     from neo4j import AsyncSession
-    from npc_engine.config import Settings
+    from npc_engine.engines.economy.pricing_engine import PricingEngine
 
-# Minimum item count for an NPC to be considered able to trade.
-_MIN_TRADE_ITEM_COUNT: int = 1
+# This block is pinned into every prompt, so a large stock is shortened; the query returns the most valuable first.
+MAX_ITEMS_SHOWN: int = 5
+
+
+class SaleItem(BaseModel):
+    """One item the NPC can sell, at the price a trade for it opens at."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    name: str
+    type: str
+    price: int
 
 
 class SystemStateContext(BaseModel):
@@ -27,6 +38,7 @@ class SystemStateContext(BaseModel):
     Attributes:
         npc_can_trade: True when the NPC has at least one tradeable item.
         npc_item_count: Count of NPC-owned tradeable items (0 when cannot trade).
+        items_for_sale: The NPC's most valuable items, at most MAX_ITEMS_SHOWN.
         player_quest_status: Player's active quest status or None if no active quest.
     """
 
@@ -34,6 +46,7 @@ class SystemStateContext(BaseModel):
 
     npc_can_trade: bool = False
     npc_item_count: int = Field(default=0, ge=0)
+    items_for_sale: tuple[SaleItem, ...] = ()
     player_quest_status: str | None = None
 
 
@@ -41,7 +54,8 @@ async def resolve_system_state(
     session: AsyncSession,
     npc_id: str,
     player_id: str | None,
-    settings: Settings,
+    pricing_engine: PricingEngine,
+    world_id: str,
 ) -> SystemStateContext:
     """Resolve live system state for one NPC+player pair using graph readers.
 
@@ -49,17 +63,25 @@ async def resolve_system_state(
         session: Active Neo4j async session (caller-managed).
         npc_id: NPC character node ID.
         player_id: Player character node ID; when None, quest state is skipped.
-        settings: Application settings (unused currently, present for DI symmetry).
+        pricing_engine: Turns an item's stored value into the price the NPC quotes.
+        world_id: ID of the WorldState node.
 
     Returns:
         SystemStateContext populated with live engine facts.
     """
     from npc_engine.graph.economy.item_queries import get_items_for_character
+    from npc_engine.graph.economy.pricing_queries import get_price_context
     from npc_engine.graph.quest.quest_queries import get_active_quest_for_player
 
     items = await get_items_for_character(session=session, character_id=npc_id)
-    item_count = len(items) if isinstance(items, list) else 0
-    can_trade = item_count >= _MIN_TRADE_ITEM_COUNT
+    context = await get_price_context(session, seller_id=npc_id, buyer_id=player_id, world_id=world_id)
+    for_sale = tuple(
+        SaleItem(id=item["id"], name=item["name"], type=item["type"], price=prices.opening)
+        for item in items
+        if (prices := pricing_engine.price_range(
+            value=item["value"], item_type=item["type"], rarity=item["rarity"], context=context,
+        ))
+    )
 
     quest_status: str | None = None
     if player_id:
@@ -68,7 +90,8 @@ async def resolve_system_state(
             quest_status = str(active_quest.get("status", ""))
 
     return SystemStateContext(
-        npc_can_trade=can_trade,
-        npc_item_count=item_count,
+        npc_can_trade=bool(for_sale),
+        npc_item_count=len(for_sale),
+        items_for_sale=for_sale[:MAX_ITEMS_SHOWN],
         player_quest_status=quest_status or None,
     )

@@ -5998,6 +5998,99 @@ Validation:
 Done when: all of these hold and `make check` is green.
 LOC: 0 non-test.
 
+### Phase T47
+
+*Bargaining and selling (DEC-403). Not part of the 0.1.0 release: nothing in T46 waits for it.*
+
+- [ ] **T47.1** Bargaining works when the player buys
+Pre-approved: public-interface · owner 2026-12-07 · DEC-403
+Files: `src/npc_engine/engines/interaction/trade_handler.py`; `src/npc_engine/engines/dialogue/dialogue_handler.py`; a new
+`src/npc_engine/engines/dialogue/bargaining.py`; `src/npc_engine/engines/action/models.py`;
+`src/npc_engine/engines/action/trade_handlers.py`; `src/npc_engine/api/dependencies_engines/action.py`;
+`src/npc_engine/api/dependencies_advanced/social.py` (`get_negotiation_store`); `contracts/openapi_v1.json`;
+`contracts/openapi.json`; tests: new `tests/unit/engines/test_bargaining.py`, `tests/unit/engines/test_action_trade.py`,
+`tests/unit/api/test_negotiation_phase3.py`, `tests/integration/test_action_trade_integration.py`.
+Deps: T45.10
+Spec: DEC-403, which replaces "the game sets the price" in T45.10. Today only tests call `open_or_resume_trade` and
+`apply_band_update`, so no bargain ever starts.
+- **One store.** There are two `get_negotiation_store` providers, so two stores. Keep the one in `api/dependencies.py`, which the
+  dialogue handler reads, and use it for the action handlers too.
+- **During dialogue** (`bargaining.py`, called by `DialogueHandler.handle` after the relation deltas are applied):
+  1. if the player has an open session with this NPC, call `apply_band_update` with the turn's trust and affection deltas;
+  2. otherwise, if the resolved action is `propose_trade` and its `target_id` is in the NPC's `items_for_sale`, open a session with
+     that item's `PriceRange`. Ignore any other target. Take the item type from the graph, and pass no `move` or amount: the model's
+     `action.parameters` must not reach `open_or_resume_trade`, which would otherwise accept an offer the model made up.
+- **Resuming.** `open_or_resume_trade` compares only the item id. Compare the seller too, so a second NPC never inherits a price.
+- **`SaleItem` does not carry the lowest price**, because it goes into the prompt. Pass the ranges beside the prompt context, not in it.
+- **`buy`** reads the item's value, type and rarity from the graph and prices it with `PricingEngine.price_range` and
+  `get_price_context`, like the quote. No price: refuse
+  with `NOT_FOR_SALE`. The least it accepts is the session's `threshold` when a session for this player, NPC and item exists, and the
+  opening price otherwise. Less than that: refuse with `PRICE_TOO_LOW`. A completed `buy` clears the session.
+- **Limit.** Raise the maximum of `price` in the request from 1000 to 5000, the currency cap: a rare item of value 600 opens at 1050.
+- **Contract.** Run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi` in the same commit.
+
+RED anchor: `git grep -n "apply_band_update(" -- src` prints only the definition today and must also print a caller.
+Validation:
+- the grep;
+- `pytest tests/unit/engines/test_bargaining.py tests/unit/engines/test_action_trade.py tests/unit/api/test_negotiation_phase3.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_trade_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: tests show that Aldric's spice (value 120, at the market, in wartime) costs 202 without a bargain and 148 after enough
+friendly turns, that 147 is refused and moves nothing, that a price or item invented by the model changes nothing, and that the amulet (value 0) cannot be
+bought; `make check` is green.
+LOC: about +110 non-test.
+
+- [ ] **T47.2** The player can sell to an NPC, and bargain
+Pre-approved: public-interface · owner 2026-12-07 · DEC-403
+Files: `src/npc_engine/engines/economy/pricing_rules.yaml`; `src/npc_engine/engines/economy/pricing_rules_loader.py`;
+`src/npc_engine/engines/economy/pricing_engine.py`; `src/npc_engine/engines/interaction/negotiation_store.py`;
+`src/npc_engine/engines/interaction/trade_handler.py`; `src/npc_engine/engines/dialogue/bargaining.py`;
+`src/npc_engine/engines/dialogue/system_state_context.py`; `src/npc_engine/engines/action/trade_handlers.py`;
+`src/npc_engine/prompts/dialogue/system_v1.yaml` (rule 11); `src/npc_engine/prompts/dialogue/system_state_v1.yaml`;
+`src/npc_engine/engines/dialogue/llm_config.yaml` (prompt version);
+`src/npc_engine/graph/repositories/player_trade_repository.py`; `contracts/openapi_v1.json`; `contracts/openapi.json`; tests
+`tests/unit/engines/test_economy_engine.py`,
+`tests/unit/engines/test_bargaining.py`, `tests/unit/engines/test_system_state_context.py`,
+`tests/unit/engines/test_action_trade.py`, `tests/unit/api/test_negotiation_phase3.py`,
+`tests/unit/evals/test_run_config_hashing.py`, `tests/integration/test_action_trade_integration.py`.
+Deps: T47.1
+Spec: DEC-403.
+- **Price.** The NPC opens at 0.5 times the item's value and goes up to 0.9 times, for every rarity. Put both numbers in
+  `pricing_rules.yaml`. Location and world modifiers change the value first, as for buying; the faction discount does not apply.
+  Round down. An item whose highest price is below 1 coin is not bought. The loader refuses rules where the highest buying price, as a
+  multiple of value, is not below `lowest_multiplier` times (1 - `faction_discount`): a player could otherwise buy and resell at a profit in one place.
+- **Money.** The NPC never offers more than its `currency_balance`: cap both prices at it. A balance of 0 means it buys nothing.
+- **Bargaining.** A session gets a direction, `buy` or `sell`, from who owns the item. When the player sells, friendly turns move the
+  asking price up from the opening price to the highest, and rude turns move it back, never below the opening price. Scale the turn's
+  delta so that the whole range takes about as many friendly turns (trust +5, affection +5) as buying a common item: seven.
+  `apply_band_delta` assumes that the limit is below the opening price, so it needs a separate calculation for selling.
+- **Prompt.** `system_state` gains `items_npc_would_buy`: at most five of the player's items with id, name, type and the opening price
+  the NPC offers. Rule 11 lets `propose_trade` name one of them. The highest price never enters the prompt. Raise the prompt version.
+- **`sell`** works like `buy` in T47.1 with the comparison reversed: the most it accepts is the session's price, or the opening price
+  without a session. More than that: refuse with `PRICE_TOO_HIGH`. Recheck the NPC's balance inside the transaction
+  (`INSUFFICIENT_FUNDS`, nothing moves).
+- **Contract.** Run `python scripts/gates/check_api_contract.py --update` and `make generate-openapi` in the same commit.
+- The sell option in the Unity game belongs to the roadmap of that repository.
+
+RED anchor: `git grep -n "items_npc_would_buy" -- src` prints nothing today and must print lines.
+Validation:
+- the grep;
+- `pytest tests/unit/engines tests/unit/api/test_negotiation_phase3.py tests/unit/evals/test_run_config_hashing.py -q`;
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_trade_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
+  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
+  the stack seeded;
+- `make check`.
+
+Done when: tests show that an item of value 120, with no modifier, sells for 60 without a bargain and for 108 after enough friendly
+turns, that 109 is refused, that an NPC with 50 coins offers at most 50, that buying and reselling an item to the same NPC never makes a profit
+(values 1 to 200, with and without the faction discount; rounding can make a cheap item break even), and that the amulet cannot be sold; `make check` is green.
+LOC: about +130 non-test.
+
 <!-- LOOP:QUEUE end -->
 
 ---

@@ -679,6 +679,22 @@ of wall-clock time, or mark it serial and widen the margin.
 **Why deferred:** Outside T43.3a scope; test does not test dialogue handler.
 **To fix:** Either install the package in the venv (`pip install -e .`) so the subprocess can find it, or add `src/` to `PYTHONPATH` in the subprocess call.
 
+## ISSUE-502: War and plague change prices everywhere at once, never by place
+**Found:** 2026-12-07, during DEC-404 (owner). Numbered from 500 so it cannot collide with ids the loop allocates.
+**Severity:** P3 (nice-to-fix)
+**Where:** `src/npc_engine/graph/economy/pricing_queries.py`; `src/npc_engine/engines/economy/pricing_rules.yaml`
+**Description:** A price reads the world's epoch and active conditions, so a war at one border doubles weapon prices in every town. A severe event also adds its type to `active_conditions`, and the engine never removes it: a plague raises potion prices until the game clears it.
+**Why deferred:** owner decision: after the v1 release. It needs more sizes than local and global, such as district, city and county.
+**To fix:** give an event a reach and an end, and let a price read the events that reach the seller's location through `PART_OF` (ISSUE-503).
+
+## ISSUE-503: Only prices use nested locations
+**Found:** 2026-12-07, during DEC-404 (owner). Numbered from 500 so it cannot collide with ids the loop allocates.
+**Severity:** P3 (nice-to-fix)
+**Where:** `src/npc_engine/graph/location/location_graph_queries.py` (`get_ancestors`, `get_descendants`); `src/npc_engine/graph/location/location_writer.py`
+**Description:** `PART_OF` links nest locations to any depth (stall, market, district, city, county, world). Only the price query follows them; every other engine sees a location as a separate place. `get_ancestors` and `get_descendants` have no caller, and `get_ancestors` sorts with `size()` on a pattern, which Neo4j 5 no longer accepts. The write refuses a location inside itself, but not a longer loop.
+**Why deferred:** owner decision: not planned now. v1 needs a stable base for the Unity demo.
+**To fix:** decide which engines follow the nesting, fix or delete the two unused functions, and refuse a link that closes a loop.
+
 ## ISSUE-510: An NPC's memories give strangers what its secret hides
 **Found:** 2026-12-07, while designing the LLM training plan
 **Severity:** P2 (annoying)

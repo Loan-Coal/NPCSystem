@@ -8,11 +8,9 @@ from __future__ import annotations
 
 import uuid
 
-from npc_engine.engines.economy.pricing_engine import PricingEngine
+from npc_engine.engines.economy.pricing_engine import PriceRange, PricingEngine
 from npc_engine.engines.economy.trade_models import TradeResult
 from npc_engine.graph.repositories.economy_repository import Neo4jEconomyRepository
-
-_ACTIVE_EVENT_WINDOW_TICKS = 10
 
 
 class TradeEngine:
@@ -23,29 +21,29 @@ class TradeEngine:
     seller, in two separate graph transactions.
     """
 
-    def __init__(self, pricing_engine: PricingEngine, economy_repo: Neo4jEconomyRepository) -> None:
+    def __init__(self, pricing_engine: PricingEngine, economy_repo: Neo4jEconomyRepository, world_id: str) -> None:
         """Initialise with a pre-constructed PricingEngine and economy repository.
 
         Args:
             pricing_engine: Configured PricingEngine used for fair-price calculation.
             economy_repo: Neo4jEconomyRepository for pricing-context reads + atomic transfers.
+            world_id: ID of the WorldState node.
         """
         self._pricing_engine = pricing_engine
         self._economy: Neo4jEconomyRepository = economy_repo
+        self._world_id = world_id
 
     async def evaluate_offer(
         self,
         buyer_id: str,
         seller_id: str,
         item_id: str,
-        item_type: str,
         offered_price: int,
-        current_tick: int,
     ) -> TradeResult:
         """Evaluate a trade offer and execute transfers if accepted.
 
-        Computes the fair price from the seller's location, active events there,
-        and whether buyer and seller share a faction. Accepts if offered_price >=
+        Computes the fair price from the stored item, the seller's location, the state of
+        the world, and whether buyer and seller share a faction. Accepts if offered_price >=
         fair_price; rejects otherwise. On acceptance, transfers item seller→buyer
         and currency buyer→seller atomically.
 
@@ -53,14 +51,17 @@ class TradeEngine:
             buyer_id: ID of the character making the offer.
             seller_id: ID of the character selling the item.
             item_id: ID of the Item node being traded.
-            item_type: Classification of the item for pricing (e.g. "sword").
             offered_price: Currency amount the buyer is offering.
-            current_tick: Current game tick used to window active event lookups.
 
         Returns:
             TradeResult with accepted flag, fair_price, final_price, and rejection_reason.
         """
-        fair_price = await self._compute_fair_price(seller_id, buyer_id, item_type, current_tick)
+        prices = await self._price_range(seller_id, buyer_id, item_id)
+        if prices is None:
+            return TradeResult(
+                accepted=False, fair_price=None, final_price=None, rejection_reason=f"Item {item_id} is not for sale."
+            )
+        fair_price = prices.opening
 
         if offered_price < fair_price:
             return TradeResult(
@@ -78,28 +79,19 @@ class TradeEngine:
             rejection_reason=None,
         )
 
-    async def _compute_fair_price(
-        self, seller_id: str, buyer_id: str, item_type: str, current_tick: int
-    ) -> int:
-        """Read the seller's pricing context via the port and compute the fair price."""
-        location_type = await self._economy.get_character_location_type(character_id=seller_id) or "unknown"
-        location_id = await self._economy.get_character_location_id(character_id=seller_id)
-
-        active_event_types: list[str] = []
-        if location_id is not None:
-            since_tick = max(0, current_tick - _ACTIVE_EVENT_WINDOW_TICKS)
-            active_event_types = await self._economy.get_active_event_types_at_location(
-                location_id=location_id, since_tick=since_tick
-            )
-
-        is_faction_member = await self._economy.check_faction_membership(
-            buyer_id=buyer_id, seller_id=seller_id
+    async def _price_range(self, seller_id: str, buyer_id: str, item_id: str) -> PriceRange | None:
+        """Read the item and the seller's pricing context, and price the item; None when it is not for sale."""
+        item = await self._economy.get_item(item_id=item_id)
+        if item is None:
+            return None
+        context = await self._economy.get_price_context(
+            seller_id=seller_id, buyer_id=buyer_id, world_id=self._world_id
         )
-        return self._pricing_engine.compute_price(
-            item_type=item_type,
-            location_type=location_type,
-            active_event_types=active_event_types,
-            is_faction_member=is_faction_member,
+        return self._pricing_engine.price_range(
+            value=item["value"],
+            item_type=item["type"],
+            rarity=item["rarity"],
+            context=context,
         )
 
     async def _execute_transfers(
