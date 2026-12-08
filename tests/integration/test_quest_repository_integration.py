@@ -422,6 +422,23 @@ async def test_quest_offer_get_quest_returns_seeded_quest() -> None:
 
 
 @pytest.mark.asyncio
+async def test_quest_offer_get_quest_without_definition_reads_none() -> None:
+    """get_quest returns definition None for a Quest node that never stored a definition."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestOfferRepository(graph_db)
+    quest_id = f"q-{uuid4().hex[:8]}"
+    props = _quest_props(quest_id)
+    del props["definition"]
+    try:
+        await _seed_quest(graph_db, props)
+        result = await repo.get_quest(quest_id=quest_id)
+        assert result == {**props, "definition": None}
+    finally:
+        await _delete_ids(graph_db, [quest_id])
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
 async def test_quest_offer_update_quest_node_status() -> None:
     """update_quest_node_status in offer repo writes the new status to the Quest node."""
     graph_db = _make_graph_db()
