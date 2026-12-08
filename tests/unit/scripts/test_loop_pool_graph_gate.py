@@ -184,14 +184,16 @@ def _flags(out: str) -> list[str]:
 def test_a_graph_change_runs_its_integration_files_on_the_eval_neo4j_only(tmp_path: Path, neo4j_uri: str) -> None:
     out, logs = _run(tmp_path, _GATE, _QUEST_CHANGE, T1_EVAL_NEO4J_URI=neo4j_uri)
     assert "rc=0" in out, out
-    run = (logs / "t1.log.int").read_text(encoding="utf-8")
-    assert "tests/integration/test_quest_repository_integration.py" in run
-    assert "tests/integration/test_quest_generation_repository_integration.py" in run
-    assert "test_faction_gossip" not in run
-    assert f"uri={neo4j_uri} user=neo4j-test" in run and "cwd=int" in run
-    assert "password=matches-env-file" in run
+    command, environment, password = (logs / "t1.log.int").read_text(encoding="utf-8").splitlines()[:3]
+    assert [arg for arg in command.split() if arg.endswith(".py")] == [
+        "tests/integration/test_quest_generation_repository_integration.py",
+        "tests/integration/test_quest_repository_integration.py",
+    ]
     # The app stays out of reach (ISSUE-410): only Neo4j becomes reachable.
-    assert "base=http://127.0.0.1:9 evalneo=bolt://127.0.0.1:9" in run
+    assert environment.split() == [
+        f"uri={neo4j_uri}", "user=neo4j-test", "base=http://127.0.0.1:9", "evalneo=bolt://127.0.0.1:9", "cwd=int",
+    ]
+    assert password == "password=matches-env-file"
     assert _flags(out) == []
 
 
