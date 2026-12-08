@@ -19,7 +19,8 @@ from llm_lab.training.examples import Example
 
 _MOST_SENTENCES = 3
 _MOST_REUSE = 2
-_SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)")
+# The last mark before a space, unless it belongs to "...", which is a pause.
+_SENTENCE_END = re.compile(r"(?<!\.)[.!?](?=\s|$)")
 # A capital letter after a lower-case word or comma: a name, not the start of a sentence.
 _NAME = re.compile(r"(?<=[a-z,] )[A-Z][a-z]+")
 _PRONOUN_FORMS = {"I"}

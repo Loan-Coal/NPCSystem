@@ -116,7 +116,8 @@ def compile_pdf(source: str, out_dir: Path, name: str) -> Path:
 
 
 def example_box(
-    number: int, npc_name: str, facts: Mapping[str, Sequence[str]], player_message: str, reply: str, *, note: str = ""
+    number: int, npc_name: str, facts: Mapping[str, Sequence[str]], player_message: str, reply: str, *,
+    notes: Sequence[str] = (),
 ) -> str:
     """Render one numbered example: what the NPC knows, the player's line and the reply.
 
@@ -126,7 +127,7 @@ def example_box(
         facts: Heading to lines; empty headings are left out.
         player_message: The player's line.
         reply: The NPC's reply.
-        note: Small print under the reply.
+        notes: Paragraphs of small print under the reply.
     Returns:
         LaTeX source of the box.
     """
@@ -136,7 +137,7 @@ def example_box(
         if values
     ]
     name = escape_latex(npc_name)
-    small = [rf"{{\small\color{{muted}}{escape_latex(note)}\par}}"] if note else []
+    small = [rf"{{\small\color{{muted}}{escape_latex(note)}\par}}" for note in notes]
     return "\n".join(
         [
             rf"\begin{{example}}{{{number}}}{{{name}}}",

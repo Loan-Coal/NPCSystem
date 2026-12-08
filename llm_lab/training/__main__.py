@@ -1,7 +1,7 @@
 """
 Module: __main__
 Layer: tooling (llm_lab)
-Purpose: Check the pilot training examples and build the PDF the owner reviews.
+Purpose: Check the training examples and build the PDFs the owner reviews.
 Dependencies: sys, pathlib, llm_lab.review_items, llm_lab.review_pdf, llm_lab.training
 Used by: `python -m llm_lab.training`
 """
@@ -17,11 +17,12 @@ from llm_lab.review_items import context_facts
 from llm_lab.review_pdf import compile_pdf, example_box, fill_template
 from llm_lab.training.checks import find_problems
 from llm_lab.training.examples import Example, load_examples, load_worlds, to_scene
+from llm_lab.training.matrix import load_matrix
 
 _HERE = Path(__file__).parent
 _OUT_DIR = _HERE.parent / "out"
 _INTRO = r"""
-{\LARGE\bfseries Training examples: pilot}\par
+{\LARGE\bfseries Training examples}\par
 {\large @COUNT@ replies written by Opus. Would you want the NPC model to learn each one?}\par\bigskip
 \textbf{Say the number and what is wrong.} Examples you do not mention count as good only once you say you are done.\par
 The grey line under each reply is the rest of the model's output: changes in trust, fear and affection
@@ -48,7 +49,7 @@ def build_document(examples: Sequence[Example], scenes: dict[str, Scene]) -> str
         boxes.append(
             example_box(
                 number, context["npc"]["profile"]["name"], context_facts(context) | _turn_facts(example),
-                example.player, example.target.npc_response, note=_rest_of_output(example),
+                example.player, example.target.npc_response, notes=[_rest_of_output(example), *_bad_replies(example)],
             )
         )
     return fill_template("\n".join([_INTRO.replace("@COUNT@", str(len(examples))), *boxes]))
@@ -84,20 +85,29 @@ def _rest_of_output(example: Example) -> str:
     return " | ".join(parts)
 
 
+def _bad_replies(example: Example) -> list[str]:
+    return [f"Bad ({bad.flaw.replace('_', ' ')}): {bad.reply} [{bad.note}]" for bad in example.rejected]
+
+
 def main() -> int:
-    """Check the pilot and build its PDF.
+    """Check all examples and build one PDF per file.
 
     Returns:
         Process exit code; 1 when a check finds a problem, and then no PDF is built.
     """
     worlds = load_worlds(_HERE / "worlds.yaml")
-    examples = load_examples(_HERE / "dialogue_pilot.yaml")
+    documents = {
+        "matrix_01": load_matrix(_HERE / "dialogue_matrix.yaml"),
+        "pilot_01": load_examples(_HERE / "dialogue_pilot.yaml"),
+    }
+    examples = [example for group in documents.values() for example in group]
     scenes = {example.id: to_scene(example, worlds) for example in examples}
     problems = find_problems(examples, scenes)
     if problems:
         sys.stderr.write("\n".join(problems) + "\n")
         return 1
-    sys.stdout.write(f"{compile_pdf(build_document(examples, scenes), _OUT_DIR, 'pilot_01')}\n")
+    for name, group in documents.items():
+        sys.stdout.write(f"{compile_pdf(build_document(group, scenes), _OUT_DIR, name)}\n")
     return 0
 
 

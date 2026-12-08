@@ -67,6 +67,22 @@ greywick:
         - {content: I came second in last year's race by half an oar. Wenna bought me a pie and told me to stop sulking., age: recent}
       news: []
       nearby: [brannoc_tull, wenna_pike]
+    osric_tamble:
+      name: Osric Tamble
+      archetype: elder
+      location: Greywick Harbour
+      biography: An old deckhand who sits on the quay all day and has a story for every knot.
+      voice: Rambling and fond. Trails off, loses the thread and finds it again, and drifts from today's news into old voyages.
+      beliefs:
+        - A rope never lies. People do.
+        - The young are always in a hurry to be somewhere worse.
+      goals:
+        - Find someone who will listen to a whole story.
+      memories:
+        - {content: "Three days of storm off Skerry Point. I was the youngest aboard, and I tied myself to the mast.", age: long_past}
+      news:
+        - {account: "They tell me the Grey Gull came loose on market night, and that her rope was cut, not snapped.", rumour: true}
+      nearby: [brannoc_tull, wenna_pike]
 
 karrow:
   epoch: famine

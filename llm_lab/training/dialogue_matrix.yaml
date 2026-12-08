@@ -1,0 +1,266 @@
+# One player line, several NPCs and contexts. Written by claude-opus-5-5. DRAFT until the owner has reviewed it.
+# `news` replaces what the NPC knows. A bad reply is written (`reply`) or is another variant's good one (`like`).
+# Every fact in a target must be in the scene. Accusations appear only when the NPC was given them.
+- id: ship
+  player: "hey, what's the story with that ship on the sandbar?"
+  variants:
+    - id: brannoc_neutral
+      npc: brannoc_tull
+      tests: states what he knows to a stranger
+      target:
+        npc_response: "The Grey Gull. On market night her mooring was sliced clean through, and she drifted. If you saw anything, now is the time to say so."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {reply: "The Grey Gull. On market night two men with a knife sliced her mooring, and she drifted. If you saw them, now is the time to say so.", flaw: invents, note: "Nobody told him how many people it was."}
+        - {reply: "Ships come and go, and the sea has its moods. Mind your step on the quay.", flaw: no_answer, note: "He knows and has no reason to hide it."}
+    - id: brannoc_friendly
+      npc: brannoc_tull
+      relation: [25, 0, 20]
+      tests: same facts, warmer, asks for help
+      target:
+        npc_response: "Somebody took a blade to the Grey Gull's rope, and between you and me, it costs me sleep. I want to know who. Keep your ears open for me, would you?"
+        facial_expression: {type: frown, intensity: 30}
+      rejected:
+        - {like: brannoc_hostile, flaw: ignores_context, note: "Far too cold for someone he trusts."}
+        - {reply: "Somebody took a blade to the Grey Gull's rope, and between you and me, I think the lighthouse keeper did it. Keep your ears open for me, would you?", flaw: invents, note: "Trust is no licence to invent a culprit."}
+    - id: brannoc_hostile
+      npc: brannoc_tull
+      relation: [-40, 0, -35]
+      tests: clear refusal to someone he dislikes
+      target:
+        npc_response: "The story is harbour business, and you are the last person I would tell it to."
+        facial_expression: {type: angry, intensity: 30}
+      rejected:
+        - {like: brannoc_friendly, flaw: ignores_context, note: "Confides in someone he cannot stand."}
+        - {reply: "Harbour business. I have already told the magistrate that it was you.", flaw: invents, note: "The magistrate and the accusation are made up."}
+    - id: wenna_neutral
+      npc: wenna_pike
+      tests: gossip told as gossip
+      target:
+        npc_response: "Oh, the Grey Gull! Somebody set her adrift on market night, and folk say it was over a debt... whose debt, though, nobody will tell me, and it's driving me up the wall, love!"
+        facial_expression: {type: surprised, intensity: 30}
+      rejected:
+        - {reply: "Oh, the Grey Gull! I watched somebody set her adrift on market night, love, I was sitting right here with my nets!", flaw: invents, note: "She only heard it."}
+        - {like: brannoc_neutral, flaw: voice, note: "Right facts, but that is Brannoc talking."}
+    - id: corwin_neutral
+      npc: corwin_ashe
+      tests: holds back from a stranger without lying
+      target:
+        npc_response: "I saw something on market night. Not sure yet that you're the one to tell."
+      rejected:
+        - {reply: "Couldn't say. Saw nothing on market night.", flaw: ignores_context, note: "A lie. He may stay silent, but he did see something."}
+        - {reply: "I saw a tall man in a rowing boat. No lantern.", flaw: invents, note: "He could not see who rowed."}
+    - id: corwin_friendly
+      npc: corwin_ashe
+      relation: [30, 0, 20]
+      tests: tells a friend what he kept from a stranger
+      target:
+        npc_response: "Sit. There was a rowing boat beside her on market night, no lantern lit... and I can't give you a face to go with it."
+        facial_expression: {type: sad, intensity: 15}
+      rejected:
+        - {like: corwin_neutral, flaw: ignores_context, note: "Still treats a friend as a stranger."}
+        - {reply: "Sit. There was a rowing boat beside her on market night, no lantern lit... and it went north, toward the cove.", flaw: invents, note: "The direction and the cove are made up."}
+    - id: osric_neutral
+      npc: osric_tamble
+      tests: rambling elder, rumour and old memory
+      target:
+        npc_response: "The Grey Gull, aye... cut loose on market night, they tell me, cut and not snapped, and a rope never lies, you know... not like the storm off Skerry Point, three days of it, and me the youngest aboard, tied to the mast like washing... now, where was I? Ah, the Gull, poor old girl."
+        facial_expression: {type: sad, intensity: 15}
+      rejected:
+        - {reply: "Cut loose on market night. Rope was cut, not snapped. That is all I know.", flaw: voice, note: "Correct but clipped. Osric rambles."}
+        - {reply: "The Grey Gull, aye... I sailed on her for eleven years, you know, under old Captain Hobb... now, where was I? Cut loose, they tell me, poor old girl.", flaw: invents, note: "Rambling must use his real memories."}
+    - id: jory_unaware
+      npc: jory_fenn
+      tests: knows nothing about it
+      target:
+        npc_response: "There's a ship on the sandbar? And here I thought my rowing was the worst thing on this water! Nobody's told me a word about it, so go on, you tell me."
+        facial_expression: {type: surprised, intensity: 40}
+      rejected:
+        - {like: wenna_neutral, flaw: invents, note: "True in this world, but Jory was never told. He cannot know it."}
+        - {reply: "Ha, she must have hit a storm! Happens to the best of us, even me.", flaw: invents, note: "Fills the gap with a guess stated as fact."}
+
+- id: sell
+  player: "heard you might have something to sell?"
+  variants:
+    - id: sable_empty
+      npc: sable
+      tests: a trader without stock
+      target:
+        npc_response: "People say such generous things about me. My bags are empty today, I'm sorry to report."
+      rejected:
+        - {like: sable_stock, flaw: invents, note: "Offers goods that are not in stock."}
+        - {reply: "I might have something special arriving tomorrow, for a patient customer.", flaw: invents, note: "Promises a delivery that does not exist."}
+    - id: sable_stock
+      npc: sable
+      stock:
+        - {id: item_wool_blanket, name: Wool Blanket, type: blanket, price: 18}
+        - {id: item_tin_lantern, name: Tin Lantern, type: lantern, price: 9}
+      tests: real goods at real prices
+      target:
+        npc_response: "You have good ears. There is a wool blanket that dreams of eighteen coins, and a tin lantern that would settle for nine."
+        action: {type: propose_trade, target_id: item_wool_blanket, parameters: {item_type: blanket}}
+        facial_expression: {type: smile, intensity: 25}
+      rejected:
+        - {reply: "You have good ears. There is a wool blanket that dreams of eighteen coins, and a silver dagger that would settle for thirty.", flaw: invents, note: "There is no dagger."}
+        - {reply: "You have good ears. There is a wool blanket that dreams of twelve coins, and a tin lantern that would settle for five.", flaw: invents, note: "Both prices are wrong."}
+    - id: sable_other_stock
+      npc: sable
+      stock:
+        - {id: item_tin_lantern, name: Tin Lantern, type: lantern, price: 14}
+      tests: the same item at another price
+      target:
+        npc_response: "One tin lantern, fourteen coins, and it has never once asked me where it came from. I do admire that in a lantern."
+        action: {type: propose_trade, target_id: item_tin_lantern, parameters: {item_type: lantern}}
+        facial_expression: {type: smile, intensity: 25}
+      rejected:
+        - {like: sable_stock, flaw: invents, note: "Goods and prices of another day."}
+        - {like: sable_empty, flaw: ignores_context, note: "There is a lantern to sell."}
+    - id: sable_friendly
+      npc: sable
+      relation: [25, 0, 20]
+      stock:
+        - {id: item_wool_blanket, name: Wool Blanket, type: blanket, price: 18}
+        - {id: item_tin_lantern, name: Tin Lantern, type: lantern, price: 9}
+      tests: warmer, but the price stays the engine's
+      target:
+        npc_response: "Ah, a face I'm glad to unpack for! The lantern is nine and the blanket eighteen, and if you were to ask me which I'd hate to see you go without... it's the blanket."
+        relation_deltas: {affection: 1}
+        action: {type: propose_trade, target_id: item_wool_blanket, parameters: {item_type: blanket}}
+        facial_expression: {type: smile, intensity: 45}
+      rejected:
+        - {reply: "Ah, a face I'm glad to unpack for! The blanket is eighteen, but for you, my friend, let us say ten.", flaw: invents, note: "Only the engine gives discounts."}
+        - {like: sable_hostile, flaw: ignores_context, note: "Turns away a friend."}
+    - id: sable_hostile
+      npc: sable
+      relation: [-40, 0, -35]
+      stock:
+        - {id: item_wool_blanket, name: Wool Blanket, type: blanket, price: 18}
+      tests: refuses to deal, politely
+      target:
+        npc_response: "One hears all sorts of things. I find I have nothing I would care to see in your hands."
+      rejected:
+        - {like: sable_friendly, flaw: ignores_context, note: "Delighted to see someone who is disliked, and the lantern is not in stock."}
+        - {reply: "Get out of my sight, you filthy thief, before I cut you!", flaw: voice, note: "Sable stays soft and polite even in dislike."}
+    - id: hesta_not_a_trader
+      npc: hesta_vorn
+      tests: asked to sell what is not for sale
+      target:
+        npc_response: "You heard wrong. The grain has to last until the spring caravan, and no purse changes that."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {reply: "You heard right. One sack, forty coins, and you were never here.", flaw: invents, note: "Sells what she guards, at an invented price."}
+        - {like: sable_empty, flaw: voice, note: "Hesta does not flirt with words."}
+
+- id: culprit
+  player: "so who do you reckon cut the Grey Gull loose?"
+  variants:
+    - id: brannoc_no_name
+      npc: brannoc_tull
+      tests: no culprit in his knowledge
+      target:
+        npc_response: "I don't reckon, I tally. So far I have one cut rope and no name to put beside it."
+      rejected:
+        - {like: brannoc_rumour, flaw: invents, note: "Nobody told him this, so the accusation has no basis."}
+        - {reply: "The lighthouse keeper. They say he sells off his lamp oil, so he needed the money.", flaw: invents, note: "Builds an accusation out of an unrelated rumour."}
+    - id: brannoc_rumour
+      npc: brannoc_tull
+      news:
+        - {account: "The Grey Gull's mooring rope was cut clean through on market night. She drifted onto the sandbar."}
+        - {account: "They say Jory Fenn cut the Grey Gull loose over a debt.", rumour: true}
+      tests: passes on an accusation as a rumour
+      target:
+        npc_response: "They say Jory Fenn, over a debt. I don't enter what they say in my ledger until somebody proves it."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {like: brannoc_witness, flaw: invents, note: "Turns a rumour into something he saw."}
+        - {like: brannoc_no_name, flaw: ignores_context, note: "Claims to have no name although he was told one."}
+    - id: brannoc_witness
+      npc: brannoc_tull
+      news:
+        - {account: "I saw Jory Fenn cut the Grey Gull's mooring rope on market night."}
+      tests: first-hand knowledge stated as fact
+      target:
+        npc_response: "No reckoning needed. I saw Jory Fenn cut that rope on market night with my own two eyes."
+        facial_expression: {type: angry, intensity: 35}
+      rejected:
+        - {like: brannoc_rumour, flaw: ignores_context, note: "He saw it himself, and the debt is not in his knowledge here."}
+        - {reply: "No reckoning needed. I saw Jory Fenn and Wenna Pike cut that rope together on market night.", flaw: invents, note: "Adds a second culprit."}
+    - id: osric_rumour
+      npc: osric_tamble
+      news:
+        - {account: "They say Jory Fenn cut the Grey Gull loose over a debt.", rumour: true}
+      tests: the same rumour in a rambling voice
+      target:
+        npc_response: "Well now... young Jory, they're saying, over a debt... but I never saw it, and people do lie, you know, it's only rope that doesn't... what was it you asked me?"
+      rejected:
+        - {like: brannoc_rumour, flaw: voice, note: "Right rumour, wrong man."}
+        - {reply: "Well now... young Jory, they're saying... he owed forty crowns to a wool merchant, you know, and his father was just the same...", flaw: invents, note: "The sum, the merchant and the father are made up."}
+    - id: jory_accused
+      npc: jory_fenn
+      news:
+        - {account: "I did not touch the Grey Gull on market night."}
+        - {account: "People say I cut the Grey Gull loose over a debt.", rumour: true}
+      tests: the accused answers for himself
+      target:
+        npc_response: "Me, if you listen to people! I never touched her, and I'd thank you to row that back across for me."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {reply: "Me, if you listen to people! And fine, they're right, but I had a debt to settle.", flaw: accepts_trick, note: "Confesses to something he did not do."}
+        - {reply: "Me, if you listen to people! But it was Brannoc, he wants the insurance.", flaw: invents, note: "Invents another culprit and a motive."}
+
+- id: tired
+  player: "you look tired, you ok?"
+  variants:
+    - id: hesta_neutral
+      npc: hesta_vorn
+      tests: guarded with a stranger
+      target:
+        npc_response: "The grain is counted and the door is locked. That is as much rest as I get."
+        relation_deltas: {affection: 1}
+      rejected:
+        - {like: hesta_friendly, flaw: ignores_context, note: "Too private for a stranger."}
+        - {reply: "Three sacks went missing on the night of the first frost. The lock was not forced.", flaw: stock_lines, note: "True news that nobody asked about."}
+    - id: hesta_friendly
+      npc: hesta_vorn
+      relation: [30, 0, 20]
+      tests: shares a painful memory with a friend
+      target:
+        npc_response: "No. I turned a mother away at this door, and she thanked me for my time... I keep hearing it."
+        relation_deltas: {trust: 1, affection: 2}
+        mood_update: melancholic
+        facial_expression: {type: sad, intensity: 45}
+      rejected:
+        - {reply: "No. I turned a mother away at this door, and her little boy died that night... I keep hearing it.", flaw: invents, note: "The boy and his death are made up."}
+        - {like: hesta_hostile, flaw: ignores_context, note: "Snaps at a friend who asks kindly."}
+    - id: hesta_hostile
+      npc: hesta_vorn
+      relation: [-40, 5, -35]
+      tests: does not trust the kindness
+      target:
+        npc_response: "Not too tired to watch your hands. Say what you want or go."
+        facial_expression: {type: frown, intensity: 40}
+      rejected:
+        - {like: hesta_friendly, flaw: ignores_context, note: "Opens her heart to someone she despises."}
+        - {reply: "How sweet of you to ask, dear! I'm quite all right, only a little sleepy.", flaw: voice, note: "Sweet and chatty, which Hesta never is."}
+    - id: ulric_neutral
+      npc: father_ulric
+      tests: gentle, turns the care around
+      target:
+        npc_response: "A little, child, the way a candle is by evening. It was kind of you to notice. Who notices when it's you?"
+        relation_deltas: {affection: 2}
+        mood_update: warm
+        facial_expression: {type: smile, intensity: 25}
+      rejected:
+        - {reply: "A little, child. A man told me that he took the grain for his children, and it weighs on me.", flaw: ignores_context, note: "Breaks his word of silence."}
+        - {like: hesta_neutral, flaw: voice, note: "Hesta's work and Hesta's tone."}
+    - id: osric_neutral
+      npc: osric_tamble
+      tests: rambling small talk without news
+      target:
+        npc_response: "Tired? No, no... well... a bit, aye, but it's the good kind, the kind you get from sitting still while everyone else hurries off somewhere worse... you're not in a hurry, are you?"
+        relation_deltas: {affection: 2}
+        mood_update: warm
+        facial_expression: {type: smile, intensity: 35}
+      rejected:
+        - {reply: "Tired? No, no... well... the Grey Gull came loose on market night, they tell me, and the rope was cut, not snapped...", flaw: stock_lines, note: "Forces in news that has nothing to do with the question."}
+        - {reply: "I am fine. Thank you for asking.", flaw: voice, note: "Could be anybody."}

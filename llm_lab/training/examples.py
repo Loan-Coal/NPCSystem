@@ -15,6 +15,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict
 
+from llm_lab.golden_labels import Problem
 from llm_lab.replay import DialogueGeneration, Scene
 from npc_engine.engines.dialogue.system_state_context import SaleItem, SystemStateContext  # isort: skip
 
@@ -78,6 +79,14 @@ class Quest(_Strict):
     status: Literal["accepted", "in_progress"]
 
 
+class Rejected(_Strict):
+    """A reply the model should not give in this scene."""
+
+    reply: str
+    flaw: Problem
+    note: str
+
+
 class Example(_Strict):
     """One player line and the complete output the model should give."""
 
@@ -90,7 +99,9 @@ class Example(_Strict):
     stock: list[SaleItem] = []
     trade: Trade | None = None
     quest: Quest | None = None
+    news: list[News] | None = None  # replaces what the NPC knows; None keeps the world's version
     target: DialogueGeneration
+    rejected: list[Rejected] = []
 
 
 def load_worlds(path: Path) -> dict[str, World]:
@@ -132,6 +143,7 @@ def to_scene(example: Example, worlds: dict[str, World]) -> Scene:
     if world is None:
         raise KeyError(example.npc)
     trust, fear, affection = example.relation
+    known = world.npcs[example.npc].news if example.news is None else example.news
     context: dict[str, Any] = {
         "active_quest": _quest(example),
         "nearby_npcs": [
@@ -141,7 +153,7 @@ def to_scene(example: Example, worlds: dict[str, World]) -> Scene:
         "npc": _mind(example.npc, world.npcs[example.npc]),
         "npc_known_events": [
             {"distorted_summary": news.account, "knowledge_state": "rumor" if news.rumour else "knows"}
-            for news in world.npcs[example.npc].news
+            for news in known
         ],
         "player_relation": {
             "affection": affection, "fear": fear, "interaction_count": len(example.chat) // 2,
