@@ -71,8 +71,8 @@ more pulls a deletion from the T28 pool forward into its own commit, rather than
 *Cheap context for the next session. Keep this to 10 lines or fewer, and delete a line once it is consumed.*
 
 - **Flagged tasks:** **0** tasks in the fence are flagged; all are loop work. Work needing a person is under "Owner work".
-- **What is left (2026-12-08):** `engine-v0.1.0` is tagged for the Unity game. The rest of T45 and T46 are 0.2.0: actions, quests
-  and the API docs (DEC-389). The whole roadmap is archived at that release.
+- **What is left (2026-12-08):** `engine-v0.1.0` is tagged for the Unity game. T45 to T47 are 0.2.0: actions, quests, the API
+  docs and bargaining (DEC-389, DEC-403). T48 then starts the LLM work (DEC-410, DEC-411).
 - **Docker must stay up for T42-T46:** most T44 and T45 tasks check their Cypher on the eval stack, one at a time.
 - **The app image is not bind-mounted.** Every live check first runs
   `bash scripts/eval_stack_at.sh HEAD --reset && make eval-stack-seed`, then checks `:8001` and bolt `:7688`.
@@ -5257,10 +5257,7 @@ Spec: DEC-384. `QuestState` is a raw node with id `{quest_id}:{player_id}`.
 RED anchor: a new integration test fails today: a state written with two choices must read them back.
 Validation:
 - `pytest tests/unit/graph tests/unit/engines tests/unit/conformance tests/unit/retrieval -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_quest_repository_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_quest_repository_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: integration tests prove the round trip, that `accepted_at` is set on accept and kept by later writes, and that an
@@ -5293,10 +5290,7 @@ RED anchor: a new unit test fails today: a quest generated from `fetch_item_v1` 
 `definition` parses and delivers the filled item to the giver.
 Validation:
 - `pytest tests/unit/engines -q -k "quest"`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_generated_quest_definition.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_generated_quest_definition.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: unit tests cover both templates and the bad-slot error; the integration test creates a quest through the
@@ -5333,10 +5327,7 @@ add a caller.
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/graph/test_quest_objective_queries.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_quest_objective_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_quest_objective_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: the integration test covers each type met and unmet, plus: a visit that ended before accepting is unmet, a visit that
@@ -5383,10 +5374,7 @@ RED anchor: a new unit test fails today with `QUEST_NOT_FOUND`: accepting a defi
 return status `accepted`.
 Validation:
 - `pytest tests/unit/engines tests/unit/graph tests/unit/api -q -k "quest"`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_quest_repository_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_quest_repository_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: unit tests cover each error, the stored-state path and the three chain-offer cases; integration tests cover
@@ -5423,10 +5411,7 @@ Spec: DEC-384. Do not use `apply_rewards_atomic`: it skips delivery when `system
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/graph/test_quest_completion_writer.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_quest_completion_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_quest_completion_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: integration tests prove: delivery works when `system` pays; a payer short of money raises
@@ -5460,10 +5445,7 @@ All errors are `QuestTransitionError`. Keep `resolve` and `choose` until T45.14b
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/engines/test_quest_completion_service.py tests/unit/engines/test_quest_chain_resolver.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_quest_completion_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_quest_completion_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: unit tests cover each error, each override and a repeat call that offers again without paying; an integration test
@@ -5555,10 +5537,7 @@ Spec: DEC-383.
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/engines/test_action_move.py tests/unit/api/test_action_route.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_action_move_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_action_move_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: integration tests cover a first move (no `WAS_AT`), a second move (one `WAS_AT`, one `LOCATED_AT`), a move to the same
@@ -5583,10 +5562,7 @@ Spec: DEC-383.
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/engines/test_action_standing.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_action_standing_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_action_standing_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: integration tests cover first contact (the edge is created), an existing edge, `RELATION_LIMIT_REACHED` after repeated
@@ -5620,10 +5596,7 @@ Spec: DEC-383.
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/engines/test_action_report_event.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_action_report_event_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_action_report_event_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: integration tests cover the three `witness_ids` cases, the player knowing the event, `get_events_for_npc` returning it
@@ -5649,10 +5622,7 @@ lifetime cap), and `transfer_kind` is the action type. `buy` and `sell` return `
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/engines/test_action_trade.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_action_trade_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_action_trade_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: integration tests cover all three types, a buyer short of money (nothing moves), an item the giver does not own, an
@@ -5677,10 +5647,7 @@ Spec: DEC-383, DEC-384.
 RED anchor: the new unit test fails at import today.
 Validation:
 - `pytest tests/unit/engines/test_action_quest.py tests/unit/engines/test_action_service.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_action_quest_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_action_quest_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: a unit test proves the wired handler map covers all nine types; integration tests cover accept, complete with an unmet
@@ -5701,10 +5668,7 @@ Then run `python scripts/gates/check_api_contract.py --update` and `make generat
 RED anchor: the new route test fails today with 404.
 Validation:
 - `pytest tests/unit/api/test_player_quests_route.py tests/unit/conformance -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_quest_repository_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_quest_repository_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: an integration test lists two states for one player and none of another's; `make check` is green.
@@ -5746,10 +5710,7 @@ RED anchor: a new unit test fails today: the seeded `aldric_deliver_quest` paylo
 `parse_quest_definition` accepts, with choices `aldric` and `lira`.
 Validation:
 - `pytest demo_game/tests/seeds -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_seeded_quest_fork.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_seeded_quest_fork.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: a unit test parses all five definitions; the integration test reads the seeded world and finds the five definitions, the
@@ -5821,14 +5782,27 @@ Validation:
 - `git grep -nE "QuestRewardRouter|apply_rewards_atomic|evaluate_completion|update_objective|apply_buy_sell_currency_transfer|verify_objectives" -- src demo_game tests`
   prints nothing;
 - `pytest tests/unit tests/contract demo_game/tests -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_quest_repository_integration.py tests/integration/test_action_quest_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_quest_repository_integration.py tests/integration/test_action_quest_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: both greps print nothing and `make check` is green.
 LOC: about −1,100 non-test.
+
+- [ ] **T45.15** Live check of the action and quest work
+Files: a new `planning/evidence/T45.15_live_check.txt`; the integration tests below (fixes to the tests only).
+Deps: T45.2, T45.3, T45.4, T45.5, T45.6b, T45.7b, T45.8, T45.9, T45.10, T45.11, T45.12, T45.13, T45.14b
+Spec: DEC-412. The tasks of this group wrote their integration tests without running them. Run them all once, on one fresh stack.
+If a test fails because of a product bug, halt `blocked-prerequisite live-check T45.15 <test> <cause>` and change no file under `src/`;
+if the test itself is wrong (a wrong fixture, a wrong assumption about seeded data), fix the test and say so in the evidence file.
+RED anchor: `git ls-files planning/evidence/T45.15_live_check.txt` prints nothing today and must print the path.
+Validation:
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_move_integration.py tests/integration/test_action_quest_integration.py tests/integration/test_action_report_event_integration.py tests/integration/test_action_standing_integration.py tests/integration/test_action_trade_integration.py tests/integration/test_generated_quest_definition.py tests/integration/test_quest_completion_integration.py tests/integration/test_quest_objective_integration.py tests/integration/test_quest_repository_integration.py tests/integration/test_seeded_quest_fork.py -q -rs` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j credentials set for that one command. A skipped test
+  is a failure. Leave the stack seeded;
+- write the command, the sha and the pytest summary line in the evidence file.
+
+Done when: the evidence file shows every listed test passed with none skipped.
+LOC: 0 non-test.
 
 ### Phase T46
 
@@ -6033,10 +6007,7 @@ RED anchor: `git grep -n "apply_band_update(" -- src` prints only the definition
 Validation:
 - the grep;
 - `pytest tests/unit/engines/test_bargaining.py tests/unit/engines/test_action_trade.py tests/unit/api/test_negotiation_phase3.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_action_trade_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_action_trade_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: tests show that Aldric's spice (value 120, at the market, in wartime) costs 202 without a bargain and 148 after enough
@@ -6080,16 +6051,156 @@ RED anchor: `git grep -n "items_npc_would_buy" -- src` prints nothing today and 
 Validation:
 - the grep;
 - `pytest tests/unit/engines tests/unit/api/test_negotiation_phase3.py tests/unit/evals/test_run_config_hashing.py -q`;
-- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
-  `pytest tests/integration/test_action_trade_integration.py -q` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j
-  credentials set for that one command. A skipped test is a failure: halt `blocked-prerequisite eval-stack <cause>`. Leave
-  the stack seeded;
+- Write `tests/integration/test_action_trade_integration.py`, but do not run it: it needs the eval stack, and the group's live check runs it (DEC-412).
 - `make check`.
 
 Done when: tests show that an item of value 120, with no modifier, sells for 60 without a bargain and for 108 after enough friendly
 turns, that 109 is refused, that an NPC with 50 coins offers at most 50, that buying and reselling an item to the same NPC never makes a profit
 (values 1 to 200, with and without the faction discount; rounding can make a cheap item break even), and that the amulet cannot be sold; `make check` is green.
 LOC: about +130 non-test.
+
+- [ ] **T47.3** Live check of bargaining and selling
+Files: a new `planning/evidence/T47.3_live_check.txt`; the integration tests below (fixes to the tests only).
+Deps: T47.2
+Spec: DEC-412. The tasks of this group wrote their integration tests without running them. Run them all once, on one fresh stack.
+If a test fails because of a product bug, halt `blocked-prerequisite live-check T47.3 <test> <cause>` and change no file under `src/`;
+if the test itself is wrong (a wrong fixture, a wrong assumption about seeded data), fix the test and say so in the evidence file.
+RED anchor: `git ls-files planning/evidence/T47.3_live_check.txt` prints nothing today and must print the path.
+Validation:
+- Needs a running stack. Run `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed`, then
+  `pytest tests/integration/test_action_trade_integration.py -q -rs` with `NEO4J_URI=bolt://localhost:7688` and the `.env` Neo4j credentials set for that one command. A skipped test
+  is a failure. Leave the stack seeded;
+- write the command, the sha and the pytest summary line in the evidence file.
+
+Done when: the evidence file shows every listed test passed with none skipped.
+LOC: 0 non-test.
+
+### Phase T48
+
+*LLM foundations: the engine keeps the secrets, and the dataset has a fixed shape (DEC-410, DEC-411). The engine tasks run after
+T45 to T47, which still change what the prompt holds. T48.5 and T48.6 touch only `llm_lab/` and may run beside them.*
+
+- [ ] **T48.1** Facts carry `share_at` and `topic`
+Pre-approved: graph-schema · owner 2026-12-08 · DEC-411
+Files: `src/npc_engine/type_registry/base_nodes/secret.yaml`; `src/npc_engine/type_registry/base_nodes/memory.yaml`;
+`src/npc_engine/type_registry/base_nodes/belief.yaml`; `src/npc_engine/type_registry/base_nodes/goal.yaml`;
+`src/npc_engine/type_registry/base_edges/knows_about.yaml`; `src/npc_engine/retrieval/context/context_utils.py`
+(`NON_PROMPT_NODE_FIELDS`); `docs/DATA_MODELS.md`; tests under `tests/unit/type_registry/` and `tests/unit/retrieval/`.
+Deps: T47, T46
+Spec: DEC-410, ISSUE-510, `planning/LLM_TRAINING_PLAN.md` section 1, approved by the owner 2026-12-08.
+- Add `share_at: { type: str, required: false }` and `topic: { type: str, required: false }` to the four node types, and to the
+  `KNOWS_ABOUT` edge (a known event's sensitivity belongs to the knower, not to the event).
+- `share_at` holds a `Standing` value (`HOSTILE` to `ALLIED`). The type registry rejects any other value.
+- **Defaults.** Empty `share_at` means anyone, except on `Secret`, where empty means never: secrets are withheld today and stay so.
+- `share_at` is added to `NON_PROMPT_NODE_FIELDS`; `topic` too (it reaches the prompt only through T48.2's `withheld`).
+- No reader or writer changes in this task.
+RED anchor: a new registry test that validates a memory with `share_at: "FRIENDLY"` fails today (unknown field).
+Validation: `pytest tests/unit/type_registry tests/unit/retrieval -q`; `make check-fast`.
+Done when: a test accepts each Standing value on each of the five types, rejects `share_at: "BESTIE"`, and shows neither field in
+a serialized context; `make check-fast` is green.
+LOC: about +40 non-test.
+
+- [ ] **T48.2** One filter withholds what the player has not earned
+Pre-approved: public-interface · owner 2026-12-08 · DEC-411
+Files: a new `src/npc_engine/retrieval/context/context_withhold.py`; `src/npc_engine/retrieval/context/context_builder.py`;
+`src/npc_engine/retrieval/context/context_graph_readers.py` (return `share_at`/`topic`);
+`src/npc_engine/engines/dialogue/system_state_context.py` (carry `allowed_share_at`); `src/npc_engine/engines/dialogue/dialogue_handler.py`;
+tests: a new `tests/unit/retrieval/test_context_withhold.py`, `tests/unit/engines/test_system_state_context.py`.
+Deps: T48.1
+Spec: plan section 1, "Rules".
+- **Layers.** `Standing` lives in `engines/`, so retrieval never compares bands. The engine resolves the player's standing and puts
+  `allowed_share_at: frozenset[str]` (every band at or below it, from `STANDING_ORDER`) on `SystemStateContext`. No player: the
+  empty set plus the anyone case.
+- **One filter.** `withhold(items, allowed, player_message) -> tuple[list, list[WithheldTopic]]`, a pure function, called once in
+  `context_builder.py` on the tier-A items just before serialization, so no slot goes around it. It covers secrets, memories,
+  player memories, beliefs, goals and `event:` items.
+- An item is kept when its `share_at` is empty (non-secret) or in `allowed`. Otherwise it is dropped, and:
+  - a goal always adds `{"topic", "blocked_by": "trust"}` (a hidden goal still drives the NPC);
+  - any other item adds an entry only when `keyword_overlap(player_message, item text) > 0` (reuse `context_builder_helpers`),
+    so NPCs do not hint all the time;
+  - an item with no `topic` adds no entry.
+- Entries are deduplicated by topic and serialized as a top-level `withheld` list. No entry: no `withheld` key at all.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/retrieval tests/unit/engines/test_system_state_context.py tests/unit/engines -q -k "withhold or system_state or context"`;
+`make check-fast`.
+Done when: tests show, for each of the six item kinds, that a stranger's context holds no hidden text; that a FRIENDLY player gets the
+`share_at: FRIENDLY` memory and no entry; that a matching line adds the entry and a weather line does not; that a hidden goal's
+topic is always there; `make check-fast` is green.
+LOC: about +120 non-test.
+
+- [ ] **T48.3** The prompt turns `withheld` into a hint, and Mira's secret is seeded
+Pre-approved: public-interface · owner 2026-12-08 · DEC-411
+Files: `src/npc_engine/prompts/dialogue/system_v1.yaml`; `src/npc_engine/engines/dialogue/llm_config.yaml` (prompt version);
+`demo_game/seeds/seed_world_data.py`; `tests/unit/evals/test_run_config_hashing.py`; a new
+`tests/integration/test_withheld_integration.py`.
+Deps: T48.2
+Spec: plan section 1 and "What a good reply is".
+- One prompt rule: a `withheld` entry means the NPC knows more about that topic and will not say it at this standing; it hints at
+  the reason in its own voice and never states the hidden fact. With no `withheld`, it never hints at a secret. Raise the version.
+- **Seed.** Mira's deserter secret and her memory "I hid him in the cellar for a week" (ISSUE-510) get `share_at: "FRIENDLY"` and
+  `topic: "a guest she once sheltered"`. Grep the seed for any other secret whose content a memory, belief or goal repeats; give
+  those the same treatment and list them in the commit body.
+- **Integration test** (default test Neo4j, as the other integration tests): seed, build Mira's context for a new player who asks
+  about the cellar, and assert the memory text is absent and a `withheld` entry with that topic is present; at ALLIED, the reverse.
+RED anchor: `git grep -n "withheld" -- src/npc_engine/prompts` prints nothing today.
+Validation: the grep; `pytest tests/unit/evals/test_run_config_hashing.py tests/unit/conformance -q`;
+`pytest tests/integration/test_withheld_integration.py -q` (a skip is a failure); `make check-fast`.
+Done when: both integration assertions pass, the prompt version is raised, `make check-fast` is green, and ISSUE-510 is marked fixed
+and archived.
+LOC: about +30 non-test.
+
+- [ ] **T48.4** The dialogue context format is frozen
+Files: a new `contracts/dialogue_context_v1.schema.json`; a new `scripts/gates/check_context_format.py`; `Makefile`
+(`check-context-format`, added to `check-fast`); `src/npc_engine/engines/dialogue/llm_config.yaml` (a `context_format` key);
+a new `tests/unit/conformance/test_context_format_frozen.py`; `llm_lab/training/examples.py` and `llm_lab/training/__main__.py`
+(the format check).
+Deps: T48.3, T48.5
+Spec: plan section 5 step 1. A training set is only valid for the context shape it was written against.
+- The schema lists every top-level key of the serialized dialogue context, each item kind's fields, and which are optional
+  (`withheld` is). Write it from `context_serializer.py` and `context_slots.py`, not by sampling output.
+- The test builds a context from fixtures covering every slot and validates it; a key the schema does not name fails.
+- `llm_config.yaml` gets `context_format: dialogue_context_v1`. Changing the schema needs a new file and a new value, never an edit:
+  the gate fails if the committed v1 file differs from its recorded hash.
+- Every training file records the `context_format` it was written against; `validate` fails a file whose value differs from
+  `llm_config.yaml`, so a format change shows which examples went stale.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/conformance/test_context_format_frozen.py -q`; `make check-context-format`; `make check-fast`.
+Done when: the schema and test are committed, an added key in a fixture makes the test fail (shown in a test), and `make check-fast`
+is green.
+LOC: about +60 non-test.
+
+- [ ] **T48.5** Every training example records its split and source
+Files: `llm_lab/training/examples.py`; `llm_lab/training/matrix.py`; `llm_lab/training/__main__.py`;
+`llm_lab/training/dialogue_matrix.yaml`; `llm_lab/training/dialogue_ladders.yaml`; `llm_lab/training/dialogue_pilot.yaml`;
+tests under `tests/unit/llm_lab/training/`.
+Deps: none
+Spec: plan sections 2 to 4, DEC-411.
+- A matrix group is one line group (a player line and its rewordings). Each group gains `split` (`train`, `validation` or
+  `test`) and `source` (`opus`, `owner`, `play_session` or `knudge`); `Example` carries both, and `matrix.py` copies them to
+  every variant. The pilot file sets them per example.
+- `Literal` types, required, no defaults: a missing value fails validation.
+- Set `split: train` and `source: opus` on every existing group and pilot example.
+- `python -m llm_lab.training validate FILE...` loads each file, runs `find_problems`, and prints one line per problem; exit 1
+  when there is any. The PDF command keeps working.
+RED anchor: a test that loads a group without `split` passes today and must fail.
+Validation: `pytest tests/unit/llm_lab -q`; `python -m llm_lab.training validate llm_lab/training/dialogue_matrix.yaml
+llm_lab/training/dialogue_ladders.yaml llm_lab/training/dialogue_pilot.yaml`.
+Done when: the three files validate, a test per field fails an example that lacks it, and the command's output is in the commit body.
+LOC: about +40 non-test.
+
+- [ ] **T48.6** The split is assigned before writing, and checked
+Files: a new `llm_lab/training/splits.yaml`; `llm_lab/training/__main__.py`; a new `llm_lab/training/split_check.py`; tests under
+`tests/unit/llm_lab/training/`.
+Deps: T48.5
+Spec: plan section 3.
+- `splits.yaml` assigns every world in `llm_lab/training/worlds.yaml` and every line group (matrix group id) to exactly one split. Train: Greywick,
+  Karrow, Thornmere. Validation and test worlds are named but empty until written. The demo world is listed as `never_train`.
+- `python -m llm_lab.training check-split FILE...` fails when an example's world or line group sits in another split than
+  `splits.yaml` says, when a line group spans two splits, or when an example uses the demo world.
+RED anchor: the new test file fails at import today.
+Validation: `pytest tests/unit/llm_lab -q`; `python -m llm_lab.training check-split llm_lab/training/dialogue_matrix.yaml llm_lab/training/dialogue_ladders.yaml`.
+Done when: a test covers each failure, and both files pass.
+LOC: about +50 non-test.
 
 <!-- LOOP:QUEUE end -->
 
@@ -6116,7 +6227,7 @@ Each item names the date it is due and what it unblocks.
 | O13 | **Dashboard route audit** (DEC-348). After T30.4 (unused route deletion), confirm that no route needed by `server_ui/` was accidentally deleted. If yes, add a dashboard-only route to the admin port per DEC-330. | after T30.4 | dashboard completeness |
 | O14 | ~~**Calibration data artefacts** (DEC-336, D08-004). `evals/calibration/` is frozen (DEC-316), so T30.2a-c delete only the `evals/*.py` machinery. Delete by hand, with the loop stopped: `raw_labels.jsonl`, `raw_labels_negadv.jsonl`, `label_order_*`, `stratified_batches_negadv/`, `case_strata.yaml`, and any label prompt no surviving target reads. Keep `labels_v1.jsonl`. Also confirm T31.4a's `evals/ground_truth/` location.~~ **Done:** 2026-11-26. Deleted the raw/negadv labels, `label_order_*`, `stratified_batches_negadv/`, `case_strata.yaml` and `p04_grounded_responses.json`; kept `labels_v1.jsonl` and, by owner choice, `LABEL_PROMPT.md` / `OPUS_LABEL_PROMPT.md` as history. `evals/ground_truth/` confirmed (246+111+267 = 624, the in-scope part of labels_v1). | after T30.2c | the judged-layer rebuild being the only copy |
 | O15 | **LLM lab prompt capture:** in a checkout with `llm_lab/capture/` and Docker running, run `python -m llm_lab.capture --smoke` (3 cases), then `python -m llm_lab.capture`. It starts its own stack (project `npcsystem-lab`, ports 8002/8092), records the prompt of every eval case into `llm_lab/captures/<sha>.json`, and removes the stack. It uses no GPU and does not touch the dev or eval stack. Commit the file. Repeat after T44, which changes the dialogue prompt. Not a loop task: `llm_lab/` is not on the loop's branch. | when the smoke run passes; again after T44 | LLM lab model comparison |
-| O16 | **Small NPC model and engine-kept secrets:** follow `planning/LLM_TRAINING_PLAN.md` (DEC-410, ISSUE-510). The first step is approving the graph fields in its section 1. | after the v1 release | a 4 GB dialogue model |
+| O16 | **Small NPC model and engine-kept secrets:** follow `planning/LLM_TRAINING_PLAN.md` (DEC-410, ISSUE-510). Fields approved 2026-12-08 (DEC-411); the loop builds them in T48. Owner next: review the 40 ladders in `llm_lab/training/dialogue_ladders.yaml`. | after the v1 release | a 4 GB dialogue model |
 
 ### Waiting on owner (audit-2026-11)
 

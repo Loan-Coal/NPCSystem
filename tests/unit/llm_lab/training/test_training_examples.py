@@ -137,3 +137,18 @@ def test_no_pdf_is_built_when_a_check_fails(monkeypatch: pytest.MonkeyPatch, cap
 def test_targets_are_complete_json_outputs() -> None:
     fields = set(json.loads(_PILOT[0].target.model_dump_json()))
     assert fields == {"npc_response", "relation_deltas", "mood_update", "action", "facial_expression", "learned_facts"}
+
+
+def test_an_example_can_change_the_world_and_the_memories() -> None:
+    memory = {"content": "The roof fell last week.", "age": "recent"}
+    scene = to_scene(
+        _example("Aye.", epoch="plague", conditions=["fever_in_town"], memories=[memory]), _WORLDS
+    )
+    assert (scene.context["world"]["epoch"], scene.context["world"]["active_conditions"]) == ("plague", ["fever_in_town"])
+    assert [m["content"] for m in scene.context["npc"]["memories"]] == ["The roof fell last week."]
+
+
+def test_without_changes_the_world_and_memories_stay() -> None:
+    scene = to_scene(_example("Aye."), _WORLDS)
+    assert scene.context["world"]["epoch"] == "age_of_peace"
+    assert len(scene.context["npc"]["memories"]) == 1

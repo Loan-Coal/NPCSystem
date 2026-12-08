@@ -98,6 +98,7 @@ def main() -> int:
     worlds = load_worlds(_HERE / "worlds.yaml")
     documents = {
         "matrix_01": load_matrix(_HERE / "dialogue_matrix.yaml"),
+        "ladders_01": load_matrix(_HERE / "dialogue_ladders.yaml"),
         "pilot_01": load_examples(_HERE / "dialogue_pilot.yaml"),
     }
     examples = [example for group in documents.values() for example in group]

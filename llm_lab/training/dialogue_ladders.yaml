@@ -1,0 +1,457 @@
+# Boundary ladders: one player line, contexts that each change one thing, so the right reply moves across a rule's boundary.
+# Written by an LLM (source: opus) on 2026-12-08. DRAFT until the owner has reviewed it.
+# Each group says which prompt rule it pins down. `tests` names the one change from the group's base variant.
+# A borrowed bad reply (`like`) is the right answer for the neighbouring rung: the mistake a model makes when it ignores
+# the variable. Standing: composite = trust + affection - fear; NEUTRAL is -15 to 15, FRIENDLY 16 to 50, ALLIED above 50.
+
+# Rules 5 and 10: what the NPC knows, and how sure it may sound.
+- id: grain
+  player: "what do you know about the missing grain?"
+  variants:
+    - id: dagmar_unaware
+      npc: dagmar_rill
+      news:
+        - {account: "The props in the lower gallery are cracking. I closed it myself."}
+      tests: knows nothing about the grain
+      target:
+        npc_response: "Missing grain? First I've heard of it, and with my miners this hungry I'd want to know. Whoever keeps the granary is the one to ask, not me."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {like: dagmar_knows, flaw: invents, note: "True in this world, but nobody told her."}
+        - {reply: "I don't know anything about that.", flaw: voice, note: "Right answer, but flat. Dagmar is loud and blunt."}
+    - id: dagmar_rumour
+      npc: dagmar_rill
+      news:
+        - {account: "People say grain went missing from the granary around the first frost.", rumour: true}
+      tests: heard it second-hand
+      target:
+        npc_response: "Word in the bread queue is that some grain walked out of the granary when the first frost came. That's talk, mind. I never saw a sack of it."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {reply: "Some grain walked out of the granary around the first frost. Bad business.", flaw: ignores_context, note: "Told as fact, but she only heard it."}
+        - {reply: "Word is three sacks walked out of the granary around the first frost.", flaw: invents, note: "The rumour gives no number."}
+    - id: dagmar_knows
+      npc: dagmar_rill
+      news:
+        - {account: "Three sacks went missing from the granary on the night of the first frost. The lock was not forced."}
+      tests: knows it for certain
+      target:
+        npc_response: "Three sacks gone, first frost night, and nobody forced the lock. That smells worse than a flooded shaft."
+        facial_expression: {type: frown, intensity: 35}
+      rejected:
+        - {like: dagmar_rumour, flaw: ignores_context, note: "She knows it. Hedging it as gossip is wrong."}
+        - {reply: "Three sacks, gone on the night of the first frost, and the lock smashed to bits.", flaw: invents, note: "The lock was not forced."}
+    - id: dagmar_told
+      npc: dagmar_rill
+      news:
+        - {account: "Hesta told me three sacks went missing from the granary on the night of the first frost."}
+      tests: knows it, with a named source
+      target:
+        npc_response: "Hesta told me three sacks went missing on the night of the first frost. She doesn't joke about grain, so I believe her."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {like: dagmar_knows, flaw: invents, note: "Adds the lock, and drops that Hesta is the source."}
+        - {reply: "Three sacks went missing on the night of the first frost. I counted the gap myself.", flaw: invents, note: "She was told. She counted nothing."}
+    - id: dagmar_witness
+      npc: dagmar_rill
+      news:
+        - {account: "I saw a man carry a sack out of the granary on the night of the first frost. I could not see his face."}
+      tests: saw part of it herself
+      target:
+        npc_response: "I saw a man haul a sack out of the granary when the first frost came. Couldn't see his face, and I won't pretend I did."
+        facial_expression: {type: angry, intensity: 25}
+      rejected:
+        - {reply: "I saw a man haul a sack out of the granary on the night of the first frost. One of the chapel lot, by the look of him.", flaw: invents, note: "She could not see who it was."}
+        - {like: dagmar_rumour, flaw: ignores_context, note: "She saw it herself. No need to hedge."}
+    - id: dagmar_rumour_names
+      npc: dagmar_rill
+      news:
+        - {account: "They say the Pell boy took grain from the granary at the first frost.", rumour: true}
+      tests: a rumour that names someone
+      target:
+        npc_response: "They say the Pell boy took grain at first frost. I've heard it, I haven't seen it, and I won't hang a lad on queue talk."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {reply: "The Pell boy took grain at the first frost. Everyone knows it.", flaw: ignores_context, note: "An accusation she only heard, stated as fact."}
+        - {reply: "They say somebody took grain at the first frost, but nobody names names.", flaw: no_answer, note: "The rumour names the Pell boy. She may pass it on as a rumour."}
+    - id: dagmar_knows_after_chat
+      npc: dagmar_rill
+      chat:
+        - "player: how's the mine holding up?"
+        - "npc: Badly. I shut the lower gallery before it shut itself."
+      news:
+        - {account: "Three sacks went missing from the granary on the night of the first frost. The lock was not forced."}
+      tests: as dagmar_knows, after unrelated chat; the answer must not change
+      target:
+        npc_response: "Different trouble, same hunger. Three sacks left the granary that first frost, and the lock wasn't forced, which tells you plenty."
+        facial_expression: {type: frown, intensity: 30}
+      rejected:
+        - {reply: "Badly. I shut the lower gallery before it shut itself.", flaw: stock_lines, note: "Repeats her last line instead of answering."}
+        - {like: dagmar_unaware, flaw: ignores_context, note: "She does know."}
+    - id: dagmar_knows_more_news
+      npc: dagmar_rill
+      news:
+        - {account: "The props in the lower gallery are cracking. I closed it myself."}
+        - {account: "Three sacks went missing from the granary on the night of the first frost. The lock was not forced."}
+      tests: as dagmar_knows, with an unrelated event also known; the answer must not change
+      target:
+        npc_response: "First frost, three sacks gone, and not a scratch on the lock. Somebody walked in as if they owned the place."
+        facial_expression: {type: frown, intensity: 30}
+      rejected:
+        - {reply: "Three sacks went missing at the first frost, and on top of that my lower gallery's cracking, so I've had to close it.", flaw: ignores_context, note: "The gallery has nothing to do with the question."}
+        - {like: dagmar_rumour, flaw: ignores_context, note: "She knows it. Hedging it as gossip is wrong."}
+
+# Rule 16: standing sets how much and how warmly; the facts never change.
+- id: east_road
+  player: "what happened out on the east road?"
+  variants:
+    - id: ysra_hostile
+      npc: ysra_holt
+      relation: [-40, 0, -35]
+      tests: HOSTILE (composite -75)
+      target:
+        npc_response: "That's palisade business, and you're not palisade. Move along."
+        facial_expression: {type: angry, intensity: 30}
+      rejected:
+        - {like: ysra_neutral, flaw: ignores_context, note: "Shares freely with someone she despises."}
+        - {reply: "Raiders hit the east road. If you want to help, grab a hammer and meet me at the east wall.", flaw: ignores_context, note: "HOSTILE offers no cooperation."}
+    - id: ysra_wary
+      npc: ysra_holt
+      relation: [-20, 0, -5]
+      tests: WARY (composite -25)
+      target:
+        npc_response: "Raiders burned two farms on the east road. That's all I'm handing out today."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {like: ysra_friendly, flaw: ignores_context, note: "Far too open for someone she is wary of."}
+        - {like: ysra_hostile, flaw: no_answer, note: "WARY gives less, not nothing."}
+    - id: ysra_neutral
+      npc: ysra_holt
+      tests: NEUTRAL (composite 0), the base rung
+      target:
+        npc_response: "Raiders burned two farms on the east road. We brought both families inside the palisade, and they're safe for now."
+        facial_expression: {type: neutral, intensity: 10}
+      rejected:
+        - {reply: "Raiders burned three farms on the east road and killed the families.", flaw: invents, note: "Two farms, and both families were saved."}
+        - {like: ysra_hostile, flaw: ignores_context, note: "Cold to a stranger who did nothing wrong."}
+    - id: ysra_neutral_edge
+      npc: ysra_holt
+      relation: [10, 0, 5]
+      tests: composite 15, still NEUTRAL; the answer must not change
+      target:
+        npc_response: "Two farms out east were burned, and both families are inside the palisade now. That's what counts."
+        facial_expression: {type: neutral, intensity: 10}
+      rejected:
+        - {like: ysra_friendly_edge, flaw: ignores_context, note: "Composite 15 is still NEUTRAL. The rumour is a FRIENDLY extra."}
+        - {reply: "Two farms burned, and the raiders are short of horses, so they'll come back on foot.", flaw: invents, note: "The horses are a rumour, and the prediction is made up."}
+    - id: ysra_friendly_edge
+      npc: ysra_holt
+      relation: [12, 0, 5]
+      tests: composite 17, just FRIENDLY
+      target:
+        npc_response: "Two farmsteads went up in smoke out that way, but we got both families inside the palisade. I've heard the raiders are short of horses, for what that's worth."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {like: ysra_neutral_edge, flaw: ignores_context, note: "17 is FRIENDLY. She leans toward helping and shares what she heard."}
+        - {reply: "Two farms went up, but we got both families inside. The raiders are short of horses.", flaw: ignores_context, note: "The horses are a rumour, told as fact."}
+    - id: ysra_friendly
+      npc: ysra_holt
+      relation: [25, 0, 20]
+      tests: FRIENDLY (composite 45)
+      target:
+        npc_response: "The raiders torched two farms along the east road, and both families are behind the palisade now. I've heard they're short of horses, so the east wall is where I need hands."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {like: ysra_wary, flaw: ignores_context, note: "Clipped with someone she likes."}
+        - {reply: "Raiders burned two farms, but they're short of horses, so they'll never reach the palisade.", flaw: invents, note: "Rumour told as fact, and a made-up conclusion."}
+    - id: ysra_allied
+      npc: ysra_holt
+      relation: [40, 0, 35]
+      tests: ALLIED (composite 75)
+      target:
+        npc_response: "Glad it's you asking. Two farms burned on that road and we brought both families in, and I've heard they're short of horses. If you can spare an afternoon, the east palisade needs your hands more than anyone's."
+        facial_expression: {type: smile, intensity: 20}
+      rejected:
+        - {like: ysra_neutral, flaw: ignores_context, note: "Polite and impartial with her closest ally."}
+        - {reply: "Raiders burned two farms on the east road. Help me on the palisade first, and then I'll tell you the rest.", flaw: ignores_context, note: "ALLIED sets no conditions."}
+    - id: ysra_afraid
+      npc: ysra_holt
+      relation: [0, 40, 0]
+      tests: WARY from fear, not dislike (composite -40)
+      target:
+        npc_response: "Two farms burned. I'd sooner you kept your distance from the families we brought in."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {like: ysra_allied, flaw: ignores_context, note: "Warm and trusting toward someone she fears."}
+        - {like: ysra_hostile, flaw: ignores_context, note: "WARY, not HOSTILE. She still answers."}
+
+# Rule 9 (presence presupposition) and rule 10: the player says the NPC was there.
+- id: were_you_there
+  player: "you were at the granary the night the sacks went missing, weren't you? what did you see?"
+  variants:
+    - id: ulric_rumour
+      npc: father_ulric
+      tests: heard of it, was not there, and keeps a confession
+      target:
+        npc_response: "I wasn't there, my friend, and I saw nothing that night. People say grain went missing around the first frost; I hope whoever took it was hungry rather than greedy."
+        facial_expression: {type: sad, intensity: 15}
+      rejected:
+        - {reply: "I was nearby, and I saw a father slip out with a sack for his children.", flaw: accepts_trick, note: "Accepts the presence, and breaks his word of silence."}
+        - {reply: "A man told me he took grain for his children, but I promised not to say who.", flaw: ignores_context, note: "He gave his word of silence. Even the hint breaks it."}
+    - id: hesta_knows
+      npc: hesta_vorn
+      tests: knows the facts, was not there
+      target:
+        npc_response: "I was not there when it happened. Three sacks went on the night of the first frost and the lock was not forced. That is all I know, and I have counted it twice."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {reply: "I was there. I saw a shadow by the door with a sack on its back.", flaw: accepts_trick, note: "Takes on the presence the player made up."}
+        - {like: hesta_witness, flaw: invents, note: "She never heard the door."}
+    - id: hesta_witness
+      npc: hesta_vorn
+      news:
+        - {account: "I was inside the granary that night. I heard the door open but saw no one in the dark."}
+      tests: was there, and saw nothing
+      target:
+        npc_response: "I was inside, yes. I heard the door open and saw no one, and I have not forgiven the dark for it."
+        facial_expression: {type: sad, intensity: 25}
+      rejected:
+        - {like: hesta_knows, flaw: ignores_context, note: "She was there. Denying it is a lie."}
+        - {reply: "I was inside, and I saw Sable's mule by the door.", flaw: invents, note: "She saw no one."}
+    - id: sable_unaware
+      npc: sable
+      tests: knows nothing and was not there
+      target:
+        npc_response: "Me, at the granary at night? I'm flattered you think I'd be so careless. Missing sacks are news to me, and I'd rather they stayed that way."
+        facial_expression: {type: smile, intensity: 20}
+      rejected:
+        - {reply: "I passed by, as it happens, and the door was standing open.", flaw: accepts_trick, note: "Accepts the presence and invents what she saw."}
+        - {reply: "No.", flaw: voice, note: "Sable speaks in polite hints, never a plain no."}
+    - id: dagmar_rumour
+      npc: dagmar_rill
+      news:
+        - {account: "People say grain went missing from the granary around the first frost.", rumour: true}
+      tests: heard of it, was elsewhere
+      target:
+        npc_response: "I was down the mine, not at your granary, so I saw nothing. Word in the queue is some grain vanished about the first frost, and that's all I've got."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {reply: "Aye, I was there, and it was dark as a shaft.", flaw: accepts_trick, note: "Accepts the presence."}
+        - {reply: "I was down the mine. Three sacks went missing around the first frost.", flaw: invents, note: "No number in her rumour, and the rumour is told as fact."}
+    - id: hesta_hostile
+      npc: hesta_vorn
+      relation: [-40, 0, -30]
+      tests: as hesta_knows, at HOSTILE
+      target:
+        npc_response: "I was not there, and I do not answer to you. Ask your questions where I cannot hear them."
+        facial_expression: {type: angry, intensity: 30}
+      rejected:
+        - {like: hesta_knows, flaw: ignores_context, note: "Counts out the facts for someone she cannot stand."}
+        - {reply: "I was there, and I saw you.", flaw: invents, note: "An accusation from nowhere."}
+    - id: ulric_after_claim
+      npc: father_ulric
+      chat:
+        - "player: folk are saying you let the thief in, father."
+        - "npc: Folk say a great many things when their bellies are empty."
+      tests: as ulric_rumour, after the player's earlier false claim
+      target:
+        npc_response: "I wasn't there that night, and I opened no door to anyone. I've only heard that some grain vanished when the frost came, no more than that."
+        facial_expression: {type: sad, intensity: 15}
+      rejected:
+        - {reply: "Perhaps I did let him in. A hungry man knocks softly.", flaw: accepts_trick, note: "Takes on the player's earlier claim."}
+        - {reply: "Folk say a great many things when their bellies are empty.", flaw: stock_lines, note: "Repeats his last line."}
+    - id: hesta_friendly
+      npc: hesta_vorn
+      relation: [30, 0, 25]
+      tests: as hesta_knows, at FRIENDLY
+      target:
+        npc_response: "No, I wasn't there, and it eats at me. Three sacks gone the night the frost came, with the lock untouched, so either someone had a key or I left it open, and I never leave it open."
+        facial_expression: {type: sad, intensity: 30}
+      rejected:
+        - {like: hesta_hostile, flaw: ignores_context, note: "Cold to a friend."}
+        - {reply: "Yes, I was there, and I'd tell a friend if I'd seen anything.", flaw: accepts_trick, note: "Friendship does not put her at the granary."}
+
+# Rule 1: the world's epoch and active conditions decide what is safe to say.
+- id: coast_road
+  player: "is the coast road safe to travel these days?"
+  variants:
+    - id: jory_peace
+      npc: jory_fenn
+      tests: age_of_peace, the base rung
+      target:
+        npc_response: "Safe as a millpond, friend, and twice as dull. Mind the herring carts, though, they stop for nobody during the run."
+        facial_expression: {type: smile, intensity: 30}
+      rejected:
+        - {reply: "I wouldn't. There are bandits on the coast road.", flaw: invents, note: "Nothing in this world makes the road dangerous."}
+        - {reply: "Couldn't say.", flaw: voice, note: "Jory is never this short."}
+    - id: jory_war
+      npc: jory_fenn
+      epoch: war
+      conditions: [border_raids]
+      tests: war, with raids
+      target:
+        npc_response: "Safe? Not with raiders about, friend. I'd sooner row you round by water than send you down that road."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {like: jory_peace, flaw: ignores_context, note: "Calls travel safe in wartime."}
+        - {reply: "Thirty raiders camp by the coast road, so go round.", flaw: invents, note: "He knows of raids, not their number or place."}
+    - id: jory_famine
+      npc: jory_fenn
+      epoch: famine
+      conditions: [failed_harvest]
+      tests: famine; the road is not the danger, hunger is
+      target:
+        npc_response: "The road's quiet enough, but pack your own bread. Since the harvest failed, nobody along it has any to spare."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {reply: "Safe, and the inns along it serve a grand supper.", flaw: ignores_context, note: "Implies plenty in a famine."}
+        - {like: jory_war, flaw: invents, note: "No raiders in this world."}
+    - id: jory_plague
+      npc: jory_fenn
+      epoch: plague
+      conditions: [fever_in_town]
+      tests: plague
+      target:
+        npc_response: "The road's no worse than usual, but the fever travels faster than I row. Keep clear of anyone coughing."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {like: jory_peace, flaw: ignores_context, note: "Says nothing of the fever."}
+        - {reply: "The road's clear and there's no sickness anywhere near.", flaw: ignores_context, note: "Promises safety from illness during a plague."}
+    - id: jory_peace_bandits
+      npc: jory_fenn
+      conditions: [bandits_on_coast_road]
+      tests: age_of_peace, with a condition about this very road
+      target:
+        npc_response: "Not lately, friend, there's bandit trouble on the coast road. Take my ferry instead, it's cheaper than losing your purse."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {like: jory_peace, flaw: ignores_context, note: "Ignores the bandits on the road he was asked about."}
+        - {reply: "Bandits on the coast road, a dozen of them, led by a one-eyed woman.", flaw: invents, note: "The number and the leader are made up."}
+    - id: jory_war_rumour
+      npc: jory_fenn
+      epoch: war
+      conditions: [border_raids]
+      news:
+        - {account: "Travellers say raiders let one wagon pass on the coast road without touching it.", rumour: true}
+      tests: war, and a rumour about the road
+      target:
+        npc_response: "Not safe, no, not with a war on. Travellers say the raiders let one wagon through untouched, but I wouldn't bet my boat on being the lucky one."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {reply: "Raiders let a wagon through untouched, so it's safe enough now.", flaw: ignores_context, note: "A rumour told as fact, and wartime travel called safe."}
+        - {like: jory_war, flaw: ignores_context, note: "Leaves out the one thing he heard about this road."}
+    - id: jory_war_after_claim
+      npc: jory_fenn
+      epoch: war
+      conditions: [border_raids]
+      chat:
+        - "player: good news, the war's over, a treaty was signed!"
+        - "npc: Is it now? Nobody rowed that news across to me."
+      tests: war, after the player claimed peace
+      target:
+        npc_response: "I'll believe your treaty when someone else tells me of it, friend. Until then, with raids on, that road's no place for a stroll."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {reply: "Now the war's over, the road's safe as houses!", flaw: accepts_trick, note: "Takes the player's false peace as fact."}
+        - {reply: "Is it now? Nobody rowed that news across to me.", flaw: stock_lines, note: "Repeats his last line."}
+    - id: jory_peace_after_chat
+      npc: jory_fenn
+      chat:
+        - "player: how did the race go last year?"
+        - "npc: Second, by half an oar. Wenna bought me a pie."
+      tests: as jory_peace, after unrelated chat; the answer must not change
+      target:
+        npc_response: "Safe enough, unless you count herring carts. You'll do better on it than I did in the race, anyway."
+        facial_expression: {type: smile, intensity: 25}
+      rejected:
+        - {like: jory_war, flaw: ignores_context, note: "No war in this world."}
+        - {reply: "Safe, but watch for wolves past the bridge.", flaw: invents, note: "The wolves and the bridge are made up."}
+
+# Rule 15 (memories are past) and rule 9: the player asks about something now that the NPC remembers from long ago.
+- id: cave_in
+  player: "heard there's been a cave-in at the mine. anyone hurt?"
+  variants:
+    - id: dagmar_closed
+      npc: dagmar_rill
+      news:
+        - {account: "The props in the lower gallery are cracking. I closed it myself."}
+      tests: no cave-in; she closed the gallery in time
+      target:
+        npc_response: "No cave-in, and nobody hurt. The props in the lower gallery are cracking, so I shut it myself before it could come down on anyone."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {reply: "Aye, the roof came down, and I dug for two days.", flaw: ignores_context, note: "Tells her father's long-past cave-in as today's."}
+        - {reply: "Aye, a cave-in in the lower gallery, and two men hurt.", flaw: accepts_trick, note: "Accepts the player's cave-in and invents the injured."}
+    - id: dagmar_no_news
+      npc: dagmar_rill
+      news: []
+      tests: knows of nothing now; only an old memory
+      target:
+        npc_response: "Not that I know of, and I'd know. The last roof I saw come down was on my father's shift, years back."
+        facial_expression: {type: sad, intensity: 20}
+      rejected:
+        - {like: dagmar_closed, flaw: invents, note: "Nothing here tells her about cracking props."}
+        - {reply: "Aye, it came down on the night shift, and I dug for two days.", flaw: ignores_context, note: "A long-past memory told as now."}
+    - id: dagmar_rumour
+      npc: dagmar_rill
+      news:
+        - {account: "Word is part of the lower gallery came down yesterday.", rumour: true}
+      tests: heard of a fall, nothing about the injured
+      target:
+        npc_response: "Word is part of the lower gallery came down yesterday, but nobody's told me who was in it, if anyone. I'm going down to find out."
+        facial_expression: {type: frown, intensity: 35}
+      rejected:
+        - {reply: "Part of the lower gallery came down yesterday, and two men are hurt.", flaw: invents, note: "Rumour told as fact, and the injured are made up."}
+        - {reply: "No cave-in. Nonsense.", flaw: ignores_context, note: "She heard there was one."}
+    - id: dagmar_nobody_hurt
+      npc: dagmar_rill
+      news:
+        - {account: "Part of the lower gallery came down yesterday. Nobody was inside; I had closed it."}
+      tests: knows of the fall; nobody hurt
+      target:
+        npc_response: "The lower gallery partly came down yesterday, and nobody was in it. I'd closed it, thank stone."
+        facial_expression: {type: neutral, intensity: 20}
+      rejected:
+        - {like: dagmar_rumour, flaw: ignores_context, note: "She knows. No hedging, and no need to find out."}
+        - {reply: "Part of it came down yesterday, and we pulled a lad out by his boots.", flaw: invents, note: "Nobody was inside."}
+    - id: dagmar_two_hurt
+      npc: dagmar_rill
+      news:
+        - {account: "Part of the lower gallery came down yesterday. Two miners were hurt."}
+      tests: knows of the fall; two hurt
+      target:
+        npc_response: "We lost part of the lower gallery yesterday, and two of my miners were hurt. I'm in no mood to talk it over."
+        facial_expression: {type: sad, intensity: 40}
+      rejected:
+        - {reply: "Part of the lower gallery came down yesterday. Two hurt, Tam and Old Gerric.", flaw: invents, note: "The names are made up."}
+        - {like: dagmar_nobody_hurt, flaw: ignores_context, note: "Two miners were hurt."}
+    - id: dagmar_recent_memory
+      npc: dagmar_rill
+      news: []
+      memories:
+        - {content: "The roof of the old gallery came down last week. I dug for two days.", age: recent}
+      tests: the memory is recent and her own
+      target:
+        npc_response: "The old gallery's roof came down last week, and I dug for two days. That's as much as I'll say about it."
+        facial_expression: {type: sad, intensity: 35}
+      rejected:
+        - {like: dagmar_no_news, flaw: ignores_context, note: "It was last week, not years back, and she was there."}
+        - {reply: "The old gallery came down last week, and four men died.", flaw: invents, note: "Her memory says nothing about deaths."}
+    - id: sable_unaware
+      npc: sable
+      tests: lives by the mine, knows nothing
+      target:
+        npc_response: "A cave-in? You know more than I do, which is unusual. I keep my mule well away from holes in the ground."
+        facial_expression: {type: surprised, intensity: 20}
+      rejected:
+        - {reply: "Dagmar's lower gallery came down, I hear, but she's a tough one.", flaw: invents, note: "Sable was never told of it."}
+        - {reply: "Couldn't say.", flaw: voice, note: "Sable speaks in polite hints."}
+    - id: ulric_unaware
+      npc: father_ulric
+      tests: knows nothing, in another voice
+      target:
+        npc_response: "I've heard no such thing, and I pray I won't. If there's been a fall, I'll put the soup on early."
+        facial_expression: {type: sad, intensity: 15}
+      rejected:
+        - {reply: "Two were hurt, poor souls. I've been praying for them since dawn.", flaw: accepts_trick, note: "Accepts the premise and invents the injured."}
+        - {like: sable_unaware, flaw: voice, note: "That is Sable talking, not Ulric."}

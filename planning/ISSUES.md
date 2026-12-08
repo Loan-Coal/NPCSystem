@@ -679,3 +679,28 @@ of wall-clock time, or mark it serial and widen the margin.
 **Description:** Secret nodes are withheld from the dialogue prompt, but memories, beliefs, goals and known events are sent whatever the player's standing. Mira's secret is that she hid a deserter, and her memory "I hid him in the cellar for a week" goes into the prompt for any player. The model can be talked into telling it. The NPC also cannot hint at a secret, because it never learns that it has one.
 **Why deferred:** it changes the graph schema and the prompt context, and the owner scheduled it after the v1 release (DEC-410).
 **To fix:** section 1 of `planning/LLM_TRAINING_PLAN.md`: the engine withholds a fact below its required standing and sends only a safe topic and what blocks it.
+
+## ISSUE-511: `GET /v1/npc/{id}/emotion` answers 200 with a made-up neutral emotion for an unknown NPC
+**Found:** 2026-12-08, while bringing up engine-v0.1.0 for the Unity game
+**Severity:** P2 (annoying)
+**Where:** the emotion route under `src/npc_engine/api/routes/`
+**Description:** An unknown `npc_id` returns 200 and a neutral emotion instead of 404, so a client with a typo in an id never finds out.
+**Why deferred:** found by the Unity thread; not part of the loop-readiness work.
+**To fix:** return 404 with the error envelope when the NPC does not exist, and add a route test.
+
+## ISSUE-512: The contract lists only 422 for `/v1/dialogue`, but an LLM failure answers 503
+**Found:** 2026-12-08, while bringing up engine-v0.1.0 for the Unity game
+**Severity:** P2 (annoying)
+**Where:** `contracts/openapi_v1.json`; the dialogue route's `responses`
+**Description:** The real LLM failure is a 503 with the error envelope and `llm_*` codes. Generated clients (the Unity C# client) cannot see it.
+**Why deferred:** found by the Unity thread; a contract change.
+**To fix:** declare the 503 response with the error envelope on the dialogue routes, then run `check_api_contract.py --update` and `make generate-openapi`.
+
+## ISSUE-513: `DialogueResponse.audio_bytes` generates as a binary stream in C#
+**Found:** 2026-12-08, while bringing up engine-v0.1.0 for the Unity game
+**Severity:** P3 (nice-to-fix)
+**Where:** `DialogueResponse.audio_bytes` in `src/npc_engine/engines/dialogue/dialogue_models.py`; `contracts/openapi_v1.json`
+**Description:** The field is null today. Once audio is real, a JSON body will not deserialize into the generated `Stream` type.
+**Why deferred:** no audio is sent yet.
+**To fix:** declare it as a base64 string (`format: byte`) or move audio to its own route, and regenerate the contract.
+

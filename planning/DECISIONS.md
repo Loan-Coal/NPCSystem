@@ -10045,3 +10045,38 @@ spice whose `value` is 120. Prices are a balance choice for the owner.
 
 **Rejected.** *Letting the model see secrets and training it to keep them*: a player can trick it. *A random split*: near copies of one
 scene would be in both training and test.
+
+## DEC-411: Facts carry `share_at` and `topic`; the dataset is written as boundary ladders
+**Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner approved the fields and the ladder method; the two defaults below are not yet confirmed by the owner) · **Follows:** DEC-410 · **Tasks:** T48 · **Issue:** ISSUE-510
+
+**Decision.**
+- Secrets, memories, beliefs, goals and the `KNOWS_ABOUT` edge get optional `share_at` (a `Standing`) and `topic` (a label safe to
+  show). One filter at the end of context assembly drops what the player's standing has not reached (T48.1-T48.3).
+- *Default, unconfirmed:* an empty `share_at` means anyone, except on `Secret`, where it means never, so secrets stay withheld as today.
+- *Default, unconfirmed:* a known event carries `share_at` on the `KNOWS_ABOUT` edge, because how freely one NPC tells an event
+  depends on that NPC, not on the event.
+- `Standing` stays in `engines/`: the engine passes the bands the player has reached on `SystemStateContext`, so `retrieval/` never
+  compares bands.
+- **Dataset method.** Examples are written as boundary ladders: one player line, several contexts that each change one variable
+  across a prompt rule's boundary, plus contexts where an irrelevant field changes and the reply must not. A borrowed bad reply is
+  the right reply for the neighbouring rung. The first 40 are in `llm_lab/training/dialogue_ladders.yaml` for the owner's review;
+  growing them to thousands happens in interactive sessions, not in the loop.
+
+**Rejected.** *Varied scenes without a controlled change*: the model cannot learn where a rule flips. *Fact withholding taught to the
+model by standing*: the engine keeps secrets (DEC-410), so ladders vary tone by standing, never which facts the model may see.
+
+## DEC-412: The slow gate runs only every 8 landings, and each group has one live check
+**Date:** 2026-12-08 · **Status:** ✅ ACCEPTED (owner) · **Amends:** DEC-372 · **Tasks:** T45.15, T47.3
+
+**Context.** Almost every T45 and T47 task drove the eval stack, so each ran alone, and each forced a slow gate (T2) before it.
+Three workers then ran one task at a time.
+
+**Decision.**
+- A task writes its integration tests but does not run them on the eval stack. One live-check task per group (T45.15, T47.3) runs
+  them all once on a fresh stack. Tasks whose whole point is a live proof (T46.4 to T46.6) stay live.
+- T2 runs every `T2_EVERY` (8) landings and at the end of the night, never because an exclusive task is next. An exclusive task
+  still waits until no T2 is running.
+
+**Accepted gaps.** A product bug that only the integration tests catch is found at the group check or the next T2, not in the task
+that caused it.
+

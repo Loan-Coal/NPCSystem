@@ -51,6 +51,12 @@ This changes the graph schema, so the exact fields need the owner's approval bef
 **One example** is the context, the chat so far, the player's line, the complete good output, and two or three bad replies.
 `dialogue_matrix.yaml` (branch `llm-lab-pilot`) holds the first 24, not yet reviewed.
 
+**Boundary ladders** (DEC-411, agreed 2026-12-08). The goal is to train the prompt's rules into the model, so each rule's
+boundary must be visible in the data. A player line gets 6 to 8 contexts that each change one variable across a rule's boundary
+(rumour, told, witness; NEUTRAL at 15, FRIENDLY at 16; peace, war, famine, plague), plus one or two where an irrelevant field
+changes and the reply must not. A borrowed bad reply is the right reply of the neighbouring rung. The first 40 are in
+`llm_lab/training/dialogue_ladders.yaml`; after the owner's review, sessions (not the loop) grow them.
+
 **Size:** about 100 player lines with 10 to 20 contexts each. Start with 30 lines and 10 contexts, and grow only while it helps (section 5).
 
 **What varies:** the NPC and voice, relationship, knowledge (none, rumour, witness), stock and price, withheld topics, and world state.

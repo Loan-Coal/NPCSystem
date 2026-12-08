@@ -100,6 +100,9 @@ class Example(_Strict):
     trade: Trade | None = None
     quest: Quest | None = None
     news: list[News] | None = None  # replaces what the NPC knows; None keeps the world's version
+    memories: list[Memory] | None = None  # replaces the NPC's memories; None keeps the world's
+    epoch: Literal["age_of_peace", "war", "famine", "plague"] | None = None  # None keeps the world's
+    conditions: list[str] | None = None  # None keeps the world's
     target: DialogueGeneration
     rejected: list[Rejected] = []
 
@@ -150,7 +153,7 @@ def to_scene(example: Example, worlds: dict[str, World]) -> Scene:
             {"archetype": world.npcs[n].archetype, "faction": "neutral", "id": n, "name": world.npcs[n].name}
             for n in world.npcs[example.npc].nearby
         ],
-        "npc": _mind(example.npc, world.npcs[example.npc]),
+        "npc": _mind(example.npc, _npc(example, world)),
         "npc_known_events": [
             {"distorted_summary": news.account, "knowledge_state": "rumor" if news.rumour else "knows"}
             for news in known
@@ -167,7 +170,8 @@ def to_scene(example: Example, worlds: dict[str, World]) -> Scene:
         ],
         "system_state": _system_state(example),
         "world": {
-            "active_conditions": world.conditions, "day": 1, "epoch": world.epoch, "faction_standings": {},
+            "active_conditions": world.conditions if example.conditions is None else example.conditions, "day": 1,
+            "epoch": example.epoch or world.epoch, "faction_standings": {},
             "game_time_seconds": 2, "id": "world", "max_event_severity": 30, "quest_generation_rate": 0.5,
             "season": "spring", "tick_id": 2, "time_of_day": "morning", "weather": "clear", "year": 1,
         },
@@ -177,6 +181,11 @@ def to_scene(example: Example, worlds: dict[str, World]) -> Scene:
     return Scene(
         key=example.id, npc_id=example.npc, player_id=_PLAYER, player_message=example.player, context=context
     )
+
+
+def _npc(example: Example, world: World) -> Npc:
+    npc = world.npcs[example.npc]
+    return npc if example.memories is None else npc.model_copy(update={"memories": example.memories})
 
 
 def _mind(npc_id: str, npc: Npc) -> dict[str, Any]:
