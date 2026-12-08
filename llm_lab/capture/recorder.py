@@ -13,8 +13,12 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 
+import yaml
+
+_DIALOGUE_CONFIG = Path(__file__).resolve().parents[2] / "src/npc_engine/engines/dialogue/llm_config.yaml"
 _FIXED_REPLY = json.dumps({
     "npc_response": "Hm.",
     "relation_deltas": {"trust": 0, "fear": 0, "affection": 0},
@@ -70,12 +74,14 @@ def serve(recorder: Recorder, port: int) -> Iterator[int]:
         The port in use.
     """
 
+    model = yaml.safe_load(_DIALOGUE_CONFIG.read_text(encoding="utf-8"))["llm"]["model"]
+
     class Handler(BaseHTTPRequestHandler):
         """Speaks the two Ollama routes the engine uses."""
 
         def do_GET(self) -> None:  # noqa: N802  (name set by http.server)
-            """Answer the engine's health check."""
-            self._send(200, {"models": []})
+            """Answer the engine's health check, which needs its model to be installed."""
+            self._send(200, {"models": [{"name": model}]})
 
         def do_POST(self) -> None:  # noqa: N802  (name set by http.server)
             """Record a generation request."""
