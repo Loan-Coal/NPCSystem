@@ -30,9 +30,9 @@ def _base_settings() -> dict:
     }
 
 
-def test_keep_alive_defaults_to_thirty_minutes() -> None:
-    """The shipped default spans a play session without pinning VRAM overnight."""
-    assert Settings(**_base_settings()).OLLAMA_KEEP_ALIVE == "30m"
+def test_keep_alive_defaults_to_two_minutes() -> None:
+    """The shipped default frees a shared GPU soon after the last request (DEC-376)."""
+    assert Settings(**_base_settings()).OLLAMA_KEEP_ALIVE == "2m"
 
 
 def test_keep_alive_accepts_a_negative_duration_meaning_forever() -> None:

@@ -336,6 +336,8 @@ touching the loop. When copying a fixed script into the rig, copy it **after** a
   exclusive task that drives the eval stack (`STACK=1` in `roadmap_cursor.py --ready`) waits for it (next poll); a
   ledger-only exclusive task takes no lock (DEC-377); the live demo waits up to `GPU_LOCK_WAIT_SECS`, then skips. The holder
   unloads Ollama's models before releasing. `cat "$LOCALAPPDATA/hackathons/gpu.lock/owner"` shows who holds it.
+  For GPU work by hand, use `bash scripts/gpu_run.sh --owner <name> -- <command>`: it waits for the lock, and unloads and releases
+  however the command ends. Not inside a loop task, where the loop already holds the lock.
 - **Claude usage:** both loops use one account; on a limit this loop sleeps until the reset the message names.
 - **Never** touch the `npc-engine-release` worktree during a night: the worktree guard stops the loop.
 

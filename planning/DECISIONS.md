@@ -9711,6 +9711,15 @@ T10.1, 2026-09-18) was not recognised, so tasks were resumed and blocked instead
 **Not changed.** Docker services stay up as before (they hold no VRAM). The worktree guard still stops the night if
 `../npc-engine-release` changes during a task: the demo's night work never touches it.
 
+**Amended 2026-12-08** (owner).
+- Every GPU user takes `gpu.lock`, including interactive sessions and the Unity morning live pass. Work started by hand goes through
+  gpu-run: `scripts/gpu_run.sh` here, a PowerShell version in NpcDemoUnity.
+- Releasing the lock always unloads Ollama's models.
+- The default `OLLAMA_KEEP_ALIVE` is 2m instead of 30m, so a forgotten model frees the GPU by itself. The cost: a player who pauses
+  longer than that waits for a reload (about 10 s) on the next line. A game with the GPU to itself should raise it.
+- GPU tests wait for the lock instead of polling free VRAM.
+- This loop keeps `--workers 3`.
+
 ---
 
 ## DEC-377: Only an eval-stack task takes the GPU lock

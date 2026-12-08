@@ -86,7 +86,7 @@ outside dev. It exists so dev still boots with a usable (if starved) budget rath
 a negative one.
 """
 
-DEFAULT_OLLAMA_KEEP_ALIVE = "30m"
+DEFAULT_OLLAMA_KEEP_ALIVE = "2m"
 """Shipped model-residency window, and the OllamaAdapter constructor default.
 
 Named here rather than repeated as a literal in the adapter so the two cannot drift.
@@ -165,9 +165,8 @@ class Settings(BaseSettings):
     #
     # Measured 2026-09-07 on qwen2.5:7b / 12 GB: a cold load costs 10.3s against a
     # 3.49-4.18s warm structured dialogue turn, so an eviction roughly triples the turn a
-    # player actually waits on. Nothing sent keep_alive before this setting existed, so
-    # Ollama's own 5-minute default evicted the model on every pause longer than that.
-    # 30m spans a play session without holding VRAM overnight.
+    # player actually waits on. The default is still short (DEC-376): the GPU is shared, and a
+    # forgotten model must free it. Raise it, e.g. to 30m, where the game has the GPU to itself.
     #
     # This extends the idle timer; it does NOT reserve memory. Co-residency was measured
     # the same day: qwen2.5:14b (10.24 GB) still evicts qwen2.5:7b (5.38 GB) on a 12 GB

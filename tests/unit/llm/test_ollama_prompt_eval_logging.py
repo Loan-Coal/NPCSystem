@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from npc_engine.config import DEFAULT_OLLAMA_KEEP_ALIVE
 from npc_engine.config import get_settings
 from npc_engine.engines.llm.ollama_adapter import OllamaAdapter
 from npc_engine.engines.llm.prompt_eval_log import PROMPT_EVAL_LOG_EVENT
@@ -239,7 +240,7 @@ async def test_the_record_carries_the_keep_alive_that_was_sent(
     adapter = _adapter(monkeypatch)
     await adapter.generate(prompt=_PROMPT_TEXT, max_tokens=64, temperature=0.5)
 
-    assert _only_prompt_eval(prompt_eval_records)[0].keep_alive == "30m"
+    assert _only_prompt_eval(prompt_eval_records)[0].keep_alive == DEFAULT_OLLAMA_KEEP_ALIVE
 
 
 @pytest.mark.asyncio
