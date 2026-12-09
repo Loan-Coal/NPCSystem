@@ -26,11 +26,10 @@ below until `roadmap_cursor.py --ready` prints `ALL_DONE`, and leaves a strong, 
 - **Engine 2.0: T45 to T47, the model improvements, and the owner's fine-tuned model serving dialogue.**
   - T45 to T47: actions, quests, the API docs and bargaining.
   - T48 to T51: the dataset format, the judge and the training tooling.
-  - Not in the fence yet: the dataset at scale (an interactive session, not the loop), the training nights
-    (O17 to O22), and a task that makes the fine-tuned model the engine's default (`llm_config.yaml` and
-    `tests/unit/evals/test_model_identity.py`) once it beats `qwen2.5:7b` on the judge.
-- **OPEN (owner):** tag names. T46.7 writes a 0.2.0 changelog and Unity's G0.4 waits for `engine-v0.2.0`.
-  Proposed: keep `engine-v0.2.0` as the tag after T47, and call the fine-tuned release `engine-v2.0.0`.
+  - Outside the fence: owner rows O17 to O22 (judge certification, the validation and test sets, baselines, SFT and DPO
+    nights). O22 ships: `llm_config.yaml` switches to the trained model.
+- **Tags (owner, 2026-12-09):** `engine-v0.2.0` after T47 (T46.7's changelog; Unity's G0.4 waits for it), and
+  `engine-v2.0.0` when O22 ships the fine-tuned model.
 
 ## LOC policy (DEC-379, replacing DEC-313 and DEC-320)
 
@@ -6545,7 +6544,7 @@ Each item names the date it is due and what it unblocks.
 | O19 | **Baselines:** bench `qwen3.5:4b`, `granite4.2:3b`, `ministral-3:3b` with the long and short prompts on validation. The base is the highest validation pass rate with the short prompt after O20's 100-example run; ties go to the smaller memory. Set `base` in `config.yaml`. | after O18 | O20 |
 | O20 | **SFT runs** on 100, 300, then 1,000 train examples (written in sessions). Stop growing when validation pass rate gains less than 3 points. | after O19 | O21 |
 | O21 | **On-policy DPO:** bench the best SFT model on the train split, `export-pairs`, DPO, bench validation. Keep DPO only if pass rate rises and the `refuse`+`hint` share does not grow by more than 5 points. Then the locked test, once. | after O20 | O22 |
-| O22 | **Ship:** switch `llm_config.yaml` to the trained model with `prompt.variant: short`, run the demo-world check, then delete the long prompt (rule 7). | after O21 | 4 GB dialogue model |
+| O22 | **Ship:** switch `llm_config.yaml` to the trained model with `prompt.variant: short`, run the demo-world check, then delete the long prompt (rule 7), then tag `engine-v2.0.0`. | after O21 | 4 GB dialogue model |
 
 ### Waiting on owner (audit-2026-11)
 
