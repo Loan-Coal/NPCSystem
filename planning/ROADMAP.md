@@ -20,6 +20,18 @@ below until `roadmap_cursor.py --ready` prints `ALL_DONE`, and leaves a strong, 
 **Inside the fence:** only work the loop can do unattended. **Outside it:** the owner's work, with dates
 (see "Owner work").
 
+## Milestones (owner, 2026-12-09)
+
+- **Engine 1.0: dialogue works.** Shipped as `engine-v0.1.0` (7d8940f1). The Unity MVP runs on it.
+- **Engine 2.0: T45 to T47, the model improvements, and the owner's fine-tuned model serving dialogue.**
+  - T45 to T47: actions, quests, the API docs and bargaining.
+  - T48 to T51: the dataset format, the judge and the training tooling.
+  - Not in the fence yet: the dataset at scale (an interactive session, not the loop), the training nights
+    (O17 to O22), and a task that makes the fine-tuned model the engine's default (`llm_config.yaml` and
+    `tests/unit/evals/test_model_identity.py`) once it beats `qwen2.5:7b` on the judge.
+- **OPEN (owner):** tag names. T46.7 writes a 0.2.0 changelog and Unity's G0.4 waits for `engine-v0.2.0`.
+  Proposed: keep `engine-v0.2.0` as the tag after T47, and call the fine-tuned release `engine-v2.0.0`.
+
 ## LOC policy (DEC-379, replacing DEC-313 and DEC-320)
 
 - **Growth is logged, not blocked.** A finished task lands whatever its LOC delta. The integrator writes the change
