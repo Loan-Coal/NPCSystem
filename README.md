@@ -1,149 +1,73 @@
 # NPC Engine
 
-A game backend service that gives non-player characters persistent knowledge, relationships, and emotional state — driving natural conversations and off-screen world simulation via Neo4j + local LLM.
+A game backend that gives non-player characters a memory: they remember the player, change how they feel about them, and pass on news (which gets distorted as it spreads), all running on a local LLM with no cloud API.
 
-## What's done
+## What it does
 
-| Area | Status |
-|---|---|
-| Graph layer (Character, Event, Location, WorldState nodes + edges) | ✅ |
-| Type registry (base_nodes/*.yaml, base_edges/*.yaml, extension fields, enum extensions) | ✅ |
-| Auth middleware (Bearer token, scope inheritance graph_admin ⊃ graph_write) | ✅ |
-| Idempotency (header-enforced, Neo4j-persisted) | ✅ |
-| Dialogue engine (context tiers A/B, LLM call, response parse, relation mutation) | ✅ |
-| Dialogue context cache (in-memory, TTL + graph-version invalidation) | ✅ |
-| LLM failure returns 503 (`llm_unavailable`, `llm_timeout`, `llm_invalid_output`, `llm_output_blocked`) | ✅ |
-| Gossip engine (deterministic distortion, KNOWS_ABOUT propagation) | ✅ |
-| Event engine (event pool, location scoping, awareness seeding) | ✅ |
-| Emotion engine (valence/arousal/label, decay, dialogue mood update) | ✅ |
-| Quest lifecycle (offer → accept → progress → evaluate → reward) | ✅ |
-| Embedding reconciler (UNION ALL label-filtered scan, is_active exclusion) | ✅ |
-| Scheduler (realtime + game_driven clock, tick lease) | ✅ |
-| Generic graph API (registry-driven, pagination, generic node/edge CRUD) | ✅ |
-| Schema introspection endpoint (`GET /v1/schema/registry`) | ✅ |
-| Eval harness (Layer 1+2 matchers, markdown report, `make eval`) | ✅ |
-| E2E scenario tests (transcript output, `make scenarios`) | ✅ |
-| Docs (ARCHITECTURE.md, DATA_MODELS.md, BUSINESS_REQUIREMENTS.md, RELEVANCE_WEIGHTS.md) | ✅ |
+- **Talks in character.** A game sends the player's line; the NPC answers using only what it knows, and its mood and relationship to the player update after every turn.
+- **Remembers.** Characters, places, events and who-knows-what live in a Neo4j knowledge graph, so a conversation today can depend on something that happened hours ago.
+- **Gossips.** When game time moves forward, news travels between NPCs, and each retelling can change the details.
+- **Keeps secrets.** An NPC only shares a fact once the player has earned enough trust; before that it hints or refuses.
+- **Plugs into any engine.** A plain HTTP + WebSocket API, described by an OpenAPI contract ([contracts/openapi.json](contracts/openapi.json)).
+- **Runs offline.** Dialogue comes from a local model (`qwen2.5:7b` through Ollama) on a single consumer GPU.
 
-## What's next
+## How it works
 
-**[planning/specs/BACKLOG.md](planning/specs/BACKLOG.md) indexes the open tasks** (one spec file each in
-[planning/specs/](planning/specs/); `planning/ROADMAP.md` was retired on 2026-12-09); open problems are in
-[planning/ISSUES.md](planning/ISSUES.md).
+```mermaid
+flowchart LR
+    Game["Game client<br/>(Unity, ...)"] -->|"POST /v1/dialogue"| API["FastAPI service"]
+    API --> Ctx["Build context:<br/>what this NPC knows,<br/>feels and may share"]
+    Ctx <--> Graph[("Neo4j<br/>knowledge graph")]
+    Ctx --> LLM["Local LLM<br/>(Ollama)"]
+    LLM --> Check["Parse and check<br/>the reply"]
+    Check -->|"save memory, mood,<br/>relationship"| Graph
+    Check -->|"reply + emotion<br/>+ relationship change"| Game
+```
 
-This section used to list seven items by hand. It is a pointer now because five of the
-seven had been delivered and nobody had come back to cross them off: prompts moved into
-versioned YAML under [prompts/](prompts/), `tone_judge` became a live LLM judge rather
-than a stub, and three of the remaining items cited a `proposals/` directory the repo no
-longer has. A hand-maintained roadmap in a README competes with the roadmap and loses
-(R4.6).
+For each turn the engine pulls the relevant slice of the graph (the NPC's memories, relationships, current mood, and what it is allowed to say), asks the LLM for a short reply, validates it, and writes the result back. If the model fails, the API returns a clear error code instead of a made-up line, and nothing is saved, so the game can simply retry. Background engines (gossip, events, emotions, daily routines) run when the game advances its clock. More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## How it fits
+
+- [NpcDemoUnity](https://github.com/Loan-Coal/NpcDemoUnity) is a Unity 6 game built on this engine's API.
+- [AssetLab](https://github.com/Loan-Coal/AssetLab) makes the 3D characters and props that game uses.
+
+## Results
+
+Small model comparison: 102 real dialogue prompts captured from the engine and replayed against four local models, one run each ([llm_lab/runs/compare/comparison.md](llm_lab/runs/compare/comparison.md)).
+
+| Model | Usable replies | Over 3 sentences | Typical / slow reply | Memory |
+|---|---|---|---|---|
+| qwen2.5:7b (current) | 102/102 | 32 | 3.7 / 5.3 s | 5.4 GB |
+| qwen3.5:4b | 102/102 | 1 | 5.5 / 6.0 s | 3.5 GB |
+| granite4.2:3b | 98/102 | 32 | 3.6 / 4.8 s | 3.3 GB |
+| ministral-3:3b | 99/102 | 79 | 3.6 / 4.5 s | 3.7 GB |
+
+"Usable" means valid JSON the engine accepts. These are checks code can make; reply *quality* is not scored yet, because no LLM judge has passed its calibration bar. For the same reason the project publishes no anti-hallucination rate: an earlier test set could not tell the engine apart from a fixed "I can't say" reply, so that claim was withdrawn ([planning/DECISIONS.md](planning/DECISIONS.md), DEC-250).
 
 ## Quick start
 
-```bash
-# Requirements: Python 3.14+, Neo4j 5, Ollama with qwen2.5:7b
+Needs Docker, Python 3.14+, [uv](https://docs.astral.sh/uv/), `make`, and [Ollama](https://ollama.com) running on the host.
 
-# On Windows, BEFORE cloning. Without it the checkout aborts with
-# "fatal: unable to checkout working tree" and leaves the tree incomplete:
-# some paths under planning/archive/ exceed the 260-character default.
+```bash
+# Windows only, before cloning: some paths are longer than 260 characters
 git config --global core.longpaths true
 
-cp .env.example .env   # .env is gitignored; only .env.example is tracked
+ollama pull qwen2.5:7b
+cp .env.example .env          # then set NEO4J_PASSWORD; the stack refuses the default
 uv sync --frozen --extra dev
 
-# NEO4J_PASSWORD must be set in .env — the stack refuses to start on a default
-# credential (R5.5). The app image is baked, not bind-mounted, so `make demo` rebuilds
-# it and verifies the running build SHA; use `make demo-stale` to skip that.
-docker compose up -d   # start Neo4j + API server
-make hello             # seed one NPC, send one turn, print reply (hello-world check)
-make chat NPC=<npc_id> # interactive REPL: type lines, get npc_response/emotion/relation_deltas
-
-# Run unit tests:
-make test
-
-# Run integration tests (needs the test compose override, DEC-232 — the base
-# compose alone does not publish bolt to the host):
-docker compose -f docker-compose.yml -f docker-compose.test.yml up -d neo4j
-NEO4J_URI=bolt://localhost:7687 NEO4J_USER=neo4j NEO4J_PASSWORD=password   make test-integration
-
-# Run eval cases (requires running server):
-make eval
+docker compose up -d           # Neo4j + the API on http://127.0.0.1:8000
+make hello                     # seed one NPC, send one line, print the reply
+make chat NPC=<npc_id>         # talk to an NPC in the terminal
+make test                      # unit tests
 ```
 
-## Upgrading image tags
+The API key the game must send is `API_KEY_SECRET` in your `.env`. Routes and fields: [contracts/openapi.json](contracts/openapi.json). More docs: [docs/overview.md](docs/overview.md).
 
-`Dockerfile` and `docker-compose.yml` pin exact patch tags (e.g. `python:3.14.10-slim`,
-`neo4j:5.26.34`). To move to a newer release: `docker pull python:3.14-slim` (or the new
-major) and note the patch version it resolves to, then edit the `FROM` line in `Dockerfile`
-and the `image:` line in `docker-compose.yml` to match, and run `docker compose build app`.
+## Status
 
-## Running the evals
+v0.1.0 released (2026-12-08, tag `engine-v0.1.0`; see [CHANGELOG.md](CHANGELOG.md) for what it covers and its known limits). Next: player actions and quests for 0.2.0, and a small fine-tuned NPC model that fits in 4 GB of GPU memory ([planning/LLM_TRAINING_PLAN.md](planning/LLM_TRAINING_PLAN.md)). Open tasks: [planning/specs/BACKLOG.md](planning/specs/BACKLOG.md).
 
-Eval cases marked `requires_world: demo` need the demo world loaded before they run.
+## License
 
-```bash
-make eval-stack-up          # build and start the isolated eval stack (port 8001)
-make eval-stack-seed        # seed the demo world into it (make demo-seed equivalent)
-make eval                   # run all eval cases against the eval stack
-# or run one case:
-python -m evals.runner --case <case_id> --base-url http://localhost:8001
-```
-
-## The anti-hallucination guarantee is not currently published
-
-Retired as a claim on 2026-09-02 (DEC-250). Measured on that date, through the same
-expectation set the engine is scored with and with both LLM judges live: a canned hedge that
-asserts nothing scores **37/37 = 1.000** on the adversarial battery, against the engine's
-0.8468 — and `tone_judge`, one of the four expectations injected into every guard case, has
-κ=0.8493 with a 95% CI of [−0.0100, 1.0000].
-
-The battery therefore does not distinguish the engine from a fixed string, and the judge
-licenses no publication. **No anti-hallucination rate is published anywhere, and none should be
-quoted.** The battery, the judges and the calibration are retained as regression tests — a
-smoke alarm, not a measuring instrument. The citation policy below still governs any number
-that is quoted.
-
-## Quoting eval metrics
-
-Any published rate or kappa in this file (guard rate, capability rate, per-scorer
-calibration kappa, ...) must carry a machine-checked citation immediately after it:
-
-```
-<value> of guard turns pass.
-<!-- metric gen_id="<gen_id>" field="guard_rate" value="<value>" n="<n>" -->
-```
-
-`field` is `adversarial_rate`, `anti_hallucination_rate`, `capability_rate`, or
-`kappa:<scorer>`.
-
-There is deliberately no `guard_rate`. It was retired by DEC-243: it aggregated two
-populations scored by different expectation sets — `case_adv_*`/`case_neg_*` on the YAML
-battery, `ah_demo_*` on `refusal_judge` and `anti_hallucination_grounded` — so one number
-meant two things. Measured on `k3_77688e7_regen1` the two sit 6.4 pp apart (0.8468 over
-n=111 against 0.9106 over n=123), and the easier battery was more than half the
-denominator. Cite the population you mean; a citation naming `guard_rate` fails the build.
-`tests/unit/evals/test_readme_numbers_are_sourced.py` resolves every citation against the
-committed artifact it names and fails the build on any mismatch — see
-`docs/SCORER_TRUST_POLICY.md` for what kappa licenses publication in the first place, and
-`docs/EVAL_METHODOLOGY.md` for what each metric measures and does not measure. Never quote
-a number here without one of these comments.
-
-## Key files
-
-| File | Purpose |
-|---|---|
-| [src/npc_engine/main.py](src/npc_engine/main.py) | FastAPI app entry point and lifespan |
-| [src/npc_engine/config.py](src/npc_engine/config.py) | All environment settings |
-| [src/npc_engine/engines/dialogue/](src/npc_engine/engines/dialogue/) | Dialogue orchestration, LLM pipeline |
-| [src/npc_engine/type_registry/](src/npc_engine/type_registry/) | Schema contracts and runtime registry |
-| [src/npc_engine/retrieval/](src/npc_engine/retrieval/) | Context assembly, cache, embedding reconciler |
-| [demo_game/fixtures/canned/](demo_game/fixtures/canned/) | Canned response YAML files (eval fixtures) |
-| [evals/](evals/) | Eval runner, matchers, cases, reports |
-| [e2e/scenarios/](e2e/scenarios/) | E2E story scenarios with transcript output |
-| [docs/overview.md](docs/overview.md) | Repo layout, stack, and where things live |
-| [docs/RELEVANCE_WEIGHTS.md](docs/RELEVANCE_WEIGHTS.md) | Relevance weight formula and examples |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Full architecture doc |
-| [planning/specs/BACKLOG.md](planning/specs/BACKLOG.md) | The open tasks (one spec file each in `planning/specs/`) |
-
-`make check-readme-paths` fails on any link in this file that points at nothing, so the
-table cannot drift back to a source layout the repo no longer has (R4.6).
+See [LICENSE](LICENSE).
