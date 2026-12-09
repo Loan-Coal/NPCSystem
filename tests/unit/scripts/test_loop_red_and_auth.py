@@ -26,12 +26,18 @@ pytestmark = pytest.mark.skipif(
 
 # The real preflight, up to its first stop. Only the worktree check and the model call are stubbed.
 # No test may reach the steps after the login probe, so the working-tree check stops the rest.
+# The branch name is stubbed too: the loop's own gate runs these tests in a detached pool worktree,
+# where the real preflight stops at "detached HEAD" before the working-tree check.
 _PREFLIGHT = r"""
 source scripts/expand_loop.sh
 COMPAT_POLL_SECS=1
 preflight_worktree() { :; }
 compat_gpu_lock_release() { :; }
-git() { if [ "$1" = status ]; then echo " M stub"; else command git "$@"; fi; }
+git() {
+  if [ "$1" = status ]; then echo " M stub"
+  elif [ "$1" = rev-parse ] && [ "$2" = --abbrev-ref ]; then echo test-branch
+  else command git "$@"; fi
+}
 claude() { echo "claude called" >> "$LOOP_STATE_DIR/claude-calls"; printf '%s' "$CLAUDE_SAYS"; }
 COMMIT_DIRTY=0; ALLOW_MAIN=1
 """
