@@ -1,5 +1,7 @@
 # NPCSystem — Engine Roadmap
 
+> **Retired 2026-12-09.** Tasks live in `planning/specs/` (one file per task; schema in `../Orchestrator/docs/SPEC_SCHEMA.md`), organised by the milestones M1-M7 (each has a `Showcase` spec). Do not add or tick tasks here: this file is kept only for its decisions, milestones and history.
+
 **Status (2026-10-21): the T programme's Sprints 0-8 are complete and archived** at
 `archive/ROADMAP_T-programme_2026-10-21.md` (C1, DEC-310). This roadmap is the **drain programme**
 (Sprints 11-20). It is built from the 2026-10-21 review (`archive/REVIEW_2026-10-21.md`), the owner's decisions
