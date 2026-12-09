@@ -341,18 +341,21 @@ check-engine-census:
 check-dip-threshold:
 	$(PYTHON) scripts/check_dip_threshold.py
 
+# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
 # roadmap-verify: grammar doctor for the overnight loop's ROADMAP queue fence.
 # Run after ANY hand edit to planning/ROADMAP.md — a marker that does not
 # parse back is invisible to the cursor, and its task gets implemented twice.
 roadmap-verify:
 	$(PYTHON) scripts/roadmap_cursor.py --verify
 
+# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
 # roadmap-audit: every flagged, unticked task in the queue fence, with the line that raised
 # each flag (T0B.2). The loop never dispatches these, so this is how skipped work stays
 # visible. A report, not a gate: exits 1 while deferred work exists, so NOT in `check`.
 roadmap-audit:
 	$(PYTHON) scripts/roadmap_cursor.py --audit-deferred
 
+# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
 # check-roadmap-long-runs: fail when an open queue task asks for a long run (a full judge,
 # an unbounded judge-agreement, a full eval or batch run, mixtral) without an `Owner-run:`
 # line. An unattended session cannot finish a multi-hour run, and the 2026-11-26 T31.4c
@@ -361,6 +364,7 @@ roadmap-audit:
 check-roadmap-long-runs:
 	$(PYTHON) scripts/roadmap_cursor.py --lint-long-runs
 
+# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
 # check-roadmap-dag: fail when an open queue task has no `Deps:` line, or one naming an unknown
 # task or closing a cycle (DEC-372). The parallel loop starts a task only when its deps are ticked.
 check-roadmap-dag:
@@ -518,9 +522,11 @@ check-engine-logs:
 # DEC-372: check-roadmap-dag added, 26 -> 27. Placed beside check-roadmap-long-runs (both lint
 #          the queue). check-fast = every prerequisite except the coverage run: the parallel
 #          loop's per-task and per-landing gate, with `make test` (DEC-372 tier T0/T1).
-check: check-harness check-ledger-ids check-roadmap-long-runs check-roadmap-dag lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
+# 2026-12-09: check-roadmap-long-runs and check-roadmap-dag removed, 27 -> 25. They lint
+#          planning/ROADMAP.md, retired that day (tasks are planning/specs/*.md).
+check: check-harness check-ledger-ids lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
 
-check-fast: check-harness check-ledger-ids check-roadmap-long-runs check-roadmap-dag lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
+check-fast: check-harness check-ledger-ids lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
 
 # ---------------------------------------------------------------------------
 # Eval targets. Every one below is a thin alias over `python -m evals <verb>`

@@ -21,7 +21,9 @@ licensed to game studios as middleware.
 
 | For | Read |
 |---|---|
-| Current phase and next task | `planning/ROADMAP.md` |
+| Tasks (one spec file each) | `planning/specs/`; generated index `planning/specs/BACKLOG.md`; schema `../Orchestrator/docs/SPEC_SCHEMA.md` |
+| Owner's unspecced bugs and ideas | `../TICKETS.md` (workspace root) |
+| History, milestones, old decisions | `planning/ROADMAP.md` (retired 2026-12-09, read-only) |
 | Every `make` target, with its comment | `Makefile` (`make help`) |
 | Open issues | `planning/ISSUES.md`; fixed ones in `planning/archive/ISSUES_RESOLVED.md` |
 | Architecture decisions | `planning/DECISIONS.md` |
@@ -146,14 +148,16 @@ Each line is binding. The skill named after it holds the detail and the rational
 
 ## Project management
 
-`planning/ISSUES.md`, `DECISIONS.md` and `ROADMAP.md` are the **only** copies of
-these files. Never create root-level copies. If you find one, delete it and consolidate.
+`planning/ISSUES.md` and `DECISIONS.md` are the **only** copies of these files. Never create
+root-level copies. If you find one, delete it and consolidate. `ROADMAP.md` is retired (2026-12-09):
+never add or tick tasks in it.
 
-### Roadmap tasks
+### Tasks
 
-Every open task in the ROADMAP's LOOP:QUEUE fence carries a `Deps:` line (task, group or phase ids, or
-`Deps: none`), and its `Files:` names paths in backticks: the overnight loop runs independent tasks in
-parallel from them (DEC-372). **Gate: `make check-roadmap-dag`.**
+Each task is one spec file `planning/specs/<id>.md` (schema: `../Orchestrator/docs/SPEC_SCHEMA.md`):
+`depends_on` and `touches` let the overnight Orchestrator run independent tasks in parallel. New specs come
+from the owner's `../TICKETS.md` through the workspace `spec-builder` skill; only the owner sets `ready: true`.
+**Gate: `py -3.14 ../Orchestrator/tools/specs.py check`.**
 
 ### Issues
 

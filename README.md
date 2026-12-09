@@ -27,8 +27,8 @@ A game backend service that gives non-player characters persistent knowledge, re
 
 ## What's next
 
-**[planning/ROADMAP.md](planning/ROADMAP.md) holds the current phase and the
-next task**; open problems are in
+**[planning/specs/BACKLOG.md](planning/specs/BACKLOG.md) indexes the open tasks** (one spec file each in
+[planning/specs/](planning/specs/); `planning/ROADMAP.md` was retired on 2026-12-09); open problems are in
 [planning/ISSUES.md](planning/ISSUES.md).
 
 This section used to list seven items by hand. It is a pointer now because five of the
@@ -143,7 +143,7 @@ a number here without one of these comments.
 | [docs/overview.md](docs/overview.md) | Repo layout, stack, and where things live |
 | [docs/RELEVANCE_WEIGHTS.md](docs/RELEVANCE_WEIGHTS.md) | Relevance weight formula and examples |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Full architecture doc |
-| [planning/ROADMAP.md](planning/ROADMAP.md) | Current phase and the next task |
+| [planning/specs/BACKLOG.md](planning/specs/BACKLOG.md) | The open tasks (one spec file each in `planning/specs/`) |
 
 `make check-readme-paths` fails on any link in this file that points at nothing, so the
 table cannot drift back to a source layout the repo no longer has (R4.6).
