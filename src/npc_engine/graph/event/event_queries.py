@@ -34,6 +34,13 @@ SET k.knowledge_state = 'knows',
     k.source_character_id = null
 """
 
+CYPHER_MARK_CHARACTERS_KNOW_EVENT = """
+UNWIND $character_ids AS cid
+MATCH (c:Character {id: cid}), (e:Event {id: $event_id})
+MERGE (c)-[k:KNOWS_ABOUT]->(e)
+SET k.knowledge_state = 'knows', k.learned_at_tick = $tick_id
+"""
+
 CYPHER_LOCATIONS_BY_TAG = """
 MATCH (loc:Location {location_tag: $location_tag})
 RETURN loc.id AS id
@@ -96,6 +103,21 @@ async def seed_awareness_tx(
         tick_id: Current game tick recorded on each KNOWS_ABOUT edge.
     """
     await tx.run(CYPHER_SEED_AWARENESS, event_id=event_id, location_id=location_id, tick_id=tick_id)
+
+
+async def mark_characters_know_event_tx(
+    tx: AsyncTransaction,
+    event_id: str,
+    character_ids: list[str],
+    tick_id: int,
+) -> None:
+    """Make each listed character know the event, wherever they are."""
+    await tx.run(
+        CYPHER_MARK_CHARACTERS_KNOW_EVENT,
+        character_ids=character_ids,
+        event_id=event_id,
+        tick_id=tick_id,
+    )
 
 
 async def get_locations_by_tag(
