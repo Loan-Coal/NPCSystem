@@ -1,0 +1,140 @@
+T49.4a census of the old judge machinery (evals/judging/). Owner decision 2026-12-08: one judge path, in llm_lab/ (rule 7).
+Format: path:line  verdict  reason. Verdicts: delete | keep-and-edit | halt (src/ or e2e/ must not depend on it).
+
+== Package files (git ls-files evals/judging) ==
+evals/judging/__init__.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/criteria_rendering.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/criteria_replay.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/headline_refusal.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/instrument_gate.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judge_case_grouping.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judge_config.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judge_identity.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judge_panel.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judge_panel_runner.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judge_run_artifacts.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judge_runner.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/judged_persistence.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/scorer_trust_policy.py  delete  old judge machinery, replaced by the single llm_lab judge path
+evals/judging/verdict_sources.py  delete  old judge machinery, replaced by the single llm_lab judge path
+
+== Hits of: git grep -n "judging" -- . ':!planning' ==
+docs/REASONING_DIMENSIONS.md:177  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+docs/REASONING_DIMENSIONS.md:181  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+docs/SEQUENCE_SCHEMA.md:14  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+docs/SEQUENCE_SCHEMA.md:101  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+docs/SEQUENCE_SCHEMA.md:114  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+docs/SEQUENCE_SCHEMA.md:206  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+docs/SEQUENCE_SCHEMA.md:221  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+e2e/helpers/judge_client.py:17  halt  engine/e2e must not depend on evals judging (import)
+e2e/scenarios/scenario_voice_from_graph.py:35  halt  engine/e2e must not depend on evals judging (mention)
+evals/README.md:3  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/README.md:25  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/__main__.py:76  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/__main__.py:102  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/baseline_selection.py:67  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/calibration.py:30  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/calibration/LABEL_PROMPT.md:20  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/calibration/OPUS_LABEL_PROMPT.md:57  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/calibration/README.md:46  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/check_judge_agreement.py:22  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/compare.py:25  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/compare.py:31  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/dashboard/headline.py:27  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/generations/k3_61b01dad_negadv/RECOVERED_NOTE.md:3  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/judge_agreement_run.py:23  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/judging/__init__.py:2  delete  inside the old package; goes with it
+evals/judging/judge_panel.py:21  delete  inside the old package; goes with it
+evals/judging/judge_panel_runner.py:24  delete  inside the old package; goes with it
+evals/judging/judge_panel_runner.py:31  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:26  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:29  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:30  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:31  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:32  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:99  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:169  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:246  delete  inside the old package; goes with it
+evals/judging/judge_runner.py:260  delete  inside the old package; goes with it
+evals/judging/judged_persistence.py:27  delete  inside the old package; goes with it
+evals/judging/judged_persistence.py:28  delete  inside the old package; goes with it
+evals/labelling/export_item.py:16  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/matchers.py:42  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/run_config.py:31  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/run_config.py:196  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/run_status.py:84  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+evals/stats/battery_trust.py:23  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/stats/panel_metrics.py:31  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/stats/panel_metrics.py:32  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/stats/panel_metrics_format.py:12  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/summary.py:16  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/summary.py:21  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+evals/trend_row_builder.py:26  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+scripts/Run-EvalHarness.ps1:261  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+scripts/evals_baseline.txt:13  keep-and-edit  R002 baseline entry; drop the line when the file is deleted
+scripts/evals_baseline.txt:14  keep-and-edit  R002 baseline entry; drop the line when the file is deleted
+scripts/evals_baseline.txt:15  keep-and-edit  R002 baseline entry; drop the line when the file is deleted
+scripts/gates/check_conservation.py:25  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+scripts/gates/record_trend_and_gate.py:42  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/engines/test_judge_config.py:21  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/engines/test_judge_config.py:22  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_aggregator_join.py:18  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_base_rate_matches_its_corpus.py:18  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_battery_trust.py:20  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_criteria_rendering.py:16  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_criteria_replay.py:21  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_criteria_replay.py:93  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_criteria_replay.py:107  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_criteria_replay.py:125  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_criteria_replay.py:139  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_instrument_gate.py:15  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_agreement_run.py:201  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+tests/unit/evals/test_judge_panel.py:21  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_panel.py:27  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_panel.py:28  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_panel_roster.py:18  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_panel_runner.py:30  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_panel_runner.py:31  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_panel_runner.py:36  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:23  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:24  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:26  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:108  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:119  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:130  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:140  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:149  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:160  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:168  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:182  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:291  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:298  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner.py:310  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+tests/unit/evals/test_judge_runner_panel_cli.py:20  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judge_runner_panel_cli.py:21  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judged_persistence.py:17  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judged_persistence.py:18  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judged_records.py:15  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judged_records.py:61  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judged_records.py:103  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_judged_records.py:142  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/evals/test_model_identity.py:19  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_no_silent_drops.py:23  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_null_baseline_refusal.py:18  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_paired_stats.py:16  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_panel_metrics.py:15  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_panel_metrics_format.py:18  keep-and-edit  consumer outside the package; repoint import to the llm_lab judge path
+tests/unit/evals/test_trust_policy.py:14  delete  test of the old judging module; removed with it (llm_lab carries its own tests)
+tests/unit/scripts/test_judging_census_t49_4a.py:14  delete  census pin; remove once T49.4 retires the package
+tests/unit/scripts/test_judging_census_t49_4a.py:26  delete  census pin; remove once T49.4 retires the package
+tests/unit/scripts/test_judging_census_t49_4a.py:27  delete  census pin; remove once T49.4 retires the package
+tests/unit/scripts/test_judging_census_t49_4a.py:50  delete  census pin; remove once T49.4 retires the package
+tests/unit/scripts/test_judging_census_t49_4a.py:52  delete  census pin; remove once T49.4 retires the package
+tests/unit/scripts/test_judging_census_t49_4a.py:53  delete  census pin; remove once T49.4 retires the package
+tests/unit/scripts/test_makefile_arg_forwarding.py:15  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+tests/unit/scripts/test_makefile_arg_forwarding.py:58  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+tests/unit/scripts/test_record_trend_and_gate.py:434  keep-and-edit  prose/identifier use of the word, no import; re-check wording after the move
+
+== Notes ==
+Makefile: no line contains "judging"; the eval-judge target reaches the package only through evals/__main__.py:76 and :102 (keep-and-edit above).
+Note: halt item is e2e/helpers/judge_client.py:17, it imports judging.judge_config; src/ has no hit. e2e must be repointed before the package is deleted.
