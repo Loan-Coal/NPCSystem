@@ -1,0 +1,10 @@
+# Which split each invented world and each line group (matrix group id) belongs to. Checked by `check-split`.
+worlds:
+  train: [greywick, karrow, thornmere]
+  validation: []
+  test: []
+  never_train: [demo]
+line_groups:
+  train: [ship, sell, culprit, tired, grain, east_road, were_you_there, coast_road, cave_in, grey_gull, lamp_oil, raid_wounded, gull_were_you_there]
+  validation: []
+  test: []
