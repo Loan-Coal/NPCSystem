@@ -2,7 +2,7 @@
 Layer: graph
 Purpose: Integration tests for the buy, sell and give_item actions against a real Neo4j:
          all three types, a buyer short of money, an item the giver does not own,
-         an unknown item, and the same action id twice.
+         an item with no price, a price below the game's, a bargained price, and the same action id twice.
 Does NOT: test HTTP routing or ActionService idempotency storage.
 
 Dependencies injected: eval-stack Neo4j via NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD.
@@ -17,15 +17,20 @@ import pytest
 import pytest_asyncio
 from neo4j import AsyncDriver, AsyncGraphDatabase
 
+from pathlib import Path
+
 from npc_engine.config import Settings
 from npc_engine.engines.action.models import BalancePair, BuyAction, GiveItemAction, SellAction
 from npc_engine.engines.action.trade_handlers import TradeHandlers
+from npc_engine.engines.economy.pricing_engine import PricingEngine
+from npc_engine.engines.economy.pricing_rules_loader import load_pricing_rules
+from npc_engine.engines.interaction.negotiation_store import NegotiationSession, NegotiationStore
 from npc_engine.graph.infra.db import GraphDB
+from npc_engine.graph.repositories.economy_repository import Neo4jEconomyRepository
 from npc_engine.graph.repositories.player_trade_repository import Neo4jPlayerTradeRepository
 from npc_engine.utils.errors import (
     CurrencyInsufficientFundsError,
     ItemTransferValidationError,
-    NodeNotFoundError,
 )
 
 
@@ -36,7 +41,13 @@ def _creds() -> tuple[str, str, str] | None:
     return (uri, user, password) if uri and user and password else None
 
 
-def _handlers() -> TradeHandlers:
+_RULES_PATH = (
+    Path(__file__).resolve().parent.parent.parent
+    / "src" / "npc_engine" / "engines" / "economy" / "pricing_rules.yaml"
+)
+
+
+def _handlers(store: NegotiationStore | None = None) -> TradeHandlers:
     creds = _creds()
     if creds is None:
         pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
@@ -47,14 +58,19 @@ def _handlers() -> TradeHandlers:
         NEO4J_USER=user,
         NEO4J_PASSWORD=password,
     )
+    graph_db = GraphDB(settings)
     return TradeHandlers(
-        repository=Neo4jPlayerTradeRepository(graph_db=GraphDB(settings), settings=settings)
+        repository=Neo4jPlayerTradeRepository(graph_db=graph_db, settings=settings),
+        negotiation_store=store if store is not None else NegotiationStore(),
+        economy=Neo4jEconomyRepository(graph_db),
+        pricing_engine=PricingEngine(load_pricing_rules(_RULES_PATH)),
+        world_id=f"no-such-world-{uuid4().hex[:8]}",
     )
 
 
 @pytest_asyncio.fixture
 async def world():
-    """Seed a player (100 coins), an NPC (100 coins) and one item; yield ids and the driver."""
+    """Seed a player (100 coins), an NPC (100 coins) and one item worth 10 (opens at 15); yield ids and the driver."""
     creds = _creds()
     if creds is None:
         pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
@@ -210,15 +226,15 @@ async def test_giver_not_owning_item_raises_and_moves_nothing(world, kind: str) 
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_unknown_item_raises_node_not_found(world) -> None:
-    """An item id with no Item node raises NodeNotFoundError and moves no money."""
+    """An item id with no Item node has no price: NOT_FOR_SALE, and no money moves."""
     drv, ids = world
 
-    with pytest.raises(NodeNotFoundError) as exc_info:
+    with pytest.raises(ItemTransferValidationError) as exc_info:
         await _handlers().buy(
             uuid4(), ids["player"], BuyAction(npc_id=ids["npc"], item_id="no-such-item", price=30)
         )
 
-    assert exc_info.value.node_id == "no-such-item"
+    assert exc_info.value.code == "NOT_FOR_SALE"
     assert await _balance(drv, ids["player"]) == 100
     assert await _balance(drv, ids["npc"]) == 100
 
@@ -247,3 +263,66 @@ async def test_same_action_id_twice_moves_once(world) -> None:
             k=str(action_id),
         )
         assert (await result.single())["n"] == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_buy_below_the_games_price_is_refused_and_moves_nothing(world) -> None:
+    """The item is worth 10 and opens at 15: 14 is PRICE_TOO_LOW, 15 buys it."""
+    drv, ids = world
+    await _give_ownership(drv, ids["npc"], ids["item"])
+    handlers = _handlers()
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await handlers.buy(
+            uuid4(), ids["player"], BuyAction(npc_id=ids["npc"], item_id=ids["item"], price=14)
+        )
+
+    assert exc_info.value.code == "PRICE_TOO_LOW"
+    assert await _owners(drv, ids["item"]) == {ids["npc"]}
+    assert await _balance(drv, ids["player"]) == 100
+
+    await handlers.buy(
+        uuid4(), ids["player"], BuyAction(npc_id=ids["npc"], item_id=ids["item"], price=15)
+    )
+    assert await _owners(drv, ids["item"]) == {ids["player"]}
+    assert await _balance(drv, ids["player"]) == 85
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_bargained_threshold_lowers_the_price_and_the_session_is_cleared(world) -> None:
+    """A session for this player, NPC and item with threshold 12 accepts 12, then the session is gone."""
+    drv, ids = world
+    await _give_ownership(drv, ids["npc"], ids["item"])
+    store = NegotiationStore()
+    store.put(ids["player"], NegotiationSession(
+        item_id=ids["item"], item_type="unknown", seller_id=ids["npc"], center_price=15, lowest_price=11,
+        threshold=12, current_offer=None, moves=(), status="open", accumulated_band=0.2,
+    ))
+
+    await _handlers(store).buy(
+        uuid4(), ids["player"], BuyAction(npc_id=ids["npc"], item_id=ids["item"], price=12)
+    )
+
+    assert await _balance(drv, ids["player"]) == 88
+    assert store.get(ids["player"]) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_item_with_value_zero_cannot_be_bought(world) -> None:
+    """An item worth 0 has no price: NOT_FOR_SALE, the item and the money stay."""
+    drv, ids = world
+    await _give_ownership(drv, ids["npc"], ids["item"])
+    async with drv.session() as s:
+        await s.run("MATCH (i:Item {id: $i}) SET i.value = 0", i=ids["item"])
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _handlers().buy(
+            uuid4(), ids["player"], BuyAction(npc_id=ids["npc"], item_id=ids["item"], price=100)
+        )
+
+    assert exc_info.value.code == "NOT_FOR_SALE"
+    assert await _owners(drv, ids["item"]) == {ids["npc"]}
+    assert await _balance(drv, ids["player"]) == 100

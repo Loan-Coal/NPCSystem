@@ -9,6 +9,7 @@ Does NOT: perform Neo4j I/O; the transaction and the graph writers are stubbed.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID
@@ -18,6 +19,11 @@ import pytest
 from npc_engine.config import Settings
 from npc_engine.engines.action.models import BalancePair, BuyAction, GiveItemAction, SellAction
 from npc_engine.engines.action.trade_handlers import TradeHandlers
+from npc_engine.engines.economy.pricing_engine import PricingEngine
+from npc_engine.engines.economy.pricing_rules_loader import load_pricing_rules
+from npc_engine.engines.interaction.negotiation_store import NegotiationSession, NegotiationStore
+from npc_engine.graph.economy.pricing_queries import PriceContext
+from npc_engine.graph.repositories.economy_repository import Neo4jEconomyRepository
 from npc_engine.graph.repositories import player_trade_repository as repo_module
 from npc_engine.graph.repositories.player_trade_repository import Neo4jPlayerTradeRepository
 from npc_engine.utils.errors import (
@@ -30,12 +36,46 @@ _ACTION_ID = UUID("33333333-3333-4333-8333-333333333333")
 _PLAYER = "player-trade-1"
 _NPC = "npc-trade-1"
 _ITEM = "item-trade-1"
+_WORLD = "world-trade-1"
+_RULES_PATH = (
+    Path(__file__).resolve().parent.parent.parent.parent
+    / "src" / "npc_engine" / "engines" / "economy" / "pricing_rules.yaml"
+)
+# Aldric's spice: value 120, sold at the market, in wartime: opens at 202, lowest 148.
+_SPICE = {"id": _ITEM, "value": 120, "type": "spice", "rarity": "common"}
+_MARKET_AT_WAR = PriceContext(location_tags=frozenset({"market"}), world_conditions=frozenset({"war"}))
 
 
-def _handlers(returns: tuple[int, int] | None = (40, 60), raises: Exception | None = None):
+def _economy(item: dict[str, Any] | None = None) -> MagicMock:
+    economy = MagicMock(spec=Neo4jEconomyRepository)
+    economy.get_item = AsyncMock(return_value=_SPICE if item is None else item)
+    economy.get_price_context = AsyncMock(return_value=_MARKET_AT_WAR)
+    return economy
+
+
+def _handlers(
+    returns: tuple[int, int] | None = (40, 60),
+    raises: Exception | None = None,
+    store: NegotiationStore | None = None,
+    economy: MagicMock | None = None,
+):
     repo = MagicMock(spec=Neo4jPlayerTradeRepository)
     repo.trade = AsyncMock(return_value=returns, side_effect=raises)
-    return TradeHandlers(repository=repo), repo
+    handlers = TradeHandlers(
+        repository=repo,
+        negotiation_store=store if store is not None else NegotiationStore(),
+        economy=economy if economy is not None else _economy(),
+        pricing_engine=PricingEngine(load_pricing_rules(_RULES_PATH)),
+        world_id=_WORLD,
+    )
+    return handlers, repo
+
+
+def _session(threshold: int = 148, item_id: str = _ITEM, seller_id: str = _NPC) -> NegotiationSession:
+    return NegotiationSession(
+        item_id=item_id, item_type="spice", seller_id=seller_id, center_price=202, lowest_price=148,
+        threshold=threshold, current_offer=None, moves=(), status="open", accumulated_band=0.0,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -48,14 +88,15 @@ def _handlers(returns: tuple[int, int] | None = (40, 60), raises: Exception | No
 async def test_buy_and_sell_return_balances_and_forward_price(kind: str) -> None:
     """buy and sell pass the price to the repository and return (player, npc) balances."""
     handlers, repo = _handlers(returns=(40, 60))
-    action = {"buy": BuyAction, "sell": SellAction}[kind](npc_id=_NPC, item_id=_ITEM, price=25)
+    price = 202 if kind == "buy" else 25
+    action = {"buy": BuyAction, "sell": SellAction}[kind](npc_id=_NPC, item_id=_ITEM, price=price)
     result = await getattr(handlers, kind)(_ACTION_ID, _PLAYER, action)
 
     assert result.action_id == _ACTION_ID
     assert result.type == kind
     assert result.balances == BalancePair(player=40, npc=60)
     repo.trade.assert_awaited_once_with(
-        action_id=_ACTION_ID, kind=kind, player_id=_PLAYER, npc_id=_NPC, item_id=_ITEM, price=25
+        action_id=_ACTION_ID, kind=kind, player_id=_PLAYER, npc_id=_NPC, item_id=_ITEM, price=price
     )
 
 
@@ -81,14 +122,159 @@ async def test_give_item_has_no_balances_and_no_price() -> None:
     [
         NodeNotFoundError(node_type="Item", node_id=_ITEM),
         ItemTransferValidationError(code="ITEM_NOT_OWNED", detail="x"),
-        CurrencyInsufficientFundsError(source_id=_PLAYER, amount=25, available_balance=1),
+        CurrencyInsufficientFundsError(source_id=_PLAYER, amount=202, available_balance=1),
     ],
 )
 async def test_handler_propagates_repository_errors(error: Exception) -> None:
     """Domain errors from the repository reach the caller unchanged."""
     handlers, _ = _handlers(raises=error)
     with pytest.raises(type(error)):
-        await handlers.buy(_ACTION_ID, _PLAYER, BuyAction(npc_id=_NPC, item_id=_ITEM, price=25))
+        await handlers.buy(_ACTION_ID, _PLAYER, BuyAction(npc_id=_NPC, item_id=_ITEM, price=202))
+
+
+# ---------------------------------------------------------------------------
+# buy: the price is the game's, not the request's (DEC-403)
+# ---------------------------------------------------------------------------
+
+
+async def _buy(handlers: TradeHandlers, price: int):
+    return await handlers.buy(_ACTION_ID, _PLAYER, BuyAction(npc_id=_NPC, item_id=_ITEM, price=price))
+
+
+@pytest.mark.asyncio
+async def test_buy_without_a_bargain_costs_the_opening_price_202() -> None:
+    """Spice of value 120 at the market in wartime opens at 202; 202 buys it and the pricing context is read for the NPC."""
+    economy = _economy()
+    handlers, repo = _handlers(economy=economy)
+
+    result = await _buy(handlers, 202)
+
+    assert result.type == "buy"
+    assert repo.trade.await_args.kwargs["price"] == 202
+    economy.get_item.assert_awaited_once_with(item_id=_ITEM)
+    economy.get_price_context.assert_awaited_once_with(seller_id=_NPC, buyer_id=_PLAYER, world_id=_WORLD)
+
+
+@pytest.mark.asyncio
+async def test_buy_one_below_the_opening_price_is_refused_and_moves_nothing() -> None:
+    """201 without a bargain: PRICE_TOO_LOW, nothing is traded."""
+    handlers, repo = _handlers()
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _buy(handlers, 201)
+
+    assert exc_info.value.code == "PRICE_TOO_LOW"
+    repo.trade.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_buy_at_the_bargained_threshold_148_succeeds_and_clears_the_session() -> None:
+    """After enough friendly turns the session threshold is the least accepted; a completed buy clears the session."""
+    store = NegotiationStore()
+    store.put(_PLAYER, _session(threshold=148))
+    handlers, repo = _handlers(store=store)
+
+    await _buy(handlers, 148)
+
+    assert repo.trade.await_args.kwargs["price"] == 148
+    assert store.get(_PLAYER) is None
+
+
+@pytest.mark.asyncio
+async def test_buy_at_147_is_refused_and_moves_nothing() -> None:
+    """One below the bargained threshold: PRICE_TOO_LOW, no trade, and the session stays."""
+    store = NegotiationStore()
+    session = _session(threshold=148)
+    store.put(_PLAYER, session)
+    handlers, repo = _handlers(store=store)
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _buy(handlers, 147)
+
+    assert exc_info.value.code == "PRICE_TOO_LOW"
+    repo.trade.assert_not_awaited()
+    assert store.get(_PLAYER) == session
+
+
+@pytest.mark.asyncio
+async def test_buy_above_the_threshold_pays_the_requested_price() -> None:
+    """The threshold is the least accepted, not the price charged: a higher request is paid as asked."""
+    store = NegotiationStore()
+    store.put(_PLAYER, _session(threshold=148))
+    handlers, repo = _handlers(store=store)
+
+    await _buy(handlers, 190)
+
+    assert repo.trade.await_args.kwargs["price"] == 190
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("session", [_session(item_id="another-item"), _session(seller_id="another-npc")])
+async def test_a_session_for_another_item_or_npc_gives_no_discount(session: NegotiationSession) -> None:
+    """Only a session for this player, this NPC and this item lowers the least accepted price."""
+    store = NegotiationStore()
+    store.put(_PLAYER, session)
+    handlers, repo = _handlers(store=store)
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _buy(handlers, 148)
+
+    assert exc_info.value.code == "PRICE_TOO_LOW"
+    repo.trade.assert_not_awaited()
+    assert store.get(_PLAYER) == session
+
+
+@pytest.mark.asyncio
+async def test_a_failed_buy_keeps_the_session() -> None:
+    """If the transaction fails, the bargain is not completed and stays open."""
+    store = NegotiationStore()
+    session = _session(threshold=148)
+    store.put(_PLAYER, session)
+    handlers, _ = _handlers(
+        store=store, raises=CurrencyInsufficientFundsError(source_id=_PLAYER, amount=148, available_balance=1)
+    )
+
+    with pytest.raises(CurrencyInsufficientFundsError):
+        await _buy(handlers, 148)
+
+    assert store.get(_PLAYER) == session
+
+
+@pytest.mark.asyncio
+async def test_the_amulet_with_value_zero_cannot_be_bought() -> None:
+    """An item with no value has no price: NOT_FOR_SALE, whatever the request offers."""
+    amulet = {"id": _ITEM, "value": 0, "type": "amulet", "rarity": "unique"}
+    handlers, repo = _handlers(economy=_economy(amulet))
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _buy(handlers, 1000)
+
+    assert exc_info.value.code == "NOT_FOR_SALE"
+    repo.trade.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_sell_and_give_item_do_not_price_or_touch_the_session() -> None:
+    """Only buy reads the item's price; sell and give_item leave the economy and the session alone."""
+    economy = _economy()
+    store = NegotiationStore()
+    session = _session()
+    store.put(_PLAYER, session)
+    handlers, repo = _handlers(store=store, economy=economy)
+
+    await handlers.sell(_ACTION_ID, _PLAYER, SellAction(npc_id=_NPC, item_id=_ITEM, price=25))
+    await handlers.give_item(_ACTION_ID, _PLAYER, GiveItemAction(npc_id=_NPC, item_id=_ITEM))
+
+    assert repo.trade.await_count == 2
+    economy.get_item.assert_not_awaited()
+    assert store.get(_PLAYER) == session
+
+
+def test_the_buy_price_limit_is_the_currency_cap_5000() -> None:
+    """A rare item of value 600 opens at 1050, so a buy accepts a price up to 5000 and no more."""
+    assert BuyAction(npc_id=_NPC, item_id=_ITEM, price=5000).price == 5000
+    with pytest.raises(ValueError):
+        BuyAction(npc_id=_NPC, item_id=_ITEM, price=5001)
 
 
 # ---------------------------------------------------------------------------
@@ -293,6 +479,21 @@ async def test_insufficient_funds_propagates_and_does_not_commit(
 # ---------------------------------------------------------------------------
 # Registration
 # ---------------------------------------------------------------------------
+
+
+def test_buy_and_dialogue_share_one_negotiation_store() -> None:
+    """The buy handler reads the store the dialogue handler writes: the one in api/dependencies.py."""
+    from npc_engine.api import dependencies
+    from npc_engine.api.dependencies_advanced import get_negotiation_store as advanced_store
+    from npc_engine.api.dependencies_engines.action import get_action_service
+
+    get_action_service.cache_clear()
+    try:
+        buy = get_action_service()._handlers["buy"]
+        assert buy.__self__._negotiation_store is dependencies.get_negotiation_store()
+        assert advanced_store() is dependencies.get_negotiation_store()
+    finally:
+        get_action_service.cache_clear()
 
 
 def test_action_service_registers_trade_handlers() -> None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from npc_engine.api.dependencies_engines.core import get_pricing_engine
 from npc_engine.api.dependencies_infra import get_graph_db, get_type_registry
 from npc_engine.api.dependencies_stores import get_game_clock, get_idempotency_service
 from npc_engine.engines.action.action_service import ActionService
@@ -21,6 +22,7 @@ from npc_engine.engines.action.standing_handlers import (
     ChangeReputationHandler,
 )
 from npc_engine.engines.action.trade_handlers import TradeHandlers
+from npc_engine.graph.repositories.economy_repository import Neo4jEconomyRepository
 from npc_engine.graph.repositories.player_action_repository import Neo4jPlayerActionRepository
 from npc_engine.graph.repositories.reported_event_repository import Neo4jReportedEventRepository
 from npc_engine.graph.repositories.player_trade_repository import Neo4jPlayerTradeRepository
@@ -37,12 +39,20 @@ def get_action_service() -> ActionService:
     Returns:
         ActionService with an empty handler map ready for handler registration.
     """
+    from npc_engine.api.dependencies import get_negotiation_store  # cycle: dependencies imports this package
+
     repository = Neo4jPlayerActionRepository(get_graph_db(), get_settings())
     clock = get_game_clock()
     move = MoveHandler(repository=repository, clock=clock)
     relationship = ChangeRelationshipHandler(repository=repository, clock=clock)
     reputation = ChangeReputationHandler(repository=repository)
-    trade = TradeHandlers(repository=Neo4jPlayerTradeRepository(get_graph_db(), get_settings()))
+    trade = TradeHandlers(
+        repository=Neo4jPlayerTradeRepository(get_graph_db(), get_settings()),
+        negotiation_store=get_negotiation_store(),
+        economy=Neo4jEconomyRepository(get_graph_db()),
+        pricing_engine=get_pricing_engine(),
+        world_id=get_settings().WORLD_ID,
+    )
     report = ReportEventHandler(
         repository=Neo4jReportedEventRepository(get_graph_db()),
         clock=clock,

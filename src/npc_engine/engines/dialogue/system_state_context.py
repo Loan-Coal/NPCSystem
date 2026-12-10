@@ -5,9 +5,12 @@ Does NOT: call graph or LLM services; holds no session.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from npc_engine.engines.dialogue.bargaining import SaleTerms
 
 if TYPE_CHECKING:
     from neo4j import AsyncSession
@@ -48,6 +51,7 @@ class SystemStateContext(BaseModel):
     npc_item_count: int = Field(default=0, ge=0)
     items_for_sale: tuple[SaleItem, ...] = ()
     player_quest_status: str | None = None
+    sale_terms: Mapping[str, SaleTerms] = Field(default_factory=dict, exclude=True)
 
 
 async def resolve_system_state(
@@ -75,12 +79,15 @@ async def resolve_system_state(
 
     items = await get_items_for_character(session=session, character_id=npc_id)
     context = await get_price_context(session, seller_id=npc_id, buyer_id=player_id, world_id=world_id)
-    for_sale = tuple(
-        SaleItem(id=item["id"], name=item["name"], type=item["type"], price=prices.opening)
+    priced = [
+        (item, prices)
         for item in items
         if (prices := pricing_engine.price_range(
             value=item["value"], item_type=item["type"], rarity=item["rarity"], context=context,
         ))
+    ]
+    for_sale = tuple(
+        SaleItem(id=item["id"], name=item["name"], type=item["type"], price=prices.opening) for item, prices in priced
     )
 
     quest_status: str | None = None
@@ -94,4 +101,5 @@ async def resolve_system_state(
         npc_item_count=len(for_sale),
         items_for_sale=for_sale[:MAX_ITEMS_SHOWN],
         player_quest_status=quest_status or None,
+        sale_terms={item["id"]: SaleTerms(item_type=item["type"], prices=prices) for item, prices in priced},
     )

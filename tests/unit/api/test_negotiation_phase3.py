@@ -195,6 +195,22 @@ class TestOpenOrResumeTrade:
         open_or_resume_trade(_proposal(target_id="item_b"), "player", "seller", _PRICES, store)
         assert store.get("player").item_id == "item_b"
 
+    def test_a_second_seller_does_not_inherit_the_first_sellers_price(self):
+        store = NegotiationStore()
+        open_or_resume_trade(_proposal(), "player", "aldric_merchant", _PRICES, store)
+        open_or_resume_trade(_proposal(), "player", "other_merchant", PriceRange(opening=250, lowest=200), store)
+        session = store.get("player")
+        assert session.seller_id == "other_merchant"
+        assert (session.center_price, session.lowest_price, session.threshold) == (250, 200, 250)
+
+    def test_the_same_seller_and_item_still_resumes(self):
+        store = NegotiationStore()
+        open_or_resume_trade(_proposal(), "player", "aldric_merchant", _PRICES, store)
+        store.put("player", store.get("player").apply_band_delta(10, 0))
+        lowered = store.get("player")
+        open_or_resume_trade(_proposal(), "player", "aldric_merchant", _PRICES, store)
+        assert store.get("player") == lowered
+
     def test_resets_after_accepted(self):
         store = NegotiationStore()
         store.put("player", _session(status=STATUS_ACCEPTED))
