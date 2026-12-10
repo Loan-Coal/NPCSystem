@@ -15,6 +15,10 @@ from npc_engine.engines.action.action_service import ActionService
 from npc_engine.config import get_settings
 from npc_engine.engines.action.models import ActionHandlerMap
 from npc_engine.engines.action.move_handler import MoveHandler
+from npc_engine.engines.action.standing_handlers import (
+    ChangeRelationshipHandler,
+    ChangeReputationHandler,
+)
 from npc_engine.engines.action.trade_handlers import TradeHandlers
 from npc_engine.graph.repositories.player_action_repository import Neo4jPlayerActionRepository
 from npc_engine.graph.repositories.player_trade_repository import Neo4jPlayerTradeRepository
@@ -30,18 +34,19 @@ def get_action_service() -> ActionService:
     Returns:
         ActionService with an empty handler map ready for handler registration.
     """
-    move = MoveHandler(
-        repository=Neo4jPlayerActionRepository(get_graph_db()),
-        clock=get_game_clock(),
-    )
-    trade = TradeHandlers(
-        repository=Neo4jPlayerTradeRepository(get_graph_db(), get_settings())
-    )
+    repository = Neo4jPlayerActionRepository(get_graph_db(), get_settings())
+    clock = get_game_clock()
+    move = MoveHandler(repository=repository, clock=clock)
+    relationship = ChangeRelationshipHandler(repository=repository, clock=clock)
+    reputation = ChangeReputationHandler(repository=repository)
+    trade = TradeHandlers(repository=Neo4jPlayerTradeRepository(get_graph_db(), get_settings()))
     handlers: ActionHandlerMap = {
         "move": move.handle,
         "buy": trade.buy,
         "sell": trade.sell,
         "give_item": trade.give_item,
+        "change_relationship": relationship.handle,
+        "change_reputation": reputation.handle,
     }
     return ActionService(
         idempotency=get_idempotency_service(),
