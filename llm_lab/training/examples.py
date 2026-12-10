@@ -91,6 +91,8 @@ class Example(_Strict):
     """One player line and the complete output the model should give."""
 
     id: str
+    split: Literal["train", "validation", "test"]
+    source: Literal["opus", "owner", "play_session", "knudge"]
     tests: str
     npc: str
     player: str

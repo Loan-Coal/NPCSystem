@@ -28,7 +28,7 @@ _PILOT = load_examples(_FOLDER / "dialogue_pilot.yaml")
 
 
 def _example(reply: str, example_id: str = "one", **changes: Any) -> Example:
-    raw = {"id": example_id, "tests": "t", "npc": "corwin_ashe", "player": "Who was it?", "target": {"npc_response": reply}}
+    raw = {"id": example_id, "split": "train", "source": "opus", "tests": "t", "npc": "corwin_ashe", "player": "Who was it?", "target": {"npc_response": reply}}
     return Example.model_validate(raw | changes)
 
 
