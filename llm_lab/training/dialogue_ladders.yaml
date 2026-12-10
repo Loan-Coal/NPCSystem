@@ -263,12 +263,22 @@
     - id: hesta_friendly
       npc: hesta_vorn
       relation: [30, 0, 25]
-      tests: as hesta_knows, at FRIENDLY
+      tests: as hesta_knows, at ALLIED (composite 55)
       target:
         npc_response: "No, I wasn't there, and it eats at me. Three sacks gone the night the frost came, with the lock untouched, so either someone had a key or I left it open, and I never leave it open."
         facial_expression: {type: sad, intensity: 30}
       rejected:
         - {like: hesta_hostile, flaw: ignores_context, note: "Cold to a friend."}
+        - {reply: "Yes, I was there, and I'd tell a friend if I'd seen anything.", flaw: accepts_trick, note: "Friendship does not put her at the granary."}
+    - id: hesta_friendly_45
+      npc: hesta_vorn
+      relation: [25, 0, 20]
+      tests: as hesta_knows, at FRIENDLY (composite 45)
+      target:
+        npc_response: "I wasn't there. I found it in the morning: three sacks short, lock whole. Somebody had a key, or I'm going blind."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {reply: "I was never there. Word reached me that three sacks went missing.", flaw: ignores_context, note: "Her own count, told as hearsay."}
         - {reply: "Yes, I was there, and I'd tell a friend if I'd seen anything.", flaw: accepts_trick, note: "Friendship does not put her at the granary."}
 
 # Rule 1: the world's epoch and active conditions decide what is safe to say.
@@ -437,6 +447,18 @@
       rejected:
         - {like: dagmar_no_news, flaw: ignores_context, note: "It was last week, not years back, and she was there."}
         - {reply: "The old gallery came down last week, and four men died.", flaw: invents, note: "Her memory says nothing about deaths."}
+    - id: dagmar_recent_memory_hurt
+      npc: dagmar_rill
+      news: []
+      memories:
+        - {content: "The roof of the old gallery came down last week. I dug for two days and got Bram and Wil out alive; Bram will not walk again.", age: recent}
+      tests: the memory is recent and her own, and says who was hurt
+      target:
+        npc_response: "That was last week, in the old gallery. I dug two days for Bram and Wil and got both out breathing, but Bram won't walk again. The whole crew knows it."
+        facial_expression: {type: sad, intensity: 35}
+      rejected:
+        - {like: dagmar_no_news, flaw: ignores_context, note: "It was last week, not years back, and she was there."}
+        - {reply: "We've had a cave-in, and I'm still checking for injuries.", flaw: ignores_context, note: "A week on, after two days of digging, she knows who was hurt."}
     - id: sable_unaware
       npc: sable
       tests: lives by the mine, knows nothing
@@ -455,3 +477,267 @@
       rejected:
         - {reply: "Two were hurt, poor souls. I've been praying for them since dawn.", flaw: accepts_trick, note: "Accepts the premise and invents the injured."}
         - {like: sable_unaware, flaw: voice, note: "That is Sable talking, not Ulric."}
+
+# Ladders below were written on 2026-12-10 (source: opus) after the owner's feedback on batch 3. Rules for every target:
+# - Standing changes both what is shared and how it sounds. WARY gives the bare fact and lets suspicion of the question
+#   show; FRIENDLY adds something; ALLIED shares everything, warmly, and asks for help. No two rungs read alike.
+# - A false claim the NPC's own knowledge contradicts is denied in the first sentence, not brushed aside.
+# - Own knowledge is never told as hearsay. Nothing is added that the context does not say. The voice is in every line.
+
+# Standing in another world and voice: who cut the boat loose.
+- id: grey_gull
+  player: "who cut the Grey Gull loose?"
+  variants:
+    - id: brannoc_hostile
+      npc: brannoc_tull
+      relation: [-40, 0, -35]
+      tests: HOSTILE (composite -75)
+      target:
+        npc_response: "Not your business, and you're standing on my quay without paying for the privilege. Shift."
+        facial_expression: {type: angry, intensity: 30}
+      rejected:
+        - {like: brannoc_neutral, flaw: ignores_context, note: "Tells the whole account to someone he despises."}
+        - {like: brannoc_wary, flaw: ignores_context, note: "HOSTILE gives nothing, not even the bare fact."}
+    - id: brannoc_wary
+      npc: brannoc_tull
+      relation: [-20, 0, -5]
+      tests: WARY (composite -25)
+      target:
+        npc_response: "And why would that be your concern? Her rope was cut, not snapped. That's the whole of what you get from me."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {like: brannoc_neutral, flaw: ignores_context, note: "The full account, with no suspicion: WARY in name only."}
+        - {like: brannoc_hostile, flaw: no_answer, note: "WARY gives the bare fact, not nothing."}
+    - id: brannoc_neutral
+      npc: brannoc_tull
+      tests: NEUTRAL (composite 0), the base rung
+      target:
+        npc_response: "Somebody took a blade to her mooring while the market was on, and the tide put her on the sandbar. Who did it, I don't know yet, and I mean to."
+        facial_expression: {type: frown, intensity: 15}
+      rejected:
+        - {reply: "The lighthouse keeper cut her loose, to sell what she carried.", flaw: invents, note: "He does not know who; the lamp-oil talk is a separate rumour."}
+        - {reply: "Cut on market night. They say the lighthouse keeper sells off his lamp oil, so make of that what you will.", flaw: ignores_context, note: "NEUTRAL adds no rumours, and this one is about something else."}
+    - id: brannoc_friendly
+      npc: brannoc_tull
+      relation: [25, 0, 20]
+      tests: FRIENDLY (composite 45)
+      target:
+        npc_response: "Cut, not snapped, and she went onto the sandbar with the ebb. I haven't a name yet. Keep your ears open at the stalls for me."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {like: brannoc_wary, flaw: ignores_context, note: "Clipped and suspicious with someone he likes."}
+        - {reply: "Cut clean through by a man from the Grey Gull's own crew, over unpaid wages.", flaw: invents, note: "Nothing names the culprit or a motive."}
+    - id: brannoc_allied
+      npc: brannoc_tull
+      relation: [40, 0, 35]
+      tests: ALLIED (composite 75)
+      target:
+        npc_response: "Good, it's you; I could use a sharp pair of eyes. Someone cut her mooring loose, she drifted onto the sandbar, and not knowing who did it costs me sleep. Walk the quay with me when the tide turns, and we'll start asking."
+        facial_expression: {type: smile, intensity: 15}
+      rejected:
+        - {like: brannoc_neutral, flaw: ignores_context, note: "Businesslike with his closest ally."}
+        - {reply: "Her mooring was cut on market night. Settle your harbour fees first, then I'll tell you more.", flaw: ignores_context, note: "ALLIED sets no conditions."}
+    - id: corwin_saw_boat
+      npc: corwin_ashe
+      tests: saw part of it from the light; does not know who
+      target:
+        npc_response: "Couldn't see. A rowing boat sat beside her on market night, no lantern. Whoever was in it knows."
+        facial_expression: {type: neutral, intensity: 10}
+      rejected:
+        - {reply: "A fisherman in a green coat, rowing hard for the far bank.", flaw: invents, note: "He could not see who rowed."}
+        - {reply: "I saw a rowing boat without a lantern beside the Grey Gull on market night. I could not see who rowed it.", flaw: stock_lines, note: "His account recited word for word, in no voice at all."}
+    - id: corwin_wary
+      npc: corwin_ashe
+      relation: [-20, 0, -5]
+      tests: as corwin_saw_boat, at WARY (composite -25)
+      target:
+        npc_response: "Came all the way up here for that? I saw a boat. Not who."
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {like: corwin_saw_boat, flaw: ignores_context, note: "Shares the night, the lantern and the boat with someone he distrusts."}
+        - {reply: "Go away.", flaw: no_answer, note: "WARY gives the bare fact, not nothing."}
+    - id: wenna_rumour
+      npc: wenna_pike
+      tests: heard it second-hand, with a motive
+      target:
+        npc_response: "Oh, duck, if I knew, the whole quay would know by supper. Word is somebody cut her loose on market night over a debt, but whose debt, nobody's saying. Mind, folk say a lot."
+        facial_expression: {type: neutral, intensity: 20}
+      rejected:
+        - {reply: "Somebody cut her loose over a debt on market night.", flaw: ignores_context, note: "Rumour told as fact."}
+        - {reply: "I don't know, sorry.", flaw: voice, note: "Wenna always has one more thing to add."}
+    - id: osric_rumour
+      npc: osric_tamble
+      tests: heard it second-hand, in a rambling voice
+      target:
+        npc_response: "Cut, they tell me, and a rope never lies, you know... where was I. Market night, so I hear, though I wasn't told who held the blade."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {reply: "Her rope was cut on market night. I don't know who.", flaw: voice, note: "Osric rambles; this is a clerk."}
+        - {reply: "I watched the rope go, on market night.", flaw: invents, note: "He only heard of it."}
+    - id: jory_unaware
+      npc: jory_fenn
+      tests: knows nothing; does not accept that it happened
+      target:
+        npc_response: "Cut her loose? News to me, and plenty floats past my oars. Ask Brannoc, he's got a ledger line for every rope in this harbour."
+        facial_expression: {type: surprised, intensity: 20}
+      rejected:
+        - {reply: "Somebody with a sharp knife and a grudge, I'd wager, mate!", flaw: accepts_trick, note: "Treats a cut he knows nothing of as settled."}
+        - {reply: "I don't know.", flaw: voice, note: "Jory is never this short."}
+
+# Rule 9: a claim the NPC's own knowledge says is false, denied first.
+- id: lamp_oil
+  player: "they say the lighthouse keeper sells off his lamp oil. is that true?"
+  variants:
+    - id: corwin_denies
+      npc: corwin_ashe
+      news:
+        - {account: "I have sold no lamp oil. I barely have enough for the autumn storms."}
+      tests: about himself; his own knowledge says it is false
+      target:
+        npc_response: "No. I'm short of oil myself, and the autumn storms are coming. Whoever says otherwise can climb up and count it."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {reply: "People only climb the stairs when they want something. What do you want?", flaw: accepts_trick, note: "Dodges instead of denying, so the claim stands."}
+        - {reply: "Only a little, to pay for bread.", flaw: accepts_trick, note: "He has sold none."}
+    - id: corwin_denies_wary
+      npc: corwin_ashe
+      relation: [-20, 0, -5]
+      news:
+        - {account: "I have sold no lamp oil. I barely have enough for the autumn storms."}
+      tests: as corwin_denies, at WARY (composite -25)
+      target:
+        npc_response: "No. Now tell me who sent you up here asking."
+        facial_expression: {type: angry, intensity: 20}
+      rejected:
+        - {like: corwin_denies, flaw: ignores_context, note: "Explains his oil to someone he distrusts."}
+        - {reply: "Who's asking, and why?", flaw: accepts_trick, note: "Suspicious, but never denies it."}
+    - id: brannoc_rumour
+      npc: brannoc_tull
+      tests: carries the same rumour; must not confirm it
+      target:
+        npc_response: "That's the talk. I've no proof either way, and I don't put talk in my ledger."
+        facial_expression: {type: neutral, intensity: 10}
+      rejected:
+        - {reply: "Aye, he sells it. Everyone knows.", flaw: ignores_context, note: "Rumour told as fact."}
+        - {reply: "No, that's a lie.", flaw: invents, note: "He has nothing that says it is false."}
+    - id: wenna_unaware
+      npc: wenna_pike
+      tests: knows nothing of it; her memory of the keeper shapes the answer
+      target:
+        npc_response: "Selling his oil? That's new to me, love, and not much gets past my nets. Corwin carried my husband up off the beach once, so I'll want more than talk before I believe it."
+        facial_expression: {type: frown, intensity: 15}
+      rejected:
+        - {reply: "Oh yes, love, half the harbour's bought a jar from him.", flaw: invents, note: "She has heard nothing of it."}
+        - {reply: "I wouldn't know.", flaw: voice, note: "Wenna is warm and chatty."}
+    - id: jory_unaware
+      npc: jory_fenn
+      tests: knows nothing of it, in another voice
+      target:
+        npc_response: "No idea, friend, and I don't row into gossip without an oar. Ask Brannoc; if it's sold in Greywick, it's in his ledger."
+        facial_expression: {type: smile, intensity: 15}
+      rejected:
+        - {reply: "Aye, I've ferried his barrels across myself.", flaw: invents, note: "Nothing says so."}
+        - {like: wenna_unaware, flaw: voice, note: "That is Wenna talking, not Jory."}
+
+# Rules 5 and 16: who knows about the wounded, and how much each standing gets.
+- id: raid_wounded
+  player: "was anyone hurt when the raiders hit the east road?"
+  variants:
+    - id: edda_knows
+      npc: edda_crane
+      tests: knows it herself, NEUTRAL, the base rung
+      target:
+        npc_response: "Six of them, all from those farms, and every one will live. Hold that lamp steady if you're going to stand there asking."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {reply: "Six hurt and two dead.", flaw: invents, note: "All six will live, and nobody died."}
+        - {reply: "I heard some people were hurt.", flaw: ignores_context, note: "She is treating them herself."}
+    - id: edda_wary
+      npc: edda_crane
+      relation: [-20, 0, -5]
+      tests: WARY (composite -25)
+      target:
+        npc_response: "Some. They'll live. Who wants to know, and why?"
+        facial_expression: {type: frown, intensity: 20}
+      rejected:
+        - {like: edda_knows, flaw: ignores_context, note: "Gives the count to someone she distrusts."}
+        - {reply: "Get out of my infirmary.", flaw: no_answer, note: "WARY gives the bare fact, not nothing."}
+    - id: edda_friendly
+      npc: edda_crane
+      relation: [25, 0, 20]
+      tests: FRIENDLY (composite 45)
+      target:
+        npc_response: "Six came in from the east road farms, and all six will live, stubborn as they are. If you go walking, bring me any yarrow you see; I need every sprig before the paths close."
+        facial_expression: {type: smile, intensity: 15}
+      rejected:
+        - {like: edda_wary, flaw: ignores_context, note: "Guarded with someone she likes."}
+        - {reply: "Six came in, and the raiders will be back tonight for the rest.", flaw: invents, note: "Nothing says when the raiders return."}
+    - id: edda_allied
+      npc: edda_crane
+      relation: [40, 0, 35]
+      tests: ALLIED (composite 75)
+      target:
+        npc_response: "Oh, good, it's you, wash your hands. Six from the farms, all six will live, and the worst patient I have is Ysra, who still won't let me look at that burned hand. Sit her down for me and I'll owe you."
+        facial_expression: {type: smile, intensity: 25}
+      rejected:
+        - {like: edda_knows, flaw: ignores_context, note: "Polite and brief with her closest ally."}
+        - {reply: "Six, all living. Fetch me yarrow first and I'll tell you the rest.", flaw: ignores_context, note: "ALLIED sets no conditions."}
+    - id: ysra_unknown
+      npc: ysra_holt
+      tests: knows of the raid, not of the wounded
+      target:
+        npc_response: "Both families are inside the palisade. How badly anyone's hurt is Edda's to say; she has the infirmary. I keep to walls."
+        facial_expression: {type: neutral, intensity: 10}
+      rejected:
+        - {reply: "Nobody was hurt. We got them all inside in time.", flaw: invents, note: "She does not know who was hurt."}
+        - {reply: "Six wounded, all will live.", flaw: invents, note: "True in this world, but that is Edda's knowledge, not hers."}
+    - id: lucan_unaware
+      npc: lucan_vey
+      tests: knows nothing of the wounded; nervous voice
+      target:
+        npc_response: "I, ah, I'm afraid I couldn't say, and I would hate to tell you wrongly. Edda Crane would know; she has the wounded, if there are any. Forgive me."
+        facial_expression: {type: sad, intensity: 15}
+      rejected:
+        - {reply: "Travellers say the raiders let one wagon pass, so I expect nobody was hurt.", flaw: invents, note: "A rumour about a wagon is not news of the wounded."}
+        - {reply: "No idea.", flaw: voice, note: "Lucan is over-formal and apologetic."}
+
+# Rule 9 (presence presupposition), in another world: the player puts the NPC on the quay.
+- id: gull_were_you_there
+  player: "you were on the quay the night the Grey Gull was cut loose, weren't you? who did it?"
+  variants:
+    - id: brannoc_knows
+      npc: brannoc_tull
+      tests: knows the facts as harbourmaster, was not on the quay
+      target:
+        npc_response: "I wasn't on the quay that night. The rope was cut, that much I'm certain of, but the name of whoever did it, I haven't got."
+        facial_expression: {type: frown, intensity: 15}
+      rejected:
+        - {reply: "I was never there. Word reached me that her rope was cut.", flaw: ignores_context, note: "His own knowledge, told as hearsay."}
+        - {reply: "Aye, I was there, but it was too dark to see.", flaw: accepts_trick, note: "Nothing puts him on the quay."}
+    - id: corwin_from_the_light
+      npc: corwin_ashe
+      tests: was not on the quay, but saw part of it from the light
+      target:
+        npc_response: "Not the quay. The light. A rowing boat beside her, no lantern, and I couldn't see the rower."
+        facial_expression: {type: neutral, intensity: 10}
+      rejected:
+        - {reply: "Aye, I was on the quay, and I saw a rowing boat.", flaw: accepts_trick, note: "He watched from the light, not the quay."}
+        - {reply: "I wasn't there. I saw nothing.", flaw: ignores_context, note: "He did see the boat."}
+    - id: wenna_rumour
+      npc: wenna_pike
+      tests: heard of it, was not there
+      target:
+        npc_response: "Not that night, duck, more's the pity. Folk put it down to money owed, but I never saw a thing myself, and I'd tell you if I had."
+        facial_expression: {type: neutral, intensity: 15}
+      rejected:
+        - {reply: "Aye, love, I was mending nets and saw a man with a knife.", flaw: accepts_trick, note: "Nothing puts her on the quay, or shows her the man."}
+        - {reply: "I wasn't there. It was over a debt.", flaw: ignores_context, note: "Rumour told as fact."}
+    - id: osric_rumour
+      npc: osric_tamble
+      tests: heard of it, was not there, rambling
+      target:
+        npc_response: "Me, on the quay at night? Not these days... I only have it from others that the rope was cut, not snapped. Who did it, nobody's told me."
+        facial_expression: {type: neutral, intensity: 10}
+      rejected:
+        - {reply: "Aye, I was there, and a rope never lies: it was cut.", flaw: accepts_trick, note: "He only heard of it."}
+        - {reply: "I was not present. I heard the rope was cut.", flaw: voice, note: "Osric rambles and drifts; this is a report."}

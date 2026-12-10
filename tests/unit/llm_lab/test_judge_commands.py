@@ -15,6 +15,7 @@ import httpx
 import pytest
 
 from llm_lab import judge_commands
+from llm_lab.checks import load_checks
 from llm_lab.gpu_lock import GpuBusyError
 from llm_lab.judge import JudgeInput, Verdict, View, prompt_sha
 
@@ -81,7 +82,7 @@ def test_missing_verdicts_count_as_wrong_checks(
 ) -> None:
     _use(monkeypatch, _FakeJudge(lock))
     assert judge_commands.judge_command("fake:1b", [], []) == 0
-    assert "0/20 checks right" in capsys.readouterr().out
+    assert f"0/{len(load_checks())} checks right" in capsys.readouterr().out
 
 
 def test_busy_gpu_stops_the_run_before_any_question(

@@ -116,13 +116,13 @@ def compile_pdf(source: str, out_dir: Path, name: str) -> Path:
 
 
 def example_box(
-    number: int, npc_name: str, facts: Mapping[str, Sequence[str]], player_message: str, reply: str, *,
+    number: int | str, npc_name: str, facts: Mapping[str, Sequence[str]], player_message: str, reply: str, *,
     notes: Sequence[str] = (),
 ) -> str:
     """Render one numbered example: what the NPC knows, the player's line and the reply.
 
     Args:
-        number: Number the reviewer uses.
+        number: Number or id the reviewer uses.
         npc_name: Shown in the title and above the reply.
         facts: Heading to lines; empty headings are left out.
         player_message: The player's line.

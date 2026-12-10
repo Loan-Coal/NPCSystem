@@ -92,7 +92,7 @@ def test_the_written_matrix_has_no_findings() -> None:
 def test_the_boundary_ladders_have_no_findings() -> None:
     examples = load_matrix(_FOLDER / "dialogue_ladders.yaml")
     scenes = {example.id: to_scene(example, _WORLDS) for example in examples}
-    assert len(scenes) == len(examples) == 40
+    assert len(scenes) == len(examples) == 67
     assert find_problems(examples, scenes) == []
     assert all(len(example.rejected) >= 2 for example in examples)
     assert all(bad.reply != example.target.npc_response for example in examples for bad in example.rejected)

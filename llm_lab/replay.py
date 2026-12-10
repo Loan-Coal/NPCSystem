@@ -118,7 +118,7 @@ def build_request(scene: Scene, model: str) -> dict[str, Any]:
     )
 
 
-def _request(scene: Scene, model: str, *, thinks: bool) -> dict[str, Any]:
+def engine_request(scene: Scene, model: str, *, thinks: bool) -> dict[str, Any]:
     """Build the engine's request, with thinking switched off for a model that would otherwise think."""
     body = build_request(scene, model)
     return {**body, "think": False} if thinks else body
@@ -139,7 +139,7 @@ def play(
     Returns:
         The reply or its problem.
     """
-    body = _request(scene, model, thinks=thinks)
+    body = engine_request(scene, model, thinks=thinks)
     started = time.perf_counter()
     payload: dict[str, Any] = {}
     text: str | None = None
@@ -216,7 +216,7 @@ def finished_replies(
     Returns:
         Replies by scene key. A failed connection is not an answer; a cut-off or invalid reply is.
     """
-    wanted = {scene.key: request_sha(_request(scene, model, thinks=thinks)) for scene in scenes}
+    wanted = {scene.key: request_sha(engine_request(scene, model, thinks=thinks)) for scene in scenes}
     return {
         reply.scene: reply
         for reply in read_replies(path)
