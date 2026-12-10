@@ -34,7 +34,7 @@ __all__ = [
 ]
 
 
-SYSTEM_PROMPT_TOKEN_RESERVE = 5900
+SYSTEM_PROMPT_TOKEN_RESERVE = 6100
 """Tokens reserved for the ASSEMBLED dialogue system prompt, worst content rating.
 
 Measured 2026-08-26: build_system_prompt() returned 5,249 tokens at 'mature', 5,473 with
@@ -58,6 +58,9 @@ rules coverage. Raised 5950 -> 6100 (+150), costs PROMPT_TOKEN_BUDGET 150 tokens
 
 Re-measured 2026-12-08 (T44.3): 5,842 at 'everyone' with the OTHER_ACCOUNT_N rule. Lowered
 6100 -> 5900, which gives PROMPT_TOKEN_BUDGET 200 tokens back.
+
+Raised 2026-12-10 (owner call): 5900 -> 6100 (+200), headroom for upcoming prompt rules;
+costs PROMPT_TOKEN_BUDGET 200 tokens.
 
 This replaces MEASURED_SYSTEM_PROMPT_TOKENS = 21707 // 4, which measured the BYTE SIZE OF
 THE YAML FILE -- including the `system:` key and every line's indentation -- an artifact
