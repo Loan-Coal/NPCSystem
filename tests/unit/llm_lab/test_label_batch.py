@@ -66,7 +66,7 @@ def test_the_seven_questions_each_have_passing_and_failing_checks() -> None:
 
 def test_every_ladder_scene_has_its_ladder() -> None:
     groups = ladder_groups(_LADDERS)
-    assert len(groups) == 40
+    assert len(groups) == 42
     assert groups["east_road_ysra_neutral_edge"] == "east_road"
 
 

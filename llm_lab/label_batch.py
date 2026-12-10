@@ -15,10 +15,9 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict
 
-from llm_lab.replay import Reply, Scene
-from llm_lab.review_items import context_facts
+from llm_lab.golden_snapshot import SnapshotItem
+from llm_lab.replay import Reply
 from llm_lab.review_pdf import escape_latex, example_box, fill_template
-from llm_lab.training.examples import Example, turn_facts
 
 QUESTIONS = Path(__file__).parent / "prompts" / "questions_draft.yaml"
 _INTRO = r"""
@@ -113,17 +112,12 @@ def pick_replies(replies: Sequence[Reply], groups: Mapping[str, str], count: int
     return batch
 
 
-def render_batch(
-    batch: int, replies: Sequence[Reply], examples: Mapping[str, Example], scenes: Mapping[str, Scene],
-    questions: Sequence[Question],
-) -> str:
-    """Render the LaTeX source of one label batch.
+def render_batch(batch: int, items: Sequence[SnapshotItem], questions: Sequence[Question]) -> str:
+    """Render the LaTeX source of one label batch from its frozen scenes.
 
     Args:
         batch: Batch number shown in the title.
-        replies: Replies in presentation order; numbering starts at 1.
-        examples: Ladder example by scene key.
-        scenes: Expanded scene by scene key.
+        items: Snapshot items in presentation order; the boxes are numbered by `item.number`.
         questions: The judge questions, listed once at the top.
     Returns:
         Complete LaTeX source.
@@ -133,12 +127,7 @@ def render_batch(
         for q in questions
     )
     intro = (
-        _INTRO.replace("@BATCH@", str(batch)).replace("@COUNT@", str(len(replies))).replace("@QUESTIONS@", listed)
+        _INTRO.replace("@BATCH@", str(batch)).replace("@COUNT@", str(len(items))).replace("@QUESTIONS@", listed)
     )
-    boxes = []
-    for number, reply in enumerate(replies, 1):
-        context = scenes[reply.scene].context
-        facts = context_facts(context) | turn_facts(examples[reply.scene])
-        boxes.append(example_box(number, context["npc"]["profile"]["name"], facts, examples[reply.scene].player,
-                                 reply.text or ""))
+    boxes = [example_box(item.number, item.npc_name, item.facts, item.player, item.reply) for item in items]
     return fill_template("\n".join([intro, *boxes]))

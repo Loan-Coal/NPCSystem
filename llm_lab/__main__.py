@@ -2,7 +2,7 @@
 Module: __main__
 Layer: tooling (llm_lab)
 Purpose: Command line for the LLM lab: review PDF, human labels, judge runs and model replays.
-Dependencies: argparse, json, pathlib, llm_lab.golden_labels, llm_lab.judge,
+Dependencies: argparse, json, pathlib, llm_lab.golden_commands, llm_lab.golden_labels, llm_lab.judge,
               llm_lab.judge_commands, llm_lab.replay_command, llm_lab.review_items, llm_lab.review_pdf,
               llm_lab.written_replies
 Used by: `python -m llm_lab`
@@ -19,6 +19,7 @@ from typing import Any, get_args
 
 import yaml
 
+from llm_lab.golden_commands import batch_problems, check_golden, freeze_batch, snapshot_path
 from llm_lab.golden_labels import LabelError, append_labels, check_labels, read_labels
 from llm_lab.judge import JudgeInput, View
 from llm_lab.judge_commands import judge_command, report_command
@@ -83,28 +84,47 @@ def _review_pdf(batch: int) -> int:
 
 
 def _label_pdf(batch: int) -> int:
-    """Build a seven-question batch from the ladder replies; replies used by earlier batches are left out."""
+    """Build a seven-question batch from the ladder replies; replies used by earlier batches are left out.
+
+    A new batch freezes its scenes in a snapshot; an existing batch is drawn from that snapshot, never the ladders.
+    """
+    from llm_lab.golden_snapshot import SnapshotError, build_snapshot, read_snapshot, write_snapshot
     from llm_lab.label_batch import load_questions, pick_replies, render_batch, reply_key
     from llm_lab.replay import read_replies
 
     examples, scenes, groups = _ladders()
     replies = {reply_key(reply): reply for reply in read_replies(_LADDER_REPLIES)}
-    path = _batch_file(batch)
-    if not path.exists():
-        used = {key for earlier in range(_FIRST_SEVEN_QUESTION_BATCH, batch) if _batch_file(earlier).exists()
-                for key in _read_batch(earlier).values()}
-        fresh = [reply for key, reply in replies.items() if key not in used]
-        try:
+    path, snapshot = _batch_file(batch), snapshot_path(_GOLDEN_DIR, batch)
+    try:
+        if not path.exists():
+            used = {key for earlier in range(_FIRST_SEVEN_QUESTION_BATCH, batch) if _batch_file(earlier).exists()
+                    for key in _read_batch(earlier).values()}
+            fresh = [reply for key, reply in replies.items() if key not in used]
             chosen = pick_replies(fresh, groups, _BATCH_SIZE, seed=_SEED + batch)
-        except ValueError as error:
-            sys.stderr.write(f"no batch built: {error}. Run `replay MODEL --ladders` with more models first.\n")
-            return 1
-        numbered = {number: reply_key(reply) for number, reply in enumerate(chosen, 1)}
-        path.write_text(json.dumps(numbered, indent=1) + "\n", encoding="utf-8", newline="\n")
-    ordered = [replies[key] for _, key in sorted(_read_batch(batch).items())]
-    source = render_batch(batch, ordered, examples, scenes, load_questions())
-    sys.stdout.write(f"{compile_pdf(source, _OUT_DIR, path.stem)}\n")
+            numbered = {number: reply_key(reply) for number, reply in enumerate(chosen, 1)}
+            items = build_snapshot(numbered, replies, examples, scenes, number=batch)
+            path.write_text(json.dumps(numbered, indent=1) + "\n", encoding="utf-8", newline="\n")
+            write_snapshot(snapshot, items)
+        items = sorted(read_snapshot(snapshot), key=lambda item: item.number)
+    except (ValueError, SnapshotError) as error:  # SnapshotError is a ValueError
+        hint = f"Run `freeze-batch {batch}` for a batch made before snapshots." if path.exists() else (
+            "Run `replay MODEL --ladders` with more models first.")
+        sys.stderr.write(f"no batch built: {error}. {hint}\n")
+        return 1
+    sys.stdout.write(f"{compile_pdf(render_batch(batch, items, load_questions()), _OUT_DIR, path.stem)}\n")
     return 0
+
+
+def _freeze_batch(batch: int) -> int:
+    """Snapshot an existing batch from today's ladders, once the stored requests prove they are unchanged."""
+    from llm_lab.replay import read_replies
+
+    if not _batch_file(batch).exists():
+        sys.stderr.write(f"batch {batch} does not exist\n")
+        return 1
+    examples, scenes, _ = _ladders()
+    return freeze_batch(batch, _read_batch(batch), snapshot_path(_GOLDEN_DIR, batch), read_replies(_LADDER_REPLIES),
+                        examples, scenes)
 
 
 def _ladders() -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
@@ -123,6 +143,11 @@ def _save_labels(path: Path, batch: int, *, confirmed: bool, correct: bool) -> i
     """Check a label file, and store it only when the reviewer has confirmed it."""
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     seven = batch >= _FIRST_SEVEN_QUESTION_BATCH
+    problems = (batch_problems(snapshot_path(_GOLDEN_DIR, batch), _ladders()[1], batch, _read_batch(batch))
+                if seven else [])
+    if problems:
+        sys.stderr.write("nothing stored: " + "\n".join(problems) + "\n")
+        return 1
     label_file = _QUESTION_LABEL_FILE if seven else _LABEL_FILE
     try:
         stored = {label.key for label in read_labels(label_file)}
@@ -171,6 +196,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     judge.add_argument("model")
     judge.add_argument("--view", action="append", choices=get_args(View), help="default: all three")
     judge.add_argument("--checks-only", action="store_true", help="only the obvious right-or-wrong replies")
+    freeze = commands.add_parser("freeze-batch", help="snapshot an existing batch's scenes, once")
+    freeze.add_argument("batch", type=int, choices=range(_FIRST_SEVEN_QUESTION_BATCH, 100))
+    commands.add_parser("check-golden", help="fail if a labelled scene was edited or deleted")
     commands.add_parser("judge-report", help="compare judges with the human labels")
     replay = commands.add_parser("replay", help="play the saved scenes with a model; needs Ollama")
     replay.add_argument("model")
@@ -182,6 +210,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return report_command(_labelled_inputs(), read_labels(_LABEL_FILE))
     if args.command == "review-pdf":
         return _review_pdf(args.batch)
+    if args.command == "freeze-batch":
+        return _freeze_batch(args.batch)
+    if args.command == "check-golden":
+        return check_golden(_GOLDEN_DIR, _QUESTION_LABEL_FILE, _ladders()[1])
     if args.command == "replay":
         from llm_lab.replay_command import replay_command  # Only this command needs the engine.
 
