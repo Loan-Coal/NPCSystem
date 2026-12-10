@@ -704,3 +704,17 @@ of wall-clock time, or mark it serial and widen the margin.
 **Why deferred:** no audio is sent yet.
 **To fix:** declare it as a base64 string (`format: byte`) or move audio to its own route, and regenerate the contract.
 
+
+## ISSUE-514: Nothing places or moves the player, so proactive dialogue never fires
+**Found:** 2026-12-10, NpcDemoUnity's G4.3 live pass against engine-v0.1.0 (NpcDemoUnity ISSUE-011, `docs/LIVE_PASS.md`)
+**Severity:** P1 (blocking: proactive lines cannot reach a game; NpcDemoUnity G4.3 and the 5 tasks behind it wait on it)
+**Where:** `demo_game/seeds/` (`player_demo` gets no `LOCATED_AT`); `contracts/openapi_v1.json` (no player-location route);
+`graph/location/player_location_reader.py` `CYPHER_COLLOCATED_PAIRS`; `engines/proactive_dialogue/proactive_tick_adapter.py` `run_tick`
+**Description:** `player_demo` has no `LOCATED_AT` edge after seeding, while all 14 NPCs have one. `ProactiveDialogueTick.run_tick`
+only checks NPC/player pairs at the same location, so with no player location it returns `[]` every tick, before
+`_log_tick` (31 advances: no line, no `proactive_tick_done` log). The quest verifier and intent queries that read the
+player's `LOCATED_AT` are affected the same way. Still true on `v2` (32 commits past the tag).
+**Why deferred:** found from the game side; owner decision 2026-12-10: player location is the engine's job, not a
+game-side write through the generic `POST /v1/graph/edges/LOCATED_AT`.
+**To fix:** seed `player_demo` at a start location (`loc_tavern`, where the game starts), add a route to move the player
+(updating `arrived_at_tick`), log `proactive_tick_done` with 0 pairs too, then cut a new tag for NpcDemoUnity.
