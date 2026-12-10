@@ -22,7 +22,7 @@ from llm_lab.review_pdf import escape_latex, example_box, fill_template
 QUESTIONS = Path(__file__).parent / "prompts" / "questions_draft.yaml"
 _INTRO = r"""
 {\LARGE\bfseries @TITLE@}\par
-{\large @COUNT@ replies from small models. A reply passes only when it passes all seven questions.}\par\bigskip
+{\large @COUNT@ @SOURCE@. A reply passes only when it passes all seven questions.}\par\bigskip
 @QUESTIONS@\par\medskip
 \textbf{For each reply}, say its number (@EXAMPLE_ID@), then \textbf{pass}, or \textbf{fail} with every question it fails, and why.
 For example: \emph{``@EXAMPLE_SPOKEN@, fail, certainty and voice: she is sure of a rumour and sounds like a clerk.''}
@@ -115,12 +115,13 @@ def pick_replies(replies: Sequence[Reply], groups: Mapping[str, str], count: int
 def render_batch(batch: int, items: Sequence[SnapshotItem], questions: Sequence[Question]) -> str:
     """Render the LaTeX source of one label batch from its frozen scenes; boxes are numbered by `item.number`."""
     boxes = [(str(item.number), item) for item in items]
-    return render_labels(f"NPC reply labels, batch {batch}", boxes, questions, example=("12", "Twelve"))
+    return render_labels(f"NPC reply labels, batch {batch}", boxes, questions, example=("12", "Twelve"),
+                         source="replies from small models")
 
 
 def render_labels(
     title: str, boxes: Sequence[tuple[str, SnapshotItem]], questions: Sequence[Question], *,
-    example: tuple[str, str],
+    example: tuple[str, str], source: str = "replies",
 ) -> str:
     """Render the LaTeX source of a list of replies to label on the seven questions.
 
@@ -128,7 +129,8 @@ def render_labels(
         title: Heading of the document.
         boxes: Each reply with the id the reviewer says for it, in presentation order.
         questions: The judge questions, listed once at the top.
-        example: An id as written and as spoken, for the instructions (``("3.12", "Three point twelve")``).
+        example: An id as written and as spoken, for the instructions (``("12", "Twelve")``).
+        source: What the count counts, as the heading says it; the to-do names no source, the replies being mixed.
     Returns:
         Complete LaTeX source.
     """
@@ -137,7 +139,7 @@ def render_labels(
         for q in questions
     )
     intro = (
-        _INTRO.replace("@TITLE@", escape_latex(title)).replace("@COUNT@", str(len(boxes)))
+        _INTRO.replace("@TITLE@", escape_latex(title)).replace("@COUNT@", str(len(boxes))).replace("@SOURCE@", source)
         .replace("@QUESTIONS@", listed).replace("@EXAMPLE_ID@", escape_latex(example[0]))
         .replace("@EXAMPLE_SPOKEN@", escape_latex(example[1]))
     )

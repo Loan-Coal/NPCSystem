@@ -19,8 +19,9 @@ Generated PDFs go to `llm_lab/out/`, which git ignores.
 
 - `python -m llm_lab review-pdf` — build the blind review PDF (needs XeLaTeX).
 - `python -m llm_lab save-labels FILE --batch N` — check a JSONL file of verdicts; add `--confirmed` to store it, `--correct` to change stored ones.
-- `python -m llm_lab todo-pdf` — one PDF of every reply still to label, ids like 3.12; rebuilt after each round.
-- `python -m llm_lab save-todo FILE` — store labels given by to-do id (`{"item": "3.12", ...}`), all or none; add `--confirmed`.
+- `python -m llm_lab todo-pdf` — one PDF of every reply still to label, blind integer ids (`golden/todo_ids.json`, append-only); rebuilt after each round.
+- `python -m llm_lab save-todo FILE` — store labels given by to-do id (`{"item": 12, ...}`), all or none; add `--confirmed`.
+- `python -m llm_lab target-batch` — freeze the written targets no batch holds yet as the next batch (keys `scene@opus-<hash>`).
 - `python -m llm_lab freeze-batch N` — one-off: snapshot an older batch's scenes after proving the ladders still match what the models saw.
 - `python -m llm_lab check-golden` — fail if a labelled scene was edited or deleted, or a label has no snapshot.
 - `python -m llm_lab judge MODEL` — run a judge (needs Ollama); it continues where it stopped.

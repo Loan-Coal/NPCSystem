@@ -25,6 +25,8 @@ from llm_lab.judge import JudgeInput, View
 from llm_lab.judge_commands import judge_command, report_command
 from llm_lab.review_items import ReviewItem, load_items
 from llm_lab.review_pdf import compile_pdf, render_document
+from llm_lab.target_batch import target_batch
+from llm_lab.todo_registry import RegistryError, assign_ids, read_registry, registry_path, write_registry
 from llm_lab.written_replies import load_written, shuffle_written
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +39,6 @@ _LABEL_FILE = _GOLDEN_DIR / "labels.jsonl"
 _REPLIES = _ROOT / "llm_lab" / "runs" / "replies.jsonl"
 _OUT_DIR = _ROOT / "llm_lab" / "out"
 _SEED = 20261207
-_BATCHES = (1, 2, 3, 4)
 # From batch 3 on, replies to the boundary ladders are labelled on the seven judge questions.
 _FIRST_SEVEN_QUESTION_BATCH = 3
 _BATCH_SIZE = 30
@@ -49,6 +50,20 @@ _TODO_NAME = "labels_todo"
 
 def _batch_file(batch: int) -> Path:
     return _GOLDEN_DIR / f"batch_{batch:02}.json"
+
+
+def _existing_batches() -> list[int]:
+    """Return the numbers of every batch file, in order."""
+    return sorted(int(path.stem.removeprefix("batch_")) for path in _GOLDEN_DIR.glob("batch_[0-9][0-9].json"))
+
+
+def _unusable_batch(batch: int, *, new_ok: bool) -> str | None:
+    """Say why a batch number cannot be used, or None: it exists, or (``new_ok``) it is the next number to build."""
+    existing = _existing_batches()
+    next_new = max([*existing, _FIRST_SEVEN_QUESTION_BATCH - 1]) + 1
+    if batch in existing or (new_ok and (batch < _FIRST_SEVEN_QUESTION_BATCH or batch == next_new)):
+        return None
+    return f"batch {batch} does not exist" + (f"; the next new batch is {next_new}" if new_ok else "")
 
 
 def _read_batch(batch: int) -> dict[int, str]:
@@ -71,6 +86,9 @@ def _written_items(items: Mapping[str, ReviewItem]) -> list[ReviewItem]:
 
 def _review_pdf(batch: int) -> int:
     """Build the PDF; a batch that already exists keeps its numbering."""
+    if (why := _unusable_batch(batch, new_ok=True)) is not None:
+        sys.stderr.write(f"{why}\n")
+        return 1
     if batch >= _FIRST_SEVEN_QUESTION_BATCH:
         return _label_pdf(batch)
     items = _all_items()
@@ -142,6 +160,9 @@ def _ladders() -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
 
 def _save_labels(path: Path, batch: int, *, confirmed: bool, correct: bool) -> int:
     """Check a label file, and store it only when the reviewer has confirmed it."""
+    if (why := _unusable_batch(batch, new_ok=False)) is not None:
+        sys.stderr.write(f"nothing stored: {why}\n")
+        return 1
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     seven = batch >= _FIRST_SEVEN_QUESTION_BATCH
     problems = (batch_problems(snapshot_path(_GOLDEN_DIR, batch), _ladders()[1], batch, _read_batch(batch))
@@ -164,15 +185,26 @@ def _save_labels(path: Path, batch: int, *, confirmed: bool, correct: bool) -> i
 
 def _seven_question_batches() -> list[int]:
     """Return the numbers of the existing seven-question batches, in order."""
-    numbers = (int(path.stem.removeprefix("batch_")) for path in _GOLDEN_DIR.glob("batch_[0-9][0-9].json"))
-    return sorted(number for number in numbers if number >= _FIRST_SEVEN_QUESTION_BATCH)
+    return [number for number in _existing_batches() if number >= _FIRST_SEVEN_QUESTION_BATCH]
+
+
+def _with_ids(items: Sequence[Any]) -> list[tuple[str, Any]]:
+    """Give the items without an id the next ones (stored at once, append-only) and pair every item with its id."""
+    from llm_lab.labels_todo import todo_boxes
+
+    path = registry_path(_GOLDEN_DIR)
+    registry = read_registry(path)
+    complete = assign_ids(registry, items)
+    if complete != registry:
+        write_registry(path, complete)
+    return todo_boxes(items, complete)
 
 
 def _todo_pdf() -> int:
     """Build the one PDF of every frozen reply still to label; it is rebuilt in place after each round of labels."""
     from llm_lab.golden_snapshot import read_snapshot
     from llm_lab.label_batch import load_questions, render_labels
-    from llm_lab.labels_todo import item_id, todo_items
+    from llm_lab.labels_todo import todo_items
 
     problems = golden_problems(_GOLDEN_DIR, _QUESTION_LABEL_FILE, _ladders()[1])
     if problems:
@@ -184,8 +216,8 @@ def _todo_pdf() -> int:
     if not items:
         sys.stdout.write("nothing left to label\n")
         return 0
-    source = render_labels(f"Labels to do: {len(items)} replies", [(item_id(item), item) for item in items],
-                           load_questions(), example=("3.12", "Three point twelve"))
+    source = render_labels(f"Labels to do: {len(items)} replies", _with_ids(items), load_questions(),
+                           example=("12", "Twelve"))
     sys.stdout.write(f"{compile_pdf(source, _OUT_DIR, _TODO_NAME)}\n{len(items)} replies to label\n")
     return 0
 
@@ -198,16 +230,13 @@ def _save_todo(path: Path, *, confirmed: bool) -> int:
     stored = {label.key for label in read_labels(_QUESTION_LABEL_FILE)}
     labels = []
     try:
-        per_batch = split_todo_rows(rows)
-        missing = sorted(set(per_batch) - set(_seven_question_batches()))
-        if missing:
-            raise LabelError(f"batch {missing[0]} does not exist")
+        per_batch = split_todo_rows(rows, read_registry(registry_path(_GOLDEN_DIR)))
         problems = golden_problems(_GOLDEN_DIR, _QUESTION_LABEL_FILE, _ladders()[1])
         if problems:
             raise LabelError("\n".join(problems))
         for batch, batch_rows in sorted(per_batch.items()):
             labels += check_labels(batch_rows, _read_batch(batch), stored, need_failed=True)
-    except LabelError as error:
+    except (LabelError, RegistryError) as error:
         sys.stderr.write(f"nothing stored: {error}\n")
         return 1
     if confirmed:
@@ -241,10 +270,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m llm_lab")
     commands = parser.add_subparsers(dest="command", required=True)
     review = commands.add_parser("review-pdf", help="build the blind review PDF")
-    review.add_argument("--batch", type=int, choices=_BATCHES, default=_BATCHES[-1])
+    review.add_argument("--batch", type=int, default=None, help="default: the newest batch")
     save = commands.add_parser("save-labels", help="check, and optionally store, dictated labels")
     save.add_argument("file", type=Path)
-    save.add_argument("--batch", type=int, choices=_BATCHES, required=True)
+    save.add_argument("--batch", type=int, required=True)
     save.add_argument("--confirmed", action="store_true", help="the reviewer confirmed these labels")
     save.add_argument("--correct", action="store_true", help="replace stored labels; the old lines are kept")
     judge = commands.add_parser("judge", help="run a judge model; needs Ollama")
@@ -254,8 +283,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     freeze = commands.add_parser("freeze-batch", help="snapshot an existing batch's scenes, once")
     freeze.add_argument("batch", type=int, choices=range(_FIRST_SEVEN_QUESTION_BATCH, 100))
     commands.add_parser("check-golden", help="fail if a labelled scene was edited or deleted")
+    commands.add_parser("target-batch", help="freeze the written targets no batch holds yet as the next batch")
     commands.add_parser("todo-pdf", help="build the one PDF of every reply still to label")
-    todo = commands.add_parser("save-todo", help="check, and optionally store, labels given by to-do id (3.12)")
+    todo = commands.add_parser("save-todo", help="check, and optionally store, labels given by to-do id (12)")
     todo.add_argument("file", type=Path)
     todo.add_argument("--confirmed", action="store_true", help="the reviewer confirmed these labels")
     commands.add_parser("judge-report", help="compare judges with the human labels")
@@ -268,9 +298,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "judge-report":
         return report_command(_labelled_inputs(), read_labels(_LABEL_FILE))
     if args.command == "review-pdf":
-        return _review_pdf(args.batch)
+        return _review_pdf(args.batch or max([*_existing_batches(), _FIRST_SEVEN_QUESTION_BATCH]))
     if args.command == "freeze-batch":
         return _freeze_batch(args.batch)
+    if args.command == "target-batch":
+        examples, scenes, _ = _ladders()
+        return target_batch(_GOLDEN_DIR, examples, scenes)
     if args.command == "todo-pdf":
         return _todo_pdf()
     if args.command == "save-todo":

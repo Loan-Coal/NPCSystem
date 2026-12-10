@@ -20,6 +20,7 @@ from llm_lab.golden_snapshot import (
 )
 from llm_lab.replay import Reply, Scene, engine_request, request_sha
 from llm_lab.label_batch import reply_key
+from llm_lab.todo_registry import registry_path, registry_problems
 from llm_lab.training.examples import Example
 
 FIRST_SEVEN_QUESTION_BATCH = 3
@@ -57,18 +58,21 @@ def golden_problems(golden_dir: Path, label_file: Path, scenes: Mapping[str, Sce
     """Find every unfrozen, edited, truncated or deleted labelled batch, and every label no snapshot covers."""
     problems: list[str] = []
     frozen: set[str] = set()
+    positions: set[tuple[int, int]] = set()
     for path in sorted(golden_dir.glob("batch_*.json")):
         batch = int(path.stem.removeprefix("batch_"))
         if batch < FIRST_SEVEN_QUESTION_BATCH:
             continue
         numbered = {int(number): key for number, key in json.loads(path.read_text(encoding="utf-8")).items()}
         problems += batch_problems(snapshot_path(golden_dir, batch), scenes, batch, numbered)
-        frozen |= {item.key for item in _read_or_empty(snapshot_path(golden_dir, batch))}
+        items = _read_or_empty(snapshot_path(golden_dir, batch))
+        frozen |= {item.key for item in items}
+        positions |= {(item.batch, item.number) for item in items}
     problems += [f"{path.name} has no batch file" for path in sorted(golden_dir.glob("batch_*_scenes.jsonl"))
                  if not (golden_dir / f"{path.name.removesuffix('_scenes.jsonl')}.json").exists()]
     problems += [f"label {label.key} has no scene snapshot" for label in read_labels(label_file)
                  if label.key not in frozen]
-    return problems
+    return problems + registry_problems(registry_path(golden_dir), positions)
 
 
 def _read_or_empty(path: Path) -> list[SnapshotItem]:
