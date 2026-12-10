@@ -27,6 +27,7 @@ from pydantic import ValidationError
 from npc_engine.common.yaml_utils import load_yaml_mapping
 from npc_engine.engines.llm.protocols import LLMStructuredProtocol
 from npc_engine.engines.ports.quest_generation_port import QuestContextGraphPort, SlotValidationGraphPort
+from npc_engine.engines.quest_generation.definition_builder import build_definition
 from npc_engine.engines.quest_generation.slot_models import (
     GeneratedQuest,
     QuestTemplateRecord,
@@ -187,6 +188,7 @@ class QuestGenerationEngine:
             "created_at": datetime.now(timezone.utc).isoformat(),
             "completed_at": None,
             "source": "generated",
+            "definition": build_definition(template, fills_raw, quest_giver_id).model_dump_json(),
         }
         await self._quest_gen_repo.create_quest(payload=payload)
         if cause_event_id is not None:

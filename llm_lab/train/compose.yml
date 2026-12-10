@@ -1,0 +1,17 @@
+services:
+  train:
+    build:
+      context: .
+    working_dir: /work
+    volumes:
+      - ../..:/work
+      - npc-train-hf:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+volumes:
+  npc-train-hf:

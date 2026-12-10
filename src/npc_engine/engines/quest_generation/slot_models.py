@@ -28,6 +28,24 @@ class SlotFill:
 
 
 @dataclass(frozen=True)
+class ObjectiveTemplate:
+    """One objective a template declares; its target comes from a slot fill."""
+
+    objective_id: str
+    objective_type: str
+    target_slot: str
+
+
+@dataclass(frozen=True)
+class CompletionTemplate:
+    """The checks and reward a template declares for its quests."""
+
+    objectives: tuple[ObjectiveTemplate, ...]
+    deliver_to_giver: bool
+    currency_reward: int
+
+
+@dataclass(frozen=True)
 class QuestTemplateRecord:
     """A parsed quest template loaded from a YAML file."""
 
@@ -38,6 +56,7 @@ class QuestTemplateRecord:
     slot_definitions: tuple[SlotDefinition, ...]
     description_template: str
     reward_template: str
+    completion: CompletionTemplate
 
 
 @dataclass(frozen=True)

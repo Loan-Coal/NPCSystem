@@ -11,3 +11,12 @@ slot_definitions:
     required: true
 description_template: "Escort {target} safely to {destination}."
 reward_template: "25 gold coins"
+completion:
+  objectives:
+    - objective_id: reach_destination
+      objective_type: visit
+      target_slot: destination
+    - objective_id: talk_to_target
+      objective_type: talk
+      target_slot: target
+  currency_reward: 25

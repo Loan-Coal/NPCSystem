@@ -11,8 +11,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from npc_engine.engines.quest.quest_definition import QuestDefinition
 from npc_engine.engines.quest_generation.slot_models import (
+    CompletionTemplate,
     GeneratedQuest,
+    ObjectiveTemplate,
     QuestTemplateRecord,
     SlotDefinition,
 )
@@ -125,6 +128,15 @@ def _make_template(archetype: str = "merchant") -> QuestTemplateRecord:
         ),
         description_template="Retrieve {item} from somewhere.",
         reward_template="10 gold coins",
+        completion=CompletionTemplate(
+            objectives=(ObjectiveTemplate(
+                objective_id="deliver_item",
+                objective_type="deliver",
+                target_slot="item",
+            ),),
+            deliver_to_giver=True,
+            currency_reward=10,
+        ),
     )
 
 
@@ -429,3 +441,121 @@ async def test_generate_includes_npc_context_in_flavor_prompt() -> None:
     flavor_prompt = captured_prompts[1]
     assert "safety" in flavor_prompt, "Expected need kind 'safety' in flavor prompt"
     assert "market_square" in flavor_prompt, "Expected location 'market_square' in flavor prompt"
+
+
+# ---------------------------------------------------------------------------
+# Test 12 (RED anchor T45.3): generate payload includes a parsed QuestDefinition
+# that creates a deliver objective pointing at the filled item and deliver_to the giver
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_generate_payload_has_definition_with_deliver_objective() -> None:
+    templates_dir = (
+        Path(__file__).resolve().parent.parent.parent.parent
+        / "src" / "npc_engine" / "prompts" / "quest_generation" / "templates"
+    )
+    templates = load_templates(templates_dir)
+    fetch_item = next(t for t in templates if t.id == "fetch_item_v1")
+
+    quest_gen_repo = _make_quest_gen_repo(
+        node_labels={"item_001": ["Item"]},
+        archetype="merchant",
+        name="Bob",
+        candidate_ids=["item_001"],
+    )
+    llm_client = MagicMock()
+    llm_client.generate_structured = AsyncMock(
+        side_effect=[
+            {"item": "item_001"},
+            {"description": "Retrieve the sword!", "npc_plea": "Please!"},
+        ]
+    )
+
+    engine = _make_engine(llm_client, templates=[fetch_item], quest_gen_repo=quest_gen_repo)
+    await engine.generate(quest_giver_id="giver_001")
+
+    call_kwargs = quest_gen_repo.create_quest.call_args.kwargs
+    payload = call_kwargs["payload"]
+    assert "definition" in payload, "payload must include a 'definition' key"
+
+    definition = QuestDefinition.model_validate_json(payload["definition"])
+    assert definition.title == "Fetch Item"
+    assert len(definition.objectives) == 1
+    obj = definition.objectives[0]
+    assert obj.objective_type == "deliver"
+    assert obj.target_id == "item_001"
+    assert definition.deliver_to_id == "giver_001"
+    assert definition.currency_reward == 10
+
+
+# ---------------------------------------------------------------------------
+# Test 13: escort_npc template produces two objectives (visit + talk)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_generate_escort_npc_definition_has_two_objectives() -> None:
+    templates_dir = (
+        Path(__file__).resolve().parent.parent.parent.parent
+        / "src" / "npc_engine" / "prompts" / "quest_generation" / "templates"
+    )
+    templates = load_templates(templates_dir)
+    escort = next(t for t in templates if t.id == "escort_npc_v1")
+
+    quest_gen_repo = _make_quest_gen_repo(
+        node_labels={"char_002": ["Character"], "loc_003": ["Location"]},
+        archetype="guard",
+        name="Sorn",
+        candidate_ids=["char_002"],
+    )
+    quest_gen_repo.get_candidate_ids_by_label = AsyncMock(
+        side_effect=lambda *, label: ["char_002"] if label == "Character" else ["loc_003"]
+    )
+    llm_client = MagicMock()
+    llm_client.generate_structured = AsyncMock(
+        side_effect=[
+            {"target": "char_002", "destination": "loc_003"},
+            {"description": "Escort the traveller.", "npc_plea": "Keep them safe!"},
+        ]
+    )
+
+    engine = _make_engine(llm_client, templates=[escort], quest_gen_repo=quest_gen_repo)
+    await engine.generate(quest_giver_id="guard_001")
+
+    call_kwargs = quest_gen_repo.create_quest.call_args.kwargs
+    payload = call_kwargs["payload"]
+    assert "definition" in payload
+
+    definition = QuestDefinition.model_validate_json(payload["definition"])
+    assert definition.title == "Escort NPC"
+    assert len(definition.objectives) == 2
+    types = {obj.objective_type for obj in definition.objectives}
+    assert types == {"visit", "talk"}
+    visit_obj = next(o for o in definition.objectives if o.objective_type == "visit")
+    assert visit_obj.target_id == "loc_003"
+    talk_obj = next(o for o in definition.objectives if o.objective_type == "talk")
+    assert talk_obj.target_id == "char_002"
+    assert definition.currency_reward == 25
+    assert definition.deliver_to_id is None
+
+
+# ---------------------------------------------------------------------------
+# Test 14: loader rejects a template whose completion references a non-required slot
+# ---------------------------------------------------------------------------
+
+
+def test_loader_rejects_bad_target_slot(tmp_path: Path) -> None:
+    bad_yaml = tmp_path / "bad.yaml"
+    bad_yaml.write_text(
+        "id: bad_v1\nname: Bad\narchetype: merchant\nseverity: 10\n"
+        "slot_definitions:\n  - name: item\n    node_type: item\n    required: true\n"
+        "description_template: 'Get {item}.'\nreward_template: '5 gold'\n"
+        "completion:\n"
+        "  objectives:\n"
+        "    - objective_id: deliver_item\n      objective_type: deliver\n"
+        "      target_slot: nonexistent_slot\n"
+        "  currency_reward: 5\n"
+    )
+    with pytest.raises(ValueError, match="target_slot"):
+        load_templates(tmp_path)

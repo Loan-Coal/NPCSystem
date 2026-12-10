@@ -1,0 +1,29 @@
+base_model: Qwen/Qwen2.5-0.5B-Instruct
+load_in_4bit: true
+max_seq_length: 4096
+lora:
+  r: 16
+  alpha: 16
+  dropout: 0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  gradient_checkpointing: unsloth
+sft:
+  learning_rate: 2.0e-4
+  lr_scheduler: cosine
+  warmup_ratio: 0.05
+  batch_size: 2
+  grad_accum: 8
+  max_epochs: 3
+  assistant_only_loss: true
+  eval_steps: 25
+  load_best: true
+  early_stopping_patience: 3
+dpo:
+  beta: 0.1
+  rpo_alpha: 1.0
+  learning_rate: 5.0e-6
+  epochs: 1
+export:
+  quantization: q4_k_m
+  temperature: 0.15
+  num_predict: 250

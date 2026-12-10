@@ -20,7 +20,12 @@ from npc_engine.config import QUEST_TRIGGER_MAX_LLM_INVOCATIONS_PER_TICK
 from npc_engine.engines.quest_generation.event_quest_trigger import EventQuestTrigger
 from npc_engine.engines.quest_generation.need_quest_trigger import NeedQuestTrigger
 from npc_engine.engines.quest_generation.quest_generation_engine import QuestGenerationEngine
-from npc_engine.engines.quest_generation.slot_models import QuestTemplateRecord, SlotDefinition
+from npc_engine.engines.quest_generation.slot_models import (
+    CompletionTemplate,
+    ObjectiveTemplate,
+    QuestTemplateRecord,
+    SlotDefinition,
+)
 from npc_engine.engines.quest_generation.tick_llm_budget import TickLLMBudget
 from npc_engine.engines.quest_generation.world_state_quest_trigger import WorldStateQuestTrigger
 from npc_engine.world.world_state import WorldState
@@ -46,6 +51,15 @@ def _make_template() -> QuestTemplateRecord:
         slot_definitions=(SlotDefinition(name="item", node_type="item", required=True),),
         description_template="Retrieve {item} from somewhere.",
         reward_template="10 gold coins",
+        completion=CompletionTemplate(
+            objectives=(ObjectiveTemplate(
+                objective_id="deliver_item",
+                objective_type="deliver",
+                target_slot="item",
+            ),),
+            deliver_to_giver=True,
+            currency_reward=10,
+        ),
     )
 
 
