@@ -14,8 +14,12 @@ import pytest
 
 pytest.importorskip("neo4j")
 
-from npc_engine.graph.quest.quest_writer import CYPHER_MERGE_QUEST_STATE
-from npc_engine.graph.quest.quest_writer import upsert_quest_state
+from npc_engine.graph.quest.quest_writer import (
+    CYPHER_CREATE_QUEST_STATE_IF_ABSENT,
+    CYPHER_GET_QUEST_STATE,
+    CYPHER_MERGE_QUEST_STATE,
+    upsert_quest_state,
+)
 
 
 @dataclass
@@ -31,6 +35,11 @@ class _RunnerStub:
     async def run(self, query: str, **params):
         self.calls.append((query, params))
         return _ResultStub()
+
+
+def test_merge_query_stores_choices_json() -> None:
+    """CYPHER_MERGE_QUEST_STATE must include choices_json for the branch-quest round trip."""
+    assert "choices_json" in CYPHER_MERGE_QUEST_STATE
 
 
 def test_merge_query_places_on_create_set_before_generic_set_clause() -> None:
@@ -78,3 +87,56 @@ async def test_upsert_quest_state_returns_detached_payload_copies() -> None:
     assert state_payload["objectives"][0]["target_count"] == 1
     assert state_payload["item_rewards"][0]["quantity"] == 1
     assert state_payload["objective_progress"]["o1"] == 0
+
+
+def test_all_queries_carry_new_fields() -> None:
+    """All three quest-state Cypher queries must carry the four new fields."""
+    new_fields = ["choices_json", "chosen_choice_id", "deliver_to_id", "accepted_at_tick"]
+    for query_name, query in [
+        ("CYPHER_GET_QUEST_STATE", CYPHER_GET_QUEST_STATE),
+        ("CYPHER_MERGE_QUEST_STATE", CYPHER_MERGE_QUEST_STATE),
+        ("CYPHER_CREATE_QUEST_STATE_IF_ABSENT", CYPHER_CREATE_QUEST_STATE_IF_ABSENT),
+    ]:
+        for field in new_fields:
+            assert field in query, f"{query_name} missing field: {field}"
+
+
+def test_merge_query_sets_accepted_at_conditionally() -> None:
+    """accepted_at must only be set when status is 'accepted', preserved otherwise."""
+    assert "accepted_at" in CYPHER_MERGE_QUEST_STATE
+    assert "CASE WHEN $status = 'accepted'" in CYPHER_MERGE_QUEST_STATE
+    assert "coalesce(q.accepted_at, datetime())" in CYPHER_MERGE_QUEST_STATE
+
+
+@pytest.mark.asyncio
+async def test_upsert_quest_state_carries_choices_in_returned_payload() -> None:
+    """upsert_quest_state must include choices in the canonical return payload."""
+    runner = _RunnerStub()
+    choices = [{"choice_id": "c1", "deliver_to_id": "npc_x", "reward_source_id": None,
+                "currency_reward": None, "faction_id": None, "reputation_delta": 0}]
+    state_payload = {
+        "quest_id": "q2",
+        "player_id": "p2",
+        "reward_source_id": "system",
+        "title": "Branch Quest",
+        "status": "offered",
+        "objectives": [],
+        "objective_progress": {},
+        "item_rewards": [],
+        "currency_reward": None,
+        "rewards_applied": False,
+        "choices": choices,
+        "chosen_choice_id": None,
+        "deliver_to_id": "npc_x",
+        "accepted_at_tick": None,
+    }
+    result = await upsert_quest_state(
+        session=runner,
+        quest_id="q2",
+        player_id="p2",
+        state_payload=state_payload,
+    )
+    assert result["choices"] == choices
+    assert result["deliver_to_id"] == "npc_x"
+    assert result["chosen_choice_id"] is None
+    assert result["accepted_at_tick"] is None

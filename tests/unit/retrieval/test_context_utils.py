@@ -14,6 +14,7 @@ from datetime import datetime
 from neo4j.time import DateTime as Neo4jDateTime
 
 from npc_engine.retrieval.context import serialize_json
+from npc_engine.retrieval.context.context_utils import NON_PROMPT_NODE_FIELDS
 
 
 def test_serialize_json_handles_python_datetime() -> None:
@@ -44,3 +45,26 @@ def test_serialize_json_non_native_object_degrades_to_str() -> None:
 
     result = serialize_json({"x": Opaque()})
     assert "opaque-value" in result
+
+
+def test_quest_state_fields_excluded_from_prompt() -> None:
+    """QuestState machine-state fields must be in NON_PROMPT_NODE_FIELDS."""
+    for field in ("choices_json", "chosen_choice_id", "deliver_to_id", "accepted_at", "accepted_at_tick"):
+        assert field in NON_PROMPT_NODE_FIELDS, f"{field!r} missing from NON_PROMPT_NODE_FIELDS"
+
+
+def test_serialize_json_strips_quest_state_machine_fields() -> None:
+    """serialize_json with NON_PROMPT_NODE_FIELDS strips QuestState internal properties."""
+    payload = {
+        "status": "accepted",
+        "choices_json": '[{"choice_id":"c1"}]',
+        "accepted_at": "2026-01-01T00:00:00",
+        "accepted_at_tick": 42,
+    }
+    result = json.loads(
+        serialize_json(payload, strip_fields=NON_PROMPT_NODE_FIELDS)
+    )
+    assert result == {"status": "accepted"}
+    assert "choices_json" not in result
+    assert "accepted_at" not in result
+    assert "accepted_at_tick" not in result

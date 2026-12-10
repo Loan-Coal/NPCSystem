@@ -13,27 +13,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from npc_engine.engines.quest.models import QuestObjectiveInput, QuestRewardItem
+from npc_engine.engines.quest.models import QuestChoice, QuestObjectiveInput, QuestRewardItem
 from npc_engine.utils.errors import QuestTransitionError
-
-
-class QuestChoice(BaseModel):
-    """One branch choice a player can select when completing a quest."""
-
-    choice_id: str = Field(min_length=1, max_length=64)
-    deliver_to_id: str | None = None
-    reward_source_id: str | None = None
-    currency_reward: int | None = Field(default=None, ge=1, le=1000)
-    faction_id: str | None = None
-    reputation_delta: int = Field(default=0, ge=-100, le=100)
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    @model_validator(mode="after")
-    def _reputation_requires_faction(self) -> QuestChoice:
-        if self.reputation_delta != 0 and self.faction_id is None:
-            raise ValueError("faction_id is required when reputation_delta is non-zero")
-        return self
 
 
 class QuestDefinition(BaseModel):

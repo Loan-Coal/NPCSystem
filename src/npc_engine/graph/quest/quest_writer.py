@@ -36,7 +36,11 @@ RETURN q.quest_id AS quest_id,
        coalesce(q.objective_progress_json, '{}') AS objective_progress_json,
        coalesce(q.item_rewards_json, '[]') AS item_rewards_json,
        q.currency_reward_json AS currency_reward_json,
-       coalesce(q.rewards_applied, false) AS rewards_applied
+       coalesce(q.rewards_applied, false) AS rewards_applied,
+       coalesce(q.choices_json, '[]') AS choices_json,
+       q.chosen_choice_id AS chosen_choice_id,
+       q.deliver_to_id AS deliver_to_id,
+       q.accepted_at_tick AS accepted_at_tick
 LIMIT 1
 """
 
@@ -54,6 +58,11 @@ SET q.quest_id = $quest_id,
     q.item_rewards_json = $item_rewards_json,
     q.currency_reward_json = $currency_reward_json,
     q.rewards_applied = $rewards_applied,
+    q.choices_json = $choices_json,
+    q.chosen_choice_id = $chosen_choice_id,
+    q.deliver_to_id = $deliver_to_id,
+    q.accepted_at_tick = $accepted_at_tick,
+    q.accepted_at = CASE WHEN $status = 'accepted' THEN coalesce(q.accepted_at, datetime()) ELSE q.accepted_at END,
     q.updated_at = datetime()
 """
 
@@ -70,6 +79,11 @@ ON CREATE SET q.quest_id = $quest_id,
               q.item_rewards_json = $item_rewards_json,
               q.currency_reward_json = $currency_reward_json,
               q.rewards_applied = $rewards_applied,
+              q.choices_json = $choices_json,
+              q.chosen_choice_id = $chosen_choice_id,
+              q.deliver_to_id = $deliver_to_id,
+              q.accepted_at_tick = $accepted_at_tick,
+              q.accepted_at = CASE WHEN $status = 'accepted' THEN coalesce(q.accepted_at, datetime()) ELSE q.accepted_at END,
               q.updated_at = datetime(),
               q.created_at = datetime()
 RETURN q.quest_id AS quest_id,
@@ -81,7 +95,11 @@ RETURN q.quest_id AS quest_id,
        coalesce(q.objective_progress_json, '{}') AS objective_progress_json,
        coalesce(q.item_rewards_json, '[]') AS item_rewards_json,
        q.currency_reward_json AS currency_reward_json,
-       coalesce(q.rewards_applied, false) AS rewards_applied
+       coalesce(q.rewards_applied, false) AS rewards_applied,
+       coalesce(q.choices_json, '[]') AS choices_json,
+       q.chosen_choice_id AS chosen_choice_id,
+       q.deliver_to_id AS deliver_to_id,
+       q.accepted_at_tick AS accepted_at_tick
 """
 
 
@@ -102,6 +120,10 @@ def _record_to_state_payload(record: Record) -> dict[str, Any]:
         "item_rewards": json.loads(str(record["item_rewards_json"])),
         "currency_reward": currency_reward,
         "rewards_applied": bool(record["rewards_applied"]),
+        "choices": json.loads(str(record["choices_json"])),
+        "chosen_choice_id": record["chosen_choice_id"],
+        "deliver_to_id": record["deliver_to_id"],
+        "accepted_at_tick": record["accepted_at_tick"],
     }
 
 
@@ -121,6 +143,10 @@ def _state_write_params(*, quest_id: str, player_id: str, state_payload: dict[st
         "item_rewards_json": json.dumps(state_payload["item_rewards"]),
         "currency_reward_json": None if currency_reward is None else json.dumps(currency_reward),
         "rewards_applied": state_payload["rewards_applied"],
+        "choices_json": json.dumps(state_payload.get("choices", [])),
+        "chosen_choice_id": state_payload.get("chosen_choice_id"),
+        "deliver_to_id": state_payload.get("deliver_to_id"),
+        "accepted_at_tick": state_payload.get("accepted_at_tick"),
     }
 
 
@@ -145,6 +171,10 @@ def _canonical_state_payload(state_payload: dict[str, Any]) -> dict[str, Any]:
         "item_rewards": _deep_copy_json(state_payload["item_rewards"]),
         "currency_reward": None if currency_reward is None else _deep_copy_json(currency_reward),
         "rewards_applied": bool(state_payload["rewards_applied"]),
+        "choices": _deep_copy_json(state_payload.get("choices", [])),
+        "chosen_choice_id": state_payload.get("chosen_choice_id"),
+        "deliver_to_id": state_payload.get("deliver_to_id"),
+        "accepted_at_tick": state_payload.get("accepted_at_tick"),
     }
 
 
