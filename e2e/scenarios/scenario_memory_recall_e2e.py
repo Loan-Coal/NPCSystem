@@ -22,6 +22,7 @@ import uuid
 from datetime import datetime, timezone
 
 import httpx
+import pytest
 
 _BASE = os.getenv("NPC_BASE_URL", "http://localhost:8000")
 _KEY = os.getenv("NPC_API_KEY", "local_dev_secret_change_this_2026")
@@ -129,6 +130,12 @@ def run() -> None:  # noqa: C901 — linear test flow; no abstraction needed
 
         finally:
             pass
+
+
+@pytest.mark.llm_eval
+def test_memory_is_recalled_in_a_second_session() -> None:
+    """Assert that a planted memory surfaces in a second dialogue session."""
+    run()
 
 
 if __name__ == "__main__":
