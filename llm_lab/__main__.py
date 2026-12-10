@@ -19,7 +19,7 @@ from typing import Any, get_args
 
 import yaml
 
-from llm_lab.golden_commands import batch_problems, check_golden, freeze_batch, snapshot_path
+from llm_lab.golden_commands import batch_problems, check_golden, freeze_batch, golden_problems, snapshot_path
 from llm_lab.golden_labels import LabelError, append_labels, check_labels, read_labels
 from llm_lab.judge import JudgeInput, View
 from llm_lab.judge_commands import judge_command, report_command
@@ -44,6 +44,7 @@ _BATCH_SIZE = 30
 _TRAINING = _ROOT / "llm_lab" / "training"
 _LADDER_REPLIES = _ROOT / "llm_lab" / "runs" / "ladder_replies.jsonl"
 _QUESTION_LABEL_FILE = _GOLDEN_DIR / "labels_v2.jsonl"
+_TODO_NAME = "labels_todo"
 
 
 def _batch_file(batch: int) -> Path:
@@ -161,6 +162,60 @@ def _save_labels(path: Path, batch: int, *, confirmed: bool, correct: bool) -> i
     return 0
 
 
+def _seven_question_batches() -> list[int]:
+    """Return the numbers of the existing seven-question batches, in order."""
+    numbers = (int(path.stem.removeprefix("batch_")) for path in _GOLDEN_DIR.glob("batch_[0-9][0-9].json"))
+    return sorted(number for number in numbers if number >= _FIRST_SEVEN_QUESTION_BATCH)
+
+
+def _todo_pdf() -> int:
+    """Build the one PDF of every frozen reply still to label; it is rebuilt in place after each round of labels."""
+    from llm_lab.golden_snapshot import read_snapshot
+    from llm_lab.label_batch import load_questions, render_labels
+    from llm_lab.labels_todo import item_id, todo_items
+
+    problems = golden_problems(_GOLDEN_DIR, _QUESTION_LABEL_FILE, _ladders()[1])
+    if problems:
+        sys.stderr.write("no to-do built: " + "\n".join(problems) + "\n")
+        return 1
+    labelled = {label.key for label in read_labels(_QUESTION_LABEL_FILE)}
+    snapshots = [read_snapshot(snapshot_path(_GOLDEN_DIR, batch)) for batch in _seven_question_batches()]
+    items = todo_items(snapshots, labelled)
+    if not items:
+        sys.stdout.write("nothing left to label\n")
+        return 0
+    source = render_labels(f"Labels to do: {len(items)} replies", [(item_id(item), item) for item in items],
+                           load_questions(), example=("3.12", "Three point twelve"))
+    sys.stdout.write(f"{compile_pdf(source, _OUT_DIR, _TODO_NAME)}\n{len(items)} replies to label\n")
+    return 0
+
+
+def _save_todo(path: Path, *, confirmed: bool) -> int:
+    """Check labels dictated against the to-do PDF, batch by batch, and store them all or none."""
+    from llm_lab.labels_todo import split_todo_rows
+
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    stored = {label.key for label in read_labels(_QUESTION_LABEL_FILE)}
+    labels = []
+    try:
+        per_batch = split_todo_rows(rows)
+        missing = sorted(set(per_batch) - set(_seven_question_batches()))
+        if missing:
+            raise LabelError(f"batch {missing[0]} does not exist")
+        problems = golden_problems(_GOLDEN_DIR, _QUESTION_LABEL_FILE, _ladders()[1])
+        if problems:
+            raise LabelError("\n".join(problems))
+        for batch, batch_rows in sorted(per_batch.items()):
+            labels += check_labels(batch_rows, _read_batch(batch), stored, need_failed=True)
+    except LabelError as error:
+        sys.stderr.write(f"nothing stored: {error}\n")
+        return 1
+    if confirmed:
+        append_labels(_QUESTION_LABEL_FILE, labels)
+    sys.stdout.write(f"{len(labels)} labels {'stored' if confirmed else 'valid, not stored (add --confirmed)'}\n")
+    return 0
+
+
 def _labelled_inputs() -> list[JudgeInput]:
     """Return every reply with a human label; a judge never sees one before the reviewer has decided."""
     items = _all_items()
@@ -199,6 +254,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     freeze = commands.add_parser("freeze-batch", help="snapshot an existing batch's scenes, once")
     freeze.add_argument("batch", type=int, choices=range(_FIRST_SEVEN_QUESTION_BATCH, 100))
     commands.add_parser("check-golden", help="fail if a labelled scene was edited or deleted")
+    commands.add_parser("todo-pdf", help="build the one PDF of every reply still to label")
+    todo = commands.add_parser("save-todo", help="check, and optionally store, labels given by to-do id (3.12)")
+    todo.add_argument("file", type=Path)
+    todo.add_argument("--confirmed", action="store_true", help="the reviewer confirmed these labels")
     commands.add_parser("judge-report", help="compare judges with the human labels")
     replay = commands.add_parser("replay", help="play the saved scenes with a model; needs Ollama")
     replay.add_argument("model")
@@ -212,6 +271,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _review_pdf(args.batch)
     if args.command == "freeze-batch":
         return _freeze_batch(args.batch)
+    if args.command == "todo-pdf":
+        return _todo_pdf()
+    if args.command == "save-todo":
+        return _save_todo(args.file, confirmed=args.confirmed)
     if args.command == "check-golden":
         return check_golden(_GOLDEN_DIR, _QUESTION_LABEL_FILE, _ladders()[1])
     if args.command == "replay":

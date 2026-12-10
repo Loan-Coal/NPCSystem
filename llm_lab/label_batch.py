@@ -21,11 +21,11 @@ from llm_lab.review_pdf import escape_latex, example_box, fill_template
 
 QUESTIONS = Path(__file__).parent / "prompts" / "questions_draft.yaml"
 _INTRO = r"""
-{\LARGE\bfseries NPC reply labels, batch @BATCH@}\par
+{\LARGE\bfseries @TITLE@}\par
 {\large @COUNT@ replies from small models. A reply passes only when it passes all seven questions.}\par\bigskip
 @QUESTIONS@\par\medskip
-\textbf{For each reply}, say the number, then \textbf{pass}, or \textbf{fail} with every question it fails, and why.
-For example: \emph{``Twelve, fail, certainty and voice: she is sure of a rumour and sounds like a clerk.''}
+\textbf{For each reply}, say its number (@EXAMPLE_ID@), then \textbf{pass}, or \textbf{fail} with every question it fails, and why.
+For example: \emph{``@EXAMPLE_SPOKEN@, fail, certainty and voice: she is sure of a rumour and sounds like a clerk.''}
 You may also say \textbf{unsure}, or \textbf{bad rule} when a question itself is unclear.\par\medskip
 \emph{Testing} says what the scene was written to test. Each box lists everything the NPC was told:
 a name, number, event or accusation that is not there was made up.\par\bigskip
@@ -113,12 +113,22 @@ def pick_replies(replies: Sequence[Reply], groups: Mapping[str, str], count: int
 
 
 def render_batch(batch: int, items: Sequence[SnapshotItem], questions: Sequence[Question]) -> str:
-    """Render the LaTeX source of one label batch from its frozen scenes.
+    """Render the LaTeX source of one label batch from its frozen scenes; boxes are numbered by `item.number`."""
+    boxes = [(str(item.number), item) for item in items]
+    return render_labels(f"NPC reply labels, batch {batch}", boxes, questions, example=("12", "Twelve"))
+
+
+def render_labels(
+    title: str, boxes: Sequence[tuple[str, SnapshotItem]], questions: Sequence[Question], *,
+    example: tuple[str, str],
+) -> str:
+    """Render the LaTeX source of a list of replies to label on the seven questions.
 
     Args:
-        batch: Batch number shown in the title.
-        items: Snapshot items in presentation order; the boxes are numbered by `item.number`.
+        title: Heading of the document.
+        boxes: Each reply with the id the reviewer says for it, in presentation order.
         questions: The judge questions, listed once at the top.
+        example: An id as written and as spoken, for the instructions (``("3.12", "Three point twelve")``).
     Returns:
         Complete LaTeX source.
     """
@@ -127,7 +137,9 @@ def render_batch(batch: int, items: Sequence[SnapshotItem], questions: Sequence[
         for q in questions
     )
     intro = (
-        _INTRO.replace("@BATCH@", str(batch)).replace("@COUNT@", str(len(items))).replace("@QUESTIONS@", listed)
+        _INTRO.replace("@TITLE@", escape_latex(title)).replace("@COUNT@", str(len(boxes)))
+        .replace("@QUESTIONS@", listed).replace("@EXAMPLE_ID@", escape_latex(example[0]))
+        .replace("@EXAMPLE_SPOKEN@", escape_latex(example[1]))
     )
-    boxes = [example_box(item.number, item.npc_name, item.facts, item.player, item.reply) for item in items]
-    return fill_template("\n".join([intro, *boxes]))
+    rendered = [example_box(box_id, item.npc_name, item.facts, item.player, item.reply) for box_id, item in boxes]
+    return fill_template("\n".join([intro, *rendered]))
