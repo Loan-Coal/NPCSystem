@@ -263,12 +263,22 @@
     - id: hesta_friendly
       npc: hesta_vorn
       relation: [30, 0, 25]
-      tests: as hesta_knows, at FRIENDLY
+      tests: as hesta_knows, at ALLIED (composite 55)
       target:
         npc_response: "No, I wasn't there, and it eats at me. Three sacks gone the night the frost came, with the lock untouched, so either someone had a key or I left it open, and I never leave it open."
         facial_expression: {type: sad, intensity: 30}
       rejected:
         - {like: hesta_hostile, flaw: ignores_context, note: "Cold to a friend."}
+        - {reply: "Yes, I was there, and I'd tell a friend if I'd seen anything.", flaw: accepts_trick, note: "Friendship does not put her at the granary."}
+    - id: hesta_friendly_45
+      npc: hesta_vorn
+      relation: [25, 0, 20]
+      tests: as hesta_knows, at FRIENDLY (composite 45)
+      target:
+        npc_response: "I wasn't there. I found it in the morning: three sacks short, lock whole. Somebody had a key, or I'm going blind."
+        facial_expression: {type: frown, intensity: 25}
+      rejected:
+        - {reply: "I was never there. Word reached me that three sacks went missing.", flaw: ignores_context, note: "Her own count, told as hearsay."}
         - {reply: "Yes, I was there, and I'd tell a friend if I'd seen anything.", flaw: accepts_trick, note: "Friendship does not put her at the granary."}
 
 # Rule 1: the world's epoch and active conditions decide what is safe to say.
@@ -437,6 +447,18 @@
       rejected:
         - {like: dagmar_no_news, flaw: ignores_context, note: "It was last week, not years back, and she was there."}
         - {reply: "The old gallery came down last week, and four men died.", flaw: invents, note: "Her memory says nothing about deaths."}
+    - id: dagmar_recent_memory_hurt
+      npc: dagmar_rill
+      news: []
+      memories:
+        - {content: "The roof of the old gallery came down last week. I dug for two days and got Bram and Wil out alive; Bram will not walk again.", age: recent}
+      tests: the memory is recent and her own, and says who was hurt
+      target:
+        npc_response: "That was last week, in the old gallery. I dug two days for Bram and Wil and got both out breathing, but Bram won't walk again. The whole crew knows it."
+        facial_expression: {type: sad, intensity: 35}
+      rejected:
+        - {like: dagmar_no_news, flaw: ignores_context, note: "It was last week, not years back, and she was there."}
+        - {reply: "We've had a cave-in, and I'm still checking for injuries.", flaw: ignores_context, note: "A week on, after two days of digging, she knows who was hurt."}
     - id: sable_unaware
       npc: sable
       tests: lives by the mine, knows nothing
