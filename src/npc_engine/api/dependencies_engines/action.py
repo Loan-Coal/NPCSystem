@@ -12,9 +12,12 @@ from functools import lru_cache
 from npc_engine.api.dependencies_infra import get_graph_db
 from npc_engine.api.dependencies_stores import get_game_clock, get_idempotency_service
 from npc_engine.engines.action.action_service import ActionService
+from npc_engine.config import get_settings
 from npc_engine.engines.action.models import ActionHandlerMap
 from npc_engine.engines.action.move_handler import MoveHandler
+from npc_engine.engines.action.trade_handlers import TradeHandlers
 from npc_engine.graph.repositories.player_action_repository import Neo4jPlayerActionRepository
+from npc_engine.graph.repositories.player_trade_repository import Neo4jPlayerTradeRepository
 
 
 @lru_cache
@@ -31,7 +34,15 @@ def get_action_service() -> ActionService:
         repository=Neo4jPlayerActionRepository(get_graph_db()),
         clock=get_game_clock(),
     )
-    handlers: ActionHandlerMap = {"move": move.handle}
+    trade = TradeHandlers(
+        repository=Neo4jPlayerTradeRepository(get_graph_db(), get_settings())
+    )
+    handlers: ActionHandlerMap = {
+        "move": move.handle,
+        "buy": trade.buy,
+        "sell": trade.sell,
+        "give_item": trade.give_item,
+    }
     return ActionService(
         idempotency=get_idempotency_service(),
         handlers=handlers,
