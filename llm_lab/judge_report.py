@@ -2,26 +2,19 @@
 Module: judge_report
 Layer: tooling (llm_lab)
 Purpose: Measure how well a judge agrees with the human labels.
-Dependencies: pydantic, evals/calibration (kappa and its interval), llm_lab.golden_labels, llm_lab.judge
+Dependencies: pydantic, llm_lab.agreement, llm_lab.golden_labels, llm_lab.judge
 Used by: llm_lab.__main__
 """
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Sequence
-from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
+from llm_lab.agreement import BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, Row, cohens_kappa, kappa_interval
 from llm_lab.golden_labels import GoldenLabel
 from llm_lab.judge import Verdict
-
-# The modules in evals/ import each other by bare name, so that folder must be importable.
-sys.path.append(str(Path(__file__).resolve().parent.parent / "evals"))
-
-from calibration import BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, cohens_kappa, kappa_interval  # noqa: E402
-from calibration_records import CalibrationLabel  # noqa: E402
 
 _MIN_PAIRS = 2
 
@@ -70,13 +63,7 @@ def _kappa(pairs: Sequence[tuple[str, bool, bool]]) -> tuple[float | None, float
     """Return kappa and its 95% interval, or Nones when everything falls on one side."""
     if len(pairs) < _MIN_PAIRS:
         return None, None, None
-    rows = [
-        CalibrationLabel(
-            record_id=key, scorer="llm_lab", output_text="", scorer_verdict=passed, pre_label=None,
-            pre_labeller_model="", human_verdict=truth, adjudicated_at=None, notes="",
-        )
-        for key, passed, truth in pairs
-    ]
+    rows = [Row(record_id=key, scorer_verdict=passed, human_verdict=truth) for key, passed, truth in pairs]
     try:
         interval = kappa_interval(rows, BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED)
         return cohens_kappa(rows), interval.lo, interval.hi

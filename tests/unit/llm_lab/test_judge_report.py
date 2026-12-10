@@ -38,3 +38,22 @@ def test_unclear_labels_and_missing_verdicts_are_not_scored() -> None:
     result = agreement([_verdict(1, True), _verdict(2, True), _verdict(3, True), _verdict(4, None)], labels)
     assert (result.scored, result.no_verdict) == (1, 1)
     assert result.kappa is None
+
+
+def test_judge_report_does_not_touch_sys_path_or_evals() -> None:
+    from pathlib import Path
+
+    import llm_lab.judge_report as module
+
+    source = Path(module.__file__).read_text(encoding="utf-8")
+    assert "sys.path" not in source
+    assert "calibration_records" not in source
+    assert "from calibration import" not in source
+
+
+def test_judge_report_uses_lab_kappa() -> None:
+    import llm_lab.agreement as lab
+    import llm_lab.judge_report as module
+
+    assert module.cohens_kappa is lab.cohens_kappa
+    assert module.kappa_interval is lab.kappa_interval
