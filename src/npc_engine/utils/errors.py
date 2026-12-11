@@ -225,6 +225,7 @@ class QuestTransitionError(StructuredNPCSystemError):
 
     code: str
     detail: str
+    unmet_objective_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
