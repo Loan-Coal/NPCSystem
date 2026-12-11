@@ -20,6 +20,8 @@ _FOLDER = Path(training.__file__).parent
 _WORLDS = load_worlds(_FOLDER / "worlds.yaml")
 _SMALL = """
 - id: ship
+  split: train
+  source: opus
   player: "what happened?"
   variants:
     - id: cold

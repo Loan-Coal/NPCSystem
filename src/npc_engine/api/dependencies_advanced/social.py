@@ -39,13 +39,8 @@ from npc_engine.scheduler.engine_registry import register_engine_slot as _regist
 _register_slot("need_decay_engine", get_need_decay_engine)
 
 
-@lru_cache(maxsize=1)
 def get_negotiation_store() -> NegotiationStore:
-    """Create the singleton in-memory NegotiationStore for trade sessions.
+    """Return the NegotiationStore the dialogue handler uses (one store per process)."""
+    from npc_engine.api.dependencies import get_negotiation_store as shared_store
 
-    Returns:
-        NegotiationStore instance shared across all interaction requests.
-    """
-    from npc_engine.engines.interaction.negotiation_store import NegotiationStore
-
-    return NegotiationStore()
+    return shared_store()

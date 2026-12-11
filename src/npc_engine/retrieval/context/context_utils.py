@@ -51,6 +51,12 @@ NON_PROMPT_NODE_FIELDS: frozenset[str] = frozenset({
     # measured 1,680 chars (~420 tokens) on a 6-interaction relation -- most of the
     # ~505-token `relation:player` item that ISSUE-199 measured.
     "delta_log",
+    # QuestState bookkeeping (DEC-384): branch choices and acceptance stamps, machine state only.
+    "choices_json",
+    "chosen_choice_id",
+    "deliver_to_id",
+    "accepted_at",
+    "accepted_at_tick",
 })
 """Node properties that must never be serialized into an LLM prompt.
 

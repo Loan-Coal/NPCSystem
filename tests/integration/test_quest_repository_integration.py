@@ -741,6 +741,119 @@ async def test_quest_reward_apply_rewards_atomic_empty_rewards() -> None:
         await graph_db.close()
 
 
+# ---------------------------------------------------------------------------
+# T45.2 — QuestState new fields: choices, deliver_to_id, accepted_at round-trip
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_quest_state_round_trips_choices() -> None:
+    """A state written with two choices is read back with the same choices."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    quest_id = f"q-{uuid4().hex[:8]}"
+    player_id = f"p-{uuid4().hex[:8]}"
+    choices = [
+        {"choice_id": "c1", "deliver_to_id": "npc_a", "reward_source_id": None,
+         "currency_reward": None, "faction_id": None, "reputation_delta": 0},
+        {"choice_id": "c2", "deliver_to_id": "npc_b", "reward_source_id": None,
+         "currency_reward": None, "faction_id": None, "reputation_delta": 0},
+    ]
+    state = {
+        **_state(quest_id, player_id, "offered"),
+        "choices": choices,
+        "deliver_to_id": "npc_a",
+        "chosen_choice_id": None,
+        "accepted_at_tick": None,
+    }
+    try:
+        stored = await repo.persist_state_and_event(
+            quest_id=quest_id,
+            player_id=player_id,
+            state_payload=state,
+            event_node=_test_event(quest_id, player_id, uuid4().hex[:8]),
+        )
+        assert stored["choices"] == choices
+        assert stored["deliver_to_id"] == "npc_a"
+
+        read_back = await repo.get_quest_state(quest_id=quest_id, player_id=player_id)
+        assert read_back is not None
+        assert read_back["choices"] == choices
+        assert read_back["deliver_to_id"] == "npc_a"
+        assert read_back["chosen_choice_id"] is None
+        assert read_back["accepted_at_tick"] is None
+    finally:
+        await _delete_ids(graph_db, [f"{quest_id}:{player_id}"])
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_quest_state_accepted_at_set_on_accept_and_preserved() -> None:
+    """accepted_at is set when status transitions to accepted and kept by later writes."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    quest_id = f"q-{uuid4().hex[:8]}"
+    player_id = f"p-{uuid4().hex[:8]}"
+    event1 = _test_event(quest_id, player_id, uuid4().hex[:8])
+    event2 = _test_event(quest_id, player_id, uuid4().hex[:8])
+    try:
+        await repo.persist_state_and_event(
+            quest_id=quest_id,
+            player_id=player_id,
+            state_payload={**_state(quest_id, player_id, "accepted"), "accepted_at_tick": 10},
+            event_node=event1,
+        )
+        async with graph_db.get_session() as session:
+            result = await session.run(
+                "MATCH (q:QuestState {id: $id}) RETURN q.accepted_at AS accepted_at",
+                id=f"{quest_id}:{player_id}",
+            )
+            row = await result.single()
+        assert row is not None
+        accepted_at_first = row["accepted_at"]
+        assert accepted_at_first is not None
+
+        await repo.persist_state_and_event(
+            quest_id=quest_id,
+            player_id=player_id,
+            state_payload={**_state(quest_id, player_id, "in_progress"), "accepted_at_tick": 10},
+            event_node=event2,
+        )
+        async with graph_db.get_session() as session:
+            result = await session.run(
+                "MATCH (q:QuestState {id: $id}) RETURN q.accepted_at AS accepted_at",
+                id=f"{quest_id}:{player_id}",
+            )
+            row2 = await result.single()
+        assert row2 is not None
+        assert row2["accepted_at"] == accepted_at_first
+    finally:
+        await _delete_ids(
+            graph_db, [f"{quest_id}:{player_id}", event1.id, event2.id]
+        )
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_quest_state_old_shape_reads_back_with_defaults() -> None:
+    """A QuestState node without choices_json columns reads back with empty defaults."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    quest_id = f"q-{uuid4().hex[:8]}"
+    player_id = f"p-{uuid4().hex[:8]}"
+    try:
+        await _seed_quest_state(graph_db, quest_id, player_id, status="offered")
+        result = await repo.get_quest_state(quest_id=quest_id, player_id=player_id)
+        assert result is not None
+        assert result["choices"] == []
+        assert result["chosen_choice_id"] is None
+        assert result["deliver_to_id"] is None
+        assert result["accepted_at_tick"] is None
+    finally:
+        await _delete_ids(graph_db, [f"{quest_id}:{player_id}"])
+        await graph_db.close()
+
+
 @pytest.mark.asyncio
 async def test_quest_reward_apply_rewards_atomic_transfers_currency() -> None:
     """apply_rewards_atomic moves the currency reward source -> player and persists state."""

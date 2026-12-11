@@ -35,6 +35,7 @@ def _expand(group: dict[str, Any]) -> list[Example]:
             | {
                 "id": f"{group['id']}_{variant['id']}",
                 "player": group["player"],
+                **{key: group[key] for key in ("split", "source") if key in group},
                 "rejected": [_rejected(raw, good) for raw in variant["rejected"]],
             }
         )

@@ -6,7 +6,7 @@ Does NOT: implement business logic, validate request payloads, or call LLMs.
 
 from __future__ import annotations
 
-from neo4j import AsyncSession
+from neo4j import AsyncSession, AsyncTransaction
 
 from npc_engine.graph.location.location_history_queries import (
     CYPHER_CREATE_WAS_AT,
@@ -15,7 +15,7 @@ from npc_engine.graph.location.location_history_queries import (
 
 
 async def record_departure(
-    session: AsyncSession,
+    session: AsyncSession | AsyncTransaction,
     *,
     character_id: str,
     location_id: str,

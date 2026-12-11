@@ -62,6 +62,9 @@ Re-measured 2026-12-08 (T44.3): 5,842 at 'everyone' with the OTHER_ACCOUNT_N rul
 Raised 2026-12-10 (owner call): 5900 -> 6100 (+200), headroom for upcoming prompt rules;
 costs PROMPT_TOKEN_BUDGET 200 tokens.
 
+Re-measured 2026-12-09 (T45.7b): 5,964 at 'everyone' after the llm-lab prompt rework (already
+over on the base commit). Raised 5900 -> 6000 (+100); superseded by the 6100 above.
+
 This replaces MEASURED_SYSTEM_PROMPT_TOKENS = 21707 // 4, which measured the BYTE SIZE OF
 THE YAML FILE -- including the `system:` key and every line's indentation -- an artifact
 the engine never sends. tests/unit/config/test_prompt_window_constants_are_honest.py

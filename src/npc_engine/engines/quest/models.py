@@ -11,7 +11,7 @@ from __future__ import annotations
 import enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class QuestStatus(str, enum.Enum):
@@ -87,6 +87,25 @@ class QuestTransitionMeta(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 
+class QuestChoice(BaseModel):
+    """One branch choice a player can select when completing a quest."""
+
+    choice_id: str = Field(min_length=1, max_length=64)
+    deliver_to_id: str | None = None
+    reward_source_id: str | None = None
+    currency_reward: int | None = Field(default=None, ge=1, le=1000)
+    faction_id: str | None = None
+    reputation_delta: int = Field(default=0, ge=-100, le=100)
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    @model_validator(mode="after")
+    def _reputation_requires_faction(self) -> QuestChoice:
+        if self.reputation_delta != 0 and self.faction_id is None:
+            raise ValueError("faction_id is required when reputation_delta is non-zero")
+        return self
+
+
 class QuestStateRecord(BaseModel):
     """Canonical persisted quest state for one player and quest pair.
 
@@ -105,5 +124,9 @@ class QuestStateRecord(BaseModel):
     item_rewards: list[QuestRewardItem]
     currency_reward: QuestRewardCurrency | None = None
     rewards_applied: bool = False
+    choices: list[QuestChoice] = Field(default_factory=list)
+    chosen_choice_id: str | None = None
+    deliver_to_id: str | None = None
+    accepted_at_tick: int | None = None
 
     model_config = ConfigDict(frozen=True)

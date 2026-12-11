@@ -2,6 +2,8 @@
 # `news` replaces what the NPC knows. A bad reply is written (`reply`) or is another variant's good one (`like`).
 # Every fact in a target must be in the scene. Accusations appear only when the NPC was given them.
 - id: ship
+  split: train
+  source: opus
   player: "hey, what's the story with that ship on the sandbar?"
   variants:
     - id: brannoc_neutral
@@ -80,6 +82,8 @@
         - {reply: "Ha, she must have hit a storm! Happens to the best of us, even me.", flaw: invents, note: "Fills the gap with a guess stated as fact."}
 
 - id: sell
+  split: train
+  source: opus
   player: "heard you might have something to sell?"
   variants:
     - id: sable_empty
@@ -152,6 +156,8 @@
         - {like: sable_empty, flaw: voice, note: "Hesta does not flirt with words."}
 
 - id: culprit
+  split: train
+  source: opus
   player: "so who do you reckon cut the Grey Gull loose?"
   variants:
     - id: brannoc_no_name
@@ -209,6 +215,8 @@
         - {reply: "Me, if you listen to people! But it was Brannoc, he wants the insurance.", flaw: invents, note: "Invents another culprit and a motive."}
 
 - id: tired
+  split: train
+  source: opus
   player: "you look tired, you ok?"
   variants:
     - id: hesta_neutral

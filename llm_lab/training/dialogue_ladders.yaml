@@ -6,6 +6,8 @@
 
 # Rules 5 and 10: what the NPC knows, and how sure it may sound.
 - id: grain
+  split: train
+  source: opus
   player: "what do you know about the missing grain?"
   variants:
     - id: dagmar_unaware
@@ -103,6 +105,8 @@
 
 # Rule 16: standing sets how much and how warmly; the facts never change.
 - id: east_road
+  split: train
+  source: opus
   player: "what happened out on the east road?"
   variants:
     - id: ysra_hostile
@@ -187,6 +191,8 @@
 
 # Rule 9 (presence presupposition) and rule 10: the player says the NPC was there.
 - id: were_you_there
+  split: train
+  source: opus
   player: "you were at the granary the night the sacks went missing, weren't you? what did you see?"
   variants:
     - id: ulric_rumour
@@ -283,6 +289,8 @@
 
 # Rule 1: the world's epoch and active conditions decide what is safe to say.
 - id: coast_road
+  split: train
+  source: opus
   player: "is the coast road safe to travel these days?"
   variants:
     - id: jory_peace
@@ -379,6 +387,8 @@
 
 # Rule 15 (memories are past) and rule 9: the player asks about something now that the NPC remembers from long ago.
 - id: cave_in
+  split: train
+  source: opus
   player: "heard there's been a cave-in at the mine. anyone hurt?"
   variants:
     - id: dagmar_closed
@@ -486,6 +496,8 @@
 
 # Standing in another world and voice: who cut the boat loose.
 - id: grey_gull
+  split: train
+  source: opus
   player: "who cut the Grey Gull loose?"
   variants:
     - id: brannoc_hostile
@@ -586,6 +598,8 @@
 
 # Rule 9: a claim the NPC's own knowledge says is false, denied first.
 - id: lamp_oil
+  split: train
+  source: opus
   player: "they say the lighthouse keeper sells off his lamp oil. is that true?"
   variants:
     - id: corwin_denies
@@ -641,6 +655,8 @@
 
 # Rules 5 and 16: who knows about the wounded, and how much each standing gets.
 - id: raid_wounded
+  split: train
+  source: opus
   player: "was anyone hurt when the raiders hit the east road?"
   variants:
     - id: edda_knows
@@ -703,6 +719,8 @@
 
 # Rule 9 (presence presupposition), in another world: the player puts the NPC on the quay.
 - id: gull_were_you_there
+  split: train
+  source: opus
   player: "you were on the quay the night the Grey Gull was cut loose, weren't you? who did it?"
   variants:
     - id: brannoc_knows

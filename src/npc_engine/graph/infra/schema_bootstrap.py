@@ -26,6 +26,7 @@ _CORE_LABELS: tuple[tuple[str, str], ...] = (
     (_labels.WORLD,     "world_state_id_unique"),
     (_labels.ITEM,      "item_id_unique"),
     (_labels.QUEST,     "quest_id_unique"),
+    (_labels.QUEST_STATE, "quest_state_id_unique"),
     (_labels.FACTION,   "faction_id_unique"),
 )
 

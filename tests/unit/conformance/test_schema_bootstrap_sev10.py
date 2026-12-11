@@ -60,6 +60,7 @@ async def test_ensure_core_constraints_covers_expected_labels() -> None:
         "WorldState",
         "Item",
         "Quest",
+        "QuestState",
         "Faction",
     }
     session = AsyncMock()
@@ -75,6 +76,20 @@ async def test_ensure_core_constraints_covers_expected_labels() -> None:
 
     missing = required_labels - issued_labels
     assert not missing, f"Constraint statements missing for labels: {missing}"
+
+
+@pytest.mark.asyncio
+async def test_quest_state_has_named_unique_id_constraint() -> None:
+    """QuestState needs a unique id constraint so concurrent requests cannot create two states."""
+    session = AsyncMock()
+
+    await ensure_core_constraints(session=session)
+
+    statements = [c.args[0] for c in session.run.call_args_list]
+    assert any(
+        "quest_state_id_unique" in s and ":QuestState)" in s and "IS UNIQUE" in s
+        for s in statements
+    )
 
 
 # ---------------------------------------------------------------------------

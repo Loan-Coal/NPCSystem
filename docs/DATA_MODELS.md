@@ -384,6 +384,21 @@ only and must not be passed to the dialogue engine.
 
 **Runtime model:** `QuestDefinition` in `engines/quest/quest_definition.py`
 
+### QuestState
+
+Per-player quest state; raw node with id `{quest_id}:{player_id}` and a unique-id constraint (`quest_state_id_unique`).
+Model: `QuestStateRecord` in `engines/quest/models.py`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `choices_json` | JSON string | `[]` | Serialized `list[QuestChoice]` the player may pick from |
+| `chosen_choice_id` | string | null | Choice picked at completion |
+| `deliver_to_id` | string | null | NPC the quest is delivered to |
+| `accepted_at_tick` | int | null | Game tick of acceptance |
+| `accepted_at` | datetime | null | Graph-only; set once on first `accepted` write, kept by later writes; not on any model |
+
+All five are listed in `NON_PROMPT_NODE_FIELDS`.
+
 ---
 
 ## Generic Graph Mutation Bodies

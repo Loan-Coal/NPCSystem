@@ -43,7 +43,7 @@ def open_or_resume_trade(
 ) -> InteractionState:
     """Open a new NegotiationSession or resume an existing one for propose_trade.
 
-    If a session is already open for this player and the same item, resume it.
+    If a session is already open for this player, the same item and the same seller, resume it.
     If the proposal has no move in the payload, just open/return the current state.
     If the payload contains a move, process it.
 
@@ -62,7 +62,7 @@ def open_or_resume_trade(
     move = proposal.payload.get("move")
 
     existing = store.get(player_id)
-    if existing is None or existing.item_id != item_id or existing.status in (STATUS_ACCEPTED, "declined"):
+    if existing is None or existing.item_id != item_id or existing.seller_id != seller_id or existing.status in (STATUS_ACCEPTED, "declined"):
         session = NegotiationSession(
             item_id=item_id,
             item_type=item_type,

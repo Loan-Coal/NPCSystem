@@ -28,15 +28,18 @@ def _extract_used_memory_ids(context_str: str) -> list[str]:
 
     Returns:
         List of memory node ID strings found under the "memories" and
-        "player_memories" keys of the top-level context object.
+        "player_memories" keys of the context's "npc" object.
     """
     try:
         ctx = json.loads(context_str)
     except (json.JSONDecodeError, ValueError):
         return []
+    npc = ctx.get("npc") if isinstance(ctx, dict) else None
+    if not isinstance(npc, dict):
+        return []
     ids: list[str] = []
     for key in ("memories", "player_memories"):
-        block = ctx.get(key)
+        block = npc.get(key)
         if not isinstance(block, list):
             continue
         for item in block:

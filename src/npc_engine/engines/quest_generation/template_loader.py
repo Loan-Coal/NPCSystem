@@ -11,12 +11,14 @@ from pathlib import Path
 
 from npc_engine.common.yaml_utils import load_yaml_mapping
 from npc_engine.engines.quest_generation.slot_models import (
+    CompletionTemplate,
+    ObjectiveTemplate,
     QuestTemplateRecord,
     SlotDefinition,
 )
 
 _REQUIRED_FIELDS = ("id", "name", "archetype", "severity", "slot_definitions",
-                    "description_template", "reward_template")
+                    "description_template", "reward_template", "completion")
 
 
 def load_templates(dir_path: Path) -> list[QuestTemplateRecord]:
@@ -72,6 +74,7 @@ def _parse_template(raw: dict[str, Any]) -> QuestTemplateRecord:
         )
         for entry in slot_defs_raw
     )
+    completion = _parse_completion(raw["completion"], slot_defs, str(raw["id"]))
     return QuestTemplateRecord(
         id=str(raw["id"]),
         name=str(raw["name"]),
@@ -80,4 +83,31 @@ def _parse_template(raw: dict[str, Any]) -> QuestTemplateRecord:
         slot_definitions=slot_defs,
         description_template=str(raw["description_template"]),
         reward_template=str(raw["reward_template"]),
+        completion=completion,
+    )
+
+
+def _parse_completion(
+    raw: Any, slot_defs: tuple[SlotDefinition, ...], template_id: str
+) -> CompletionTemplate:
+    """Parse a completion block; every target_slot must be a required slot."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("objectives"), list):
+        raise ValueError(f"template '{template_id}' completion must be a mapping with objectives")
+    required = {s.name for s in slot_defs if s.required}
+    objectives = []
+    for entry in raw["objectives"]:
+        slot = str(entry["target_slot"])
+        if slot not in required:
+            raise ValueError(
+                f"template '{template_id}' completion target_slot {slot!r} is not a required slot"
+            )
+        objectives.append(ObjectiveTemplate(
+            objective_id=str(entry["objective_id"]),
+            objective_type=str(entry["objective_type"]),
+            target_slot=slot,
+        ))
+    return CompletionTemplate(
+        objectives=tuple(objectives),
+        deliver_to_giver=raw.get("deliver_to") == "giver",
+        currency_reward=int(raw["currency_reward"]),
     )

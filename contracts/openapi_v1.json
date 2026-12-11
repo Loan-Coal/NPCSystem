@@ -152,7 +152,7 @@
             "type": "string"
           },
           "price": {
-            "maximum": 1000.0,
+            "maximum": 5000.0,
             "minimum": 1.0,
             "title": "Price",
             "type": "integer"

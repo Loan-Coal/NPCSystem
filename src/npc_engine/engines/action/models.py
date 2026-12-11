@@ -42,7 +42,7 @@ class BuyAction(BaseModel):
     type: Literal["buy"] = "buy"
     npc_id: str = _ID_FIELD
     item_id: str = _ID_FIELD
-    price: int = Field(ge=1, le=1000)
+    price: int = Field(ge=1, le=5000)
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 

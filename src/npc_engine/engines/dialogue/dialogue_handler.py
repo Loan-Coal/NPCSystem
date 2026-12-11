@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from npc_engine.engines.dialogue.dialogue_models import DialogueRequest, DialogueResponse
 from npc_engine.config import Settings
 from npc_engine.engines.dialogue.action_resolver import resolve_action
+from npc_engine.engines.dialogue.bargaining import SaleTerms, update_bargain
 from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.dialogue.prompt_builder import build_dialogue_prompt, build_system_prompt
 from npc_engine.engines.dialogue.response_parser import parse_dialogue_response
@@ -54,6 +55,8 @@ from npc_engine.world.world_state import WorldState
 from npc_engine.engines.dialogue.negotiation_context import inject_active_negotiation
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from npc_engine.engines.dialogue.system_state_context import SystemStateContext
     from npc_engine.engines.interaction.negotiation_store import NegotiationStore
     from npc_engine.engines.memory.memory_engine import MemoryEngine
@@ -190,6 +193,7 @@ class DialogueHandler:
         self,
         request: DialogueRequest,
         system_state_context: SystemStateContext | None = None,
+        sale_terms: Mapping[str, SaleTerms] | None = None,
     ) -> DialogueResponse:
         """Execute the full dialogue turn and return the response (DEC-381).
 
@@ -204,6 +208,7 @@ class DialogueHandler:
         Args:
             request: Incoming dialogue request from the player.
             system_state_context: Optional engine-resolved live facts (ISSUE-071).
+            sale_terms: What the NPC sells and at what prices; defaults to the state context's.
 
         Returns:
             DialogueResponse with resolved action, updated session_id,
@@ -251,12 +256,32 @@ class DialogueHandler:
         new_emotion = await self._apply_relation_and_emotion(
             request=request, response=final_response, tick_id=tick_id,
         )
+        self._update_bargain(request, final_response, sale_terms, system_state_context)
         world_state = await self._maybe_load_world_state(response=final_response, new_emotion=new_emotion)
         await self._apply_arousal_memory(request=request, response=final_response, new_emotion=new_emotion, world_state=world_state)
         await self._apply_knowledge_and_routine(request=request, response=final_response, new_emotion=new_emotion, tick_id=tick_id, world_state=world_state)
         if getattr(self._settings, "TTS_ENABLED", False) and getattr(self, "_tts_client", None) is not None:
             final_response = await self._synthesize_audio(response=final_response, npc_id=request.npc_id)
         return final_response
+
+    def _update_bargain(
+        self,
+        request: DialogueRequest,
+        response: DialogueResponse,
+        sale_terms: Mapping[str, SaleTerms] | None,
+        system_state_context: SystemStateContext | None,
+    ) -> None:
+        """Move or open the player's bargain with this NPC after the relation deltas (DEC-403)."""
+        store = getattr(self, "_negotiation_store", None)
+        if store is None:
+            return
+        if sale_terms is None:
+            sale_terms = system_state_context.sale_terms if system_state_context is not None else {}
+        deltas = response.relation_deltas
+        update_bargain(
+            store=store, player_id=request.player_id, npc_id=request.npc_id,
+            action=response.action, trust=deltas.trust, affection=deltas.affection, sale_terms=sale_terms,
+        )
 
     async def _apply_relation_and_emotion(self, *, request: DialogueRequest, response: DialogueResponse, tick_id: int) -> EmotionState:
         """Apply relation deltas and update NPC emotion; return new emotion state."""

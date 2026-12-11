@@ -11,3 +11,10 @@ slot_definitions:
     required: false
 description_template: "Retrieve {item} from {location}."
 reward_template: "10 gold coins"
+completion:
+  objectives:
+    - objective_id: deliver_item
+      objective_type: deliver
+      target_slot: item
+  deliver_to: giver
+  currency_reward: 10

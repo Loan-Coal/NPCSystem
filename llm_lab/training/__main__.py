@@ -18,6 +18,7 @@ from llm_lab.review_pdf import compile_pdf, example_box, fill_template
 from llm_lab.training.checks import find_problems
 from llm_lab.training.examples import Example, load_examples, load_worlds, to_scene, turn_facts
 from llm_lab.training.matrix import load_matrix
+from llm_lab.training.split_check import check_split
 
 _HERE = Path(__file__).parent
 _OUT_DIR = _HERE.parent / "out"
@@ -75,6 +76,34 @@ def _bad_replies(example: Example) -> list[str]:
     return [f"Bad ({bad.flaw.replace('_', ' ')}): {bad.reply} [{bad.note}]" for bad in example.rejected]
 
 
+def validate(paths: Sequence[str]) -> int:
+    """Load each file, check it and print one line per problem.
+
+    Args:
+        paths: Dialogue YAML files; a name containing "pilot" is a plain example list, the rest are matrices.
+    Returns:
+        1 when there is any problem, else 0.
+    """
+    worlds = load_worlds(_HERE / "worlds.yaml")
+    examples = [e for p in paths for e in (load_examples if "pilot" in p else load_matrix)(Path(p))]
+    problems = find_problems(examples, {e.id: to_scene(e, worlds) for e in examples})
+    sys.stdout.write("".join(f"{line}\n" for line in problems))
+    return 1 if problems else 0
+
+
+def check_splits(paths: Sequence[str]) -> int:
+    """Print one line per example whose world or line group sits in the wrong split.
+
+    Args:
+        paths: Matrix YAML files.
+    Returns:
+        1 when there is any problem, else 0.
+    """
+    problems = check_split([Path(p) for p in paths], _HERE / "splits.yaml", _HERE / "worlds.yaml")
+    sys.stdout.write("".join(f"{line}\n" for line in problems))
+    return 1 if problems else 0
+
+
 def main() -> int:
     """Check all examples and build one PDF per file.
 
@@ -99,4 +128,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    args = sys.argv[1:]
+    if args[:1] == ["check-split"]:
+        raise SystemExit(check_splits(args[1:]))
+    raise SystemExit(validate(args[1:]) if args[:1] == ["validate"] else main())
