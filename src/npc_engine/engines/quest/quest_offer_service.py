@@ -18,6 +18,7 @@ from npc_engine.config import Settings
 from npc_engine.engines.ports.clock_port import ClockPort
 from npc_engine.engines.ports.quest_port import QuestOfferGraphPort
 from npc_engine.engines.quest.models import (
+    QuestChoice,
     QuestObjectiveInput,
     QuestRewardCurrency,
     QuestRewardItem,
@@ -133,6 +134,8 @@ class QuestOfferService:
         currency_reward: QuestRewardCurrency | None,
         meta: QuestTransitionMeta,
         reward_source_id: str = "system",
+        choices: list[QuestChoice] | None = None,
+        deliver_to_id: str | None = None,
     ) -> dict[str, Any]:
         """Create or return offered quest state for a player.
 
@@ -145,6 +148,8 @@ class QuestOfferService:
             currency_reward: Optional currency reward to grant on completion.
             meta: Transition metadata for provenance and idempotency fields.
             reward_source_id: Reward source identifier; must be trusted.
+            choices: Optional player choices stored on the state.
+            deliver_to_id: Optional delivery target stored on the state.
 
         Returns:
             Persisted quest state payload dict[str, Any] with status ``"offered"``.
@@ -170,6 +175,8 @@ class QuestOfferService:
             item_rewards=item_rewards,
             currency_reward=currency_reward,
             rewards_applied=False,
+            choices=choices or [],
+            deliver_to_id=deliver_to_id,
         )
         event = build_lifecycle_event(
             registry=self._registry,

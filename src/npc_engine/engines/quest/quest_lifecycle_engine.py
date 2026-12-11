@@ -29,6 +29,11 @@ from npc_engine.engines.quest.models import (
 from npc_engine.engines.quest.quest_engine_helpers import (
     build_lifecycle_event,
 )
+from npc_engine.engines.quest.quest_definition import (
+    QuestDefinition,
+    parse_quest_definition,
+    state_from_definition,
+)
 from npc_engine.type_registry.contracts import TypeRegistry
 from npc_engine.utils.errors import QuestTransitionError
 from npc_engine.world.time_utils import TimePoint
@@ -183,40 +188,87 @@ class QuestLifecycleEngine:
             Persisted quest state payload dict[str, Any] with status ``"accepted"``.
 
         Raises:
-            QuestTransitionError: If quest is not in offered or accepted state.
+            QuestTransitionError: QUEST_NOT_FOUND, QUEST_HAS_NO_DEFINITION or QUEST_LOCKED when
+                there is no stored state; QUEST_TRANSITION_INVALID if not offered or accepted.
         """
-        state = await self._require_state(quest_id=quest_id, player_id=player_id)
-        if state.status == QuestStatus.ACCEPTED:
-            await self._emit_lifecycle_event(
-                quest_id=quest_id,
-                player_id=player_id,
-                event_type="quest_accepted",
-                summary=f"Quest accepted: {state.title}",
-                meta=meta,
-            )
-            return state.model_dump(mode="python")
-        if state.status != QuestStatus.OFFERED:
-            raise QuestTransitionError(
-                code="QUEST_TRANSITION_INVALID",
-                detail=f"Quest cannot be accepted from status={state.status}",
-            )
+        payload = await self._quest_repo.get_quest_state(quest_id=quest_id, player_id=player_id)
+        if payload is None:
+            state = await self._state_from_unlocked_definition(quest_id=quest_id, player_id=player_id)
+        else:
+            state = QuestStateRecord.model_validate(payload)
+            if state.status == QuestStatus.ACCEPTED:
+                await self._emit_lifecycle_event(
+                    quest_id=quest_id,
+                    player_id=player_id,
+                    event_type="quest_accepted",
+                    summary=f"Quest accepted: {state.title}",
+                    meta=meta,
+                )
+                return state.model_dump(mode="python")
+            if state.status != QuestStatus.OFFERED:
+                raise QuestTransitionError(
+                    code="QUEST_TRANSITION_INVALID",
+                    detail=f"Quest cannot be accepted from status={state.status}",
+                )
+            if not state.objectives:
+                definition = await self._require_definition(quest_id=quest_id)
+                state = state_from_definition(
+                    quest_id=quest_id,
+                    player_id=player_id,
+                    definition=definition,
+                    status=QuestStatus.OFFERED,
+                )
 
-        next_state = state.model_copy(update={"status": QuestStatus.ACCEPTED})
+        next_state = state.model_copy(
+            update={"status": QuestStatus.ACCEPTED, "accepted_at_tick": self._clock.current_tick}
+        )
         stored = await self._persist_state_and_event(
             quest_id=quest_id,
             player_id=player_id,
             state_payload=next_state.model_dump(mode="python"),
             event_type="quest_accepted",
-            summary=f"Quest accepted: {state.title}",
+            summary=f"Quest accepted: {next_state.title}",
             meta=meta,
         )
         await self._quest_repo.update_quest_node_status(quest_id=quest_id, status=QuestStatus.ACCEPTED)
         await self._form_commitment_memory(
             quest_id=quest_id,
             player_id=player_id,
-            quest_title=state.title,
+            quest_title=next_state.title,
         )
         return stored
+
+    async def _require_definition(self, *, quest_id: str) -> QuestDefinition:
+        """Read the Quest node and return its definition; raise if node or definition is absent."""
+        node = await self._quest_repo.get_quest(quest_id=quest_id)
+        if node is None:
+            raise QuestTransitionError(
+                code="QUEST_NOT_FOUND",
+                detail=f"Quest not found: quest_id={quest_id}",
+            )
+        definition = parse_quest_definition(node.get("definition"))
+        if definition is None:
+            raise QuestTransitionError(
+                code="QUEST_HAS_NO_DEFINITION",
+                detail=f"Quest has no definition: quest_id={quest_id}",
+            )
+        return definition
+
+    async def _state_from_unlocked_definition(
+        self, *, quest_id: str, player_id: str
+    ) -> QuestStateRecord:
+        definition = await self._require_definition(quest_id=quest_id)
+        if await self._quest_repo.is_quest_locked(quest_id=quest_id, player_id=player_id):
+            raise QuestTransitionError(
+                code="QUEST_LOCKED",
+                detail=f"Quest is locked: quest_id={quest_id}, player_id={player_id}",
+            )
+        return state_from_definition(
+            quest_id=quest_id,
+            player_id=player_id,
+            definition=definition,
+            status=QuestStatus.OFFERED,
+        )
 
     async def update_objective(
         self,

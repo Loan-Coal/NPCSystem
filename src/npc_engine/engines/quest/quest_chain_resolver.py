@@ -34,7 +34,7 @@ class QuestOfferServiceProtocol(Protocol):
         *,
         next_quest_id: str,
         player_id: str,
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | None:
         """Offer a quest to a player identified only by IDs.
 
         Args:
@@ -42,7 +42,7 @@ class QuestOfferServiceProtocol(Protocol):
             player_id: Player character ID.
 
         Returns:
-            Persisted quest state payload dict[str, Any] with status ``"offered"``.
+            The player's quest state payload, or None when the quest has no definition.
         """
         ...
 

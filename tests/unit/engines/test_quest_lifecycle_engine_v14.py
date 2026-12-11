@@ -216,14 +216,47 @@ async def test_offer_accept_update_evaluate_and_apply_rewards_happy_path() -> No
 @pytest.mark.asyncio
 async def test_accept_requires_offered_state() -> None:
     repo = _make_lifecycle_repo({})
+    repo.get_quest = AsyncMock(return_value=None)
     engine = QuestLifecycleEngine(
         settings=_settings(), registry=_fake_registry(), quest_repo=repo,
         clock=GameClock(mode="game_driven"),
     )
-    with pytest.raises(QuestTransitionError):
+    with pytest.raises(QuestTransitionError) as exc:
         await engine.accept_quest(
             quest_id="quest-404", player_id="player-1", meta=_meta(),
         )
+    assert exc.value.code == "QUEST_NOT_FOUND"
+
+
+# ---------------------------------------------------------------------------
+# offer_quest carries choices and deliver_to_id (T45.5)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_offer_quest_stores_choices_and_deliver_to_id() -> None:
+    from npc_engine.engines.quest.models import QuestChoice
+
+    state_store: dict = {}
+    offer_service = QuestOfferService(
+        settings=_settings(), registry=_fake_registry(),
+        quest_offer_repo=_make_offer_repo(state_store),
+        clock=GameClock(mode="game_driven"),
+    )
+    offered = await offer_service.offer_quest(
+        quest_id="quest-c",
+        player_id="player-1",
+        title="Choose",
+        objectives=[QuestObjectiveInput(objective_id="obj-1", target_count=1)],
+        item_rewards=[],
+        currency_reward=None,
+        meta=_meta(),
+        choices=[QuestChoice(choice_id="a"), QuestChoice(choice_id="b")],
+        deliver_to_id="npc-mayor",
+    )
+    assert [c["choice_id"] for c in offered["choices"]] == ["a", "b"]
+    assert offered["deliver_to_id"] == "npc-mayor"
+    assert state_store[("quest-c", "player-1")]["deliver_to_id"] == "npc-mayor"
 
 
 # ---------------------------------------------------------------------------

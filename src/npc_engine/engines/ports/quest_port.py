@@ -56,7 +56,9 @@ class _QuestReadMixin(Protocol):
 # Public protocols — inherit shared mixins; declare only role-specific methods.
 # ---------------------------------------------------------------------------
 
-class QuestLifecycleGraphPort(_QuestStateMixin, _QuestEventMixin, _QuestNodeStatusMixin, Protocol):
+class QuestLifecycleGraphPort(
+    _QuestStateMixin, _QuestReadMixin, _QuestEventMixin, _QuestNodeStatusMixin, Protocol
+):
     """Read quest state, atomically persist state+event, and update node status."""
 
     async def persist_state_and_event(
@@ -72,6 +74,10 @@ class QuestLifecycleGraphPort(_QuestStateMixin, _QuestEventMixin, _QuestNodeStat
 
     async def get_world_state(self, *, world_id: str = "world") -> WorldState:
         """Return the singleton WorldState (used for commitment-memory TimePoint)."""
+        ...
+
+    async def is_quest_locked(self, *, quest_id: str, player_id: str) -> bool:
+        """Return True when the quest is gated by UNLOCKS edges the player has not satisfied."""
         ...
 
 
@@ -117,7 +123,7 @@ class QuestRewardGraphPort(_QuestStateMixin, _QuestEventMixin, Protocol):
         ...
 
 
-class QuestChainGraphPort(_QuestReadMixin, Protocol):
+class QuestChainGraphPort(_QuestStateMixin, _QuestReadMixin, Protocol):
     """Quest chain reads — UNLOCKS edges and Quest node lookup for chain resolution."""
 
     async def get_unlocked_quests(self, *, quest_id: str, outcome: str) -> list[str]:

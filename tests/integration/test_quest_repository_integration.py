@@ -894,3 +894,130 @@ async def test_quest_reward_apply_rewards_atomic_transfers_currency() -> None:
             graph_db, [giver_id, player_id, f"{quest_id}:{player_id}", event.id]
         )
         await graph_db.close()
+
+
+# ---------------------------------------------------------------------------
+# T45.5 — is_quest_locked, lifecycle get_quest, chain get_quest_state
+# ---------------------------------------------------------------------------
+
+
+async def _locked_fixture(
+    graph_db: GraphDB, **edge_props: Any
+) -> tuple[str, str, str]:
+    """Seed src -UNLOCKS-> dst and return (src_id, dst_id, player_id)."""
+    src, dst = f"q-src-{uuid4().hex[:8]}", f"q-dst-{uuid4().hex[:8]}"
+    await _seed_quest(graph_db, _quest_props(src))
+    await _seed_quest(graph_db, _quest_props(dst))
+    await _seed_unlock(graph_db, src, dst, **edge_props)
+    return src, dst, f"p-{uuid4().hex[:8]}"
+
+
+@pytest.mark.asyncio
+async def test_is_quest_locked_choice_edge_before_after_matching_and_other_choice() -> None:
+    """A choice-gated quest is locked until the source completes with the matching choice."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    src, dst, player = await _locked_fixture(graph_db, on_choice_id="keep")
+    state_ids = [f"{src}:{player}"]
+    try:
+        assert await repo.is_quest_locked(quest_id=dst, player_id=player) is True
+
+        await _seed_quest_state(graph_db, src, player, status="completed", chosen_choice_id="sell")
+        assert await repo.is_quest_locked(quest_id=dst, player_id=player) is True
+
+        await _exec(
+            graph_db,
+            "MATCH (s:QuestState {id: $id}) SET s.chosen_choice_id = 'keep'",
+            id=state_ids[0],
+        )
+        assert await repo.is_quest_locked(quest_id=dst, player_id=player) is False
+    finally:
+        await _delete_ids(graph_db, [src, dst, *state_ids])
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_is_quest_locked_other_players_completion_does_not_unlock() -> None:
+    """Completion by a different player leaves the quest locked for this player."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    src, dst, player = await _locked_fixture(graph_db, on_choice_id="keep")
+    other = f"p-other-{uuid4().hex[:8]}"
+    try:
+        await _seed_quest_state(graph_db, src, other, status="completed", chosen_choice_id="keep")
+        assert await repo.is_quest_locked(quest_id=dst, player_id=player) is True
+        assert await repo.is_quest_locked(quest_id=dst, player_id=other) is False
+    finally:
+        await _delete_ids(graph_db, [src, dst, f"{src}:{other}"])
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_is_quest_locked_complete_outcome_edge_needs_completed_source() -> None:
+    """An on_outcome='complete' edge unlocks once the source state is completed, not before."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    src, dst, player = await _locked_fixture(graph_db, on_outcome="complete")
+    try:
+        assert await repo.is_quest_locked(quest_id=dst, player_id=player) is True
+        await _seed_quest_state(graph_db, src, player, status="accepted")
+        assert await repo.is_quest_locked(quest_id=dst, player_id=player) is True
+        await _exec(
+            graph_db, "MATCH (s:QuestState {id: $id}) SET s.status = 'completed'", id=f"{src}:{player}"
+        )
+        assert await repo.is_quest_locked(quest_id=dst, player_id=player) is False
+    finally:
+        await _delete_ids(graph_db, [src, dst, f"{src}:{player}"])
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_is_quest_locked_false_without_incoming_unlocks_or_quest() -> None:
+    """A quest nothing unlocks is never locked; an absent quest is not reported locked."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    quest_id = f"q-free-{uuid4().hex[:8]}"
+    try:
+        await _seed_quest(graph_db, _quest_props(quest_id))
+        assert await repo.is_quest_locked(quest_id=quest_id, player_id="p-any") is False
+        assert await repo.is_quest_locked(quest_id=f"q-ghost-{uuid4().hex[:8]}", player_id="p-any") is False
+    finally:
+        await _delete_ids(graph_db, [quest_id])
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_quest_lifecycle_get_quest_returns_seeded_quest_and_none_when_absent() -> None:
+    """Neo4jQuestLifecycleRepository.get_quest returns the Quest node with its definition."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    quest_id = f"q-{uuid4().hex[:8]}"
+    try:
+        await _seed_quest(graph_db, _quest_props(quest_id))
+        node = await repo.get_quest(quest_id=quest_id)
+        assert node is not None
+        assert node["id"] == quest_id
+        assert node["definition"] == '{"title": "Recover the ledger"}'
+        assert await repo.get_quest(quest_id=f"q-ghost-{uuid4().hex[:8]}") is None
+    finally:
+        await _delete_ids(graph_db, [quest_id])
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_quest_chain_get_quest_state_returns_seeded_state_and_none_when_absent() -> None:
+    """Neo4jQuestChainRepository.get_quest_state reads a player's state, or None."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestChainRepository(graph_db)
+    quest_id = f"q-{uuid4().hex[:8]}"
+    player_id = f"p-{uuid4().hex[:8]}"
+    try:
+        assert await repo.get_quest_state(quest_id=quest_id, player_id=player_id) is None
+        await _seed_quest_state(graph_db, quest_id, player_id, status="offered")
+        state = await repo.get_quest_state(quest_id=quest_id, player_id=player_id)
+        assert state is not None
+        assert state["quest_id"] == quest_id
+        assert state["status"] == "offered"
+    finally:
+        await _delete_ids(graph_db, [f"{quest_id}:{player_id}"])
+        await graph_db.close()

@@ -20,6 +20,7 @@ from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
 from npc_engine.graph.quest.quest_chain_queries import (
     get_choice_unlocked_quest,
     get_unlocked_quests,
+    is_quest_locked,
 )
 from npc_engine.graph.quest.quest_node_service import get_quest
 from npc_engine.graph.quest.quest_writer import (
@@ -89,6 +90,16 @@ class Neo4jQuestLifecycleRepository(Neo4jRepositoryBase):
         """Return the singleton WorldState (used for commitment-memory TimePoint)."""
         async with self._session() as session:
             return await get_world_state(session=session, world_id=world_id)
+
+    async def get_quest(self, *, quest_id: str) -> dict[str, Any] | None:
+        """Return the Quest node dict[str, Any] or None."""
+        async with self._session() as session:
+            return await get_quest(session, quest_id)
+
+    async def is_quest_locked(self, *, quest_id: str, player_id: str) -> bool:
+        """Return True when the quest is gated by UNLOCKS edges the player has not satisfied."""
+        async with self._session() as session:
+            return await is_quest_locked(session=session, quest_id=quest_id, player_id=player_id)
 
 
 class Neo4jQuestOfferRepository(Neo4jRepositoryBase):
@@ -160,6 +171,11 @@ class Neo4jQuestChainRepository(Neo4jRepositoryBase):
         """Return the Quest node dict[str, Any] or None."""
         async with self._session() as session:
             return await get_quest(session, quest_id)
+
+    async def get_quest_state(self, *, quest_id: str, player_id: str) -> dict[str, Any] | None:
+        """Return the player's persisted QuestState dict[str, Any] or None if absent."""
+        async with self._session() as session:
+            return await get_quest_state(session=session, quest_id=quest_id, player_id=player_id)
 
     async def get_unlocked_quests(self, *, quest_id: str, outcome: str) -> list[str]:
         """Return IDs of quests unlocked by quest_id at the given outcome."""

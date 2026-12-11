@@ -28,6 +28,15 @@ RETURN dst.id AS next_quest_id
 LIMIT 1
 """
 
+_CYPHER_IS_QUEST_LOCKED = """
+MATCH (q:Quest {id: $quest_id})
+RETURN EXISTS { (:Quest)-[:UNLOCKS]->(q) } AND NOT EXISTS {
+  MATCH (src:Quest)-[u:UNLOCKS]->(q)
+  MATCH (s:QuestState {id: src.id + ':' + $player_id, status: 'completed'})
+  WHERE u.on_outcome = 'complete' OR u.on_choice_id = s.chosen_choice_id
+} AS locked
+"""
+
 
 async def get_unlocked_quests(
     *,
@@ -97,3 +106,15 @@ async def get_choice_unlocked_quest(
         extra={"quest_id": quest_id, "choice_id": choice_id, "matched": next_quest_id is not None},
     )
     return next_quest_id
+
+
+async def is_quest_locked(
+    *,
+    session: AsyncSession,
+    quest_id: str,
+    player_id: str,
+) -> bool:
+    """Return True when quest_id has UNLOCKS edges and none is satisfied for the player."""
+    result = await session.run(_CYPHER_IS_QUEST_LOCKED, quest_id=quest_id, player_id=player_id)
+    record = await result.single()
+    return bool(record["locked"]) if record is not None else False

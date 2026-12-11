@@ -13,7 +13,14 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from npc_engine.engines.quest.models import QuestChoice, QuestObjectiveInput, QuestRewardItem
+from npc_engine.engines.quest.models import (
+    QuestChoice,
+    QuestObjectiveInput,
+    QuestRewardCurrency,
+    QuestRewardItem,
+    QuestStateRecord,
+    QuestStatus,
+)
 from npc_engine.utils.errors import QuestTransitionError
 
 
@@ -110,3 +117,31 @@ def parse_quest_definition(raw: str | None) -> QuestDefinition | None:
             code="QUEST_DEFINITION_INVALID",
             detail=str(exc),
         ) from exc
+
+
+def state_from_definition(
+    *,
+    quest_id: str,
+    player_id: str,
+    definition: QuestDefinition,
+    status: QuestStatus,
+) -> QuestStateRecord:
+    """Build a quest state from a definition, with every objective's progress at 0."""
+    objectives = list(definition.objectives)
+    return QuestStateRecord(
+        quest_id=quest_id,
+        player_id=player_id,
+        reward_source_id=definition.reward_source_id,
+        title=definition.title,
+        status=status,
+        objectives=objectives,
+        objective_progress={o.objective_id: 0 for o in objectives},
+        item_rewards=list(definition.item_rewards),
+        currency_reward=(
+            QuestRewardCurrency(amount=definition.currency_reward)
+            if definition.currency_reward is not None
+            else None
+        ),
+        choices=list(definition.choices),
+        deliver_to_id=definition.deliver_to_id,
+    )
