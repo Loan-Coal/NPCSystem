@@ -47,6 +47,7 @@ _TRAINING = _ROOT / "llm_lab" / "training"
 _LADDER_REPLIES = _ROOT / "llm_lab" / "runs" / "ladder_replies.jsonl"
 _QUESTION_LABEL_FILE = _GOLDEN_DIR / "labels_v2.jsonl"
 _TODO_NAME = "labels_todo"
+_VERDICTS = _ROOT / "llm_lab" / "runs" / "verdicts.jsonl"
 
 
 def _batch_file(batch: int) -> Path:
@@ -296,6 +297,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     todo = commands.add_parser("save-todo", help="check, and optionally store, labels given by to-do id (12)")
     todo.add_argument("file", type=Path)
     todo.add_argument("--confirmed", action="store_true", help="the reviewer confirmed these labels")
+    certify = commands.add_parser("certify", help="certify a judge per question against the human labels")
+    certify.add_argument("model")
     commands.add_parser("judge-report", help="compare judges with the human labels")
     replay = commands.add_parser("replay", help="play the saved scenes with a model; needs Ollama")
     replay.add_argument("model")
@@ -305,6 +308,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return questions_command(args.model, _question_replies())
     if args.command == "judge":
         return judge_command(args.model, _labelled_inputs(), [] if args.checks_only else args.view or get_args(View))
+    if args.command == "certify":
+        from llm_lab.certification import certify_command
+
+        return certify_command(args.model, read_labels(_QUESTION_LABEL_FILE), _VERDICTS)
     if args.command == "judge-report":
         return report_command(_labelled_inputs(), read_labels(_LABEL_FILE))
     if args.command == "review-pdf":

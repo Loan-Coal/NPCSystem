@@ -46,7 +46,7 @@ def agreement(verdicts: Sequence[Verdict], labels: Sequence[GoldenLabel]) -> Agr
     human = {label.key: label.verdict == "pass" for label in labels if label.verdict in ("pass", "fail")}
     wanted = [verdict for verdict in verdicts if verdict.key in human]
     pairs = [(v.key, v.passed, human[v.key]) for v in wanted if v.passed is not None]
-    kappa, low, high = _kappa(pairs)
+    kappa, low, high = pair_kappa(pairs)
     return Agreement(
         scored=len(pairs),
         no_verdict=len(wanted) - len(pairs),
@@ -59,7 +59,7 @@ def agreement(verdicts: Sequence[Verdict], labels: Sequence[GoldenLabel]) -> Agr
     )
 
 
-def _kappa(pairs: Sequence[tuple[str, bool, bool]]) -> tuple[float | None, float | None, float | None]:
+def pair_kappa(pairs: Sequence[tuple[str, bool, bool]]) -> tuple[float | None, float | None, float | None]:
     """Return kappa and its 95% interval, or Nones when everything falls on one side."""
     if len(pairs) < _MIN_PAIRS:
         return None, None, None
