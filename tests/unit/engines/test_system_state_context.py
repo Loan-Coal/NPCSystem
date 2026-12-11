@@ -12,7 +12,8 @@ import pytest
 from pydantic import ValidationError
 
 from npc_engine.api.dependencies_engines import get_pricing_engine
-from npc_engine.engines.economy.pricing_engine import PricingEngine
+from npc_engine.engines.dialogue.bargaining import SaleTerms
+from npc_engine.engines.economy.pricing_engine import PriceRange, PricingEngine
 from npc_engine.graph.economy.pricing_queries import PriceContext
 from npc_engine.engines.dialogue.system_state_context import (
     MAX_ITEMS_SHOWN,
@@ -77,6 +78,14 @@ def price_context(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     context = PriceContext(location_tags=frozenset({"market", "city"}), world_conditions=frozenset({"war"}))
     reader = AsyncMock(return_value=context)
     monkeypatch.setattr("npc_engine.graph.economy.pricing_queries.get_price_context", reader)
+    return reader
+
+
+@pytest.fixture(autouse=True)
+def npc_balance(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """The NPC has coins to spare unless a test says otherwise."""
+    reader = AsyncMock(return_value=10_000)
+    monkeypatch.setattr("npc_engine.graph.economy.currency_writer.get_character_balance", reader)
     return reader
 
 
@@ -172,3 +181,117 @@ async def test_resolve_system_state_no_player_skips_quest(pricing: PricingEngine
     result = await resolve_system_state(session=session, npc_id="npc1", player_id=None, pricing_engine=pricing, world_id="w")
     assert result.player_quest_status is None
     quest_mock.assert_not_awaited()
+
+
+# ---------------------------------------------------------------------------
+# items_npc_would_buy: what the NPC offers for the player's items (DEC-403)
+# ---------------------------------------------------------------------------
+
+
+def _owners(monkeypatch: pytest.MonkeyPatch, npc_items: list[dict[str, Any]], player_items: list[dict[str, Any]]) -> AsyncMock:
+    """get_items_for_character answers per character: the NPC's stock and the player's pack."""
+
+    async def reader(*, session: Any, character_id: str) -> list[dict[str, Any]]:
+        return player_items if character_id == "player1" else npc_items
+
+    mock = AsyncMock(side_effect=reader)
+    monkeypatch.setattr("npc_engine.graph.economy.item_queries.get_items_for_character", mock)
+    monkeypatch.setattr("npc_engine.graph.quest.quest_queries.get_active_quest_for_player", AsyncMock(return_value=None))
+    return mock
+
+
+async def _resolve(pricing: PricingEngine, player_id: str | None = "player1") -> SystemStateContext:
+    return await resolve_system_state(
+        session=AsyncMock(), npc_id="npc1", player_id=player_id, pricing_engine=pricing, world_id="w"
+    )
+
+
+def test_system_state_context_defaults_to_buying_nothing() -> None:
+    assert SystemStateContext().items_npc_would_buy == ()
+
+
+@pytest.mark.asyncio
+async def test_the_players_items_are_listed_at_the_opening_offer(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spice at the market in wartime: 120 x 1.125 = 135 -> the NPC opens at 67; the faction discount plays no part."""
+    _owners(monkeypatch, [_item("blade", "sword", value=900)], [_item("spice", "spice", value=120)])
+    state = await _resolve(pricing)
+
+    assert [item.model_dump() for item in state.items_npc_would_buy] == [
+        {"id": "spice", "name": "The spice", "type": "spice", "price": 67},
+    ]
+    assert [item.id for item in state.items_for_sale] == ["blade"]
+
+
+@pytest.mark.asyncio
+async def test_the_highest_price_never_enters_the_prompt(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The model sees 67 and never the 121 the NPC would go up to."""
+    _owners(monkeypatch, [], [_item("spice", "spice", value=120)])
+    dumped = (await _resolve(pricing)).model_dump_json()
+
+    assert "67" in dumped
+    assert "121" not in dumped
+    assert "sale_terms" not in dumped
+
+
+@pytest.mark.asyncio
+async def test_the_players_items_are_bargainable_as_a_sale(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    """propose_trade for the player's item opens a selling bargain from these terms, up to 121."""
+    _owners(monkeypatch, [_item("blade", "sword", value=900)], [_item("spice", "spice", value=120)])
+    state = await _resolve(pricing)
+
+    assert state.sale_terms["spice"] == SaleTerms(
+        item_type="spice", prices=PriceRange(opening=67, lowest=121), direction="sell"
+    )
+    assert state.sale_terms["blade"].direction == "buy"
+
+
+@pytest.mark.asyncio
+async def test_the_offer_is_capped_by_the_npcs_coins(
+    pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch, npc_balance: AsyncMock
+) -> None:
+    npc_balance.return_value = 50
+    _owners(monkeypatch, [], [_item("ring", "ring", value=120)])
+    state = await _resolve(pricing)
+
+    assert [item.price for item in state.items_npc_would_buy] == [50]
+    assert state.sale_terms["ring"].prices == PriceRange(opening=50, lowest=50)
+
+
+@pytest.mark.asyncio
+async def test_an_npc_with_no_coins_buys_nothing(
+    pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch, npc_balance: AsyncMock
+) -> None:
+    npc_balance.return_value = 0
+    _owners(monkeypatch, [], [_item("ring", "ring", value=120)])
+    state = await _resolve(pricing)
+
+    assert state.items_npc_would_buy == ()
+    assert "ring" not in state.sale_terms
+
+
+@pytest.mark.asyncio
+async def test_worthless_items_such_as_the_amulet_are_not_bought(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    _owners(monkeypatch, [], [_item("amulet", "artifact", value=0), _item("gift", "x", value=None)])
+    state = await _resolve(pricing)
+
+    assert state.items_npc_would_buy == ()
+    assert not {"amulet", "gift"} & set(state.sale_terms)
+
+
+@pytest.mark.asyncio
+async def test_at_most_five_of_the_players_items_are_listed(pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    _owners(monkeypatch, [], [_item(f"i{n}", "map", value=100 + n) for n in range(9)])
+    state = await _resolve(pricing)
+
+    assert len(state.items_npc_would_buy) == MAX_ITEMS_SHOWN == 5
+
+
+@pytest.mark.asyncio
+async def test_without_a_player_nothing_is_bought_and_the_pack_is_not_read(
+    pricing: PricingEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reader = _owners(monkeypatch, [_item("blade", "sword", value=900)], [_item("ring", "ring", value=120)])
+    state = await _resolve(pricing, player_id=None)
+
+    assert state.items_npc_would_buy == ()
+    assert [call.kwargs["character_id"] for call in reader.await_args_list] == ["npc1"]

@@ -8,7 +8,7 @@ Does NOT: write to the graph, call LLM, or perform HTTP.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 import logging
 
 from npc_engine.engines.economy.pricing_engine import PriceRange
@@ -40,6 +40,7 @@ def open_or_resume_trade(
     seller_id: str,
     prices: PriceRange,
     store: NegotiationStore,
+    direction: Literal["buy", "sell"] = "buy",
 ) -> InteractionState:
     """Open a new NegotiationSession or resume an existing one for propose_trade.
 
@@ -53,6 +54,7 @@ def open_or_resume_trade(
         seller_id: NPC character ID acting as seller.
         prices: Opening and lowest price from the pricing engine.
         store: Active NegotiationStore (single instance per app).
+        direction: "sell" when the NPC buys the player's item; prices.lowest is then the highest offer.
 
     Returns:
         InteractionState describing the current trade session state.
@@ -74,6 +76,7 @@ def open_or_resume_trade(
             moves=(),
             status=STATUS_OPEN,
             accumulated_band=0.0,
+            direction=direction,
         )
         store.put(player_id, session)
         _logger.info("trade session opened: player=%s item=%s center=%d", player_id, item_id, prices.opening)

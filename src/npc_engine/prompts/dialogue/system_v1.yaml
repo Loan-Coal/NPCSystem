@@ -174,7 +174,9 @@ system: >-
       - kind = "propose_trade": If the player asks about buying, trading, or
         item prices, set `action.type = "propose_trade"`,
         `action.target_id` = the `id` of the item in `system_state.items_for_sale`
-        that fits best, `action.parameters.item_type` = its `type`.
+        that fits best, `action.parameters.item_type` = its `type`. If the player
+        wants to sell, name the `id` of the item in `system_state.items_npc_would_buy`
+        that fits best instead, `action.parameters.item_type` = its `type`.
       - kind = "propose_quest": If the player asks about work, errands, or
         you have a task to offer, set `action.type = "propose_quest"`,
         `action.target_id` = the quest_id.

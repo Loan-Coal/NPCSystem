@@ -13,7 +13,7 @@ from neo4j import AsyncTransaction
 
 from npc_engine.config import Settings
 from npc_engine.graph.character.action_participants import require_participants
-from npc_engine.graph.economy.currency_writer import execute_currency_transfer_in_tx
+from npc_engine.graph.economy.currency_writer import execute_currency_transfer_in_tx, get_character_balance
 from npc_engine.graph.economy.item_queries import check_item_possession_in_tx
 from npc_engine.graph.economy.item_writer import execute_item_transfer_in_tx
 from npc_engine.graph.infra.db import GraphDB
@@ -41,6 +41,11 @@ class Neo4jPlayerTradeRepository(Neo4jRepositoryBase):
         """Store the driver holder and the settings the currency writer needs."""
         super().__init__(graph_db)
         self._settings = settings
+
+    async def get_balance(self, *, character_id: str) -> int:
+        """The character's current currency balance; 0 when the character does not exist."""
+        async with self._session() as session:
+            return await get_character_balance(session, character_id=character_id) or 0
 
     async def trade(
         self,

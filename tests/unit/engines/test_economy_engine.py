@@ -38,6 +38,8 @@ def _engine(
         location_modifiers=location_modifiers,
         condition_modifiers=condition_modifiers,
         faction_discount=0.1,
+        buying_opening_multiplier=0.5,
+        buying_highest_multiplier=0.9,
     ))
 
 
@@ -147,3 +149,133 @@ async def test_an_offer_is_judged_by_the_stored_item(
     assert result.final_price == (offer if accepted else None)
     assert (result.rejection_reason is None) == accepted
     assert repo.transfer_item_atomic.await_count == repo.transfer_currency_atomic.await_count == int(accepted)
+
+
+# ---------------------------------------------------------------------------
+# What an NPC pays when the player sells (DEC-403): opens at 0.5 x value, goes up to 0.9 x value
+# ---------------------------------------------------------------------------
+
+_RICH = 10_000
+
+
+def _shipped() -> PricingEngine:
+    return PricingEngine(load_pricing_rules(_RULES_PATH))
+
+
+@pytest.mark.parametrize("shares_faction", [False, True])
+def test_an_item_of_value_120_is_bought_from_60_up_to_108_and_the_faction_discount_does_not_apply(
+    shares_faction: bool,
+) -> None:
+    offer = _shipped().purchase_range(
+        value=120, item_type="spice", context=PriceContext(shares_faction=shares_faction), balance=_RICH
+    )
+    assert offer == PriceRange(opening=60, lowest=108)
+
+
+def test_the_shipped_rules_carry_both_buying_numbers() -> None:
+    rules = load_pricing_rules(_RULES_PATH)
+    assert (rules.buying_opening_multiplier, rules.buying_highest_multiplier) == (0.5, 0.9)
+
+
+def test_the_buying_price_does_not_depend_on_rarity() -> None:
+    """purchase_range takes no rarity: a legendary item is bought like a common one."""
+    engine = _shipped()
+    assert engine.purchase_range(value=120, item_type="relic", context=_NOWHERE, balance=_RICH) == PriceRange(60, 108)
+
+
+def test_location_and_world_modifiers_change_the_value_before_buying() -> None:
+    """Market 0.9 x war on weapons 2.0 = 1.8: 100 x 1.8 = 180 -> 90 to 162, rounded down."""
+    engine = _shipped()
+    context = PriceContext(location_tags=frozenset({"market"}), world_conditions=frozenset({"war"}))
+    assert engine.purchase_range(value=100, item_type="weapon", context=context, balance=_RICH) == PriceRange(90, 162)
+    assert engine.purchase_range(value=101, item_type="spice", context=context, balance=_RICH) == PriceRange(56, 102)
+
+
+@pytest.mark.parametrize(("balance", "expected"), [
+    (50, PriceRange(opening=50, lowest=50)),
+    (60, PriceRange(opening=60, lowest=60)),
+    (100, PriceRange(opening=60, lowest=100)),
+    (108, PriceRange(opening=60, lowest=108)),
+    (30, PriceRange(opening=30, lowest=30)),
+])
+def test_the_npc_never_offers_more_than_it_has(balance: int, expected: PriceRange) -> None:
+    assert _shipped().purchase_range(value=120, item_type="spice", context=_NOWHERE, balance=balance) == expected
+
+
+def test_an_npc_with_no_coins_buys_nothing() -> None:
+    assert _shipped().purchase_range(value=120, item_type="spice", context=_NOWHERE, balance=0) is None
+
+
+@pytest.mark.parametrize("value", [0, None, -5])
+def test_an_item_without_value_is_not_bought(value: int | None) -> None:
+    """The quest amulet has value 0: the NPC will not pay for it."""
+    assert _shipped().purchase_range(value=value, item_type="artifact", context=_NOWHERE, balance=_RICH) is None
+
+
+def test_an_item_whose_highest_price_is_below_one_coin_is_not_bought() -> None:
+    engine = _shipped()
+    assert engine.purchase_range(value=1, item_type="pin", context=_NOWHERE, balance=_RICH) is None
+    assert engine.purchase_range(value=2, item_type="pin", context=_NOWHERE, balance=_RICH) == PriceRange(1, 1)
+
+
+@pytest.mark.parametrize("shares_faction", [False, True])
+def test_buying_an_item_and_selling_it_back_to_the_same_npc_never_makes_a_profit(shares_faction: bool) -> None:
+    """The best the player can pay to buy is never below the most the NPC pays to buy it back (a cheap item may break even)."""
+    engine = _shipped()
+    context = PriceContext(
+        location_tags=frozenset({"market"}), world_conditions=frozenset({"war"}), shares_faction=shares_faction
+    )
+    for item_type in ("spice", "weapon", "potion"):
+        for value in range(1, 201):
+            sale = engine.price_range(value=value, item_type=item_type, rarity="common", context=context)
+            offer = engine.purchase_range(value=value, item_type=item_type, context=context, balance=_RICH)
+            if sale is None or offer is None:
+                continue
+            assert offer.lowest <= sale.lowest, (item_type, value, shares_faction)
+
+
+@pytest.mark.parametrize("shares_faction", [False, True])
+def test_the_same_holds_with_no_modifier_for_every_value_from_1_to_200(shares_faction: bool) -> None:
+    engine = _shipped()
+    context = PriceContext(shares_faction=shares_faction)
+    bought = 0
+    for value in range(1, 201):
+        sale = engine.price_range(value=value, item_type="spice", rarity="common", context=context)
+        offer = engine.purchase_range(value=value, item_type="spice", context=context, balance=_RICH)
+        if offer is not None:
+            bought += 1
+            assert offer.lowest <= sale.lowest, (value, shares_faction)
+    assert bought == 199
+
+
+def _rules_file(tmp_path: Path, **changes: float) -> Path:
+    text = _RULES_PATH.read_text(encoding="utf-8")
+    for key, value in changes.items():
+        lines = [f"{key}: {value}" if line.startswith(f"{key}:") else line for line in text.splitlines()]
+        text = chr(10).join(lines)
+    path = tmp_path / "rules.yaml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_the_loader_reads_the_buying_numbers(tmp_path: Path) -> None:
+    rules = load_pricing_rules(_rules_file(tmp_path, buying_opening_multiplier=0.4, buying_highest_multiplier=0.8))
+    assert (rules.buying_opening_multiplier, rules.buying_highest_multiplier) == (0.4, 0.8)
+
+
+@pytest.mark.parametrize("highest", [0.995, 1.0, 1.2])
+def test_the_loader_refuses_a_highest_buying_price_that_allows_a_profit(tmp_path: Path, highest: float) -> None:
+    """1.1 x (1 - 0.1) = 0.99: a highest buying price at or above it lets a player buy and resell at a profit."""
+    with pytest.raises(ValueError):
+        load_pricing_rules(_rules_file(tmp_path, buying_highest_multiplier=highest))
+
+
+def test_the_loader_accepts_a_highest_buying_price_just_below_the_limit(tmp_path: Path) -> None:
+    rules = load_pricing_rules(_rules_file(tmp_path, buying_highest_multiplier=0.98))
+    assert rules.buying_highest_multiplier == 0.98
+
+
+def test_the_loader_limit_follows_the_faction_discount(tmp_path: Path) -> None:
+    """With a 50% faction discount the limit is 0.55: 0.6 is refused."""
+    with pytest.raises(ValueError):
+        load_pricing_rules(_rules_file(tmp_path, faction_discount=0.5, buying_highest_multiplier=0.6))

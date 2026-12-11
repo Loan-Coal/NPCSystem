@@ -55,6 +55,8 @@ class PricingRules:
         location_modifiers: Ordered list of location-based price multipliers.
         condition_modifiers: Price multipliers for world conditions.
         faction_discount: Fractional discount (0–1) for faction members.
+        buying_opening_multiplier: What an NPC first offers for a player's item, as a multiple of its value.
+        buying_highest_multiplier: The most an NPC offers after bargaining; below what the player could buy it back for.
     """
 
     opening_multipliers: dict[str, float]
@@ -62,6 +64,8 @@ class PricingRules:
     location_modifiers: tuple[LocationModifier, ...]
     condition_modifiers: tuple[ConditionModifier, ...]
     faction_discount: float
+    buying_opening_multiplier: float = 0.0
+    buying_highest_multiplier: float = 0.0
 
 
 def load_pricing_rules(path: Path) -> PricingRules:
@@ -79,7 +83,10 @@ def load_pricing_rules(path: Path) -> PricingRules:
     """
     raw: dict[str, Any] = load_yaml_mapping(path, "pricing rules must have a mapping root")
 
-    for field in ("opening_multipliers", "lowest_multiplier", "faction_discount"):
+    for field in (
+        "opening_multipliers", "lowest_multiplier", "faction_discount",
+        "buying_opening_multiplier", "buying_highest_multiplier",
+    ):
         if field not in raw:
             raise ValueError(f"pricing rules missing required field: {field!r}")
 
@@ -89,6 +96,11 @@ def load_pricing_rules(path: Path) -> PricingRules:
         raise ValueError(f"pricing rules need an opening multiplier for {DEFAULT_RARITY!r}")
     if min(opening_multipliers.values()) < lowest_multiplier:
         raise ValueError("pricing rules let an item open below its lowest price")
+
+    faction_discount = float(raw["faction_discount"])
+    buying_highest = float(raw["buying_highest_multiplier"])
+    if buying_highest >= lowest_multiplier * (1.0 - faction_discount):
+        raise ValueError("pricing rules let a player buy an item and resell it to the same NPC at a profit")
 
     location_modifiers = tuple(
         LocationModifier(
@@ -113,5 +125,7 @@ def load_pricing_rules(path: Path) -> PricingRules:
         lowest_multiplier=lowest_multiplier,
         location_modifiers=location_modifiers,
         condition_modifiers=condition_modifiers,
-        faction_discount=float(raw["faction_discount"]),
+        faction_discount=faction_discount,
+        buying_opening_multiplier=float(raw["buying_opening_multiplier"]),
+        buying_highest_multiplier=buying_highest,
     )

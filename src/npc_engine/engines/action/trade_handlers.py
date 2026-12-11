@@ -49,9 +49,7 @@ class TradeHandlers:
                 code="PRICE_TOO_LOW", detail=f"{action.item_id} costs at least {least}, offered {action.price}"
             )
         result = await self._run("buy", action_id, player_id, action.npc_id, action.item_id, action.price)
-        session = self._negotiation_store.get(player_id)
-        if session is not None and (session.item_id, session.seller_id) == (action.item_id, action.npc_id):
-            self._negotiation_store.clear(player_id)
+        self._clear_session(player_id, action.item_id, action.npc_id)
         return result
 
     async def _least_accepted_price(self, player_id: str, action: BuyAction) -> int:
@@ -73,8 +71,46 @@ class TradeHandlers:
         return prices.opening
 
     async def sell(self, action_id: UUID, player_id: str, action: SellAction) -> ActionResult:
-        """Player sells an item to the NPC at the action's price."""
-        return await self._run("sell", action_id, player_id, action.npc_id, action.item_id, action.price)
+        """Player sells an item to the NPC for at most the price the NPC offers.
+
+        Raises:
+            ItemTransferValidationError: NOT_FOR_SALE when the NPC will not buy the item, PRICE_TOO_HIGH above its offer.
+        """
+        most = await self._most_offered_price(player_id, action)
+        if action.price > most:
+            raise ItemTransferValidationError(
+                code="PRICE_TOO_HIGH", detail=f"{action.npc_id} pays at most {most} for {action.item_id}, asked {action.price}"
+            )
+        result = await self._run("sell", action_id, player_id, action.npc_id, action.item_id, action.price)
+        self._clear_session(player_id, action.item_id, action.npc_id)
+        return result
+
+    async def _most_offered_price(self, player_id: str, action: SellAction) -> int:
+        """Price the item as the quote does; a selling bargain for this player, NPC and item raises it."""
+        item = await self._economy.get_item(item_id=action.item_id)
+        if item is None:
+            raise NodeNotFoundError(node_type="Item", node_id=action.item_id)
+        context = await self._economy.get_price_context(
+            seller_id=action.npc_id, buyer_id=player_id, world_id=self._world_id
+        )
+        balance = await self._repository.get_balance(character_id=action.npc_id)
+        offer = self._pricing_engine.purchase_range(
+            value=item.get("value"), item_type=item["type"], context=context, balance=balance
+        )
+        if offer is None:
+            raise ItemTransferValidationError(code="NOT_FOR_SALE", detail=f"{action.npc_id} will not buy {action.item_id}")
+        session = self._negotiation_store.get(player_id)
+        if session is not None and (session.item_id, session.seller_id, session.direction) == (
+            action.item_id, action.npc_id, "sell"
+        ):
+            return min(session.threshold, balance)
+        return offer.opening
+
+    def _clear_session(self, player_id: str, item_id: str, npc_id: str) -> None:
+        """Drop the player's bargain once the trade it was for has gone through."""
+        session = self._negotiation_store.get(player_id)
+        if session is not None and (session.item_id, session.seller_id) == (item_id, npc_id):
+            self._negotiation_store.clear(player_id)
 
     async def give_item(self, action_id: UUID, player_id: str, action: GiveItemAction) -> ActionResult:
         """Player gives an item to the NPC for free."""

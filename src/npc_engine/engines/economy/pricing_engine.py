@@ -72,6 +72,30 @@ class PricingEngine:
             lowest=max(1, math.floor(local_value * self._rules.lowest_multiplier)),
         )
 
+    def purchase_range(
+        self, *, value: int | None, item_type: str, context: PriceContext, balance: int
+    ) -> PriceRange | None:
+        """Compute what an NPC offers a player for an item (DEC-403).
+
+        Args:
+            value: The item's stored value.
+            item_type: Classification of the item.
+            context: Location and world modifiers apply; the faction discount does not.
+            balance: The NPC's coins; neither price exceeds it.
+
+        Returns:
+            ``opening`` is the first offer and ``lowest`` holds the highest offer the bargain reaches
+            (the field keeps its name so PriceRange stays one type); None when the NPC will not buy.
+        """
+        if value is None or value <= 0 or balance <= 0:
+            return None
+        local_value = value * self._modifier(item_type, context)
+        highest = min(balance, math.floor(local_value * self._rules.buying_highest_multiplier))
+        if highest < 1:
+            return None
+        opening = min(highest, max(1, math.floor(local_value * self._rules.buying_opening_multiplier)))
+        return PriceRange(opening=opening, lowest=highest)
+
     def _modifier(self, item_type: str, context: PriceContext) -> float:
         """Multiply every location and world modifier that applies to the item type."""
         location_factors = [

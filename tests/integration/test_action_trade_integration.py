@@ -70,7 +70,7 @@ def _handlers(store: NegotiationStore | None = None) -> TradeHandlers:
 
 @pytest_asyncio.fixture
 async def world():
-    """Seed a player (100 coins), an NPC (100 coins) and one item worth 10 (opens at 15); yield ids and the driver."""
+    """Seed a player (100 coins), an NPC (100 coins) and one item worth 10 (sold from 15, bought from 5 up to 9); yield ids and the driver."""
     creds = _creds()
     if creds is None:
         pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
@@ -148,14 +148,14 @@ async def test_sell_moves_item_and_money(world) -> None:
     await _give_ownership(drv, ids["player"], ids["item"])
 
     result = await _handlers().sell(
-        uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=40)
+        uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=5)
     )
 
     assert result.type == "sell"
-    assert result.balances == BalancePair(player=140, npc=60)
+    assert result.balances == BalancePair(player=105, npc=95)
     assert await _owners(drv, ids["item"]) == {ids["npc"]}
-    assert await _balance(drv, ids["player"]) == 140
-    assert await _balance(drv, ids["npc"]) == 60
+    assert await _balance(drv, ids["player"]) == 105
+    assert await _balance(drv, ids["npc"]) == 95
 
 
 @pytest.mark.asyncio
@@ -210,7 +210,7 @@ async def test_giver_not_owning_item_raises_and_moves_nothing(world, kind: str) 
             )
         elif kind == "sell":
             await handlers.sell(
-                uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=30)
+                uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=5)
             )
         else:
             await handlers.give_item(
@@ -326,3 +326,112 @@ async def test_item_with_value_zero_cannot_be_bought(world) -> None:
     assert exc_info.value.code == "NOT_FOR_SALE"
     assert await _owners(drv, ids["item"]) == {ids["npc"]}
     assert await _balance(drv, ids["player"]) == 100
+
+
+async def _set_balance(drv: AsyncDriver, character: str, balance: int) -> None:
+    async with drv.session() as s:
+        await s.run("MATCH (c:Character {id: $c}) SET c.currency_balance = $b", c=character, b=balance)
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_sell_above_the_opening_offer_is_refused_and_moves_nothing(world) -> None:
+    """The item is worth 10 and the NPC opens at 5: 6 is PRICE_TOO_HIGH, 5 sells it."""
+    drv, ids = world
+    await _give_ownership(drv, ids["player"], ids["item"])
+    handlers = _handlers()
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await handlers.sell(
+            uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=6)
+        )
+
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+    assert await _owners(drv, ids["item"]) == {ids["player"]}
+    assert await _balance(drv, ids["player"]) == 100
+    assert await _balance(drv, ids["npc"]) == 100
+
+    await handlers.sell(
+        uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=5)
+    )
+    assert await _owners(drv, ids["item"]) == {ids["npc"]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_bargained_selling_threshold_raises_the_price_and_the_session_is_cleared(world) -> None:
+    """A selling session with threshold 9 accepts 9 and refuses 10; afterwards the session is gone."""
+    drv, ids = world
+    await _give_ownership(drv, ids["player"], ids["item"])
+    store = NegotiationStore()
+    store.put(ids["player"], NegotiationSession(
+        item_id=ids["item"], item_type="unknown", seller_id=ids["npc"], center_price=5, lowest_price=9,
+        threshold=9, current_offer=None, moves=(), status="open", accumulated_band=0.0, direction="sell",
+    ))
+    handlers = _handlers(store)
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await handlers.sell(
+            uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=10)
+        )
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+
+    await handlers.sell(
+        uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=9)
+    )
+
+    assert await _balance(drv, ids["player"]) == 109
+    assert await _balance(drv, ids["npc"]) == 91
+    assert store.get(ids["player"]) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_an_npc_never_pays_more_than_it_has(world) -> None:
+    """With 4 coins the NPC pays at most 4 for an item worth 10; with none it buys nothing."""
+    drv, ids = world
+    await _give_ownership(drv, ids["player"], ids["item"])
+    await _set_balance(drv, ids["npc"], 4)
+    handlers = _handlers()
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await handlers.sell(
+            uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=5)
+        )
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+
+    await _set_balance(drv, ids["npc"], 0)
+    with pytest.raises(ItemTransferValidationError):
+        await handlers.sell(
+            uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=1)
+        )
+
+    assert await _owners(drv, ids["item"]) == {ids["player"]}
+    assert await _balance(drv, ids["player"]) == 100
+    assert await _balance(drv, ids["npc"]) == 0
+
+    await _set_balance(drv, ids["npc"], 4)
+    await handlers.sell(
+        uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=4)
+    )
+    assert await _balance(drv, ids["npc"]) == 0
+    assert await _balance(drv, ids["player"]) == 104
+
+
+@pytest.mark.asyncio
+@pytest.mark.integration
+async def test_item_with_value_zero_cannot_be_sold(world) -> None:
+    """The quest amulet has value 0: the NPC will not pay for it and nothing moves."""
+    drv, ids = world
+    await _give_ownership(drv, ids["player"], ids["item"])
+    async with drv.session() as s:
+        await s.run("MATCH (i:Item {id: $i}) SET i.value = 0", i=ids["item"])
+
+    with pytest.raises(ItemTransferValidationError):
+        await _handlers().sell(
+            uuid4(), ids["player"], SellAction(npc_id=ids["npc"], item_id=ids["item"], price=1)
+        )
+
+    assert await _owners(drv, ids["item"]) == {ids["player"]}
+    assert await _balance(drv, ids["player"]) == 100
+    assert await _balance(drv, ids["npc"]) == 100

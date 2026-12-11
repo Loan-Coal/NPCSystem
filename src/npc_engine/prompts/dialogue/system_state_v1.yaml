@@ -13,6 +13,10 @@ system_state_rule: >-
         the listed `price`. MUST NOT offer, describe or price any other goods.
         If `active_negotiation` is present, it decides the price of its item.
 
+      - `system_state.items_npc_would_buy` lists the player's items you would buy, each at
+        the `price` you offer. Quote only that price. MUST NOT offer for any other item.
+        If `active_negotiation` is present, it decides the price of its item.
+
       - `system_state.player_quest_status = "complete"` (or "claimed"): The player's
         quest is already finished. MUST NOT re-offer the objectives or treat
         them as outstanding. Acknowledge completion when relevant.

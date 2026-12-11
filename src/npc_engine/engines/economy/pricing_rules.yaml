@@ -30,3 +30,7 @@ condition_modifiers:
     multiplier: 3.0
 
 faction_discount: 0.1
+
+# What an NPC pays when the player sells: it opens at the first and goes up to the second, as multiples of the item's value.
+buying_opening_multiplier: 0.5
+buying_highest_multiplier: 0.9

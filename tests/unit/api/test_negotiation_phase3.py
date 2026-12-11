@@ -142,6 +142,51 @@ class TestNegotiationSession:
         assert s.accumulated_band == 0.0
 
 
+def _selling_session(threshold: int = 60) -> NegotiationSession:
+    """The NPC opens at 60 and goes up to 108 for the player's item."""
+    return NegotiationSession(
+        item_id="players_ring", item_type="ring", seller_id="aldric_merchant", center_price=60, lowest_price=108,
+        threshold=threshold, current_offer=None, moves=(), status=STATUS_OPEN, accumulated_band=0.0, direction="sell",
+    )
+
+
+class TestSellingSession:
+    def test_a_session_buys_by_default(self):
+        assert _session().direction == "buy"
+
+    def test_seven_friendly_turns_raise_the_offer_from_60_to_108(self):
+        s = _selling_session()
+        offers = []
+        for _ in range(7):
+            s = s.apply_band_delta(trust=5, affection=5)
+            offers.append(s.threshold)
+        assert offers[0] > 60
+        assert offers == sorted(offers)
+        assert offers[5] < 108
+        assert offers[6] == 108
+
+    def test_bargaining_stops_at_the_highest_price(self):
+        s = _selling_session().apply_band_delta(trust=100, affection=100)
+        assert s.threshold == 108
+        assert s.apply_band_delta(trust=100, affection=100).threshold == 108
+
+    def test_rudeness_takes_back_a_raise_but_never_goes_below_the_opening_price(self):
+        raised = _selling_session().apply_band_delta(trust=10, affection=5)
+        assert 60 < raised.apply_band_delta(trust=-5, affection=0).threshold < raised.threshold
+        assert raised.apply_band_delta(trust=-100, affection=-100).threshold == 60
+        assert _selling_session().apply_band_delta(trust=-100, affection=-100).threshold == 60
+
+    def test_the_highest_price_is_not_shown_to_the_model(self):
+        """The snapshot goes into the prompt: 108 must not be in it."""
+        assert 108 not in _selling_session().to_dict().values()
+        assert "lowest_price" not in _selling_session().to_dict()
+
+    def test_with_move_keeps_the_direction(self):
+        move = MoveRecord(kind="currency_offer", value=50, accepted=False)
+        assert _selling_session().with_move(move).direction == "sell"
+        assert _selling_session().with_move(move, new_status=STATUS_PENDING_CONFIRM).direction == "sell"
+
+
 # ---------------------------------------------------------------------------
 # NegotiationStore
 # ---------------------------------------------------------------------------

@@ -35,9 +35,12 @@ from npc_engine.services.moderation import build_input_check, build_output_check
 _PLAYER = "player_1"
 _NPC = "aldric_merchant"
 _SPICE = "spice_bundle"
+_RING = "players_ring"
 _TERMS = {
     _SPICE: SaleTerms(item_type="spice", prices=PriceRange(opening=202, lowest=148)),
     "iron_sword": SaleTerms(item_type="weapon", prices=PriceRange(opening=300, lowest=220)),
+    # An item the player owns: the NPC offers 60 and goes up to 108 (`lowest` holds the limit the bargain moves to).
+    _RING: SaleTerms(item_type="ring", prices=PriceRange(opening=60, lowest=108), direction="sell"),
 }
 
 
@@ -173,6 +176,87 @@ def test_session_with_another_npc_is_not_moved_by_this_npcs_turn() -> None:
     _turn(store, _speak(), trust=15, affection=15)
 
     assert store.get(_PLAYER) == before
+
+
+# ---------------------------------------------------------------------------
+# update_bargain when the player sells: the direction comes from who owns the item
+# ---------------------------------------------------------------------------
+
+
+def _sell_session(store: NegotiationStore):
+    _turn(store, _propose(_RING))
+    return store.get(_PLAYER)
+
+
+def test_propose_trade_for_the_players_item_opens_a_selling_session_at_the_offer() -> None:
+    session = _sell_session(NegotiationStore())
+
+    assert session is not None
+    assert session.direction == "sell"
+    assert (session.item_id, session.item_type, session.seller_id) == (_RING, "ring", _NPC)
+    assert (session.center_price, session.lowest_price, session.threshold) == (60, 108, 60)
+    assert session.status == STATUS_OPEN
+
+
+def test_an_item_the_npc_sells_opens_a_buying_session() -> None:
+    store = NegotiationStore()
+    _turn(store, _propose(_SPICE))
+
+    assert store.get(_PLAYER).direction == "buy"
+
+
+def test_the_turn_that_opens_a_selling_bargain_does_not_also_move_it() -> None:
+    store = NegotiationStore()
+    _turn(store, _propose(_RING), trust=15, affection=15)
+
+    assert store.get(_PLAYER).threshold == 60
+
+
+def test_friendly_turns_raise_the_offer_to_108_in_seven_turns_and_no_higher() -> None:
+    """Seven turns of trust +5 and affection +5 buy a common item down its whole range; selling takes as many."""
+    store = NegotiationStore()
+    _sell_session(store)
+    offers = []
+    for _ in range(9):
+        _turn(store, _speak(), trust=5, affection=5)
+        offers.append(store.get(_PLAYER).threshold)
+
+    assert offers[0] > 60
+    assert offers == sorted(offers)
+    assert offers[5] < 108
+    assert offers[6] == 108
+    assert offers[-1] == 108
+    assert all(isinstance(offer, int) for offer in offers)
+
+
+def test_rude_turns_take_the_offer_back_but_never_below_the_opening_price() -> None:
+    store = NegotiationStore()
+    _sell_session(store)
+    for _ in range(3):
+        _turn(store, _speak(), trust=5, affection=5)
+    raised = store.get(_PLAYER).threshold
+    _turn(store, _speak(), trust=-5, affection=-5)
+    lowered = store.get(_PLAYER).threshold
+    _turn(store, _speak(), trust=-100, affection=-100)
+
+    assert 60 < lowered < raised
+    assert store.get(_PLAYER).threshold == 60
+
+
+def test_a_rude_first_turn_leaves_the_opening_offer() -> None:
+    store = NegotiationStore()
+    _sell_session(store)
+    _turn(store, _speak(), trust=-15, affection=-15)
+
+    assert store.get(_PLAYER).threshold == 60
+
+
+def test_the_offer_never_exceeds_108_however_friendly_the_turn() -> None:
+    store = NegotiationStore()
+    _sell_session(store)
+    _turn(store, _speak(), trust=100, affection=100)
+
+    assert store.get(_PLAYER).threshold == 108
 
 
 # ---------------------------------------------------------------------------

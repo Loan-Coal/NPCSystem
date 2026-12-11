@@ -46,10 +46,10 @@ _SPICE = {"id": _ITEM, "value": 120, "type": "spice", "rarity": "common"}
 _MARKET_AT_WAR = PriceContext(location_tags=frozenset({"market"}), world_conditions=frozenset({"war"}))
 
 
-def _economy(item: dict[str, Any] | None = None) -> MagicMock:
+def _economy(item: dict[str, Any] | None = None, context: PriceContext = _MARKET_AT_WAR) -> MagicMock:
     economy = MagicMock(spec=Neo4jEconomyRepository)
     economy.get_item = AsyncMock(return_value=_SPICE if item is None else item)
-    economy.get_price_context = AsyncMock(return_value=_MARKET_AT_WAR)
+    economy.get_price_context = AsyncMock(return_value=context)
     return economy
 
 
@@ -58,8 +58,10 @@ def _handlers(
     raises: Exception | None = None,
     store: NegotiationStore | None = None,
     economy: MagicMock | None = None,
+    npc_balance: int = 1000,
 ):
     repo = MagicMock(spec=Neo4jPlayerTradeRepository)
+    repo.get_balance = AsyncMock(return_value=npc_balance)
     repo.trade = AsyncMock(return_value=returns, side_effect=raises)
     handlers = TradeHandlers(
         repository=repo,
@@ -254,20 +256,222 @@ async def test_the_amulet_with_value_zero_cannot_be_bought() -> None:
 
 
 @pytest.mark.asyncio
-async def test_sell_and_give_item_do_not_price_or_touch_the_session() -> None:
-    """Only buy reads the item's price; sell and give_item leave the economy and the session alone."""
+async def test_give_item_does_not_price_or_touch_the_session() -> None:
+    """give_item is free: it reads no price and leaves a bargain alone."""
     economy = _economy()
     store = NegotiationStore()
     session = _session()
     store.put(_PLAYER, session)
     handlers, repo = _handlers(store=store, economy=economy)
 
-    await handlers.sell(_ACTION_ID, _PLAYER, SellAction(npc_id=_NPC, item_id=_ITEM, price=25))
     await handlers.give_item(_ACTION_ID, _PLAYER, GiveItemAction(npc_id=_NPC, item_id=_ITEM))
 
-    assert repo.trade.await_count == 2
+    repo.trade.assert_awaited_once()
     economy.get_item.assert_not_awaited()
     assert store.get(_PLAYER) == session
+
+
+# ---------------------------------------------------------------------------
+# sell: the NPC pays at most the game's price, not the request's (DEC-403)
+# ---------------------------------------------------------------------------
+
+_NO_MODIFIER = PriceContext()
+
+
+def _selling(threshold: int = 60, item_id: str = _ITEM, seller_id: str = _NPC, direction: str = "sell") -> NegotiationSession:
+    """An item of value 120 that the NPC opens at 60 and goes up to 108 for."""
+    return NegotiationSession(
+        item_id=item_id, item_type="spice", seller_id=seller_id, center_price=60, lowest_price=108,
+        threshold=threshold, current_offer=None, moves=(), status="open", accumulated_band=0.0, direction=direction,
+    )
+
+
+def _sell_handlers(**kwargs: Any):
+    kwargs.setdefault("economy", _economy(context=_NO_MODIFIER))
+    return _handlers(**kwargs)
+
+
+async def _sell(handlers: TradeHandlers, price: int):
+    return await handlers.sell(_ACTION_ID, _PLAYER, SellAction(npc_id=_NPC, item_id=_ITEM, price=price))
+
+
+@pytest.mark.asyncio
+async def test_sell_without_a_bargain_pays_the_opening_price_60() -> None:
+    handlers, repo = _sell_handlers(returns=(160, 40))
+    result = await _sell(handlers, 60)
+
+    assert result.balances == BalancePair(player=160, npc=40)
+    repo.trade.assert_awaited_once_with(
+        action_id=_ACTION_ID, kind="sell", player_id=_PLAYER, npc_id=_NPC, item_id=_ITEM, price=60
+    )
+
+
+@pytest.mark.asyncio
+async def test_sell_asking_one_more_than_the_opening_price_is_refused_and_moves_nothing() -> None:
+    handlers, repo = _sell_handlers()
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _sell(handlers, 61)
+
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+    repo.trade.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_sell_below_the_opening_price_is_accepted_at_the_requested_price() -> None:
+    handlers, repo = _sell_handlers()
+    await _sell(handlers, 25)
+
+    assert repo.trade.await_args.kwargs["price"] == 25
+
+
+@pytest.mark.asyncio
+async def test_sell_at_the_bargained_108_succeeds_and_clears_the_session() -> None:
+    store = NegotiationStore()
+    store.put(_PLAYER, _selling(threshold=108))
+    handlers, repo = _sell_handlers(store=store)
+
+    await _sell(handlers, 108)
+
+    assert repo.trade.await_args.kwargs["price"] == 108
+    assert store.get(_PLAYER) is None
+
+
+@pytest.mark.asyncio
+async def test_sell_at_109_is_refused_and_moves_nothing() -> None:
+    store = NegotiationStore()
+    store.put(_PLAYER, _selling(threshold=108))
+    handlers, repo = _sell_handlers(store=store)
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _sell(handlers, 109)
+
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+    repo.trade.assert_not_awaited()
+    assert store.get(_PLAYER) is not None
+
+
+@pytest.mark.asyncio
+async def test_the_session_threshold_not_the_highest_price_is_the_most_the_npc_accepts() -> None:
+    """Halfway through the bargain the NPC offers 80: 81 is too high even though it would pay 108 later."""
+    store = NegotiationStore()
+    store.put(_PLAYER, _selling(threshold=80))
+    handlers, repo = _sell_handlers(store=store)
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _sell(handlers, 81)
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+    await _sell(handlers, 80)
+    assert repo.trade.await_args.kwargs["price"] == 80
+
+
+@pytest.mark.asyncio
+async def test_a_failed_sell_keeps_the_session() -> None:
+    store = NegotiationStore()
+    session = _selling(threshold=108)
+    store.put(_PLAYER, session)
+    error = CurrencyInsufficientFundsError(source_id=_NPC, amount=108, available_balance=5)
+    handlers, _ = _sell_handlers(store=store, raises=error)
+
+    with pytest.raises(CurrencyInsufficientFundsError):
+        await _sell(handlers, 108)
+
+    assert store.get(_PLAYER) == session
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("session", [
+    _selling(threshold=108, item_id="other-item"),
+    _selling(threshold=108, seller_id="other-npc"),
+    _selling(threshold=108, direction="buy"),
+])
+async def test_a_session_for_another_item_npc_or_direction_does_not_raise_the_price(session: NegotiationSession) -> None:
+    store = NegotiationStore()
+    store.put(_PLAYER, session)
+    handlers, repo = _sell_handlers(store=store)
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _sell(handlers, 61)
+
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+    repo.trade.assert_not_awaited()
+    assert store.get(_PLAYER) == session
+
+
+@pytest.mark.asyncio
+async def test_an_npc_with_50_coins_pays_at_most_50() -> None:
+    handlers, repo = _sell_handlers(npc_balance=50)
+    await _sell(handlers, 50)
+    assert repo.trade.await_args.kwargs["price"] == 50
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _sell(handlers, 51)
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+
+
+@pytest.mark.asyncio
+async def test_a_bargained_price_is_also_capped_by_the_npcs_coins() -> None:
+    store = NegotiationStore()
+    store.put(_PLAYER, _selling(threshold=108))
+    handlers, repo = _sell_handlers(store=store, npc_balance=50)
+
+    with pytest.raises(ItemTransferValidationError) as exc_info:
+        await _sell(handlers, 51)
+
+    assert exc_info.value.code == "PRICE_TOO_HIGH"
+    repo.trade.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_an_npc_with_no_coins_buys_nothing() -> None:
+    handlers, repo = _sell_handlers(npc_balance=0)
+
+    with pytest.raises(ItemTransferValidationError):
+        await _sell(handlers, 1)
+
+    repo.trade.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_amulet_with_value_zero_cannot_be_sold() -> None:
+    amulet = {"id": _ITEM, "value": 0, "type": "amulet", "rarity": "unique"}
+    handlers, repo = _sell_handlers(economy=_economy(amulet, _NO_MODIFIER))
+
+    with pytest.raises(ItemTransferValidationError):
+        await _sell(handlers, 1)
+
+    repo.trade.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_sell_of_an_unknown_item_raises_node_not_found() -> None:
+    economy = _economy(context=_NO_MODIFIER)
+    economy.get_item = AsyncMock(return_value=None)
+    handlers, repo = _sell_handlers(economy=economy)
+
+    with pytest.raises(NodeNotFoundError):
+        await _sell(handlers, 1)
+
+    repo.trade.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_sell_applies_the_location_and_world_modifiers() -> None:
+    """Spice at the market in wartime: 120 x 1.125 = 135, so the NPC opens at 67."""
+    handlers, repo = _handlers()
+    await _sell(handlers, 67)
+    assert repo.trade.await_args.kwargs["price"] == 67
+    with pytest.raises(ItemTransferValidationError):
+        await _sell(handlers, 68)
+
+
+@pytest.mark.asyncio
+async def test_sell_ignores_the_faction_discount() -> None:
+    handlers, repo = _sell_handlers(economy=_economy(context=PriceContext(shares_faction=True)))
+    await _sell(handlers, 60)
+    assert repo.trade.await_args.kwargs["price"] == 60
+    with pytest.raises(ItemTransferValidationError):
+        await _sell(handlers, 61)
+
 
 
 def test_the_buy_price_limit_is_the_currency_cap_5000() -> None:

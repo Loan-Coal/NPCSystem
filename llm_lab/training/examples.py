@@ -225,10 +225,12 @@ def _quest(example: Example) -> dict[str, Any]:
 
 
 def _system_state(example: Example) -> dict[str, Any]:
-    return SystemStateContext(
+    state = SystemStateContext(
         npc_can_trade=bool(example.stock), npc_item_count=len(example.stock), items_for_sale=tuple(example.stock),
         player_quest_status=example.quest.status if example.quest else None,
     ).model_dump(mode="json")
+    state.pop("items_npc_would_buy")  # scenes never sell; keeps the labelled scene hashes unchanged
+    return state
 
 
 def _negotiation(example: Example) -> dict[str, Any]:

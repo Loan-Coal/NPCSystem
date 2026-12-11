@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal
 
 from npc_engine.engines.dialogue.dialogue_models import ActionModel
 from npc_engine.engines.economy.pricing_engine import PriceRange
@@ -22,6 +23,7 @@ class SaleTerms:
 
     item_type: str
     prices: PriceRange
+    direction: Literal["buy", "sell"] = "buy"
 
 
 def update_bargain(
@@ -45,4 +47,4 @@ def update_bargain(
     proposal = InteractionProposal(
         kind="propose_trade", target_id=action.target_id, payload={"item_type": terms.item_type},
     )
-    open_or_resume_trade(proposal, player_id, npc_id, terms.prices, store)
+    open_or_resume_trade(proposal, player_id, npc_id, terms.prices, store, terms.direction)

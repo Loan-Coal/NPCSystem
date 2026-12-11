@@ -9,7 +9,11 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
+
+
+# Selling: a band of this size (seven friendly turns of trust +5, affection +5, as when buying) spans opening to highest.
+SELL_BAND_SPAN = 0.27
 
 
 @dataclass(frozen=True)
@@ -44,7 +48,9 @@ class NegotiationSession:
         moves: Ordered list of moves made this session.
         status: Lifecycle — ``"open"``, ``"pending_confirm"``, ``"accepted"``,
             ``"declined"``.
-        accumulated_band: Discount won so far, from 0 to what reaches ``lowest_price``.
+        accumulated_band: Discount won so far, from 0 to what reaches ``lowest_price``; when selling,
+            the share of the way from ``center_price`` to ``lowest_price`` (the highest offer), from 0 to 1.
+        direction: ``"buy"`` when the player buys the NPC's item, ``"sell"`` when the NPC buys the player's.
     """
 
     item_id: str
@@ -57,6 +63,7 @@ class NegotiationSession:
     moves: tuple[MoveRecord, ...]
     status: str
     accumulated_band: float
+    direction: Literal["buy", "sell"] = "buy"
 
     def apply_band_delta(self, trust: int, affection: int) -> NegotiationSession:
         """Return a new session with the disposition band shifted by one turn's deltas.
@@ -69,6 +76,10 @@ class NegotiationSession:
             Updated NegotiationSession with recalculated threshold.
         """
         delta = trust * 0.005 + affection * 0.003
+        if self.direction == "sell":
+            band = max(0.0, min(1.0, self.accumulated_band + delta / SELL_BAND_SPAN))
+            threshold = math.floor(self.center_price + (self.lowest_price - self.center_price) * band)
+            return replace(self, threshold=threshold, accumulated_band=band)
         max_band = 1.0 - self.lowest_price / self.center_price
         new_band = max(0.0, min(max_band, self.accumulated_band + delta))
         new_threshold = max(self.lowest_price, math.floor(self.center_price * (1.0 - new_band)))
@@ -96,6 +107,7 @@ class NegotiationSession:
             moves=self.moves + (move,),
             status=new_status if new_status is not None else self.status,
             accumulated_band=self.accumulated_band,
+            direction=self.direction,
         )
 
     def to_dict(self) -> dict[str, Any]:

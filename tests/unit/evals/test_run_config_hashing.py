@@ -118,3 +118,26 @@ def test_empty_stored_hash_is_never_stale(tmp_path: Path) -> None:
         {engine: "" for engine in ENGINE_PROMPT_DIRS}, tree, dialogue_prompt_version=_STUB_PROMPT_VERSION
     )
     assert stale == set()
+
+
+# ---------------------------------------------------------------------------
+# T47.2 (DEC-403): the dialogue prompt gained items_npc_would_buy, so its version is raised
+# ---------------------------------------------------------------------------
+
+_SRC = Path(__file__).parents[3] / "src" / "npc_engine"
+
+
+def test_the_dialogue_prompt_version_is_raised_for_selling() -> None:
+    import yaml
+
+    config = yaml.safe_load((_SRC / "engines" / "dialogue" / "llm_config.yaml").read_text(encoding="utf-8"))
+    assert config["prompt"]["version"] != _STUB_PROMPT_VERSION
+
+
+def test_the_shipped_dialogue_prompts_tell_the_model_about_items_npc_would_buy() -> None:
+    """Rule 11 lets propose_trade name one of the player's items; rule 18 says what the list is."""
+    prompts = _SRC / "prompts" / "dialogue"
+    rule_11 = (prompts / "system_v1.yaml").read_text(encoding="utf-8").split("11. INTERACTIONS")[1]
+    rule_11 = rule_11.split("12.")[0]
+    assert "items_npc_would_buy" in rule_11
+    assert "items_npc_would_buy" in (prompts / "system_state_v1.yaml").read_text(encoding="utf-8")
