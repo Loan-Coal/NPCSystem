@@ -21,8 +21,9 @@ import yaml
 
 from llm_lab.golden_commands import batch_problems, check_golden, freeze_batch, golden_problems, snapshot_path
 from llm_lab.golden_labels import LabelError, append_labels, check_labels, read_labels
+from llm_lab.golden_snapshot import SnapshotItem, read_snapshot
 from llm_lab.judge import JudgeInput, View
-from llm_lab.judge_commands import judge_command, report_command
+from llm_lab.judge_commands import judge_command, questions_command, report_command
 from llm_lab.review_items import ReviewItem, load_items
 from llm_lab.review_pdf import compile_pdf, render_document
 from llm_lab.target_batch import target_batch
@@ -259,6 +260,12 @@ def _labelled_inputs() -> list[JudgeInput]:
     ]
 
 
+def _question_replies() -> list[SnapshotItem]:
+    """Return every reply frozen into a seven-question batch."""
+    batches = [b for b in _existing_batches() if b >= _FIRST_SEVEN_QUESTION_BATCH]
+    return [item for b in batches for item in read_snapshot(snapshot_path(_GOLDEN_DIR, b))]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one lab command.
 
@@ -280,6 +287,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     judge.add_argument("model")
     judge.add_argument("--view", action="append", choices=get_args(View), help="default: all three")
     judge.add_argument("--checks-only", action="store_true", help="only the obvious right-or-wrong replies")
+    judge.add_argument("--questions", action="store_true", help="check the judge, then ask the seven questions")
     freeze = commands.add_parser("freeze-batch", help="snapshot an existing batch's scenes, once")
     freeze.add_argument("batch", type=int, choices=range(_FIRST_SEVEN_QUESTION_BATCH, 100))
     commands.add_parser("check-golden", help="fail if a labelled scene was edited or deleted")
@@ -293,6 +301,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     replay.add_argument("model")
     replay.add_argument("--ladders", action="store_true", help="play the boundary-ladder scenes instead")
     args = parser.parse_args(argv)
+    if args.command == "judge" and args.questions:
+        return questions_command(args.model, _question_replies())
     if args.command == "judge":
         return judge_command(args.model, _labelled_inputs(), [] if args.checks_only else args.view or get_args(View))
     if args.command == "judge-report":

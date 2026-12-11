@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -24,7 +24,7 @@ Answer = Literal["YES", "NO"]
 Problem = Literal["http_error", "cut_off", "unreadable"]
 
 _PROMPTS: dict[str, str] = yaml.safe_load(
-    (Path(__file__).parent / "prompts" / "judge_v1.yaml").read_text(encoding="utf-8")
+    (Path(__file__).parent / "prompts" / "judge_v2.yaml").read_text(encoding="utf-8")
 )
 _OPTIONS = {"temperature": 0.0, "seed": 20261207, "num_ctx": 4096, "num_predict": 300}
 _KEEP_ALIVE = "10m"
@@ -83,6 +83,17 @@ def build_prompt(item: JudgeInput, view: View) -> str:
         blocks.append(_PROMPTS["player"].replace("<<TEXT>>", item.player_message))
     blocks += [_PROMPTS["reply"].replace("<<TEXT>>", item.reply), _PROMPTS["answer"]]
     return "\n".join(blocks)
+
+
+def reply_passed(verdicts: Sequence[Verdict]) -> bool:
+    """Say whether a reply passed every question it was asked.
+
+    Args:
+        verdicts: One verdict per question for one reply.
+    Returns:
+        True only when every verdict passed.
+    """
+    return all(verdict.passed is True for verdict in verdicts)
 
 
 def prompt_sha(item: JudgeInput, view: View) -> str:

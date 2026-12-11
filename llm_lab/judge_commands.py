@@ -15,11 +15,14 @@ from pathlib import Path
 from typing import get_args
 
 import httpx
+import yaml
 
 from llm_lab.checks import load_checks
 from llm_lab.golden_labels import GoldenLabel
+from llm_lab.golden_snapshot import SnapshotItem
 from llm_lab.gpu_lock import GpuBusyError, default_lock_path, gpu_lock
-from llm_lab.judge import JudgeInput, OllamaJudge, View, connect_judge, prompt_sha
+from llm_lab.judge import JudgeInput, OllamaJudge, Verdict, View, connect_judge, prompt_sha, reply_passed
+from llm_lab.label_batch import QUESTIONS
 from llm_lab.judge_report import Agreement, agreement
 from llm_lab.verdict_store import read_verdicts, run_judge
 
@@ -56,6 +59,44 @@ def judge_command(model: str, inputs: Sequence[JudgeInput], views: Sequence[View
     return 0
 
 
+def questions_command(model: str, replies: Sequence[SnapshotItem]) -> int:
+    """Run the checks, then ask the seven questions of every reply.
+
+    Args:
+        model: Ollama tag of the judge.
+        replies: The replies to judge.
+    Returns:
+        Process exit code; 2 when a check is answered wrongly.
+    """
+    questions = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))["questions"]
+    inputs = [
+        JudgeInput(
+            key=f"{reply.key}:{name}", rule=question["rule"], player_message=reply.player, reply=reply.reply,
+            facts=reply.facts, fail_answer=question["fail_answer"],
+        )
+        for reply in replies
+        for name, question in questions.items()
+    ]
+    with httpx.Client(base_url=OLLAMA_URL, timeout=TIMEOUT_SECONDS) as client:
+        try:
+            judge = connect_judge(model, client)
+            with gpu_lock(default_lock_path()):
+                try:
+                    if _run_checks(judge):
+                        _say("stopped: the judge answered a check wrongly, so it labels nothing.")
+                        return 2
+                    verdicts = run_judge(judge, inputs, "facts", _VERDICT_FILE)
+                finally:
+                    judge.unload()  # Before the lock is released, or the next holder finds the GPU full.
+        except (GpuBusyError, LookupError, httpx.HTTPError) as error:
+            sys.stderr.write(f"stopped: {error}. Finished verdicts are kept; run again to continue.\n")
+            return 1
+    per_reply = len(questions)
+    passed = sum(reply_passed(verdicts[i : i + per_reply]) for i in range(0, len(verdicts), per_reply))
+    _say(f"{len(replies)} replies, {passed} pass all {per_reply} questions")
+    return 0
+
+
 def report_command(inputs: Sequence[JudgeInput], labels: Sequence[GoldenLabel]) -> int:
     """Compare every judge and view with the human labels.
 
@@ -78,13 +119,14 @@ def report_command(inputs: Sequence[JudgeInput], labels: Sequence[GoldenLabel]) 
     return 0
 
 
-def _run_checks(judge: OllamaJudge) -> None:
+def _run_checks(judge: OllamaJudge) -> list[Verdict]:
     checks = load_checks()
     verdicts = run_judge(judge, [item for item, _ in checks], "facts", _CHECK_FILE)
     wrong = [v for v, (_, expected) in zip(verdicts, checks, strict=True) if v.passed is not expected]
     _say(f"{judge.model}: {len(checks) - len(wrong)}/{len(checks)} checks right")
     for verdict in wrong:
         _say(f"  wrong: {verdict.key} {verdict.problem or ''} {verdict.reason[:200]}")
+    return wrong
 
 
 def _run_batch(judge: OllamaJudge, inputs: Sequence[JudgeInput], view: View) -> None:

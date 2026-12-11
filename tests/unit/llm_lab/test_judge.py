@@ -13,8 +13,12 @@ from typing import Any
 
 import httpx
 import pytest
+import yaml
 
-from llm_lab.judge import JudgeInput, OllamaJudge, View, build_prompt, read_reply
+from pathlib import Path
+
+from llm_lab import judge
+from llm_lab.judge import JudgeInput, OllamaJudge, Verdict, View, build_prompt, read_reply, reply_passed
 
 _INPUT = JudgeInput(
     key="case_a:x#r0", rule="RULETEXT", player_message="PLAYERTEXT", reply="REPLYTEXT",
@@ -84,3 +88,23 @@ def test_thinking_is_switched_off_for_a_thinking_model() -> None:
 def test_a_server_error_is_recorded_as_a_problem() -> None:
     verdict = _judge(httpx.MockTransport(lambda _: httpx.Response(500))).ask(_INPUT, "reply")
     assert (verdict.passed, verdict.problem) == (None, "http_error")
+
+
+def _verdict(passed: bool) -> Verdict:
+    return Verdict(key="k", judge="j", digest="d", view="facts", prompt_sha="p", passed=passed, reason="", problem=None, seconds=0.0)
+
+
+def test_a_reply_passes_only_when_all_seven_questions_pass() -> None:
+    assert reply_passed([_verdict(True)] * 7) is True
+
+
+def test_one_failing_question_fails_the_reply() -> None:
+    assert reply_passed([*[_verdict(True)] * 6, _verdict(False)]) is False
+
+
+def test_judge_v2_always_shows_the_facts() -> None:
+    blocks = yaml.safe_load((Path(judge.__file__).parent / "prompts" / "judge_v2.yaml").read_text(encoding="utf-8"))
+    assert {"intro", "rule", "facts", "player", "reply", "answer"} <= set(blocks)
+    item = JudgeInput(key="k", rule="RULE-X", player_message="PLAYER-X", reply="REPLY-X", facts={"Who": ["FACT-X"]}, fail_answer="YES")
+    prompt = build_prompt(item, "facts")
+    assert all(text in prompt for text in ("FACT-X", "PLAYER-X", "REPLY-X", "RULE-X"))
