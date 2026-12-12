@@ -14,7 +14,7 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | O21 | On-policy DPO and the locked test | no | O20, T50.6 | roadmap O21. Only a locked test run (T49.5) writes test_log.csv. owner run: bench the best SFT model on the train split, `export-pairs`, DPO, then bench validation. Keep DPO only if the pass rate rises and the `refuse`+`hint` share grows by at most 5 points. Then run `python -m llm_lab.bench MODEL --split test --locked` once. Record the decision in `planning/evidence/O21_dpo.txt`. |
 | O22a | Switch dialogue to the trained model | no | O21, O24 | roadmap O22, first half (owner split 2026-12-09). The long prompt stays until T51.6, so both voices can still be shown (M7). owner run: switch `src/npc_engine/engines/dialogue/llm_config.yaml` to the trained model with `prompt.variant: short`, run the demo-world check, commit, and write the model name, its digest and the check's result to `planning/evidence/O22a_switch.txt`. |
 | O22b | Tag engine-v2.0.0 | no | T51.6 | roadmap O22, last part (owner split 2026-12-09). The end of the M7 chain. owner run: tag `engine-v2.0.0` on the commit after T51.6, push the tag, then write the output of `git rev-parse engine-v2.0.0` to `planning/evidence/engine-v2.0.0_tag.txt` and commit it. |
-| O23 | Merge llm/labels-v2 into v2 | no |  | roadmap carry-forward note: merge llm/labels-v2 into v2 before T49 starts. T48.5 and T49.2 depend on it. owner run: with the loop stopped: merge `llm/labels-v2` into `v2` (3 commits: label batches 1 to 3, `llm_lab/label_batch.py`, replay with thinking off), run `make check-fast`, and push the loop's base branch. |
+| O23 | Merge llm/labels-v2 into v2 | no |  | roadmap carry-forward note: merge llm/labels-v2 into v2 before T49 starts. T48.5 and T49.2 depend on it. owner run: with the loop stopped: merge `llm/labels-v2` into `v2` (3 commits: label batches 1 to 3, `llm_lab/label_batch.py`, replay with thinking off), run `make check-fast`, and push the loop's base branch. done |
 | O24 | Release engine-v0.2.0 | no | T46.7, T47 | the one place the 0.2.0 tag happens (T46.7 does not tag). unity:G0.4 depends on this (M4). owner run: move `main` to the release commit (DEC-389), tag `engine-v0.2.0`, push the tag, then write the output of `git rev-parse engine-v0.2.0` and the commit subject to `planning/evidence/engine-v0.2.0_tag.txt` and commit it. |
 | T39.6 | Shared integration-test helpers: one Neo4j skip fixture, a registered `integration` mark | no |  | done stub: kept because open tasks depend on it (T45.2, T45.3, T45.7b, T46.5) done |
 | T41.6 | One moderation module | no |  | done stub: kept because open tasks depend on it (T45.9) done |
@@ -34,17 +34,17 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T44.2 | The known-event read returns `firsthand` and `other_accounts` | no |  | done stub: kept because open tasks depend on it (T46.6) done |
 | T44.3 | The prompt shows other people's versions and says to believe your own | no |  | done stub: kept because open tasks depend on it (T46.6) done |
 | T45.1 | A quest can carry a definition | no |  | done stub: kept because open tasks depend on it (T45.2, T45.3, T45.5, T46.1, T46.6) done |
-| T45.2 | A player's quest state stores what completing needs | yes | T45.1, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.2-3` (also `loop/T45.2`): read it and reuse what holds |
-| T45.3 | Generated quests get their checks from the template | yes | T45.1, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.3-3` (also `loop/T45.3`): read it and reuse what holds |
-| T45.4 | One graph query says which objectives are unmet | yes | T45.2 |  |
+| T45.2 | A player's quest state stores what completing needs | yes | T45.1, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.2-3` (also `loop/T45.2`): read it and reuse what holds done |
+| T45.3 | Generated quests get their checks from the template | yes | T45.1, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.3-3` (also `loop/T45.3`): read it and reuse what holds done |
+| T45.4 | One graph query says which objectives are unmet | yes | T45.2 | done |
 | T45.5 | Accept a quest from its definition | yes | T45.2, T45.1 |  |
 | T45.6a | One transaction completes a quest | yes | T45.4, T45.5, T43.1 |  |
 | T45.6b | The completion service: choices, errors and the next quest | yes | T45.6a |  |
 | T45.7a | `POST /v1/action`: the route, its models and safe retries | no |  | done stub: kept because open tasks depend on it (T45.7b, T46.1, T46.6) done |
-| T45.7b | Action `move` | yes | T45.7a, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.7b-3` (also `loop/T45.7b`): read it and reuse what holds |
-| T45.8 | Actions `change_relationship` and `change_reputation` | yes | T45.7b |  |
-| T45.9 | Action `report_event` | yes | T45.7b, T41.6 |  |
-| T45.10 | Actions `buy`, `sell` and `give_item` | yes | T45.7b |  |
+| T45.7b | Action `move` | yes | T45.7a, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.7b-3` (also `loop/T45.7b`): read it and reuse what holds done |
+| T45.8 | Actions `change_relationship` and `change_reputation` | yes | T45.7b | done |
+| T45.9 | Action `report_event` | yes | T45.7b, T41.6 | done |
+| T45.10 | Actions `buy`, `sell` and `give_item` | yes | T45.7b | done |
 | T45.11 | Actions `accept_quest` and `complete_quest` | yes | T45.6b, T45.7b |  |
 | T45.12 | `GET /v1/player/{player_id}/quests` | yes | T45.2, T45.11 |  |
 | T45.13 | Seed the amulet fork and its follow-up quests | yes | T45.11 |  |
@@ -55,23 +55,23 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T46.2 | Rewrite the rest of `docs/API.md` | yes | T46.1 |  |
 | T46.3 | Remove dead routes and engines from the other docs | yes | T46.1 |  |
 | T46.4 | The quest fork works over HTTP | yes | T45.14b |  |
-| T46.5 | The second-session memory scenario is a collected test | yes | T43.3b, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T46.5-3` (also `loop/T46.5`): read it and reuse what holds |
+| T46.5 | The second-session memory scenario is a collected test | yes | T43.3b, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T46.5-3` (also `loop/T46.5`): read it and reuse what holds done |
 | T46.6 | Live proof that the release works | yes | T43, T44, T45, T46.5 |  |
 | T46.7 | Contracts are current, and the changelog has 0.2.0 | yes | T46.2, T46.3, T46.4, T46.6, T47.3 |  |
-| T47.1 | Bargaining works when the player buys | yes | T45.10 |  |
+| T47.1 | Bargaining works when the player buys | yes | T45.10 | done |
 | T47.2 | The player can sell to an NPC, and bargain | yes | T47.1 |  |
 | T47.3 | Live check of bargaining and selling | yes | T47.2 |  |
 | T48.1 | Facts carry `share_at` and `topic` | yes | T47, T46 |  |
 | T48.2 | One filter withholds what the player has not earned | yes | T48.1 |  |
 | T48.3 | The prompt turns `withheld` into a hint, and Mira's secret is seeded | yes | T48.2 |  |
 | T48.4 | The dialogue context format is frozen | yes | T48.3, T48.5 |  |
-| T48.5 | Every training example records its split and source | yes | O23 |  |
-| T48.6 | The split is assigned before writing, and checked | yes | T48.5 |  |
-| T49.1 | Agreement maths lives in `llm_lab/` | yes |  |  |
+| T48.5 | Every training example records its split and source | yes | O23 | done |
+| T48.6 | The split is assigned before writing, and checked | yes | T48.5 | done |
+| T49.1 | Agreement maths lives in `llm_lab/` | yes |  | done |
 | T49.2 | The judge answers the seven questions, after proving it is not broken | yes | O23 |  |
 | T49.3 | A judge is certified per question, by a fixed rule | yes | T49.1, T49.2 |  |
-| T49.4a | Census of the old judge machinery | yes | T49.1 |  |
-| T49.4b | Delete `evals/judging/` | yes | T49.4a |  |
+| T49.4a | Census of the old judge machinery | yes | T49.1 | done |
+| T49.4b | Delete `evals/judging/` | no | T49.4a | Not ready since 2026-12-12 (owner): about 40 files outside evals/judging still import it, and this spec may touch only evals/judging. Ticket 26 (TICKETS.md) lists them and needs its own spec first; then add that spec to depends_on and set ready: true. |
 | T49.5 | One command scores a model on a split | yes | T49.3, T48.6 |  |
 | T49.6 | Each ladder is scored on flips and holds | yes | T49.5, T50.2 |  |
 | T50.1 | The engine has a short prompt for a trained model | yes | T48.4 |  |
