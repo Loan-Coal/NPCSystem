@@ -56,11 +56,14 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T46.3 | Remove dead routes and engines from the other docs | yes | T46.1 |  |
 | T46.4 | The quest fork works over HTTP | yes | T45.14b |  |
 | T46.5 | The second-session memory scenario is a collected test | yes | T43.3b, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T46.5-3` (also `loop/T46.5`): read it and reuse what holds done |
-| T46.6 | Live proof that the release works | yes | T43, T44, T45, T46.5 |  |
-| T46.7 | Contracts are current, and the changelog has 0.2.0 | yes | T46.2, T46.3, T46.4, T46.6, T47.3 |  |
+| T46.6 | Live proof that the release works | yes | T43, T44, T45, T46.5, T47.4, T47.5, T47.6 |  |
+| T46.7 | Contracts are current, and the changelog has 0.2.0 | yes | T46.2, T46.3, T46.4, T46.6, T47.3, T47.4, T47.5, T47.6 |  |
 | T47.1 | Bargaining works when the player buys | yes | T45.10 | done |
 | T47.2 | The player can sell to an NPC, and bargain | yes | T47.1 |  |
 | T47.3 | Live check of bargaining and selling | yes | T47.2 |  |
+| T47.4 | The game can read what an NPC sells and buys, and at what price | yes | T47.2, T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. unity:G5.2 (M4) halts without it. |
+| T47.5 | The player hears rumours: what an NPC tells them is recorded | yes | T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. unity:G6.1 (M5) halts without it. |
+| T47.6 | The player starts at a location, so NPCs can speak first | yes | T45.7b, T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. The move route the ticket asked for is the `move` action (T45.7b, merged). unity:G4.5 needs this. |
 | T48.1 | Facts carry `share_at` and `topic` | yes | T47, T46 |  |
 | T48.2 | One filter withholds what the player has not earned | yes | T48.1 |  |
 | T48.3 | The prompt turns `withheld` into a hint, and Mira's secret is seeded | yes | T48.2 |  |
