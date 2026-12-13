@@ -50,7 +50,8 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T45.13 | Seed the amulet fork and its follow-up quests | yes | T45.11 |  |
 | T45.14a | Remove the demo client's calls to the old quest routes | yes | T45.12, T45.13 |  |
 | T45.14b | Delete the old quest routes, services and helpers | yes | T45.14a, T45.3 |  |
-| T45.15 | Live check of the action and quest work | yes | T45.2, T45.3, T45.4, T45.5, T45.6b, T45.7b, T45.8, T45.9, T45.10, T45.11, T45.12, T45.13, T45.14b |  |
+| T45.15 | Live check of the action and quest work | yes | T45.2, T45.3, T45.4, T45.5, T45.6b, T45.7b, T45.8, T45.9, T45.10, T45.11, T45.12, T45.13, T45.14b, T45.16 | owner 2026-12-13: T45.16 fixes the quest status bug the first run found. In this task, fix `test_quest_lifecycle_get_quest_state_returns_seeded_state`: its expected dict lacks accepted_at_tick, choices, chosen_choice_id and deliver_to_id. |
+| T45.16 | Accepting a quest returns the status "accepted", not "QuestStatus.ACCEPTED" | yes | T45.14b | owner approved 2026-12-13: a separate fix task, then T45.15 reruns. |
 | T46.1 | Generate the route tables in `docs/API.md` | yes | T42, T43, T45 |  |
 | T46.2 | Rewrite the rest of `docs/API.md` | yes | T46.1 |  |
 | T46.3 | Remove dead routes and engines from the other docs | yes | T46.1 |  |
