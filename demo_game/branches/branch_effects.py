@@ -123,27 +123,6 @@ class WorldStateEffect:
 
 
 @dataclass(frozen=True)
-class OfferQuestEffect:
-    """Record the player's choice for a branching quest node.
-
-    Calls client.post_quest_choice(quest_id, choice_id, player_id).
-
-    Attributes:
-        quest_id: Quest node ID.
-        choice_id: Chosen branch identifier.
-        player_id: Player character ID.
-    """
-
-    quest_id: str
-    choice_id: str
-    player_id: str
-
-    def apply(self, client: "EngineClient") -> None:
-        """Post a quest branch choice via EngineClient.post_quest_choice."""
-        client.post_quest_choice(self.quest_id, self.choice_id, self.player_id)
-
-
-@dataclass(frozen=True)
 class GotoBeatEffect:
     """Control-flow metadata that redirects the scenario to a named beat.
 

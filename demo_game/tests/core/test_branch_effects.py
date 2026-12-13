@@ -17,7 +17,6 @@ import pytest
 from demo_game.branches.branch_effects import (
     BranchEffect,
     GotoBeatEffect,
-    OfferQuestEffect,
     RepDeltaEffect,
     SetBeliefEffect,
     WorldStateEffect,
@@ -41,7 +40,6 @@ def test_all_effect_types_conform_to_protocol() -> None:
         RepDeltaEffect("npc_a", "faction_x", 10, "loc_tavern", 1),
         SetBeliefEffect("npc_a", "The war is coming", 80, {"year": 1}),
         WorldStateEffect("war", ("siege",)),
-        OfferQuestEffect("quest_1", "choice_a", "player_1"),
         GotoBeatEffect("beat_ending"),
     ]
     for effect in effects:
@@ -148,23 +146,6 @@ def test_world_state_effect_empty_conditions() -> None:
 
 
 # ---------------------------------------------------------------------------
-# OfferQuestEffect
-# ---------------------------------------------------------------------------
-
-
-def test_offer_quest_effect_calls_post_quest_choice() -> None:
-    """OfferQuestEffect.apply calls post_quest_choice with correct args."""
-    client = _mock_client()
-    effect = OfferQuestEffect(
-        quest_id="quest_garrick", choice_id="spare", player_id="player_1"
-    )
-    effect.apply(client)
-    client.post_quest_choice.assert_called_once_with(
-        "quest_garrick", "spare", "player_1"
-    )
-
-
-# ---------------------------------------------------------------------------
 # GotoBeatEffect
 # ---------------------------------------------------------------------------
 
@@ -177,7 +158,6 @@ def test_goto_beat_effect_apply_is_noop() -> None:
     client.adjust_npc_reputation.assert_not_called()
     client.post_belief.assert_not_called()
     client.put_world_state.assert_not_called()
-    client.post_quest_choice.assert_not_called()
 
 
 def test_goto_beat_effect_stores_target_beat_id() -> None:

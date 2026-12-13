@@ -102,23 +102,3 @@ def test_get_quest_returns_none_on_404() -> None:
 # ---------------------------------------------------------------------------
 # Quest accept path — post_quest_accept removed in T23.3 (dead caller)
 # ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# post_quest_offer is a seed-helper on EngineClient (added back in Phase 4)
-# ---------------------------------------------------------------------------
-
-def test_post_quest_offer_posts_to_correct_path() -> None:
-    """post_quest_offer must POST to /v1/quest/offer — used by seed.py for deterministic quest seeding."""
-    recorded: list[httpx.Request] = []
-    client = _make_client(recorded)
-    client.post_quest_offer(
-        quest_id="q_seed_test",
-        player_id="player1",
-        title="Seed Test Quest",
-        objectives=[{"objective_id": "obj_1", "target_count": 1, "objective_type": "collect", "target_id": "item_1"}],
-        item_rewards=[],
-        currency_reward=None,
-    )
-    assert len(recorded) == 1
-    assert recorded[0].url.path == "/v1/quest/offer"

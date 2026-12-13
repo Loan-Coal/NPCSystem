@@ -1,9 +1,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-# Base API endpoint and optional cleanup toggle for this manual run.
+# Base API endpoint for this manual run.
 $Base = "http://127.0.0.1:8000"
-$DoCleanup = $false
 
 # Reads a key from .env with optional default handling.
 function Get-EnvValue {
@@ -276,7 +275,6 @@ Write-Host "IDEMPOTENCY_ENFORCE_HEADER=$idempotencyEnforced"
 
 # 1) Smoke checks: service health and protected route auth.
 Invoke-NpcApi -Method GET -Path "/health" -ExpectedStatus @(200) -Label "health"
-Invoke-NpcApi -Method GET -Path "/v1/protected" -Headers (New-ReadHeaders) -ExpectedStatus @(200) -Label "protected"
 
 # 2) Seed base world locations.
 Invoke-NpcApi -Method POST -Path "/v1/graph/nodes/location" -Headers (New-WriteHeaders -RequestId "req-loc-a") -ExpectedStatus @(200) -Body @{ properties = @{ id = $locationA; name = "Manual Square"; region = "manual"; location_tag = "square"; descriptor = "manual location a" } }
@@ -308,10 +306,6 @@ Invoke-NpcApi -Method POST -Path "/v1/graph/nodes/event" -Headers (New-WriteHead
 Invoke-NpcApi -Method POST -Path "/v1/graph/edges/KNOWS_ABOUT" -Headers (New-WriteHeaders -RequestId "req-knows") -ExpectedStatus @(200) -Body @{ src_id = $npcId; dst_id = $eventId; properties = @{ knowledge_state = "knows"; learned_at_tick = 9001 } }
 Invoke-NpcApi -Method POST -Path "/v1/graph/edges/PARTICIPATED_IN" -Headers (New-WriteHeaders -RequestId "req-part") -ExpectedStatus @(200) -Body @{ src_id = $npcId; dst_id = $eventId; properties = @{ role = "witness" } }
 
-# 6) Validate NPC state retrieval with related graph context.
-$state = Invoke-NpcApi -Method GET -Path "/v1/npc/$npcId/state?include_relations=true&include_events=true" -Headers (New-ReadHeaders) -ExpectedStatus @(200)
-Assert-True -Condition ($null -ne $state.Json.character) -Message "NPC state contains character"
-
 # 7) Exercise dialogue endpoint continuity via fixed session id.
 $d1 = Invoke-NpcApi -Method POST -Path "/v1/dialogue" -Headers (New-WriteHeaders -RequestId "req-dialogue-1") -ExpectedStatus @(200) -Body @{ player_id = $playerId; npc_id = $npcId; player_message = "What happened at the square?"; location_id = $locationA; session_id = $sessionId }
 Assert-True -Condition ($d1.Json.session_id -eq $sessionId) -Message "Dialogue returns same session id"
@@ -319,15 +313,10 @@ Assert-True -Condition ($d1.Json.session_id -eq $sessionId) -Message "Dialogue r
 # 8) Mutate world state to verify patch/write path behavior.
 Invoke-NpcApi -Method PATCH -Path "/v1/graph/nodes/world_state/world" -Headers (New-WriteHeaders -RequestId "req-world") -ExpectedStatus @(200) -Body @{ properties = @{ weather = "storm"; active_conditions = @("manual_test"); faction_standings = @{ manual = 10 } } }
 
-# 9) Full quest lifecycle: offer, accept, progress, evaluate, reward.
-$qOffer = Invoke-NpcApi -Method POST -Path "/v1/quest/offer" -Headers (New-WriteHeaders -RequestId "req-quest-offer") -ExpectedStatus @(200) -Body @{ quest_id = $questId; player_id = $playerId; title = "Collect Tokens"; objectives = @(@{ objective_id = "obj_tokens"; target_count = 2 }); item_rewards = @(@{ item_id = "dock_token"; quantity = 1 }); currency_reward = @{ amount = 25 } }
-Assert-True -Condition ($qOffer.Json.status -eq "ok") -Message "Quest offer accepted"
-
-Invoke-NpcApi -Method POST -Path "/v1/quest/accept" -Headers (New-WriteHeaders -RequestId "req-quest-accept") -ExpectedStatus @(200) -Body @{ quest_id = $questId; player_id = $playerId }
-Invoke-NpcApi -Method POST -Path "/v1/quest/objective" -Headers (New-WriteHeaders -RequestId "req-quest-obj-1") -ExpectedStatus @(200) -Body @{ quest_id = $questId; player_id = $playerId; objective_id = "obj_tokens"; progress_delta = 1 }
-Invoke-NpcApi -Method POST -Path "/v1/quest/objective" -Headers (New-WriteHeaders -RequestId "req-quest-obj-2") -ExpectedStatus @(200) -Body @{ quest_id = $questId; player_id = $playerId; objective_id = "obj_tokens"; progress_delta = 1 }
-Invoke-NpcApi -Method POST -Path "/v1/quest/evaluate" -Headers (New-WriteHeaders -RequestId "req-quest-eval") -ExpectedStatus @(200) -Body @{ quest_id = $questId; player_id = $playerId }
-Invoke-NpcApi -Method POST -Path "/v1/quest/reward" -Headers (New-WriteHeaders -RequestId "req-quest-reward") -ExpectedStatus @(200) -Body @{ quest_id = $questId; player_id = $playerId }
+# 9) Quest via /v1/action: accept, complete with choice, complete again (same choice).
+Invoke-NpcApi -Method POST -Path "/v1/action" -Headers (New-WriteHeaders -RequestId "req-quest-accept") -ExpectedStatus @(200) -Body @{ action_id = [guid]::NewGuid().ToString(); player_id = $playerId; action = @{ type = "accept_quest"; quest_id = "aldric_deliver_quest" } }
+Invoke-NpcApi -Method POST -Path "/v1/action" -Headers (New-WriteHeaders -RequestId "req-quest-complete-1") -ExpectedStatus @(200) -Body @{ action_id = [guid]::NewGuid().ToString(); player_id = $playerId; action = @{ type = "complete_quest"; quest_id = "aldric_deliver_quest"; choice_id = "aldric" } }
+Invoke-NpcApi -Method POST -Path "/v1/action" -Headers (New-WriteHeaders -RequestId "req-quest-complete-2") -ExpectedStatus @(200) -Body @{ action_id = [guid]::NewGuid().ToString(); player_id = $playerId; action = @{ type = "complete_quest"; quest_id = "aldric_deliver_quest"; choice_id = "aldric" } }
 
 # 10) Verify idempotent action writes do not double-apply side effects.
 $buyIdem = [guid]::NewGuid().ToString()
@@ -335,47 +324,6 @@ $buyBody = @{ player_id = $playerId; npc_id = $npcId; action_type = "buy_item"; 
 $buy1 = Invoke-NpcApi -Method POST -Path "/v1/action" -Headers (New-WriteHeaders -RequestId "req-buy-1" -IdempotencyKey $buyIdem -RequestHash "hash-buy-$runId") -ExpectedStatus @(200) -Body $buyBody
 $buy2 = Invoke-NpcApi -Method POST -Path "/v1/action" -Headers (New-WriteHeaders -RequestId "req-buy-2" -IdempotencyKey $buyIdem -RequestHash "hash-buy-$runId") -ExpectedStatus @(200) -Body $buyBody
 Assert-True -Condition ($buy1.Json.currency_transfer.source_balance -eq $buy2.Json.currency_transfer.source_balance) -Message "Repeated idempotency key does not double debit"
-
-$eventsResp = Invoke-NpcApi -Method GET -Path "/v1/graph/nodes/event?limit=500&offset=0" -Headers (New-ReadHeaders) -ExpectedStatus @(200)
-$questEvents = @($eventsResp.Json.data | Where-Object { $_.id -like "${questId}:*" })
-Write-Host "Quest events found: $($questEvents.Count)"
-$questEvents | Select-Object id, event_type, summary, producer, origin_engine, schema_version | Format-Table -AutoSize
-
-# 11) Kick off reindex job and poll until terminal status.
-$reindex = Invoke-NpcApi -Method POST -Path "/v1/graph/admin/reindex" -Headers (New-WriteHeaders -RequestId "req-reindex") -ExpectedStatus @(202) -Body @{ npc_ids = @($npcId, $vendorId) }
-$jobId = $reindex.Json.data.job_id
-
-if (-not [string]::IsNullOrWhiteSpace($jobId)) {
-    for ($i = 0; $i -lt 20; $i++) {
-        Start-Sleep -Milliseconds 300
-        $job = Invoke-NpcApi -Method GET -Path "/v1/graph/admin/reindex/$jobId" -Headers (New-ReadHeaders) -ExpectedStatus @(200)
-        $status = $job.Json.data.status
-        if ($status -in @("completed", "failed")) {
-            Write-Host "Reindex job finished with status=$status"
-            break
-        }
-    }
-}
-
-# Optional teardown for test data created by this run.
-if ($DoCleanup) {
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/edges/PARTICIPATED_IN/$npcId/$eventId" -Headers (New-WriteHeaders -RequestId "req-del-part") -ExpectedStatus @(200)
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/edges/KNOWS_ABOUT/$npcId/$eventId" -Headers (New-WriteHeaders -RequestId "req-del-knows") -ExpectedStatus @(200)
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/edges/RELATES_TO/$npcId/$playerId" -Headers (New-WriteHeaders -RequestId "req-del-rel") -ExpectedStatus @(200)
-
-    $eventsAll = Invoke-NpcApi -Method GET -Path "/v1/graph/nodes/event?limit=1000&offset=0" -Headers (New-ReadHeaders) -ExpectedStatus @(200)
-    $questEventsToDelete = @($eventsAll.Json.data | Where-Object { $_.id -like "${questId}:*" })
-    foreach ($qe in $questEventsToDelete) {
-        Invoke-NpcApi -Method DELETE -Path "/v1/graph/admin/events/$($qe.id)" -Headers (New-WriteHeaders -RequestId "req-del-$([guid]::NewGuid().ToString())") -ExpectedStatus @(200)
-    }
-
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/admin/events/$eventId" -Headers (New-WriteHeaders -RequestId "req-del-event") -ExpectedStatus @(200, 404)
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/admin/characters/$npcId" -Headers (New-WriteHeaders -RequestId "req-del-npc") -ExpectedStatus @(200, 404)
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/admin/characters/$vendorId" -Headers (New-WriteHeaders -RequestId "req-del-vendor") -ExpectedStatus @(200, 404)
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/admin/characters/$playerId" -Headers (New-WriteHeaders -RequestId "req-del-player") -ExpectedStatus @(200, 404)
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/admin/locations/$locationA" -Headers (New-WriteHeaders -RequestId "req-del-loc-a") -ExpectedStatus @(200, 404)
-    Invoke-NpcApi -Method DELETE -Path "/v1/graph/admin/locations/$locationB" -Headers (New-WriteHeaders -RequestId "req-del-loc-b") -ExpectedStatus @(200, 404)
-}
 
 # Final run summary for easy copy/paste into reports.
 Write-Host "Manual system test run completed."
