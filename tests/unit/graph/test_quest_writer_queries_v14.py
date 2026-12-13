@@ -140,3 +140,47 @@ async def test_upsert_quest_state_carries_choices_in_returned_payload() -> None:
     assert result["deliver_to_id"] == "npc_x"
     assert result["chosen_choice_id"] is None
     assert result["accepted_at_tick"] is None
+
+
+def _status_payload(status: object) -> dict:
+    return {
+        "quest_id": "q3",
+        "player_id": "p3",
+        "reward_source_id": "system",
+        "title": "Status Quest",
+        "status": status,
+        "objectives": [],
+        "objective_progress": {},
+        "item_rewards": [],
+        "currency_reward": None,
+        "rewards_applied": False,
+    }
+
+
+@pytest.mark.asyncio
+async def test_upsert_quest_state_returns_the_plain_status_value() -> None:
+    """An enum status comes back as its plain value and the payload validates as a QuestStateRecord."""
+    from npc_engine.engines.quest.models import QuestStateRecord, QuestStatus
+
+    result = await upsert_quest_state(
+        session=_RunnerStub(),
+        quest_id="q3",
+        player_id="p3",
+        state_payload=_status_payload(QuestStatus.ACCEPTED),
+    )
+
+    assert result["status"] == "accepted"
+    assert QuestStateRecord.model_validate(result).status is QuestStatus.ACCEPTED
+
+
+@pytest.mark.asyncio
+async def test_upsert_quest_state_leaves_a_plain_string_status_unchanged() -> None:
+    """A status that is already a plain string is returned as given."""
+    result = await upsert_quest_state(
+        session=_RunnerStub(),
+        quest_id="q3",
+        player_id="p3",
+        state_payload=_status_payload("offered"),
+    )
+
+    assert result["status"] == "offered"

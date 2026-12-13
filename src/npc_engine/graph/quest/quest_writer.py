@@ -189,7 +189,7 @@ def _canonical_state_payload(state_payload: dict[str, Any]) -> dict[str, Any]:
         "player_id": str(state_payload["player_id"]),
         "reward_source_id": str(state_payload["reward_source_id"]),
         "title": str(state_payload["title"]),
-        "status": str(state_payload["status"]),
+        "status": str(getattr(state_payload["status"], "value", state_payload["status"])),
         "objectives": _deep_copy_json(state_payload["objectives"]),
         "objective_progress": _deep_copy_json(state_payload["objective_progress"]),
         "item_rewards": _deep_copy_json(state_payload["item_rewards"]),
