@@ -454,7 +454,7 @@ def _quest_props(quest: dict) -> dict:
     """Return Quest node properties with `definition` serialized to a JSON string."""
     props = {**quest, "created_at": _now()}
     if "definition" in quest:
-        props["definition"] = json.dumps(quest["definition"])
+        props["definition"] = json.dumps(quest["definition"], separators=(",", ":"))
     return props
 
 

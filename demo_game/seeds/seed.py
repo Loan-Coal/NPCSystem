@@ -60,6 +60,7 @@ from demo_game.seeds.seed_io import (  # noqa: F401
     _force_patch_world_state,
     _seed_edge,
     _seed_item_edge_if_unowned,
+    _seed_player_start_if_unplaced,
     _seed_memories,
     _seed_npc_inner_life,
     _seed_node,
@@ -106,6 +107,7 @@ from demo_game.seeds.seed_world_data import (  # noqa: F401
     _NPCS,
     _PLAYER_ID,
     _PLAYER_KNOWS_ABOUT,
+    _PLAYER_START_LOCATION_ID,
     _PLEDGE_SEED,
     _QUEST_UNLOCKS_CHAINS,
     _SCHEDULES,
@@ -266,6 +268,8 @@ def _seed_player_phase(client: EngineClient) -> tuple[int, int]:
     """Steps 11-11c: Seed player character, items, KNOWS_ABOUT edges, and deception belief."""
     logger.info("[seed] Player + items")
     created = _seed_player_and_items(client)
+    placed = _seed_player_start_if_unplaced(client, _PLAYER_ID, _PLAYER_START_LOCATION_ID)
+    created += placed == "created"
     logger.info("[seed] Player KNOWS_ABOUT edges")
     ka_results = [
         _seed_edge(client, "KNOWS_ABOUT", _PLAYER_ID, event_id, props)
@@ -273,7 +277,7 @@ def _seed_player_phase(client: EngineClient) -> tuple[int, int]:
     ]
     ka_c = ka_results.count("created")
     created += ka_c
-    skipped = len(ka_results) - ka_c
+    skipped = len(ka_results) - ka_c + (placed == "skipped")
     logger.info("[seed] Deception belief")
     created += _seed_deception_belief(client)
     return created, skipped

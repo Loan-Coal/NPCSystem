@@ -1,0 +1,17 @@
+# T47.6 live check
+sha: {"success":true,"data":{"status":"ok","version":"9f65f691","contract_version":1},"meta":null}
+commit: 9f65f691 (stack build) plus seed_domain.py compact-JSON fix for the 519-byte quest definition
+$ GET /v1/dialogue/pending?player_id=player_demo (before)
+{"success":true,"data":[],"meta":null}
+$ POST /v1/clock/advance #1
+{"success":true,"data":{"clock":{"tick_id":1,"game_time_seconds":60,"mode":"game_driven"},"gossip":[],"event":[],"routine":[{"moved":1,"skipped":0}],"story_pacing":[{"max_event_severity":100,"quest_ge
+
+$ POST /v1/clock/advance #2
+{"success":true,"data":{"clock":{"tick_id":2,"game_time_seconds":120,"mode":"game_driven"},"gossip":[],"event":[],"routine":[{"moved":1,"skipped":0}],"story_pacing":[{"max_event_severity":100,"quest_g
+
+$ POST /v1/clock/advance #3
+{"success":true,"data":{"clock":{"tick_id":3,"game_time_seconds":180,"mode":"game_driven"},"gossip":[],"event":[],"routine":[{"moved":1,"skipped":0}],"story_pacing":[{"max_event_severity":100,"quest_g
+
+advances_needed: 3
+$ GET /v1/dialogue/pending?player_id=player_demo
+{"success":true,"data":[{"intent_id":"lira_fence:player_demo:3:event","npc_id":"lira_fence","tick":3,"score":1.0,"reason":"Did you hear about Fire breaks out in Market Square","trigger_type":"event","trigger_ref":"market_fire"},{"intent_id":"lira_fence:player_demo:3:goal","npc_id":"lira_fence","tick":3,"score":0.85,"reason":"There's something I need to discuss: Get that ledger from Aldric before he re","trigger_type":"goal","trigger_ref":"goal_lira_fence_0"},{"intent_id":"garrick_deserter:player_demo:3:goal","npc_id":"garrick_deserter","tick":3,"score":0.84,"reason":"There's something I need to discuss: satisfy rest need","trigger_type":"goal","trigger_ref":"9bdc2406-ea72-4e0a-bdac-1e62d1c912e9"},{"intent_id":"sera_barmaid:player_demo:3:goal","npc_id":"sera_barmaid","tick":3,"score":0.83,"reason":"There's something I need to discuss: satisfy rest need","trigger_type":"goal","trigger_ref":"9f796d7e-d3b9-4b82-85c1-45312158d306"}],"meta":null}

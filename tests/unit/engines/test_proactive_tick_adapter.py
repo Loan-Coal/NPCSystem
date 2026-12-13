@@ -362,3 +362,44 @@ async def test_tick_adapter_no_queue_still_returns_line() -> None:
 
     assert len(result["proactive_lines"]) == 1
     assert result["proactive_lines"][0]["npc_id"] == "npc_1"
+
+
+# ---------------------------------------------------------------------------
+# T47.6: a tick with no NPC beside a player is still logged
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_proactive_tick_done_logged_with_zero_pairs_when_nobody_is_beside_a_player() -> None:
+    """With no co-located pair, proactive_tick_done is logged with pairs_checked 0 and lines_generated 0."""
+    import logging
+
+    from npc_engine.engines.proactive_dialogue.proactive_tick_adapter import ProactiveDialogueTick
+
+    records: list[logging.LogRecord] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record)
+
+    # Capture on the module logger, not caplog: configure_logging() sets propagate=False upstream.
+    module_logger = logging.getLogger("npc_engine.engines.proactive_dialogue.proactive_tick_adapter")
+    handler = _Capture(level=logging.DEBUG)
+    previous_level = module_logger.level
+    module_logger.addHandler(handler)
+    module_logger.setLevel(logging.DEBUG)
+    try:
+        adapter = ProactiveDialogueTick(
+            engine=_make_engine(trigger=None), location_reader=_make_location_reader([])
+        )
+        result = await adapter.run_tick(tick_id=12)
+    finally:
+        module_logger.removeHandler(handler)
+        module_logger.setLevel(previous_level)
+
+    done = [r for r in records if r.getMessage() == "proactive_tick_done"]
+    assert result == {"proactive_lines": []}
+    assert len(done) == 1
+    assert done[0].__dict__["tick_id"] == 12
+    assert done[0].__dict__["pairs_checked"] == 0
+    assert done[0].__dict__["lines_generated"] == 0

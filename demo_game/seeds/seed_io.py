@@ -118,6 +118,25 @@ def _seed_item_edge_if_unowned(
     return "created"
 
 
+def _seed_player_start_if_unplaced(
+    client: EngineClient,
+    player_id: str,
+    location_id: str,
+    arrived_at_tick: int = 0,
+) -> str:
+    """Seed LOCATED_AT(player to location) only when the player has no location at all.
+
+    Returns:
+        "created" or "skipped".
+    """
+    if client.get_graph_edges("LOCATED_AT", src_id=player_id, limit=1):
+        logger.info("  skip edge LOCATED_AT %s (player already placed)", player_id)
+        return "skipped"
+    client.upsert_edge("LOCATED_AT", player_id, location_id, {"arrived_at_tick": arrived_at_tick})
+    logger.info("  created edge LOCATED_AT %s -> %s", player_id, location_id)
+    return "created"
+
+
 def _seed_memories(
     client: EngineClient,
     npc_id: str,

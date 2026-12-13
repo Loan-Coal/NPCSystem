@@ -434,6 +434,7 @@ _NPC_NPC_EDGES: list[tuple[str, str, str, dict]] = [
 # ---------------------------------------------------------------------------
 
 _PLAYER_ID = "player_demo"
+_PLAYER_START_LOCATION_ID = "loc_tavern"
 _AMULET_ID = "ancient_amulet"
 _ALDRIC_QUEST_ID = "aldric_deliver_quest"
 _ALDRIC_REWARD_AMOUNT = 50

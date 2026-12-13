@@ -86,6 +86,7 @@ class ProactiveDialogueTick:
         pairs = await self._location_reader.get_collocated_pairs()
         capped = pairs[:MAX_PROACTIVE_CHECKS_PER_TICK]
         if not capped:
+            _log_tick(tick_id, 0, 0)
             return {"proactive_lines": []}
 
         candidates, trigger_map = await _collect_candidates(
