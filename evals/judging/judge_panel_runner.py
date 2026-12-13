@@ -7,7 +7,7 @@ Purpose: Panel judge scoring (EVAL-P21.1/P21.2, DEC-183/184) — every judge_kin
          just the winning one. Split out of judge_runner.py to stay under the
          300-line cap. Persistence lives in judged_persistence, which owns the
          judged.jsonl schema for both the single-judge and panel paths (DEC-187).
-         _apply_polarity here delegates to judged_persistence.apply_polarity —
+         _apply_polarity here delegates to stats.panel_agreement.apply_polarity —
          the shared implementation — but keeps its local name because
          judge_runner._apply_polarity is a named mutation-probe target
          (scripts/probes/mutation_probe.py, locked EVAL-P15.6 spec) that must keep its
@@ -22,20 +22,18 @@ from typing import Callable, Sequence
 
 from eval_records import GenerationRecord, JudgedRecord, read_transcript
 from judging.judge_panel import (
-    PanelScoredRecord,
-    PanelVerdict,
     _default_judge_fn,
     consensus_verdict,
     run_panel,
 )
-from judging.judged_persistence import apply_polarity
+from stats.panel_agreement import PanelScoredRecord, PanelVerdict, apply_polarity
 from matchers import JudgeResult
 
 
 def _apply_polarity(score: bool | None, polarity: str) -> bool:
     """Map a YES/NO judge score to pass/fail given the record's expected_polarity.
 
-    Thin alias over judged_persistence.apply_polarity, the single shared
+    Thin alias over stats.panel_agreement.apply_polarity, the single shared
     implementation. Kept as a local name only because judge_runner._apply_polarity
     is a locked mutation-probe target and the two must stay separately addressable
     (see module docstring). score=None (infra failure) always yields False.

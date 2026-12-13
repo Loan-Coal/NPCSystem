@@ -69,7 +69,7 @@ class JudgeModelCollisionError(Exception):
 
 def _repo_root() -> Path:
     """Return the repository root (parent of the evals/ directory)."""
-    return Path(__file__).resolve().parents[2]
+    return Path(__file__).resolve().parents[1]
 
 
 def _read_model(config_path: Path) -> str | None:

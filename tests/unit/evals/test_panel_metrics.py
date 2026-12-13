@@ -12,7 +12,7 @@ Used by: pytest (make test / make check)
 from __future__ import annotations
 
 from eval_records import GenerationRecord
-from judging.judge_panel import PanelScoredRecord, PanelVerdict
+from stats.panel_agreement import PanelScoredRecord, PanelVerdict
 from stats.kappa_stats import fleiss_kappa
 from stats.panel_metrics import compute_panel_metrics
 

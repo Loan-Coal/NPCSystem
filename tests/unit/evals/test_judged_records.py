@@ -58,7 +58,7 @@ def test_json_out_writes_one_row_per_judged_record(tmp_path: Path) -> None:
     mock_result = JudgeResult(score=True, error="")
     with (
         patch("matchers._run_binary_judge", return_value=mock_result),
-        patch("judging.judge_config.resolve_judge_model", return_value=_JUDGE_MODEL_SENTINEL),
+        patch("judge_config.resolve_judge_model", return_value=_JUDGE_MODEL_SENTINEL),
     ):
         exit_code = judge_runner.main(
             ["--transcript", str(transcript_path), "--json-out", str(jsonl_path)]
@@ -100,7 +100,7 @@ def test_json_out_round_trips_judged_record_fields(tmp_path: Path) -> None:
     mock_result = JudgeResult(score=False, error="NPC tone was cold")
     with (
         patch("matchers._run_binary_judge", return_value=mock_result),
-        patch("judging.judge_config.resolve_judge_model", return_value=_JUDGE_MODEL_SENTINEL),
+        patch("judge_config.resolve_judge_model", return_value=_JUDGE_MODEL_SENTINEL),
     ):
         judge_runner.main(
             ["--transcript", str(transcript_path), "--json-out", str(jsonl_path)]
@@ -139,7 +139,7 @@ def test_infra_failure_writes_null_score_and_is_not_silently_dropped(tmp_path: P
 
     with (
         patch("matchers._run_binary_judge", mock_judge),
-        patch("judging.judge_config.resolve_judge_model", return_value=_JUDGE_MODEL_SENTINEL),
+        patch("judge_config.resolve_judge_model", return_value=_JUDGE_MODEL_SENTINEL),
     ):
         judge_runner.main(
             ["--transcript", str(transcript_path), "--json-out", str(jsonl_path)]

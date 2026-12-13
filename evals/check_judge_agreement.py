@@ -19,7 +19,7 @@ from typing import Callable
 
 import yaml
 
-from judging import judge_config
+import judge_config
 from calibration import IN_SCOPE_SCORERS, UndefinedKappaError, _kappa_from_matrix
 from matchers import JudgeResult, evaluate
 

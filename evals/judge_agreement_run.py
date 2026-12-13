@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 import httpx
 
-from judging import judge_config
+import judge_config
 from check_judge_agreement import (
     AgreementReport,
     JudgeInfraAbortError,

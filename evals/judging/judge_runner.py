@@ -23,7 +23,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from judging import judge_config
+import judge_config
 import matchers
 from eval_records import GenerationRecord, JudgedRecord, read_transcript
 from judging.judge_case_grouping import group_by_case

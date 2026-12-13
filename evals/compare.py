@@ -22,13 +22,13 @@ from typing import Literal, Sequence
 from pydantic import BaseModel, ConfigDict
 
 from stats.case_stats import CaseStat, classify, classify_battery
-from judging.judge_identity import resolve_judge_identity
+from judge_identity import resolve_judge_identity
 from run_variance import VARIANT_FIELDS, describe_variant_delta
 from stats.paired_stats import PairedResult, paired_compare
 from stats.rate_stats import pass_rate, wilson_interval
 from context_receipt_record import TierSpendRecord
 from tier_attribution import format_tier_spend, read_tier_spend
-from judging.verdict_sources import VerdictRow, load_unified_rows, source_counts
+from verdict_sources import VerdictRow, load_unified_rows, source_counts
 
 # ---------------------------------------------------------------------------
 # Constants

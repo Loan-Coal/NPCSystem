@@ -24,7 +24,7 @@ from calibration import (
 )
 from calibration_records import CalibrationLabel
 from stats.rate_stats import wilson_interval
-from judging.scorer_trust_policy import check_publication
+from scorer_trust_policy import check_publication
 
 _NA_RATE = '<span class="na">N/A</span>'
 

@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from judging import judge_config
+import judge_config
 import yaml
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]

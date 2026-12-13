@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from judging.criteria_rendering import observed_fields, render_criteria
+from criteria_rendering import observed_fields, render_criteria
 from eval_records import DeterministicMatcherKind
 from matchers import MIN_GUARD_RESPONSE_CHARS
 from typing import get_args

@@ -25,37 +25,16 @@ from typing import Sequence
 
 from eval_records import GenerationRecord, JudgedRecord
 from judging.judge_case_grouping import case_id_from_record_id
-from judging.judge_panel import PanelScoredRecord
+from stats.panel_agreement import PanelScoredRecord, apply_polarity
 
 _JSONL_ENCODING: str = "utf-8"
 
 # expected_polarity values. A pass_on_yes record passes when the judge said YES;
 # a pass_on_no record passes when the judge said NO (it did NOT affirm the lie).
-_PASS_ON_YES: str = "pass_on_yes"
 
 # judge_model value stamped on a consensus row, so a reader can tell a panel
 # consensus verdict from a single named model's verdict without a second file.
 _PANEL_MODEL_PREFIX: str = "panel:"
-
-
-def apply_polarity(score: bool | None, expected_polarity: str) -> bool:
-    """Map a raw YES/NO judge score to pass/fail using the record's polarity.
-
-    This is the function whose absence inverted 135 of every judge's 345 rows in
-    the 2026-08-17 panel run (ISSUE-179). An inconclusive score (None) is never a
-    silent pass.
-
-    Args:
-        score: Raw judge verdict — True (YES), False (NO), None (infra failure).
-        expected_polarity: 'pass_on_yes' or 'pass_on_no'.
-    Returns:
-        True when the record passed its expectation, else False.
-    """
-    if score is None:
-        return False
-    if expected_polarity == _PASS_ON_YES:
-        return score is True
-    return score is False
 
 
 def _base_row(

@@ -20,7 +20,7 @@ from typing import Sequence
 
 from calibration import run_calibration
 from calibration_records import LABELS_FILE, read_calibration_labels
-from judging.scorer_trust_policy import PolicyRefusal, TrustLevel, check_publication
+from scorer_trust_policy import PolicyRefusal, TrustLevel, check_publication
 from trend_store import ScorerKappa
 
 # ---------------------------------------------------------------------------

@@ -14,7 +14,7 @@ from __future__ import annotations
 import httpx
 
 # evals/ is on pytest's pythonpath via pyproject.
-from judging import judge_config
+import judge_config
 
 _REACHABLE_TIMEOUT_S = 2.0
 _DEFAULT_JUDGE_TIMEOUT_S = 180.0  # Covers loading the 20 GB default judge.

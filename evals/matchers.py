@@ -39,7 +39,7 @@ from typing import Any, Callable
 import httpx
 import yaml
 
-from judging import judge_config
+import judge_config
 from keyword_matching import contains_keyword
 
 
