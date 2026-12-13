@@ -1,0 +1,41 @@
+# T47.5 live check: the player hears rumours (real model qwen2.5:7b, settings 3 shared words / 0.25 share)
+# Commit: 2f07bf9c (stack built from working tree at 2f07bf9c, identical src)
+# Commands:
+bash scripts/eval_stack_at.sh HEAD --reset   -> EVAL_STACK_SHA=2f07bf9c
+make eval-stack-seed                         -> created=304 skipped=0 (left seeded)
+NEO4J_URI=bolt://localhost:7688 (+ .env user/password) py -3.14 -m pytest tests/integration/test_player_hears_integration.py -q -rs -> 4 passed, 0 skipped
+py -3.14 live.py   (POST /v1/dialogue as player_demo; GET /v1/graph/edges/HEARD_ACCOUNT?src_id=player_demo)
+# Result: Sorn, Mira and Henryk each left their own edge at turn 1; sera_barmaid small talk (5 turns) left none.
+# Settings were not tuned.
+
+## captain_sorn: asking about the war
+turn 1 Q: What is happening with the war in the north?
+  A(200): The northern armies have crossed the border. We are at war.
+  -> edge found at turn 1
+
+## mira_innkeeper: asking about the war
+turn 1 Q: What is happening with the war in the north?
+  A(200): Word reached me that the Iron Guard have moved closer to the border, but I cannot say for certain. Many travelers are nervous these days, and their stories often mix truth with fear. What have you heard, traveler?
+  -> edge found at turn 1
+
+## old_henryk: asking about the war
+turn 1 Q: What is happening with the war in the north?
+  A(200): The northmen have indeed poured through King's Pass, and the news is grim. They say thousands have fallen, and the battle rages on. It's a sight to behold, the way they storm through like a plague of locusts.
+  -> edge found at turn 1
+
+## sera_barmaid: small talk
+turn 1 Q: Good evening, how are you?
+  A(200): Good evening to you. The Rusty Flagon is always bustling this time of year. How can I help you tonight?
+turn 2 Q: What is the weather like today?
+  A(200): The weather is as clear and bright as it's been all spring. Perfect for a stroll outside, if you ask me.
+turn 3 Q: Do you like your work?
+  A(200): Ah, the Rusty Flagon has its moments. Some days are busier than others, but I find it keeps me on my toes. How about you? What brings you to the inn today?
+turn 4 Q: Nice place you have here.
+  A(200): Thank you, I try to keep it cozy. The weather is fine for a walk, if you decide to venture out. How about a pint to warm you up?
+turn 5 Q: Any good food around?
+  A(200): The Rusty Flagon keeps a few hearty dishes on hand, but the best fare is often found at the market. How about I send Mira to fetch us something tasty?
+
+## HEARD_ACCOUNT edges for player_demo
+{"src_id": "player_demo", "dst_id": "northern_war_begins", "source_character_id": "old_henryk", "told_at_tick": 0, "distortion_level": 70, "account": "Word reached me the northmen have poured through king's pass, thousands dead. Utterly catastrophic, they say \u2014 the northmen storming king's pass like that."}
+{"src_id": "player_demo", "dst_id": "northern_war_begins", "source_character_id": "mira_innkeeper", "told_at_tick": 0, "distortion_level": 20, "account": "A soldier passing through told me the northern armies, the Iron Guard he called them, have moved on the border. Whether it is true I cannot say, but he seemed shaken."}
+{"src_id": "player_demo", "dst_id": "northern_war_begins", "source_character_id": "captain_sorn", "told_at_tick": 0, "distortion_level": 0, "account": "The northern armies have crossed the border. We are at war."}

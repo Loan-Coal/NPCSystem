@@ -213,3 +213,15 @@ def _no_network() -> Iterator[None]:
     finally:
         socket.socket.connect = _REAL_CONNECT  # type: ignore[method-assign]
         socket.socketpair = _REAL_SOCKETPAIR  # type: ignore[assignment]
+
+
+@pytest.fixture(autouse=True)
+def _engine_logger_propagates() -> Iterator[None]:
+    """Let caplog see engine warnings even after an earlier test ran configure_logging."""
+    import logging
+
+    engine_logger = logging.getLogger("npc_engine")
+    before = engine_logger.propagate
+    engine_logger.propagate = True
+    yield
+    engine_logger.propagate = before

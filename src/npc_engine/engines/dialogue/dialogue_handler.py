@@ -29,6 +29,7 @@ from npc_engine.engines.dialogue.llm_client import DialogueLLMClient
 from npc_engine.engines.dialogue.prompt_builder import build_dialogue_prompt, build_system_prompt
 from npc_engine.engines.dialogue.response_parser import parse_dialogue_response
 from npc_engine.engines.dialogue.session_store import SessionStore
+from npc_engine.engines.dialogue.told_events import ToldEventRecorder
 from npc_engine.engines.emotion.emotion_updater import EmotionUpdater
 from npc_engine.engines.emotion.emotion_state import EmotionState
 from npc_engine.engines.llm.protocols import LLMClientProtocol
@@ -132,6 +133,7 @@ class DialogueHandler:
         relation_reader: RelationReadPort | None = None,
         relation_phase_writer: Neo4jRelationPhaseWriteRepository | None = None,
         memory_engine: MemoryEngine | None = None,
+        told_recorder: ToldEventRecorder | None = None,
     ) -> None:
         """Initialise with all engine dependencies injected.
 
@@ -162,6 +164,7 @@ class DialogueHandler:
         self._dialogue_context = dialogue_context
         self._clock = clock
         self._relation_reader, self._relation_phase_writer, self._memory_engine = relation_reader, relation_phase_writer, memory_engine
+        self._told_recorder = told_recorder
         self._llm = self._build_llm_client(llm_client)
         self._system_prompt = build_system_prompt(content_rating=effective_rating)
 
@@ -257,12 +260,22 @@ class DialogueHandler:
             request=request, response=final_response, tick_id=tick_id,
         )
         self._update_bargain(request, final_response, sale_terms, system_state_context)
+        await self._record_told_events(request, final_response, tick_id)
         world_state = await self._maybe_load_world_state(response=final_response, new_emotion=new_emotion)
         await self._apply_arousal_memory(request=request, response=final_response, new_emotion=new_emotion, world_state=world_state)
         await self._apply_knowledge_and_routine(request=request, response=final_response, new_emotion=new_emotion, tick_id=tick_id, world_state=world_state)
         if getattr(self._settings, "TTS_ENABLED", False) and getattr(self, "_tts_client", None) is not None:
             final_response = await self._synthesize_audio(response=final_response, npc_id=request.npc_id)
         return final_response
+
+    async def _record_told_events(self, request: DialogueRequest, response: DialogueResponse, tick_id: int) -> None:
+        """Record which events the reply retold to the player; a failure never costs the reply."""
+        recorder = getattr(self, "_told_recorder", None)
+        if recorder is None:
+            return
+        await recorder.record(
+            npc_id=request.npc_id, player_id=request.player_id, reply=response.npc_response, tick_id=tick_id,
+        )
 
     def _update_bargain(
         self,

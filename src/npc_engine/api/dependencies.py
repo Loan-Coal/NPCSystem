@@ -37,6 +37,7 @@ from npc_engine.api.dependencies_engines import (
 from npc_engine.engines.interaction.negotiation_store import NegotiationStore
 from npc_engine.config import Settings, get_settings as get_settings
 from npc_engine.engines.dialogue.dialogue_handler import DialogueHandler
+from npc_engine.engines.dialogue.told_events import ToldEventRecorder
 from npc_engine.services.moderation import (
     InputModerationService,
     OutputModerationService,
@@ -155,6 +156,7 @@ def build_dialogue_handler(
     Returns:
         Fully wired DialogueHandler instance.
     """
+    ports = get_dialogue_graph_ports()
     return DialogueHandler(
         settings=settings,
         llm_client=llm_client,
@@ -168,7 +170,12 @@ def build_dialogue_handler(
         tts_client=tts_client,
         negotiation_store=get_negotiation_store(),
         clock=get_game_clock(),
-        **get_dialogue_graph_ports(),
+        told_recorder=ToldEventRecorder(
+            ports["dialogue_repo"],
+            min_shared_words=settings.TOLD_EVENT_MIN_SHARED_WORDS,
+            min_share=settings.TOLD_EVENT_MIN_SHARE,
+        ),
+        **ports,
     )
 
 

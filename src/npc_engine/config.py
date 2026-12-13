@@ -304,6 +304,10 @@ class Settings(BaseSettings):
 
     KNOWLEDGE_LEARNING_ENABLED: bool = False
 
+    # T47.5: an NPC reply retells an event when it shares this many content words, and this share of them.
+    TOLD_EVENT_MIN_SHARED_WORDS: int = Field(default=3, ge=1)
+    TOLD_EVENT_MIN_SHARE: float = Field(default=0.25, ge=0.0, le=1.0)
+
     # F1.6 / DEC-107 (Option A): scheme auto-advance cadence + caps.
     # Advance active schemes once every N ticks (self-gated in SchemeAdvanceTick).
     SCHEME_ADVANCE_TICK_INTERVAL: int = Field(default=5, ge=1, le=1000)
