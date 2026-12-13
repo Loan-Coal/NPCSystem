@@ -13,8 +13,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, call
 
-import pytest
-
 from demo_game.seeds.seed import seed_all
 
 
@@ -96,33 +94,77 @@ def test_seed_all_creates_missing_goods_unlocks_fence_confrontation_edge() -> No
     )
 
 
-def test_seed_all_creates_eight_unlocks_edges() -> None:
-    """seed_all creates exactly 8 UNLOCKS edges: 2 original (EXP-19) + 6 new H2.5 chains."""
-    client = _mock_client()
-    seed_all(client)
-
-    unlocks_calls = [
+def _unlocks_calls(client: MagicMock) -> list:
+    return [
         c for c in client.upsert_edge.call_args_list
         if len(c.args) >= 1 and c.args[0] == "UNLOCKS"
     ]
-    assert len(unlocks_calls) == 8, (
-        f"Expected exactly 8 UNLOCKS upsert_edge calls (2 original + 6 H2.5), "
-        f"got {len(unlocks_calls)}: {unlocks_calls}"
-    )
+
+
+def _props(c) -> dict:
+    props: dict = c.args[3] if len(c.args) >= 4 else c.kwargs.get("properties", {})
+    return props
+
+
+def _seeded_quest_payloads(client: MagicMock) -> dict[str, dict]:
+    return {
+        c.args[1]["id"]: c.args[1]
+        for c in client.upsert_node.call_args_list
+        if c.args[0] == "Quest"
+    }
+
+
+def test_seed_all_creates_ten_unlocks_edges() -> None:
+    """seed_all creates exactly 10 UNLOCKS edges: the 8 'complete' chains plus 2 amulet choice edges."""
+    client = _mock_client()
+    seed_all(client)
+
+    calls = _unlocks_calls(client)
+    assert len(calls) == 10, f"Expected exactly 10 UNLOCKS upsert_edge calls, got {len(calls)}: {calls}"
+
+
+def test_amulet_choice_edges_carry_on_choice_id() -> None:
+    """The two amulet UNLOCKS edges are on_outcome='choice' with the matching on_choice_id."""
+    client = _mock_client()
+    seed_all(client)
+
+    by_edge = {(c.args[1], c.args[2]): _props(c) for c in _unlocks_calls(client)}
+    assert by_edge[("aldric_deliver_quest", "demo_patrol_duty")] == {
+        "on_outcome": "choice", "on_choice_id": "aldric",
+    }
+    assert by_edge[("aldric_deliver_quest", "demo_missing_goods")] == {
+        "on_outcome": "choice", "on_choice_id": "lira",
+    }
+
+
+def test_complete_unlocks_edges_have_no_on_choice_id() -> None:
+    """on_choice_id is written only when set: every 'complete' edge omits the key."""
+    client = _mock_client()
+    seed_all(client)
+
+    complete = [_props(c) for c in _unlocks_calls(client) if _props(c).get("on_outcome") == "complete"]
+    assert len(complete) == 8
+    for props in complete:
+        assert props == {"on_outcome": "complete"}
 
 
 def test_unlocks_edges_have_correct_on_outcome_property() -> None:
-    """Both UNLOCKS edges are seeded with on_outcome='complete'."""
+    """Every UNLOCKS edge is 'complete' or 'choice'; 'choice' edges name a choice id."""
     client = _mock_client()
     seed_all(client)
 
-    unlocks_calls = [
-        c for c in client.upsert_edge.call_args_list
-        if len(c.args) >= 1 and c.args[0] == "UNLOCKS"
-    ]
-    for c in unlocks_calls:
-        # Properties are passed as 4th positional arg or kwargs
-        props = c.args[3] if len(c.args) >= 4 else c.kwargs.get("properties", {})
-        assert props.get("on_outcome") == "complete", (
-            f"Expected on_outcome='complete' in UNLOCKS edge props, got: {props}"
-        )
+    for c in _unlocks_calls(client):
+        props = _props(c)
+        assert props.get("on_outcome") in {"complete", "choice"}, props
+        assert ("on_choice_id" in props) == (props["on_outcome"] == "choice"), props
+
+
+def test_missing_goods_giver_is_lira_fence() -> None:
+    client = _mock_client()
+    seed_all(client)
+
+    payloads = _seeded_quest_payloads(client)
+    assert payloads["demo_missing_goods"]["quest_giver_id"] == "lira_fence"
+    edges = [c.args[:3] for c in client.upsert_edge.call_args_list]
+    assert ("HAS_QUEST", "lira_fence", "demo_missing_goods") in edges
+    assert ("HAS_QUEST", "aldric_merchant", "demo_missing_goods") not in edges

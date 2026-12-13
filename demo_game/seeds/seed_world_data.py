@@ -474,10 +474,45 @@ _DECEPTION_GOAL_ID = "lira_heist_cover"
 # Quest data
 # ---------------------------------------------------------------------------
 
-_QUEST_UNLOCKS_CHAINS: list[tuple[str, str, str]] = [
-    ("demo_patrol_duty", "demo_captain_report", "complete"),
-    ("demo_missing_goods", "demo_fence_confrontation", "complete"),
+_QUEST_UNLOCKS_CHAINS: list[tuple[str, str, str, str | None]] = [
+    ("demo_patrol_duty", "demo_captain_report", "complete", None),
+    ("demo_missing_goods", "demo_fence_confrontation", "complete", None),
+    ("aldric_deliver_quest", "demo_patrol_duty", "choice", "aldric"),
+    ("aldric_deliver_quest", "demo_missing_goods", "choice", "lira"),
 ]
+
+
+def _objective(kind: str, target_id: str) -> dict:
+    return {"objective_id": f"{kind}_{target_id}", "target_count": 1,
+            "objective_type": kind, "target_id": target_id}
+
+
+def _definition(title: str, pays: int, *objectives: dict) -> dict:
+    return {"title": title, "objectives": list(objectives), "currency_reward": pays,
+            "reward_source_id": "system"}
+
+
+# Amulet fork (DEC-385): each `definition` is dumped with json.dumps when seeded.
+_ALDRIC_QUEST: dict = {
+    "id": _ALDRIC_QUEST_ID,
+    "description": "Aldric wants the ancient amulet returned to him.",
+    "quest_giver_id": "aldric_merchant",
+    "success_condition": "player delivers ancient_amulet to aldric_merchant",
+    "status": "offered",
+    "severity": 30,
+    "definition": {
+        "title": "Return the Ancient Amulet",
+        "objectives": [{"objective_id": "deliver_amulet", "target_count": 1,
+                        "objective_type": "deliver", "target_id": _AMULET_ID}],
+        "choices": [
+            {"choice_id": "aldric", "deliver_to_id": "aldric_merchant",
+             "currency_reward": _ALDRIC_REWARD_AMOUNT, "reward_source_id": "aldric_merchant",
+             "faction_id": "city_guard", "reputation_delta": 10},
+            {"choice_id": "lira", "deliver_to_id": "lira_fence", "currency_reward": 80,
+             "reward_source_id": "system", "faction_id": "thieves_guild", "reputation_delta": 10},
+        ],
+    },
+}
 
 # Chain-target Quest nodes that must exist before UNLOCKS edges are wired (EXP-19 slice-3).
 # These are the successor quests unlocked by _QUEST_UNLOCKS_CHAINS above.
@@ -489,6 +524,7 @@ _CHAIN_QUESTS: list[dict] = [
         "success_condition": "Deliver the patrol report to Captain Sorn.",
         "status": "offered",
         "severity": 40,
+        "definition": _definition("Report to the Captain", 15, _objective("talk", "captain_sorn")),
     },
     {
         "id": "demo_fence_confrontation",
@@ -497,6 +533,7 @@ _CHAIN_QUESTS: list[dict] = [
         "success_condition": "Speak with Lira at the tavern about the missing shipment.",
         "status": "offered",
         "severity": 50,
+        "definition": _definition("Confront the Fence", 15, _objective("talk", "lira_fence")),
     },
 ]
 
@@ -510,14 +547,20 @@ _SOURCE_CHAIN_QUESTS: list[dict] = [
         "success_condition": "Complete the patrol route and return to Captain Sorn.",
         "status": "offered",
         "severity": 35,
+        "definition": _definition(
+            "Patrol Duty", 20, _objective("visit", "loc_market_square"),
+            _objective("visit", "loc_tavern"), _objective("talk", "captain_sorn")),
     },
     {
         "id": "demo_missing_goods",
         "description": "Investigate what happened to Aldric's missing shipment.",
-        "quest_giver_id": "aldric_merchant",
+        "quest_giver_id": "lira_fence",
         "success_condition": "Find out what happened to the missing goods.",
         "status": "offered",
         "severity": 45,
+        "definition": _definition(
+            "The Missing Goods", 20, _objective("visit", "loc_market_square"),
+            _objective("talk", "aldric_merchant")),
     },
 ]
 

@@ -49,8 +49,8 @@ from demo_game.seeds.seed_npc_data import (
 )
 from demo_game.seeds.seed_world_data import (
     _AMULET_ID,
+    _ALDRIC_QUEST,
     _ALDRIC_QUEST_ID,
-    _ALDRIC_REWARD_AMOUNT,
     _CHAIN_QUESTS,
     _DECEPTION_BELIEF_CONTENT,
     _DECEPTION_BELIEF_ID,
@@ -268,7 +268,7 @@ def _seed_h2_quests(client: EngineClient) -> int:
     for quest in H2_SOURCE_CHAIN_QUESTS:
         quest_id = quest["id"]
         try:
-            result = _seed_node(client, "Quest", {**quest, "created_at": _now()})
+            result = _seed_node(client, "Quest", _quest_props(quest))
             if result == "created":
                 created += 1
                 logger.info("[seed] H2 source quest seeded: %s", quest_id)
@@ -280,7 +280,7 @@ def _seed_h2_quests(client: EngineClient) -> int:
     for quest in H2_CHAIN_QUESTS:
         quest_id = quest["id"]
         try:
-            result = _seed_node(client, "Quest", {**quest, "created_at": _now()})
+            result = _seed_node(client, "Quest", _quest_props(quest))
             if result == "created":
                 created += 1
                 logger.info("[seed] H2 chain quest seeded: %s", quest_id)
@@ -429,15 +429,10 @@ def _seed_aldric_currency(client: EngineClient) -> None:
 def _seed_quests(client: EngineClient) -> None:
     """Seed Aldric's deliver-amulet quest deterministically, then cache quest_id.
 
-    Creates a QuestState via POST /v1/quest/offer with a hardcoded deliver objective
-    so the game can use graph-based verification. Falls back to LLM generation if
-    the lifecycle route is unavailable.
+    Writes the Quest node (with its definition) and HAS_QUEST edge directly.
 
     Idempotency: skips if the Quest node already exists so a completed or
     in-progress quest is not reset to "offered" on re-seed.
-
-    Non-fatal: logs a warning and returns without raising if the quest engine
-    is unavailable.
 
     Args:
         client: Authenticated EngineClient.
@@ -449,43 +444,18 @@ def _seed_quests(client: EngineClient) -> None:
         logger.info("[seed] Quest %s already exists — skipped", _ALDRIC_QUEST_ID)
         return
 
-    try:
-        client.post_quest_offer(
-            quest_id=_ALDRIC_QUEST_ID,
-            player_id=_PLAYER_ID,
-            title="Return the Ancient Amulet",
-            objectives=[{
-                "objective_id": "deliver_amulet",
-                "target_count": 1,
-                "objective_type": "deliver",
-                "target_id": _AMULET_ID,
-            }],
-            item_rewards=[],
-            currency_reward={"amount": _ALDRIC_REWARD_AMOUNT},
-            reward_source_id="aldric_merchant",
-        )
-        cache_path.write_text(json.dumps({"quest_id": _ALDRIC_QUEST_ID}))
-        logger.info("[seed] Quest offered: %s", _ALDRIC_QUEST_ID)
-        # Seed Quest definition node + HAS_QUEST edge so get_offered_quests_for_npc finds it
-        _seed_node(client, "Quest", {
-            "id": _ALDRIC_QUEST_ID,
-            "description": "Aldric wants the ancient amulet returned to him.",
-            "quest_giver_id": "aldric_merchant",
-            "success_condition": "player delivers ancient_amulet to aldric_merchant",
-            "status": "offered",
-            "severity": 30,
-            "created_at": _now(),
-        })
-        _seed_edge(client, "HAS_QUEST", "aldric_merchant", _ALDRIC_QUEST_ID, {})
-    except Exception as exc:
-        logger.warning("[seed] Deterministic quest offer failed (%s) — falling back to LLM generation", exc)
-        try:
-            data = client.post_quest_generate("aldric_merchant")
-            quest_id = data["quest_id"]
-            cache_path.write_text(json.dumps({"quest_id": quest_id}))
-            logger.info("[seed] Quest generated (fallback): %s", quest_id)
-        except Exception as gen_exc:
-            logger.warning("[seed] Quest seeding skipped: %s", gen_exc)
+    _seed_node(client, "Quest", _quest_props(_ALDRIC_QUEST))
+    _seed_edge(client, "HAS_QUEST", "aldric_merchant", _ALDRIC_QUEST_ID, {})
+    cache_path.write_text(json.dumps({"quest_id": _ALDRIC_QUEST_ID}))
+    logger.info("[seed] Quest seeded: %s", _ALDRIC_QUEST_ID)
+
+
+def _quest_props(quest: dict) -> dict:
+    """Return Quest node properties with `definition` serialized to a JSON string."""
+    props = {**quest, "created_at": _now()}
+    if "definition" in quest:
+        props["definition"] = json.dumps(quest["definition"])
+    return props
 
 
 def _seed_source_chain_quests(client: EngineClient) -> int:
@@ -508,7 +478,7 @@ def _seed_source_chain_quests(client: EngineClient) -> int:
     for quest in _SOURCE_CHAIN_QUESTS:
         quest_id = quest["id"]
         try:
-            result = _seed_node(client, "Quest", {**quest, "created_at": _now()})
+            result = _seed_node(client, "Quest", _quest_props(quest))
             if result == "created":
                 created += 1
                 logger.info("[seed] Source chain quest seeded: %s", quest_id)
@@ -540,7 +510,7 @@ def _seed_chain_quests(client: EngineClient) -> int:
     for quest in _CHAIN_QUESTS:
         quest_id = quest["id"]
         try:
-            result = _seed_node(client, "Quest", {**quest, "created_at": _now()})
+            result = _seed_node(client, "Quest", _quest_props(quest))
             if result == "created":
                 created += 1
                 logger.info("[seed] Chain quest seeded: %s", quest_id)
@@ -567,14 +537,11 @@ def _seed_quest_unlocks_chains(client: EngineClient) -> int:
         Number of UNLOCKS edges created (0 if all already existed).
     """
     created = 0
-    for src_id, dst_id, on_outcome in _QUEST_UNLOCKS_CHAINS:
-        result = _seed_edge(
-            client,
-            "UNLOCKS",
-            src_id,
-            dst_id,
-            {"on_outcome": on_outcome},
-        )
+    for src_id, dst_id, on_outcome, choice_id in _QUEST_UNLOCKS_CHAINS:
+        props = {"on_outcome": on_outcome}
+        if choice_id is not None:
+            props["on_choice_id"] = choice_id
+        result = _seed_edge(client, "UNLOCKS", src_id, dst_id, props)
         if result == "created":
             created += 1
     return created

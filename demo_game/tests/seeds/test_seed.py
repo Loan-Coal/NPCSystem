@@ -416,27 +416,34 @@ def test_seed_all_does_not_create_player_faction_standing_edges() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_seed_quests_calls_post_quest_offer() -> None:
+def _quest_client() -> MagicMock:
+    client = MagicMock()
+    client.get_node.return_value = None
+    client.get_edge.return_value = None
+    return client
+
+
+def test_seed_quests_writes_quest_node_and_has_quest_edge_directly() -> None:
     from demo_game.seeds.seed import _seed_quests
 
-    client = _mock_client()
-    client.post_quest_offer.return_value = {"data": {"quest_id": "aldric_deliver_quest"}}
-    _seed_quests(client)
+    client = _quest_client()
+    with patch("demo_game.seeds.seed_domain.Path"):
+        _seed_quests(client)
 
-    client.post_quest_offer.assert_called_once()
-    call_kwargs = client.post_quest_offer.call_args[1]
-    assert call_kwargs["quest_id"] == "aldric_deliver_quest"
-    assert call_kwargs["player_id"] == "player_demo"
+    client.post_quest_offer.assert_not_called()
+    client.post_quest_generate.assert_not_called()
+    nodes = [c.args[1] for c in client.upsert_node.call_args_list if c.args[0] == "Quest"]
+    assert [n["id"] for n in nodes] == ["aldric_deliver_quest"]
+    edges = [c.args[:3] for c in client.upsert_edge.call_args_list]
+    assert ("HAS_QUEST", "aldric_merchant", "aldric_deliver_quest") in edges
 
 
 def test_seed_quests_writes_quest_id_to_cache() -> None:
     import json as _json
-    from unittest.mock import patch as _patch
     from demo_game.seeds.seed import _seed_quests
 
-    client = _mock_client()
-    client.post_quest_offer.return_value = {"data": {"quest_id": "aldric_deliver_quest"}}
-    with _patch("demo_game.seeds.seed_domain.Path") as mock_path_cls:
+    client = _quest_client()
+    with patch("demo_game.seeds.seed_domain.Path") as mock_path_cls:
         mock_path_inst = MagicMock()
         mock_path_inst.exists.return_value = False
         mock_path_inst.parent = MagicMock()
@@ -447,8 +454,8 @@ def test_seed_quests_writes_quest_id_to_cache() -> None:
     assert _json.loads(written) == {"quest_id": "aldric_deliver_quest"}
 
 
-def test_seed_quests_skips_post_quest_offer_if_quest_exists() -> None:
-    """_seed_quests must not re-offer a quest that already exists (preserves completed state)."""
+def test_seed_quests_skips_if_quest_exists() -> None:
+    """_seed_quests must not rewrite a quest that already exists (preserves completed state)."""
     from demo_game.seeds.seed import _ALDRIC_QUEST_ID, _seed_quests
 
     client = MagicMock()
@@ -456,18 +463,19 @@ def test_seed_quests_skips_post_quest_offer_if_quest_exists() -> None:
 
     _seed_quests(client)
 
-    client.post_quest_offer.assert_not_called()
+    client.upsert_node.assert_not_called()
+    client.upsert_edge.assert_not_called()
 
 
-def test_seed_quests_non_fatal_on_client_error() -> None:
+def test_seed_quests_propagates_client_error() -> None:
     from demo_game.seeds.seed import _seed_quests
 
-    client = MagicMock()
-    client.get_node.return_value = None
-    client.post_quest_offer.side_effect = Exception("offer unavailable")
-    client.post_quest_generate.side_effect = Exception("engine unavailable")
-    _seed_quests(client)
-    assert client.post_quest_generate.called
+    client = _quest_client()
+    client.upsert_node.side_effect = RuntimeError("graph unavailable")
+    with patch("demo_game.seeds.seed_domain.Path"):
+        with pytest.raises(RuntimeError, match="graph unavailable"):
+            _seed_quests(client)
+    client.post_quest_generate.assert_not_called()
 
 
 def test_seed_player_items_skips_amulet_if_already_owned() -> None:
@@ -528,13 +536,12 @@ def test_seed_aldric_inventory_skips_spice_if_already_owned() -> None:
         )
 
 
-def test_seed_all_calls_quest_offer() -> None:
+def test_seed_all_does_not_call_quest_offer() -> None:
     client = _mock_client()
-    client.post_quest_offer.return_value = {"data": {"quest_id": "aldric_deliver_quest"}}
     with patch("demo_game.seeds.seed_domain.Path") as mock_path_cls:
         mock_path_inst = MagicMock()
         mock_path_inst.exists.return_value = False
         mock_path_inst.parent = MagicMock()
         mock_path_cls.return_value = mock_path_inst
         seed_all(client)
-    client.post_quest_offer.assert_called_once()
+    client.post_quest_offer.assert_not_called()
