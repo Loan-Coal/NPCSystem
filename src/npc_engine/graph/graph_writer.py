@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from time import perf_counter
-from typing import Literal
 
 from neo4j import AsyncSession, AsyncTransaction
 
@@ -27,7 +26,6 @@ from npc_engine.utils.errors import NodeNotFoundError
 from npc_engine.utils.metrics import increment_metric
 
 __all__ = [
-    "apply_buy_sell_currency_transfer",
     "apply_relation_delta",
     "ensure_relation_edge",
 ]
@@ -86,57 +84,6 @@ async def ensure_relation_edge(
         raise NodeNotFoundError(node_type="Character", node_id=", ".join(missing) or f"{src_id}, {dst_id}")
 
     await run_in_tx(session, _work)
-
-
-async def apply_buy_sell_currency_transfer(
-    *,
-    session: AsyncSession,
-    settings: Settings,
-    player_id: str,
-    counterparty_id: str,
-    action_type: Literal["buy_item", "sell_item"],
-    amount: int,
-    reason: str,
-    request_id: str,
-    idempotency_key: str,
-    session_scope: str,
-) -> dict[str, int | str | bool]:
-    """Apply buy/sell currency mutation through one validated transaction path.
-
-    Args:
-        session: Active Neo4j async session.
-        settings: Application settings providing transfer bound configuration.
-        player_id: ID of the player character initiating the action.
-        counterparty_id: ID of the NPC or merchant counterparty.
-        action_type: Direction of the transfer ("buy_item" debits player, "sell_item" credits player).
-        amount: Positive integer amount to transfer.
-        reason: Human-readable description persisted on the audit edge.
-        request_id: Stable request identifier stored on the audit edge.
-        idempotency_key: Client-supplied key for replay detection.
-        session_scope: Opaque session identifier for outbound limit tracking.
-
-    Returns:
-        Dict containing request_id, amount, source_balance, destination_balance, and replayed flag.
-
-    Raises:
-        NodeNotFoundError: If player or counterparty character nodes are missing.
-        CurrencyInsufficientFundsError: If source balance cannot cover the amount.
-        CurrencyValidationError: If the transfer fails write-guard conditions.
-    """
-    source_id = player_id if action_type == "buy_item" else counterparty_id
-    destination_id = counterparty_id if action_type == "buy_item" else player_id
-    return await _apply_currency_transfer(
-        session=session,
-        settings=settings,
-        source_id=source_id,
-        destination_id=destination_id,
-        amount=amount,
-        reason=reason,
-        request_id=request_id,
-        idempotency_key=idempotency_key,
-        session_scope=session_scope,
-        transfer_kind=action_type,
-    )
 
 
 async def _apply_currency_transfer(

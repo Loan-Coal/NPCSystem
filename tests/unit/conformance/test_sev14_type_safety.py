@@ -24,28 +24,12 @@ def test_schema_classes_are_subclasses_of_frozen_api_model() -> None:
         EmotionResponse,
         FrozenApiModel,
         NPCStateResponse,
-        QuestAcceptRequest,
-        QuestEvaluateRequest,
-        QuestObjectiveBody,
-        QuestObjectiveUpdateRequest,
-        QuestOfferRequest,
-        QuestRewardApplyRequest,
-        QuestRewardCurrencyBody,
-        QuestRewardItemBody,
     )
 
     subclasses = [
         NPCStateResponse,
         EmotionResponse,
         ActionReportRequest,
-        QuestObjectiveBody,
-        QuestRewardItemBody,
-        QuestRewardCurrencyBody,
-        QuestOfferRequest,
-        QuestAcceptRequest,
-        QuestObjectiveUpdateRequest,
-        QuestEvaluateRequest,
-        QuestRewardApplyRequest,
     ]
     for cls in subclasses:
         assert issubclass(cls, FrozenApiModel), f"{cls.__name__} must inherit FrozenApiModel"

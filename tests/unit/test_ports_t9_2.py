@@ -37,11 +37,11 @@ def test_quest_context_and_slot_validation_protocols_have_methods() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 2.  No method redeclared across the four quest_port sibling protocols
+# 2.  No method redeclared across the remaining quest_port sibling protocols
 # ---------------------------------------------------------------------------
 
 def test_quest_port_no_redeclared_methods() -> None:
-    """No method may be declared directly in more than one of the four quest_port protocols.
+    """No method may be declared directly in more than one of the remaining quest_port protocols.
 
     Inherited methods (from shared mixin bases) are counted once on the mixin, not on
     each inheritor, so Protocol inheritance is the correct fix.
@@ -50,7 +50,6 @@ def test_quest_port_no_redeclared_methods() -> None:
     protocol_names = [
         "QuestLifecycleGraphPort",
         "QuestOfferGraphPort",
-        "QuestRewardGraphPort",
         "QuestChainGraphPort",
     ]
     seen: dict[str, str] = {}

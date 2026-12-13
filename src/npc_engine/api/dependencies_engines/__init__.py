@@ -26,13 +26,9 @@ from npc_engine.api.dependencies_engines.core import (
 )
 from npc_engine.api.dependencies_engines.quest import (
     get_event_quest_trigger,
-    get_interaction_graph_repo,
     get_need_quest_trigger,
-    get_quest_chain_resolver,
     get_quest_generation_engine,
     get_quest_lifecycle_engine,
-    get_quest_offer_service,
-    get_quest_reward_router,
     get_world_state_quest_trigger,
 )
 from npc_engine.api.dependencies_engines.tick_slots import (
@@ -70,7 +66,6 @@ __all__ = [
     "get_goal_formation_engine",
     "get_gossip_handler",
     "get_intent_formation_engine",
-    "get_interaction_graph_repo",
     "get_memory_decay_tick",
     "get_memory_engine",
     "get_need_quest_trigger",
@@ -79,11 +74,8 @@ __all__ = [
     "get_pricing_engine",
     "get_proactive_dialogue_engine",
     "get_proactive_queue",
-    "get_quest_chain_resolver",
     "get_quest_generation_engine",
     "get_quest_lifecycle_engine",
-    "get_quest_offer_service",
-    "get_quest_reward_router",
     "get_relation_reader",
     "get_reputation_engine",
     "get_routine_engine",

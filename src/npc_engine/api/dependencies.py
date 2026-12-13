@@ -32,7 +32,6 @@ from npc_engine.api.dependencies_stores import (
 from npc_engine.api.dependencies_engines import (
     get_event_handler as get_event_handler,  # re-exported for api.routes.batch
     get_gossip_handler as get_gossip_handler,  # re-exported for api.routes.batch
-    get_quest_lifecycle_engine as get_quest_lifecycle_engine,  # re-exported for api.routes.quest
     get_tick_scheduler as get_tick_scheduler,  # re-exported for api.routes.clock + system
 )
 from npc_engine.engines.interaction.negotiation_store import NegotiationStore

@@ -38,7 +38,6 @@ from npc_engine.api.routes.action import action_router
 from npc_engine.api.routes.quest import (
     player_quests_router,
     quest_generation_router,
-    quest_router,
 )
 from npc_engine.api.routes.social import (
     player_model_router,
@@ -66,7 +65,6 @@ def _register_public_routers(app: FastAPI, settings: Settings) -> None:
     if settings.DIALOGUE_STREAM_ENABLED:
         app.include_router(dialogue_ws_router, prefix=settings.API_V1_PREFIX)
     app.include_router(npc_state_router, prefix=settings.API_V1_PREFIX)
-    app.include_router(quest_router, prefix=settings.API_V1_PREFIX)
     app.include_router(player_quests_router, prefix=settings.API_V1_PREFIX)
     app.include_router(clock_router, prefix=settings.API_V1_PREFIX)
     app.include_router(graph_router, prefix=settings.API_V1_PREFIX)

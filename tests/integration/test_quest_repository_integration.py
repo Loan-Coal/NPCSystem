@@ -1,6 +1,6 @@
 """
 test_quest_repository_integration.py — Integration tests for Neo4jQuestLifecycleRepository,
-Neo4jQuestOfferRepository, Neo4jQuestChainRepository, and Neo4jQuestRewardRepository.
+Neo4jQuestOfferRepository, and Neo4jQuestChainRepository.
 
 Covers 15 public methods T11.2 identified as having no unit-or-integration path. It exercises the
 repository layer directly against real Cypher; the engine layer has no live-Neo4j test (ISSUE-394).
@@ -31,7 +31,6 @@ from npc_engine.graph.repositories.quest_repository import (
     Neo4jQuestLifecycleRepository,
     Neo4jQuestOfferRepository,
 )
-from npc_engine.graph.repositories.quest_reward_repository import Neo4jQuestRewardRepository
 
 
 def _make_graph_db() -> GraphDB:
@@ -172,20 +171,6 @@ async def _seed_quest_state(
         **extra,
     }
     await _exec(graph_db, "CREATE (s:QuestState) SET s = $props", props=props)
-
-
-async def _seed_character(
-    graph_db: GraphDB, character_id: str, balance: int | None
-) -> None:
-    """Create a Character node, with ``currency_balance`` only when ``balance`` is not None."""
-    await _exec(
-        graph_db,
-        "CREATE (c:Character {id: $id, name: $id}) "
-        "FOREACH (_ IN CASE WHEN $balance IS NULL THEN [] ELSE [1] END | "
-        "SET c.currency_balance = $balance)",
-        id=character_id,
-        balance=balance,
-    )
 
 
 _RICH_STATE_COLUMNS: dict[str, Any] = {
@@ -602,146 +587,6 @@ async def test_quest_chain_get_choice_unlocked_quest_returns_none_when_absent() 
 
 
 # ---------------------------------------------------------------------------
-# Neo4jQuestRewardRepository
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_quest_reward_get_quest_state_returns_none_when_absent() -> None:
-    """get_quest_state in reward repo returns None for a non-existent quest."""
-    graph_db = _make_graph_db()
-    repo = Neo4jQuestRewardRepository(graph_db)
-    try:
-        result = await repo.get_quest_state(
-            quest_id=f"q-{uuid4()}", player_id=f"p-{uuid4()}"
-        )
-        assert result is None
-    finally:
-        await graph_db.close()
-
-
-@pytest.mark.asyncio
-async def test_quest_reward_get_quest_state_returns_seeded_state() -> None:
-    """get_quest_state in reward repo decodes the seeded QuestState's reward columns."""
-    graph_db = _make_graph_db()
-    repo = Neo4jQuestRewardRepository(graph_db)
-    quest_id = f"q-{uuid4().hex[:8]}"
-    player_id = f"p-{uuid4().hex[:8]}"
-    try:
-        await _seed_quest_state(
-            graph_db,
-            quest_id,
-            player_id,
-            status="completed",
-            item_rewards_json='[{"item_id": "potion", "quantity": 2}]',
-            currency_reward_json='{"amount": 75}',
-            rewards_applied=True,
-        )
-        result = await repo.get_quest_state(quest_id=quest_id, player_id=player_id)
-        assert result is not None
-        assert result["quest_id"] == quest_id
-        assert result["player_id"] == player_id
-        assert result["status"] == "completed"
-        assert result["item_rewards"] == [{"item_id": "potion", "quantity": 2}]
-        assert result["currency_reward"] == {"amount": 75}
-        assert result["rewards_applied"] is True
-    finally:
-        await _delete_ids(graph_db, [f"{quest_id}:{player_id}"])
-        await graph_db.close()
-
-
-@pytest.mark.asyncio
-async def test_quest_reward_get_character_balance_returns_seeded_balance() -> None:
-    """get_character_balance returns the stored balance, 0 when unset, and None when absent."""
-    graph_db = _make_graph_db()
-    repo = Neo4jQuestRewardRepository(graph_db)
-    funded = f"char-{uuid4().hex[:8]}"
-    unfunded = f"char-{uuid4().hex[:8]}"
-    try:
-        await _seed_character(graph_db, funded, 250)
-        await _seed_character(graph_db, unfunded, None)
-        assert await repo.get_character_balance(character_id=funded) == 250
-        assert await repo.get_character_balance(character_id=unfunded) == 0
-        assert await repo.get_character_balance(character_id=f"char-{uuid4()}") is None
-    finally:
-        await _delete_ids(graph_db, [funded, unfunded])
-        await graph_db.close()
-
-
-@pytest.mark.asyncio
-async def test_quest_reward_get_character_balance_returns_none_when_absent() -> None:
-    """get_character_balance returns None for a character with no currency node."""
-    graph_db = _make_graph_db()
-    repo = Neo4jQuestRewardRepository(graph_db)
-    try:
-        result = await repo.get_character_balance(character_id=f"char-{uuid4()}")
-        assert result is None
-    finally:
-        await graph_db.close()
-
-
-@pytest.mark.asyncio
-async def test_quest_reward_emit_lifecycle_event_writes_event_node() -> None:
-    """emit_lifecycle_event in reward repo persists an Event node."""
-    graph_db = _make_graph_db()
-    repo = Neo4jQuestRewardRepository(graph_db)
-    quest_id = f"q-{uuid4().hex[:8]}"
-    player_id = f"p-{uuid4().hex[:8]}"
-    event = _test_event(quest_id, player_id, uuid4().hex[:8])
-    try:
-        await repo.emit_lifecycle_event(event_node=event)
-        async with graph_db.get_session() as session:
-            result = await session.run(
-                "MATCH (e:Event {id: $id}) RETURN e.id AS id", id=event.id
-            )
-            row = await result.single()
-        assert row is not None and row["id"] == event.id
-    finally:
-        async with graph_db.get_session() as session:
-            await session.run("MATCH (e:Event {id: $id}) DETACH DELETE e", id=event.id)
-        await graph_db.close()
-
-
-@pytest.mark.asyncio
-async def test_quest_reward_apply_rewards_atomic_empty_rewards() -> None:
-    """apply_rewards_atomic with no item/currency rewards persists state and event."""
-    graph_db = _make_graph_db()
-    settings = Settings(API_KEY_SECRET="local_dev_secret_change_this_2026")
-    repo = Neo4jQuestRewardRepository(graph_db)
-    quest_id = f"q-{uuid4().hex[:8]}"
-    player_id = f"p-{uuid4().hex[:8]}"
-    request_suffix = uuid4().hex[:8]
-    event = _test_event(quest_id, player_id, request_suffix)
-    state_dict = {
-        "reward_source_id": "system",
-        "objectives": [],
-        "item_rewards": [],
-        "currency_reward": None,
-    }
-    next_state = _state(quest_id, player_id, "completed")
-    try:
-        stored = await repo.apply_rewards_atomic(
-            quest_id=quest_id,
-            player_id=player_id,
-            request_id=f"req-{request_suffix}",
-            state_dict=state_dict,
-            next_state_payload=next_state,
-            event_node=event,
-            settings=settings,
-        )
-        assert stored["status"] == "completed"
-        assert stored["quest_id"] == quest_id
-    finally:
-        async with graph_db.get_session() as session:
-            await session.run(
-                "MATCH (n) WHERE n.id IN [$qs, $ev] DETACH DELETE n",
-                qs=f"{quest_id}:{player_id}",
-                ev=event.id,
-            )
-        await graph_db.close()
-
-
-# ---------------------------------------------------------------------------
 # T45.2 — QuestState new fields: choices, deliver_to_id, accepted_at round-trip
 # ---------------------------------------------------------------------------
 
@@ -851,48 +696,6 @@ async def test_quest_state_old_shape_reads_back_with_defaults() -> None:
         assert result["accepted_at_tick"] is None
     finally:
         await _delete_ids(graph_db, [f"{quest_id}:{player_id}"])
-        await graph_db.close()
-
-
-@pytest.mark.asyncio
-async def test_quest_reward_apply_rewards_atomic_transfers_currency() -> None:
-    """apply_rewards_atomic moves the currency reward source -> player and persists state."""
-    graph_db = _make_graph_db()
-    settings = Settings(API_KEY_SECRET="local_dev_secret_change_this_2026")
-    repo = Neo4jQuestRewardRepository(graph_db)
-    quest_id = f"q-{uuid4().hex[:8]}"
-    player_id = f"p-{uuid4().hex[:8]}"
-    giver_id = f"npc-{uuid4().hex[:8]}"
-    suffix = uuid4().hex[:8]
-    event = _test_event(quest_id, player_id, suffix)
-    state_dict = {
-        "reward_source_id": giver_id,
-        "objectives": [],
-        "item_rewards": [],
-        "currency_reward": {"amount": 30},
-    }
-    try:
-        await _seed_character(graph_db, giver_id, 100)
-        await _seed_character(graph_db, player_id, 5)
-        stored = await repo.apply_rewards_atomic(
-            quest_id=quest_id,
-            player_id=player_id,
-            request_id=f"req-{suffix}",
-            state_dict=state_dict,
-            next_state_payload=_state(quest_id, player_id, "completed"),
-            event_node=event,
-            settings=settings,
-        )
-        assert stored["status"] == "completed"
-        assert await repo.get_character_balance(character_id=giver_id) == 70
-        assert await repo.get_character_balance(character_id=player_id) == 35
-        persisted = await repo.get_quest_state(quest_id=quest_id, player_id=player_id)
-        assert persisted is not None
-        assert persisted["status"] == "completed"
-    finally:
-        await _delete_ids(
-            graph_db, [giver_id, player_id, f"{quest_id}:{player_id}", event.id]
-        )
         await graph_db.close()
 
 

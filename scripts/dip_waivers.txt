@@ -15,5 +15,4 @@ QuestChainGraphPort      DEC-275  ISP split of QuestGraphPort (T9.2); 2 callers,
 QuestContextGraphPort    DEC-275  ISP split of QuestGenerationGraphPort (T9.2); 1 caller, 1 implementor — intentionally below threshold pending second backend or additional consumer
 QuestLifecycleGraphPort  DEC-275  ISP split of QuestGraphPort (T9.2); 1 caller, 1 implementor — intentionally below threshold pending second backend or additional consumer
 QuestOfferGraphPort      DEC-275  ISP split of QuestGraphPort (T9.2); 1 caller, 1 implementor — intentionally below threshold pending second backend or additional consumer
-QuestRewardGraphPort     DEC-275  ISP split of QuestGraphPort (T9.2); 1 caller, 1 implementor — intentionally below threshold pending second backend or additional consumer
 SlotValidationGraphPort  DEC-275  ISP split of QuestGenerationGraphPort (T9.2); 2 callers, 1 implementor — intentionally below threshold pending second backend or additional consumer

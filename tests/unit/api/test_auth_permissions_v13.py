@@ -57,6 +57,5 @@ def test_required_scope_public_game_engine_routes_need_no_scope() -> None:
 
     assert _required_scope_for_path(path="/v1/dialogue", api_v1_prefix=prefix) is None
     assert _required_scope_for_path(path="/v1/npc/alice/state", api_v1_prefix=prefix) is None
-    assert _required_scope_for_path(path="/v1/quest/offer", api_v1_prefix=prefix) is None
     assert _required_scope_for_path(path="/v1/clock/advance", api_v1_prefix=prefix) is None
     assert _required_scope_for_path(path="/v1/action", api_v1_prefix=prefix) is None

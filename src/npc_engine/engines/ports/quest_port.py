@@ -1,7 +1,7 @@
 """
 Layer: engines
 Purpose: Structural Protocols for the quest graph domain — lifecycle state machine,
-         offer flow, reward delivery, and chain resolution. Engines import these ports
+         offer flow, and chain resolution. Engines import these ports
          and hold no Neo4j session; the adapter (graph/repositories/quest_repository.py)
          owns session-per-call and atomic run_in_tx operations.
 Does NOT: open sessions, run Cypher, or contain engine logic.
@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from typing import Protocol, Any
 
-from npc_engine.config import Settings
 from npc_engine.world.world_state import WorldState
 
 
@@ -21,7 +20,7 @@ from npc_engine.world.world_state import WorldState
 # ---------------------------------------------------------------------------
 
 class _QuestStateMixin(Protocol):
-    """get_quest_state used by QuestLifecycleGraphPort and QuestRewardGraphPort."""
+    """get_quest_state used by QuestLifecycleGraphPort."""
 
     async def get_quest_state(self, *, quest_id: str, player_id: str) -> dict[str, Any] | None:
         """Return the persisted QuestState dict[str, Any] or None if absent."""
@@ -37,7 +36,7 @@ class _QuestNodeStatusMixin(Protocol):
 
 
 class _QuestEventMixin(Protocol):
-    """emit_lifecycle_event used by QuestLifecycleGraphPort and QuestRewardGraphPort."""
+    """emit_lifecycle_event used by QuestLifecycleGraphPort."""
 
     async def emit_lifecycle_event(self, *, event_node: dict[str, Any]) -> None:
         """Atomically write one quest lifecycle event node."""
@@ -93,33 +92,6 @@ class QuestOfferGraphPort(_QuestReadMixin, _QuestNodeStatusMixin, Protocol):
         event_node: dict[str, Any],
     ) -> dict[str, Any]:
         """Atomically create-if-absent QuestState and emit offered event; return stored state."""
-        ...
-
-
-class QuestRewardGraphPort(_QuestStateMixin, _QuestEventMixin, Protocol):
-    """Quest state reads, balance check, and atomic reward application."""
-
-    async def get_character_balance(self, *, character_id: str) -> int | None:
-        """Return the character's current currency balance, or None if not found."""
-        ...
-
-    async def apply_rewards_atomic(
-        self,
-        *,
-        quest_id: str,
-        player_id: str,
-        request_id: str,
-        state_dict: dict[str, Any],
-        next_state_payload: dict[str, Any],
-        event_node: dict[str, Any],
-        settings: Settings,
-    ) -> dict[str, Any]:
-        """Atomically collect delivery items, grant rewards, persist state+event; return stored.
-
-        request_id: from QuestTransitionMeta.request_id — used for idempotency keys.
-        state_dict: serialized QuestStateRecord (model_dump); adapter uses reward_source_id,
-            item_rewards, currency_reward, and objectives from it.
-        """
         ...
 
 

@@ -53,7 +53,6 @@ CONTRACT_VERSION: int = 1
 
 MAX_PLAYER_MESSAGE_CHARS: int = 1000
 MAX_DELTA_TICKS: int = 10
-MAX_CHOICE_ID_CHARS: int = 200
 
 # Shared per-tick LLM invocation cap for the three quest trigger engines (T7.2, L11-03).
 # One invocation = one call to QuestGenerationEngine.generate(); worst-case 4 LLM API

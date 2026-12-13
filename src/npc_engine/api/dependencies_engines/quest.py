@@ -1,7 +1,7 @@
 """
 Layer: api
 Purpose: Singleton factory providers for quest-family engines —
-         quest lifecycle, chain resolver, offer service, reward router,
+         quest lifecycle, chain resolver, offer service,
          quest generation, and generation triggers.
 Does NOT: create session-scoped or per-request dependencies.
 """
@@ -22,14 +22,12 @@ from npc_engine.engines.quest.quest_chain_resolver import QuestChainResolver
 from npc_engine.engines.quest.quest_completion_service import QuestCompletionService
 from npc_engine.engines.quest.quest_lifecycle_engine import QuestLifecycleEngine
 from npc_engine.engines.quest.quest_offer_service import QuestOfferService
-from npc_engine.engines.quest.quest_reward_router import QuestRewardRouter
 from npc_engine.engines.quest_generation.event_quest_trigger import EventQuestTrigger
 from npc_engine.engines.quest_generation.need_quest_trigger import NeedQuestTrigger
 from npc_engine.engines.quest_generation.quest_generation_engine import QuestGenerationEngine
 from npc_engine.engines.quest_generation.template_loader import load_templates
 from npc_engine.engines.quest_generation.tick_llm_budget import TickLLMBudget
 from npc_engine.engines.quest_generation.world_state_quest_trigger import WorldStateQuestTrigger
-from npc_engine.graph.repositories.interaction_repository import Neo4jInteractionRepository
 
 
 @lru_cache
@@ -50,10 +48,10 @@ def get_quest_chain_resolver() -> QuestChainResolver:
 
 @lru_cache
 def get_quest_lifecycle_engine() -> QuestLifecycleEngine:
-    """Create singleton quest lifecycle engine with shared type registry and chain resolver.
+    """Create singleton quest lifecycle engine with shared type registry.
 
     Returns:
-        QuestLifecycleEngine wired to the singleton TypeRegistry, QuestChainResolver,
+        QuestLifecycleEngine wired to the singleton TypeRegistry,
         the shared MemoryEngine, and a Neo4jQuestLifecycleRepository.
     """
     from npc_engine.api.dependencies_infra import get_graph_db
@@ -63,7 +61,6 @@ def get_quest_lifecycle_engine() -> QuestLifecycleEngine:
     return QuestLifecycleEngine(
         settings=settings,
         registry=get_type_registry(),
-        chain_resolver=get_quest_chain_resolver(),
         memory_engine=get_memory_engine(),
         quest_repo=Neo4jQuestLifecycleRepository(get_graph_db()),
         clock=get_game_clock(),
@@ -93,18 +90,6 @@ def get_quest_completion_service() -> QuestCompletionService:
 
 
 @lru_cache
-def get_interaction_graph_repo() -> Neo4jInteractionRepository:
-    """Create the interaction graph read adapter (InteractionGraphPort).
-
-    Returns:
-        Neo4jInteractionRepository wrapping the singleton GraphDB.
-    """
-    from npc_engine.api.dependencies_infra import get_graph_db
-
-    return Neo4jInteractionRepository(get_graph_db())
-
-
-@lru_cache
 def get_quest_offer_service() -> QuestOfferService:
     """Create singleton quest offer service with shared type registry and offer repo.
 
@@ -119,25 +104,6 @@ def get_quest_offer_service() -> QuestOfferService:
         settings=settings,
         registry=get_type_registry(),
         quest_offer_repo=Neo4jQuestOfferRepository(get_graph_db()),
-        clock=get_game_clock(),
-    )
-
-
-@lru_cache
-def get_quest_reward_router() -> QuestRewardRouter:
-    """Create singleton quest reward router with shared type registry and reward repo.
-
-    Returns:
-        QuestRewardRouter wired to the singleton TypeRegistry and Neo4jQuestRewardRepository.
-    """
-    from npc_engine.api.dependencies_infra import get_graph_db
-    from npc_engine.graph.repositories.quest_reward_repository import Neo4jQuestRewardRepository
-
-    settings = get_settings()
-    return QuestRewardRouter(
-        settings=settings,
-        registry=get_type_registry(),
-        quest_reward_repo=Neo4jQuestRewardRepository(get_graph_db()),
         clock=get_game_clock(),
     )
 

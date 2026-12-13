@@ -15,8 +15,6 @@ from pydantic import Field
 
 from npc_engine.api.response_models.npc_state import CharacterNode, EventNode, RelationEdge
 from npc_engine.common.intent_models import TriggerType
-
-from npc_engine.config import MAX_CHOICE_ID_CHARS
 from npc_engine.engines.dialogue.dialogue_models import (
     ActionModel,
     ActionType,
@@ -53,16 +51,6 @@ __all__ = [
     "NPCStateResponse",
     "EmotionResponse",
     "ActionReportRequest",
-    "QuestObjectiveBody",
-    "QuestRewardItemBody",
-    "QuestRewardCurrencyBody",
-    "QuestOfferRequest",
-    "QuestAcceptRequest",
-    "QuestObjectiveUpdateRequest",
-    "QuestEvaluateRequest",
-    "QuestRewardApplyRequest",
-    "QuestChooseRequest",
-    "QuestChooseResponse",
     "ConversationIntentResponse",
 ]
 
@@ -96,103 +84,6 @@ class ActionReportRequest(FrozenApiModel):
     currency_amount: int | None = Field(default=None, gt=0)
     currency_reason: str | None = None
     session_scope: str | None = None
-
-
-class QuestObjectiveBody(FrozenApiModel):
-    """One quest objective definition in API payloads.
-
-    Attributes:
-        objective_id: Stable identifier for this objective.
-        target_count: How many times the objective must be satisfied.
-        objective_type: Verification strategy — ``"deliver"`` checks HAS_ITEM.
-        target_id: Graph node ID the verifier checks against.
-    """
-
-    objective_id: str
-    target_count: int = Field(ge=1)
-    objective_type: Literal["deliver", "kill", "visit", "talk"] = "deliver"
-    target_id: str | None = None
-
-
-class QuestRewardItemBody(FrozenApiModel):
-    """One item reward payload in quest API requests."""
-
-    item_id: str
-    quantity: int = Field(default=1, ge=1)
-
-
-class QuestRewardCurrencyBody(FrozenApiModel):
-    """Currency reward payload in quest API requests."""
-
-    amount: int = Field(gt=0)
-
-
-class QuestOfferRequest(FrozenApiModel):
-    """Typed request body for quest offer lifecycle transition."""
-
-    quest_id: str
-    player_id: str
-    title: str
-    objectives: list[QuestObjectiveBody] = Field(min_length=1)
-    item_rewards: list[QuestRewardItemBody] = Field(default_factory=list)
-    currency_reward: QuestRewardCurrencyBody | None = None
-    reward_source_id: str = "system"
-
-
-class QuestAcceptRequest(FrozenApiModel):
-    """Typed request body for quest acceptance transition."""
-
-    quest_id: str
-    player_id: str
-
-
-class QuestObjectiveUpdateRequest(FrozenApiModel):
-    """Typed request body for quest objective progress updates."""
-
-    quest_id: str
-    player_id: str
-    objective_id: str
-    progress_delta: int = 1
-
-
-class QuestEvaluateRequest(FrozenApiModel):
-    """Typed request body for quest completion evaluation."""
-
-    quest_id: str
-    player_id: str
-
-
-class QuestRewardApplyRequest(FrozenApiModel):
-    """Typed request body for quest reward application."""
-
-    quest_id: str
-    player_id: str
-
-
-class QuestChooseRequest(FrozenApiModel):
-    """Request body for POST /quest/{id}/choose — player selects a choice branch.
-
-    Attributes:
-        player_id: Player character ID.
-        choice_id: Identifier of the player's chosen option; capped at MAX_CHOICE_ID_CHARS.
-    """
-
-    player_id: str
-    choice_id: str = Field(max_length=MAX_CHOICE_ID_CHARS)
-
-
-class QuestChooseResponse(FrozenApiModel):
-    """Response payload for a successful choose transition.
-
-    Attributes:
-        quest_id: The source quest the player chose from.
-        player_id: Player character ID.
-        next_quest_id: The successor quest that was offered, or None if no match.
-    """
-
-    quest_id: str
-    player_id: str
-    next_quest_id: str | None
 
 
 class ConversationIntentResponse(FrozenApiModel):
