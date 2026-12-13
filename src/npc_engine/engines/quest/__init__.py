@@ -17,4 +17,15 @@ from npc_engine.engines.quest.quest_definition import (
     parse_quest_definition,
 )
 
-__all__ = ["QuestChoice", "QuestDefinition", "parse_quest_definition"]
+from npc_engine.engines.quest.quest_completion_service import (
+    QuestCompletionResult,
+    QuestCompletionService,
+)
+
+__all__ = [
+    "QuestChoice",
+    "QuestCompletionResult",
+    "QuestCompletionService",
+    "QuestDefinition",
+    "parse_quest_definition",
+]

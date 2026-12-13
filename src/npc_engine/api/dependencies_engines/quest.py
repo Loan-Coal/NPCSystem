@@ -19,6 +19,7 @@ from npc_engine.engines.llm.factory import create_llm_client_for_engine
 from npc_engine.engines.llm_runtime_config import get_config as get_engine_model_config_for
 from npc_engine.engines.quest.quest_chain_offer_adapter import QuestChainOfferAdapter
 from npc_engine.engines.quest.quest_chain_resolver import QuestChainResolver
+from npc_engine.engines.quest.quest_completion_service import QuestCompletionService
 from npc_engine.engines.quest.quest_lifecycle_engine import QuestLifecycleEngine
 from npc_engine.engines.quest.quest_offer_service import QuestOfferService
 from npc_engine.engines.quest.quest_reward_router import QuestRewardRouter
@@ -65,6 +66,28 @@ def get_quest_lifecycle_engine() -> QuestLifecycleEngine:
         chain_resolver=get_quest_chain_resolver(),
         memory_engine=get_memory_engine(),
         quest_repo=Neo4jQuestLifecycleRepository(get_graph_db()),
+        clock=get_game_clock(),
+    )
+
+
+@lru_cache
+def get_quest_completion_service() -> QuestCompletionService:
+    """Create singleton QuestCompletionService (DEC-384).
+
+    Returns:
+        QuestCompletionService wired to the lifecycle and completion repositories,
+        the shared chain resolver, type registry and game clock.
+    """
+    from npc_engine.api.dependencies_infra import get_graph_db
+    from npc_engine.graph.repositories.quest_completion_repository import Neo4jQuestCompletionRepository
+    from npc_engine.graph.repositories.quest_repository import Neo4jQuestLifecycleRepository
+
+    graph_db = get_graph_db()
+    return QuestCompletionService(
+        quest_repo=Neo4jQuestLifecycleRepository(graph_db),
+        completion_repo=Neo4jQuestCompletionRepository(graph_db, get_settings()),
+        chain_resolver=get_quest_chain_resolver(),
+        registry=get_type_registry(),
         clock=get_game_clock(),
     )
 

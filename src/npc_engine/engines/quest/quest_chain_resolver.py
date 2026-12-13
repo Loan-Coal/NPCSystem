@@ -162,3 +162,22 @@ class QuestChainResolver:
             extra={"quest_id": quest_id, "choice_id": choice_id, "next_quest_id": next_quest_id, "player_id": player_id},
         )
         return next_quest_id
+
+    async def offer_next(
+        self,
+        *,
+        quest_id: str,
+        player_id: str,
+        choice_id: str | None,
+    ) -> list[str]:
+        """Offer the complete-edge successors plus the stored choice's successor."""
+        ids: list[str] = await self._chain_repo.get_unlocked_quests(quest_id=quest_id, outcome="complete")
+        if choice_id is not None:
+            chosen = await self._chain_repo.get_choice_unlocked_quest(quest_id=quest_id, choice_id=choice_id)
+            if chosen is not None:
+                ids = [*ids, chosen]
+        offered: list[str] = []
+        for next_quest_id in ids:
+            if await self._offer_service.offer_quest(next_quest_id=next_quest_id, player_id=player_id) is not None:
+                offered.append(next_quest_id)
+        return offered

@@ -257,3 +257,199 @@ async def test_two_calls_at_once_pay_once(
     assert snap["currency_edges"] == 1
     assert snap["player_rewards"] == 1
     assert snap["giver_has_ledger"] is True
+
+
+# --- QuestCompletionService end to end (T45.6b) --------------------------------------------------
+
+import json  # noqa: E402
+
+from npc_engine.api.dependencies import get_type_registry  # noqa: E402
+from npc_engine.engines.quest.models import (  # noqa: E402
+    QuestChoice,
+    QuestObjectiveInput,
+    QuestStateRecord,
+    QuestStatus,
+    QuestTransitionMeta,
+)
+from npc_engine.engines.quest.quest_chain_offer_adapter import QuestChainOfferAdapter  # noqa: E402
+from npc_engine.engines.quest.quest_chain_resolver import QuestChainResolver  # noqa: E402
+from npc_engine.engines.quest.quest_completion_service import QuestCompletionService  # noqa: E402
+from npc_engine.engines.quest.quest_engine_helpers import build_lifecycle_event  # noqa: E402
+from npc_engine.engines.quest.quest_offer_service import QuestOfferService  # noqa: E402
+from npc_engine.graph.repositories.quest_repository import (  # noqa: E402
+    Neo4jQuestChainRepository,
+    Neo4jQuestLifecycleRepository,
+    Neo4jQuestOfferRepository,
+)
+from npc_engine.scheduler.game_clock import GameClock  # noqa: E402
+
+
+def _meta(tag: str) -> QuestTransitionMeta:
+    return QuestTransitionMeta(
+        request_id=f"req-{tag}",
+        actor_id="player",
+        reason="integration test",
+        idempotency_key=f"idem-{tag}",
+        idempotency_request_hash=f"hash-{tag}",
+    )
+
+
+def _branch_definition(title: str) -> str:
+    return json.dumps(
+        {
+            "title": title,
+            "objectives": [{"objective_id": "o1", "target_count": 1, "objective_type": "visit", "target_id": "somewhere"}],
+        }
+    )
+
+
+async def _seed_two_choice_quest(driver: AsyncDriver, ids: _Ids) -> tuple[str, str]:
+    left, right = f"{ids.quest}-left", f"{ids.quest}-right"
+    await _run(
+        driver,
+        """
+        CREATE (a:Quest {id: $quest, status: 'accepted'})
+        CREATE (l:Quest {id: $left, status: 'draft', definition: $left_def})
+        CREATE (r:Quest {id: $right, status: 'draft', definition: $right_def})
+        CREATE (a)-[:UNLOCKS {on_choice_id: 'left'}]->(l)
+        CREATE (a)-[:UNLOCKS {on_choice_id: 'right'}]->(r)
+        CREATE (p:Character {id: $player, currency_balance: 0, is_active: true})
+        CREATE (:Character {id: $giver, currency_balance: 0, is_active: true})
+        CREATE (i:Item {id: $ledger, name: $ledger})
+        CREATE (p)-[:OWNS]->(i)
+        """,
+        quest=ids.quest,
+        left=left,
+        right=right,
+        left_def=_branch_definition("Left branch"),
+        right_def=_branch_definition("Right branch"),
+        player=ids.player,
+        giver=ids.giver,
+        ledger=ids.ledger,
+    )
+    return left, right
+
+
+async def _offered_quest_ids(driver: AsyncDriver, ids: _Ids) -> set[str]:
+    rows = await _run(
+        driver,
+        "MATCH (s:QuestState {player_id: $player}) WHERE s.quest_id <> $quest RETURN s.quest_id AS quest_id",
+        player=ids.player,
+        quest=ids.quest,
+    )
+    return {r["quest_id"] for r in rows}
+
+
+@pytest_asyncio.fixture
+async def completion_service(
+    neo4j_rollback: AsyncDriver,
+) -> AsyncIterator[tuple[QuestCompletionService, Neo4jQuestLifecycleRepository]]:
+    settings = Settings(
+        API_KEY_SECRET="local_dev_secret_change_this_2026",
+        NEO4J_URI=os.environ["NEO4J_URI"],
+        NEO4J_USER=os.environ["NEO4J_USER"],
+        NEO4J_PASSWORD=os.environ["NEO4J_PASSWORD"],
+    )
+    graph_db = GraphDB(settings)
+    try:
+        registry = get_type_registry()
+        clock = GameClock("manual")
+        chain_repo = Neo4jQuestChainRepository(graph_db)
+        offer_service = QuestOfferService(
+            settings=settings,
+            registry=registry,
+            quest_offer_repo=Neo4jQuestOfferRepository(graph_db),
+            clock=clock,
+        )
+        resolver = QuestChainResolver(
+            offer_service=QuestChainOfferAdapter(offer_service=offer_service, chain_repo=chain_repo),
+            chain_repo=chain_repo,
+        )
+        lifecycle_repo = Neo4jQuestLifecycleRepository(graph_db)
+        service = QuestCompletionService(
+            quest_repo=lifecycle_repo,
+            completion_repo=Neo4jQuestCompletionRepository(graph_db, settings),
+            chain_resolver=resolver,
+            registry=registry,
+            clock=clock,
+        )
+        yield service, lifecycle_repo
+    finally:
+        await graph_db.close()
+
+
+async def _accept_two_choice_quest(
+    driver: AsyncDriver, lifecycle_repo: Neo4jQuestLifecycleRepository, ids: _Ids
+) -> None:
+    await _seed_two_choice_quest(driver, ids)
+    state = QuestStateRecord(
+        quest_id=ids.quest,
+        player_id=ids.player,
+        title="Fork in the road",
+        status=QuestStatus.ACCEPTED,
+        objectives=[
+            QuestObjectiveInput(objective_id="o-del", target_count=1, objective_type="deliver", target_id=ids.ledger)
+        ],
+        objective_progress={"o-del": 1},
+        item_rewards=[],
+        choices=[QuestChoice(choice_id="left"), QuestChoice(choice_id="right")],
+        deliver_to_id=ids.giver,
+        accepted_at_tick=0,
+    )
+    event = build_lifecycle_event(
+        registry=get_type_registry(),
+        quest_id=ids.quest,
+        player_id=ids.player,
+        event_type="quest_accepted",
+        summary="accepted",
+        meta=_meta(f"accept-{ids.quest}"),
+        tick_id=0,
+    )
+    await lifecycle_repo.persist_state_and_event(
+        quest_id=ids.quest,
+        player_id=ids.player,
+        state_payload=state.model_dump(mode="python"),
+        event_node=event,
+    )
+
+
+async def test_two_choice_quest_offers_only_the_chosen_branch(
+    neo4j_rollback: AsyncDriver,
+    completion_service: tuple[QuestCompletionService, Neo4jQuestLifecycleRepository],
+) -> None:
+    service, lifecycle_repo = completion_service
+    ids = _Ids()
+    await _accept_two_choice_quest(neo4j_rollback, lifecycle_repo, ids)
+
+    result = await service.complete(
+        quest_id=ids.quest, player_id=ids.player, choice_id="left", meta=_meta(f"complete-{ids.quest}")
+    )
+
+    assert result.state.status == QuestStatus.COMPLETED
+    assert result.state.chosen_choice_id == "left"
+    assert result.next_quest_ids == [f"{ids.quest}-left"]
+    assert await _offered_quest_ids(neo4j_rollback, ids) == {f"{ids.quest}-left"}
+
+
+async def test_repeat_complete_offers_again_without_paying_or_switching_branch(
+    neo4j_rollback: AsyncDriver,
+    completion_service: tuple[QuestCompletionService, Neo4jQuestLifecycleRepository],
+) -> None:
+    service, lifecycle_repo = completion_service
+    ids = _Ids()
+    await _accept_two_choice_quest(neo4j_rollback, lifecycle_repo, ids)
+    await service.complete(quest_id=ids.quest, player_id=ids.player, choice_id="left", meta=_meta(f"c1-{ids.quest}"))
+    await _run(neo4j_rollback, "MATCH (s:QuestState {id: $id}) DETACH DELETE s", id=f"{ids.quest}-left:{ids.player}")
+
+    again = await service.complete(
+        quest_id=ids.quest, player_id=ids.player, choice_id="left", meta=_meta(f"c2-{ids.quest}")
+    )
+    assert again.next_quest_ids == [f"{ids.quest}-left"]
+    assert await _offered_quest_ids(neo4j_rollback, ids) == {f"{ids.quest}-left"}
+
+    with pytest.raises(QuestTransitionError) as exc:
+        await service.complete(
+            quest_id=ids.quest, player_id=ids.player, choice_id="right", meta=_meta(f"c3-{ids.quest}")
+        )
+    assert exc.value.code == "QUEST_CHOICE_FINAL"
+    assert await _offered_quest_ids(neo4j_rollback, ids) == {f"{ids.quest}-left"}
