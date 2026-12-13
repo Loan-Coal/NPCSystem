@@ -43,6 +43,13 @@ ORDER BY toInteger(i.value) DESC
 LIMIT $k
 """
 
+CYPHER_LIST_INVENTORY = """
+MATCH (c:Character {id: $character_id})
+OPTIONAL MATCH (c)-[:OWNS]->(i:Item)
+WITH collect(i) AS items
+RETURN [i IN items | {id: i.id, name: i.name, type: i.type, rarity: i.rarity, value: toInteger(i.value)}] AS items
+"""
+
 CYPHER_GET_ITEM_BY_ID = """
 MATCH (i:Item {id: $item_id})
 RETURN i.id AS id,
@@ -126,6 +133,15 @@ async def get_items_for_character(
         list[dict[str, Any]],
         [dict(record) async for record in result],
     )
+
+
+async def list_inventory(session: AsyncSession, *, character_id: str) -> list[dict[str, Any]] | None:
+    """Every item a character owns, or None when the character does not exist."""
+    result = await session.run(CYPHER_LIST_INVENTORY, character_id=character_id)
+    record = await result.single()
+    if record is None:
+        return None
+    return cast(list[dict[str, Any]], record["items"])
 
 
 async def get_item_by_id(

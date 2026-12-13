@@ -13,7 +13,7 @@ from typing import Any
 
 from npc_engine.graph.economy.currency_writer import transfer_currency_atomic
 from npc_engine.graph.infra.db import GraphDB
-from npc_engine.graph.economy.item_queries import get_item_by_id
+from npc_engine.graph.economy.item_queries import get_item_by_id, list_inventory
 from npc_engine.graph.economy.item_writer import transfer_item_atomic
 from npc_engine.graph.economy.pricing_queries import PriceContext, get_price_context
 from npc_engine.graph.repositories.repository_base import Neo4jRepositoryBase
@@ -34,6 +34,11 @@ class Neo4jEconomyRepository(Neo4jRepositoryBase):
         """Open a session and return the stored item's properties, or None."""
         async with self._session() as session:
             return await get_item_by_id(session, item_id=item_id)
+
+    async def list_inventory(self, *, character_id: str) -> list[dict[str, Any]] | None:
+        """Open a session and return every item the character owns, or None when it does not exist."""
+        async with self._session() as session:
+            return await list_inventory(session, character_id=character_id)
 
     async def get_price_context(self, *, seller_id: str, buyer_id: str, world_id: str) -> PriceContext:
         """Open a session and return the circumstances that change an item's value."""

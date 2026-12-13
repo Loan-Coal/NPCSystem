@@ -58,6 +58,7 @@ def test_create_app_registers_game_engine_routes_under_v1(monkeypatch, tmp_path:
     assert "/v1/graph/nodes/{node_type}" in paths
     assert "/v1/npc/{npc_id}/emotion" in paths
     assert "/v1/clock/advance" in paths
+    assert "/v1/npc/{npc_id}/trade/{player_id}" in paths
 
 
 def test_admin_app_registers_admin_routes_under_v1_admin(monkeypatch, tmp_path: Path) -> None:

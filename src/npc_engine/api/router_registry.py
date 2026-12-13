@@ -23,6 +23,7 @@ from npc_engine.api.routes.dialogue import (
     dialogue_ws_router,
     npc_state_router,
 )
+from npc_engine.api.routes.economy import trade_offers_router
 from npc_engine.api.routes.faction_politics import (
     pledges_router,
 )
@@ -72,6 +73,7 @@ def _register_public_routers(app: FastAPI, settings: Settings) -> None:
     app.include_router(relationship_router, prefix=settings.API_V1_PREFIX)
     app.include_router(player_model_router, prefix=settings.API_V1_PREFIX)
     app.include_router(action_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(trade_offers_router, prefix=settings.API_V1_PREFIX)
 
 
 def _register_admin_routers(app: FastAPI, settings: Settings) -> None:

@@ -981,6 +981,35 @@
         "title": "OkEnvelope[RelationshipResponse]",
         "type": "object"
       },
+      "OkEnvelope_TradeOfferLists_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TradeOfferLists"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[TradeOfferLists]",
+        "type": "object"
+      },
       "OkEnvelope_ValidationResult_": {
         "properties": {
           "data": {
@@ -1610,6 +1639,70 @@
           "tokens"
         ],
         "title": "TierSpend",
+        "type": "object"
+      },
+      "TradeOffer": {
+        "description": "One priced item as the game sees it.",
+        "properties": {
+          "bargaining": {
+            "title": "Bargaining",
+            "type": "boolean"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "opening_price": {
+            "title": "Opening Price",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "name",
+          "type",
+          "opening_price",
+          "price",
+          "bargaining"
+        ],
+        "title": "TradeOffer",
+        "type": "object"
+      },
+      "TradeOfferLists": {
+        "description": "What an NPC sells to a player and what it would buy from them.",
+        "properties": {
+          "for_sale": {
+            "items": {
+              "$ref": "#/components/schemas/TradeOffer"
+            },
+            "title": "For Sale",
+            "type": "array"
+          },
+          "would_buy": {
+            "items": {
+              "$ref": "#/components/schemas/TradeOffer"
+            },
+            "title": "Would Buy",
+            "type": "array"
+          }
+        },
+        "required": [
+          "for_sale",
+          "would_buy"
+        ],
+        "title": "TradeOfferLists",
         "type": "object"
       },
       "ValidateRequest": {
@@ -2743,6 +2836,55 @@
         "tags": [
           "relationship"
         ]
+      }
+    },
+    "/v1/npc/{npc_id}/trade/{player_id}": {
+      "get": {
+        "description": "List what the NPC sells to the player and would buy from them, at the price buy and sell accept now.\n\nArgs:\n    npc_id: The trading NPC.\n    player_id: The player trading with it.\n    offers: Injected TradeOffers.\n\nReturns:\n    OkEnvelope holding for_sale and would_buy; 404 when the NPC or player does not exist.",
+        "operationId": "get_trade_v1_npc__npc_id__trade__player_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "npc_id",
+            "required": true,
+            "schema": {
+              "title": "Npc Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_TradeOfferLists_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Trade"
       }
     },
     "/v1/player/{player_id}/quests": {

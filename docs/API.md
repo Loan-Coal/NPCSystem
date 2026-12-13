@@ -201,6 +201,10 @@ curl -X POST http://localhost:8000/v1/action \
   -d '{"player_id": "player-1", "npc_id": "npc-alice", "action_type": "help", "intensity": 1.0}'
 ```
 
+### `GET /v1/npc/{npc_id}/trade/{player_id}`
+
+What an NPC sells and would buy, at the price `POST /v1/action` accepts now. Returns `for_sale` and `would_buy`; each entry has `item_id`, `name`, `type`, `opening_price`, `price` and `bargaining`. `price` is the least for `buy` and the most for `sell`, an open bargain included. The bargaining limit is never returned. 404 for an unknown NPC or player.
+
 ## Interaction
 
 | Method | Path | Purpose |
