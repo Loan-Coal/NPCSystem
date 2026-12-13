@@ -3,7 +3,8 @@ Layer: graph
 Purpose: Integration tests for the buy, sell and give_item actions against a real Neo4j:
          all three types, a buyer short of money, an item the giver does not own,
          an item with no price, a price below the game's, a bargained price, and the same action id twice.
-Does NOT: test HTTP routing or ActionService idempotency storage.
+         The repeated action id goes through ActionService, which owns deduplication.
+Does NOT: test HTTP routing.
 
 Dependencies injected: eval-stack Neo4j via NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD.
 """
@@ -20,17 +21,27 @@ from neo4j import AsyncDriver, AsyncGraphDatabase
 from pathlib import Path
 
 from npc_engine.config import Settings
-from npc_engine.engines.action.models import BalancePair, BuyAction, GiveItemAction, SellAction
+from npc_engine.engines.action.action_service import ActionService
+from npc_engine.engines.action.models import (
+    ActionRequest,
+    BalancePair,
+    BuyAction,
+    GiveItemAction,
+    SellAction,
+)
 from npc_engine.engines.action.trade_handlers import TradeHandlers
 from npc_engine.engines.economy.pricing_engine import PricingEngine
 from npc_engine.engines.economy.pricing_rules_loader import load_pricing_rules
+from npc_engine.engines.idempotency.service import IdempotencyService
 from npc_engine.engines.interaction.negotiation_store import NegotiationSession, NegotiationStore
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.repositories.economy_repository import Neo4jEconomyRepository
+from npc_engine.graph.repositories.idempotency_repository import Neo4jIdempotencyRepository
 from npc_engine.graph.repositories.player_trade_repository import Neo4jPlayerTradeRepository
 from npc_engine.utils.errors import (
     CurrencyInsufficientFundsError,
     ItemTransferValidationError,
+    NodeNotFoundError,
 )
 
 
@@ -47,17 +58,21 @@ _RULES_PATH = (
 )
 
 
-def _handlers(store: NegotiationStore | None = None) -> TradeHandlers:
+def _settings() -> Settings:
     creds = _creds()
     if creds is None:
         pytest.skip("NEO4J_URI/NEO4J_USER/NEO4J_PASSWORD required for integration tests")
     uri, user, password = creds
-    settings = Settings(
+    return Settings(
         API_KEY_SECRET="local_dev_secret_change_this_2026",
         NEO4J_URI=uri,
         NEO4J_USER=user,
         NEO4J_PASSWORD=password,
     )
+
+
+def _handlers(store: NegotiationStore | None = None) -> TradeHandlers:
+    settings = _settings()
     graph_db = GraphDB(settings)
     return TradeHandlers(
         repository=Neo4jPlayerTradeRepository(graph_db=graph_db, settings=settings),
@@ -65,6 +80,17 @@ def _handlers(store: NegotiationStore | None = None) -> TradeHandlers:
         economy=Neo4jEconomyRepository(graph_db),
         pricing_engine=PricingEngine(load_pricing_rules(_RULES_PATH)),
         world_id=f"no-such-world-{uuid4().hex[:8]}",
+    )
+
+
+def _action_service() -> ActionService:
+    """Build ActionService as the app does: Neo4j idempotency records around the real buy handler."""
+    settings = _settings()
+    return ActionService(
+        idempotency=IdempotencyService(
+            settings=settings, store=Neo4jIdempotencyRepository(graph_db=GraphDB(settings))
+        ),
+        handlers={"buy": _handlers().buy},
     )
 
 
@@ -226,15 +252,14 @@ async def test_giver_not_owning_item_raises_and_moves_nothing(world, kind: str) 
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_unknown_item_raises_node_not_found(world) -> None:
-    """An item id with no Item node has no price: NOT_FOR_SALE, and no money moves."""
+    """An item id with no Item node raises NodeNotFoundError, and no money moves."""
     drv, ids = world
 
-    with pytest.raises(ItemTransferValidationError) as exc_info:
+    with pytest.raises(NodeNotFoundError):
         await _handlers().buy(
             uuid4(), ids["player"], BuyAction(npc_id=ids["npc"], item_id="no-such-item", price=30)
         )
 
-    assert exc_info.value.code == "NOT_FOR_SALE"
     assert await _balance(drv, ids["player"]) == 100
     assert await _balance(drv, ids["npc"]) == 100
 
@@ -242,16 +267,21 @@ async def test_unknown_item_raises_node_not_found(world) -> None:
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_same_action_id_twice_moves_once(world) -> None:
-    """Replaying a buy with the same action id leaves one transfer: money and item move once."""
+    """Sending the same buy twice returns the first result again: money and item move once."""
     drv, ids = world
     await _give_ownership(drv, ids["npc"], ids["item"])
-    handlers = _handlers()
+    service = _action_service()
     action_id: UUID = uuid4()
-    action = BuyAction(npc_id=ids["npc"], item_id=ids["item"], price=30)
+    request = ActionRequest(
+        action_id=action_id,
+        player_id=ids["player"],
+        action=BuyAction(npc_id=ids["npc"], item_id=ids["item"], price=30),
+    )
 
-    await handlers.buy(action_id, ids["player"], action)
-    await handlers.buy(action_id, ids["player"], action)
+    first = await service.execute(request)
+    second = await service.execute(request)
 
+    assert second == first
     assert await _balance(drv, ids["player"]) == 70
     assert await _balance(drv, ids["npc"]) == 130
     assert await _owners(drv, ids["item"]) == {ids["player"]}

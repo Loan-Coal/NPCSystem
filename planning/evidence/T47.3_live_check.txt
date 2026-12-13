@@ -1,0 +1,14 @@
+# T47.3 live check: bargaining and selling integration tests
+# Date: 2026-12-13
+# Stack: bash scripts/eval_stack_at.sh HEAD --reset  -> EVAL_STACK_SHA=acbbc528
+#        make eval-stack-seed                         -> created=301 skipped=0 (left seeded)
+# Command (NEO4J_USER/NEO4J_PASSWORD from .env, set for this one command):
+NEO4J_URI=bolt://localhost:7688 py -3.14 -m pytest tests/integration/test_action_trade_integration.py -q -rs
+# Sha: acbbc528
+# Result:
+16 passed in 76.33s (0:01:16)
+
+# No product bug; nothing under src/ changed. Two tests were wrong and were corrected:
+# - test_same_action_id_twice_moves_once: deduplication belongs to ActionService, so the
+#   test now sends the repeated action id through it (acbbc528, owner approved).
+# - test_unknown_item: expects NodeNotFoundError, as the handler raises (137b039c).
