@@ -187,6 +187,7 @@ class ActionService:
             raise ActionRejectedError(
                 code=exc.code,
                 detail=f"quest transition error for player '{player_id}' on {ids}",
+                details=exc.unmet_objective_ids,
             ) from exc
 
 

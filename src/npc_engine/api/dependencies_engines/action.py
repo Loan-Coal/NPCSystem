@@ -1,7 +1,7 @@
 """
 Layer: api
 Purpose: Singleton factory for ActionService; wired with the shared idempotency service.
-         Handlers are registered by T45.7b–T45.11; this file provides the empty map stub.
+         All nine action handlers are registered here.
 Does NOT: define action handlers — those live in engines/action/action_service.py.
 """
 
@@ -16,6 +16,11 @@ from npc_engine.engines.action.action_service import ActionService
 from npc_engine.config import get_settings
 from npc_engine.engines.action.models import ActionHandlerMap
 from npc_engine.engines.action.move_handler import MoveHandler
+from npc_engine.api.dependencies_engines.quest import (
+    get_quest_completion_service,
+    get_quest_lifecycle_engine,
+)
+from npc_engine.engines.action.quest_handlers import QuestHandlers
 from npc_engine.engines.action.report_event_handler import ReportEventHandler
 from npc_engine.engines.action.standing_handlers import (
     ChangeRelationshipHandler,
@@ -33,11 +38,8 @@ from npc_engine.services.moderation import build_input_check
 def get_action_service() -> ActionService:
     """Return the singleton ActionService wired to the shared idempotency service.
 
-    Handlers are populated by later tasks (T45.7b–T45.11). The empty map is valid
-    at construction; EngineWiringError is raised at dispatch time for missing types.
-
     Returns:
-        ActionService with an empty handler map ready for handler registration.
+        ActionService with a handler for each of the nine action types.
     """
     from npc_engine.api.dependencies import get_negotiation_store  # cycle: dependencies imports this package
 
@@ -59,6 +61,11 @@ def get_action_service() -> ActionService:
         registry=get_type_registry(),
         moderation=build_input_check(get_settings().CONTENT_RATING),
     )
+    quest = QuestHandlers(
+        repository=repository,
+        lifecycle=get_quest_lifecycle_engine(),
+        completion=get_quest_completion_service(),
+    )
     handlers: ActionHandlerMap = {
         "move": move.handle,
         "buy": trade.buy,
@@ -67,6 +74,8 @@ def get_action_service() -> ActionService:
         "change_relationship": relationship.handle,
         "change_reputation": reputation.handle,
         "report_event": report.handle,
+        "accept_quest": quest.accept,
+        "complete_quest": quest.complete,
     }
     return ActionService(
         idempotency=get_idempotency_service(),

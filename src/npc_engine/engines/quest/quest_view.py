@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
-from npc_engine.engines.quest.models import QuestObjectiveInput, QuestStatus
+from npc_engine.engines.quest.models import QuestObjectiveInput, QuestStateRecord, QuestStatus
 
 
 class QuestView(BaseModel):
@@ -33,3 +33,16 @@ class QuestView(BaseModel):
     currency_reward: int | None = None
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+def quest_view_from_state(state: QuestStateRecord) -> QuestView:
+    """Project a persisted quest state into a QuestView."""
+    return QuestView(
+        quest_id=state.quest_id,
+        title=state.title,
+        status=state.status,
+        objectives=state.objectives,
+        choice_ids=[c.choice_id for c in state.choices],
+        chosen_choice_id=state.chosen_choice_id,
+        currency_reward=state.currency_reward.amount if state.currency_reward else None,
+    )

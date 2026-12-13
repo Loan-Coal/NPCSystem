@@ -115,6 +115,19 @@ class Neo4jPlayerActionRepository(Neo4jRepositoryBase):
                 tick_id=tick_id,
             )
 
+    async def check_player(self, *, player_id: str) -> None:
+        """Require an active player.
+
+        Raises:
+            NodeNotFoundError: the player does not exist.
+        """
+        async with self._session() as session:
+            tx = await session.begin_transaction()
+            try:
+                await require_participants(tx, player_id=player_id)
+            finally:
+                await tx.close()
+
     async def change_reputation(self, *, player_id: str, faction_id: str, delta: int) -> int:
         """Adjust the player's faction standing within +-100 and return the new value.
 
