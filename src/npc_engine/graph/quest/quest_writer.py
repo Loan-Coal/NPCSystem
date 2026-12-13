@@ -45,6 +45,30 @@ LIMIT 1
 """
 
 
+CYPHER_LIST_PLAYER_QUEST_STATES = """
+MATCH (q:QuestState {player_id: $player_id})
+RETURN q.quest_id AS quest_id,
+       q.player_id AS player_id,
+       q.reward_source_id AS reward_source_id,
+       q.title AS title,
+       q.status AS status,
+       coalesce(q.objectives_json, '[]') AS objectives_json,
+       coalesce(q.objective_progress_json, '{}') AS objective_progress_json,
+       coalesce(q.item_rewards_json, '[]') AS item_rewards_json,
+       q.currency_reward_json AS currency_reward_json,
+       coalesce(q.rewards_applied, false) AS rewards_applied,
+       coalesce(q.choices_json, '[]') AS choices_json,
+       q.chosen_choice_id AS chosen_choice_id,
+       q.deliver_to_id AS deliver_to_id,
+       q.accepted_at_tick AS accepted_at_tick
+
+
+
+ORDER BY q.updated_at DESC, q.quest_id ASC
+LIMIT $limit
+"""
+
+
 CYPHER_MERGE_QUEST_STATE = """
 MERGE (q:QuestState {id: $id})
 ON CREATE SET q.created_at = datetime()
@@ -216,6 +240,14 @@ async def get_quest_state(*, session: QuestGraphRunner, quest_id: str, player_id
         return None
 
     return _record_to_state_payload(record)
+
+
+async def list_player_quest_states(
+    *, session: QuestGraphRunner, player_id: str, limit: int
+) -> list[dict[str, Any]]:
+    """Read a player's quest states, newest updated_at first, then quest id."""
+    result = await session.run(CYPHER_LIST_PLAYER_QUEST_STATES, player_id=player_id, limit=limit)
+    return [_record_to_state_payload(record) async for record in result]
 
 
 async def create_quest_state_if_absent(

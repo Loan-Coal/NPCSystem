@@ -26,6 +26,7 @@ from npc_engine.graph.quest.quest_node_service import get_quest
 from npc_engine.graph.quest.quest_writer import (
     create_quest_state_if_absent,
     get_quest_state,
+    list_player_quest_states,
     update_quest_node_status,
     upsert_quest_state,
 )
@@ -50,6 +51,13 @@ class Neo4jQuestLifecycleRepository(Neo4jRepositoryBase):
         """Return the persisted QuestState dict[str, Any] or None if absent."""
         async with self._session() as session:
             return await get_quest_state(session=session, quest_id=quest_id, player_id=player_id)
+
+    async def list_player_quest_states(
+        self, *, player_id: str, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        """Return the player's QuestState dicts, newest updated_at first, then quest id."""
+        async with self._session() as session:
+            return await list_player_quest_states(session=session, player_id=player_id, limit=limit)
 
     async def persist_state_and_event(
         self,

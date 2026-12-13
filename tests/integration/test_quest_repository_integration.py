@@ -1021,3 +1021,69 @@ async def test_quest_chain_get_quest_state_returns_seeded_state_and_none_when_ab
     finally:
         await _delete_ids(graph_db, [f"{quest_id}:{player_id}"])
         await graph_db.close()
+
+
+async def _set_updated_at(graph_db: GraphDB, quest_id: str, player_id: str, iso: str) -> None:
+    """Pin a QuestState's updated_at to a known datetime."""
+    await _exec(
+        graph_db,
+        "MATCH (s:QuestState {id: $id}) SET s.updated_at = datetime($iso)",
+        id=f"{quest_id}:{player_id}",
+        iso=iso,
+    )
+
+
+@pytest.mark.asyncio
+async def test_quest_lifecycle_list_player_quest_states_scopes_to_player_and_orders() -> None:
+    """Two states of one player come back newest-first; another player's state is absent."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    suffix = uuid4().hex[:8]
+    q_old, q_new, q_other = f"q-old-{suffix}", f"q-new-{suffix}", f"q-other-{suffix}"
+    player_id, other_player = f"p-{suffix}", f"p-other-{suffix}"
+    ids = [f"{q_old}:{player_id}", f"{q_new}:{player_id}", f"{q_other}:{other_player}"]
+    try:
+        assert await repo.list_player_quest_states(player_id=player_id, limit=100) == []
+        await _seed_quest_state(graph_db, q_old, player_id, status="accepted")
+        await _seed_quest_state(graph_db, q_new, player_id, status="completed")
+        await _seed_quest_state(graph_db, q_other, other_player, status="offered")
+        await _set_updated_at(graph_db, q_old, player_id, "2026-01-01T00:00:00Z")
+        await _set_updated_at(graph_db, q_new, player_id, "2026-02-01T00:00:00Z")
+        await _set_updated_at(graph_db, q_other, other_player, "2026-03-01T00:00:00Z")
+
+        states = await repo.list_player_quest_states(player_id=player_id, limit=100)
+        assert [(s["quest_id"], s["status"]) for s in states] == [
+            (q_new, "completed"),
+            (q_old, "accepted"),
+        ]
+        assert all(s["player_id"] == player_id for s in states)
+
+        others = await repo.list_player_quest_states(player_id=other_player, limit=100)
+        assert [s["quest_id"] for s in others] == [q_other]
+    finally:
+        await _delete_ids(graph_db, ids)
+        await graph_db.close()
+
+
+@pytest.mark.asyncio
+async def test_quest_lifecycle_list_player_quest_states_ties_break_by_quest_id_and_limit() -> None:
+    """Equal updated_at orders by quest id ascending; limit truncates the list."""
+    graph_db = _make_graph_db()
+    repo = Neo4jQuestLifecycleRepository(graph_db)
+    suffix = uuid4().hex[:8]
+    q_a, q_b = f"q-a-{suffix}", f"q-b-{suffix}"
+    player_id = f"p-{suffix}"
+    ids = [f"{q_a}:{player_id}", f"{q_b}:{player_id}"]
+    try:
+        await _seed_quest_state(graph_db, q_b, player_id, status="offered")
+        await _seed_quest_state(graph_db, q_a, player_id, status="offered")
+        await _set_updated_at(graph_db, q_a, player_id, "2026-01-01T00:00:00Z")
+        await _set_updated_at(graph_db, q_b, player_id, "2026-01-01T00:00:00Z")
+
+        states = await repo.list_player_quest_states(player_id=player_id, limit=100)
+        assert [s["quest_id"] for s in states] == [q_a, q_b]
+        limited = await repo.list_player_quest_states(player_id=player_id, limit=1)
+        assert [s["quest_id"] for s in limited] == [q_a]
+    finally:
+        await _delete_ids(graph_db, ids)
+        await graph_db.close()

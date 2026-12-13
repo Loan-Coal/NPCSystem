@@ -1132,6 +1132,39 @@
         "title": "OkEnvelope[list[ConversationIntentResponse]]",
         "type": "object"
       },
+      "OkEnvelope_list_QuestView__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/QuestView"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta"
+          },
+          "success": {
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "OkEnvelope[list[QuestView]]",
+        "type": "object"
+      },
       "OkEnvelope_list_ReputationRow__": {
         "properties": {
           "data": {
@@ -1344,6 +1377,48 @@
         "title": "QuestObjectiveBody",
         "type": "object"
       },
+      "QuestObjectiveInput": {
+        "description": "One quest objective definition with target completion count and graph verification data.\n\nAttributes:\n    objective_id: Stable identifier for this objective.\n    target_count: How many times the objective must be satisfied.\n    objective_type: Verification strategy \u2014 ``\"deliver\"`` checks HAS_ITEM;\n        others are stubs reserved for future phases.\n    target_id: Graph node ID the verifier checks against (e.g. item node ID).",
+        "properties": {
+          "objective_id": {
+            "title": "Objective Id",
+            "type": "string"
+          },
+          "objective_type": {
+            "default": "deliver",
+            "enum": [
+              "deliver",
+              "kill",
+              "visit",
+              "talk"
+            ],
+            "title": "Objective Type",
+            "type": "string"
+          },
+          "target_count": {
+            "minimum": 1.0,
+            "title": "Target Count",
+            "type": "integer"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          }
+        },
+        "required": [
+          "objective_id",
+          "target_count"
+        ],
+        "title": "QuestObjectiveInput",
+        "type": "object"
+      },
       "QuestOfferRequest": {
         "description": "Typed request body for quest offer lifecycle transition.",
         "properties": {
@@ -1432,6 +1507,82 @@
           "item_id"
         ],
         "title": "QuestRewardItemBody",
+        "type": "object"
+      },
+      "QuestStatus": {
+        "description": "Valid lifecycle states for a quest.\n\nInherits from ``str`` so Pydantic v2 serialises the value without a\ncustom validator, and Neo4j receives a plain string via ``.value``.\n\nMembers:\n    DRAFT: Quest generated but not yet offered to any player.\n    OFFERED: Quest presented to a specific player, awaiting acceptance.\n    ACCEPTED: Player accepted the quest; objectives not yet started.\n    IN_PROGRESS: At least one objective has been updated.\n    COMPLETED: All objectives met; rewards pending or applied.\n    FAILED: Quest ended without completion (slice-2 adds transition logic).\n    EXPIRED: Quest timed out before player could complete it (slice-2).",
+        "enum": [
+          "draft",
+          "offered",
+          "accepted",
+          "in_progress",
+          "completed",
+          "failed",
+          "expired"
+        ],
+        "title": "QuestStatus",
+        "type": "string"
+      },
+      "QuestView": {
+        "additionalProperties": false,
+        "description": "Snapshot of a quest's state returned as part of an ActionResult.\n\nAttributes:\n    quest_id: Stable quest identifier.\n    title: Human-readable quest title.\n    status: Current lifecycle status.\n    objectives: Ordered list of objectives.\n    choice_ids: Available branch-choice identifiers (empty when no branching).\n    chosen_choice_id: The choice the player has already committed to, if any.\n    currency_reward: Reward amount in the world's default currency, if applicable.",
+        "properties": {
+          "choice_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Choice Ids",
+            "type": "array"
+          },
+          "chosen_choice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Choice Id"
+          },
+          "currency_reward": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Reward"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/QuestObjectiveInput"
+            },
+            "title": "Objectives",
+            "type": "array"
+          },
+          "quest_id": {
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/QuestStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "title",
+          "status",
+          "objectives"
+        ],
+        "title": "QuestView",
         "type": "object"
       },
       "RelationDeltas": {
@@ -2804,6 +2955,46 @@
         "tags": [
           "relationship"
         ]
+      }
+    },
+    "/v1/player/{player_id}/quests": {
+      "get": {
+        "description": "Return every quest state of the player as QuestViews, newest first.",
+        "operationId": "list_player_quests_v1_player__player_id__quests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkEnvelope_list_QuestView__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Player Quests"
       }
     },
     "/v1/quest/offer": {
