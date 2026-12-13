@@ -74,7 +74,8 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T49.2 | The judge answers the seven questions, after proving it is not broken | yes | O23 |  |
 | T49.3 | A judge is certified per question, by a fixed rule | yes | T49.1, T49.2 |  |
 | T49.4a | Census of the old judge machinery | yes | T49.1 | done |
-| T49.4b | Delete `evals/judging/` | no | T49.4a | Not ready since 2026-12-12 (owner): about 40 files outside evals/judging still import it, and this spec may touch only evals/judging. Ticket 26 (TICKETS.md) lists them and needs its own spec first; then add that spec to depends_on and set ready: true. |
+| T49.4b | Delete `evals/judging/` | yes | T49.4a, T49.4c, O17 | owner approved 2026-12-13. Waits for O17: the old judge goes only once the new one is certified. |
+| T49.4c | Move what the evals still need out of `evals/judging/` | yes | T49.4a | owner approved 2026-12-13. Runs early: the census test it deletes fails when any listed file shifts by a line, or when any file gains the word "judging". |
 | T49.5 | One command scores a model on a split | yes | T49.3, T48.6 |  |
 | T49.6 | Each ladder is scored on flips and holds | yes | T49.5, T50.2 |  |
 | T50.1 | The engine has a short prompt for a trained model | yes | T48.4 |  |
