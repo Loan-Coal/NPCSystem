@@ -1,0 +1,10 @@
+T45.15 live check of the action and quest work
+sha: 4e2ddfb6 (stack rebuilt with: bash scripts/eval_stack_at.sh HEAD --reset; then make eval-stack-seed; /health reports 4e2ddfb6)
+command: NEO4J_URI=bolt://localhost:7688 (+ .env Neo4j credentials) py -3.14 -m pytest tests/integration/test_action_move_integration.py tests/integration/test_action_quest_integration.py tests/integration/test_action_report_event_integration.py tests/integration/test_action_standing_integration.py tests/integration/test_action_trade_integration.py tests/integration/test_generated_quest_definition.py tests/integration/test_quest_completion_integration.py tests/integration/test_quest_objective_integration.py tests/integration/test_quest_repository_integration.py tests/integration/test_seeded_quest_fork.py -q -rs
+result (none skipped, none failed), pytest summary line:
+95 passed in 333.01s (0:05:33)
+
+Test fix (test was wrong, not the product): test_quest_lifecycle_get_quest_state_returns_seeded_state
+expected dict lacked accepted_at_tick, choices, chosen_choice_id, deliver_to_id; added them
+(None, [], None, None for an unaccepted seeded state). No file under src/ changed.
+Stack left seeded.

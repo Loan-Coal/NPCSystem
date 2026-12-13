@@ -231,6 +231,10 @@ async def test_quest_lifecycle_get_quest_state_returns_seeded_state() -> None:
             "item_rewards": [{"item_id": "sword", "quantity": 3}],
             "currency_reward": {"amount": 40},
             "rewards_applied": True,
+            "accepted_at_tick": None,
+            "choices": [],
+            "chosen_choice_id": None,
+            "deliver_to_id": None,
         }
         other = await repo.get_quest_state(quest_id=quest_id, player_id=other_player)
         assert other is not None
