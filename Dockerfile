@@ -18,10 +18,15 @@ RUN mkdir -p src/npc_engine && touch src/npc_engine/__init__.py
 # Layer 3: install all dependencies (CPU torch resolved via uv.lock for Linux — DEC-345).
 RUN uv sync --frozen --no-cache
 
-# Layer 4: overwrite stub with real source code (invalidated on code changes; layer 3 stays cached).
+# Layer 4: the default embedding model (88 MB). Startup loads it before /health answers, so a container
+# that downloads it boots as fast as Hugging Face happens to be. Must match Settings.EMBEDDING_MODEL.
+ARG EMBEDDING_MODEL=all-MiniLM-L6-v2
+RUN .venv/bin/python -c "import sys; from sentence_transformers import SentenceTransformer; SentenceTransformer(sys.argv[1], device='cpu')" "$EMBEDDING_MODEL"
+
+# Layer 5: overwrite stub with real source code (invalidated on code changes; layers 3 and 4 stay cached).
 COPY --chown=npcengine:npcengine src/ ./src/
 
-# Layer 5: remaining runtime files (prompts, config yamls, .env, etc.)
+# Layer 6: remaining runtime files (prompts, config yamls, .env, etc.)
 COPY --chown=npcengine:npcengine . .
 
 # Put the synced venv on PATH so CMD and HEALTHCHECK find installed packages.
