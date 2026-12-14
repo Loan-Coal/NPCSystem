@@ -6,7 +6,7 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | id | title | ready | deps | notes |
 |---|---|---|---|---|
 | M7 | Showcase M7: The trained voice | yes | O22a | showcase task: the owner sets ready. Its depends_on chain is the milestone; the sign-off is separate. Scenes and judge: owner 2026-12-09 (T49.5 bench, validation split). |
-| M7.signoff | Sign off M7: The trained voice | no | M7 | owner sign-off; nothing depends on it, so the loop never waits for it. owner run: read docs/milestones/M7.md, try it by hand, and add a "Signed off" line (date, what worked, defects). |
+| M7.signoff | Sign off M7: The trained voice | no | M7 | owner sign-off; nothing depends on it, so no night waits for it. owner run: read docs/milestones/M7.md, try it by hand, and add a "Signed off" line (date, what worked, defects). |
 | O17 | Certify the judge | no | T49.3, O23 | roadmap O17. Real use of T49.5, T50.4 and T51.4 needs the certificate. owner run: label batches 1 and 2 (about 200 labels), freeze the questions as `llm_lab/prompts/questions_v1.yaml`, then `python -m llm_lab certify gemma4:31b`. |
 | O18 | Write and freeze the validation and test sets | no | O17, T50.4, T48.6 | roadmap O18 owner run: in a session, Opus writes the validation and test sets in their own worlds (test first). Run `python -m llm_lab.training filter` (T50.4), `validate` and `check-split`, sample 20 of each by hand, and commit. Write the three commands' output and your sample notes to `planning/evidence/O18_sets.txt`. |
 | O19 | Baselines: bench three base models | no | O18, T49.5, T49.6, T50.3 | roadmap O19, owner decision 2026-12-09: the six baseline benches only. Choosing the base moves into O20. owner run: bench `qwen3.5:4b`, `granite4.2:3b` and `ministral-3:3b` with `--prompt long` and `--prompt short` on validation (`python -m llm_lab.bench MODEL --split validation --prompt long\|short`). Copy the six summary lines to `planning/evidence/O19_baselines.txt`. |
@@ -14,7 +14,7 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | O21 | On-policy DPO and the locked test | no | O20, T50.6 | roadmap O21. Only a locked test run (T49.5) writes test_log.csv. owner run: bench the best SFT model on the train split, `export-pairs`, DPO, then bench validation. Keep DPO only if the pass rate rises and the `refuse`+`hint` share grows by at most 5 points. Then run `python -m llm_lab.bench MODEL --split test --locked` once. Record the decision in `planning/evidence/O21_dpo.txt`. |
 | O22a | Switch dialogue to the trained model | no | O21, O24 | roadmap O22, first half (owner split 2026-12-09). The long prompt stays until T51.6, so both voices can still be shown (M7). owner run: switch `src/npc_engine/engines/dialogue/llm_config.yaml` to the trained model with `prompt.variant: short`, run the demo-world check, commit, and write the model name, its digest and the check's result to `planning/evidence/O22a_switch.txt`. |
 | O22b | Tag engine-v2.0.0 | no | T51.6 | roadmap O22, last part (owner split 2026-12-09). The end of the M7 chain. owner run: tag `engine-v2.0.0` on the commit after T51.6, push the tag, then write the output of `git rev-parse engine-v2.0.0` to `planning/evidence/engine-v2.0.0_tag.txt` and commit it. |
-| O23 | Merge llm/labels-v2 into v2 | no |  | roadmap carry-forward note: merge llm/labels-v2 into v2 before T49 starts. T48.5 and T49.2 depend on it. owner run: with the loop stopped: merge `llm/labels-v2` into `v2` (3 commits: label batches 1 to 3, `llm_lab/label_batch.py`, replay with thinking off), run `make check-fast`, and push the loop's base branch. done |
+| O23 | Merge llm/labels-v2 into v2 | no |  | roadmap carry-forward note: merge llm/labels-v2 into v2 before T49 starts. T48.5 and T49.2 depend on it. owner run: with no Orchestrator night running: merge `llm/labels-v2` into `v2` (3 commits: label batches 1 to 3, `llm_lab/label_batch.py`, replay with thinking off), run `make check-fast`, and push `v2`. done |
 | O24 | Release engine-v0.2.0 | no | T46.7, T47 | the one place the 0.2.0 tag happens (T46.7 does not tag). unity:G0.4 depends on this (M4). owner run: move `main` to the release commit (DEC-389), tag `engine-v0.2.0`, push the tag, then write the output of `git rev-parse engine-v0.2.0` and the commit subject to `planning/evidence/engine-v0.2.0_tag.txt` and commit it. |
 | T39.6 | Shared integration-test helpers: one Neo4j skip fixture, a registered `integration` mark | no |  | done stub: kept because open tasks depend on it (T45.2, T45.3, T45.7b, T46.5) done |
 | T41.6 | One moderation module | no |  | done stub: kept because open tasks depend on it (T45.9) done |
@@ -57,7 +57,7 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T46.3 | Remove dead routes and engines from the other docs | yes | T46.1 |  |
 | T46.4 | The quest fork works over HTTP | yes | T45.14b |  |
 | T46.5 | The second-session memory scenario is a collected test | yes | T43.3b, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T46.5-3` (also `loop/T46.5`): read it and reuse what holds done |
-| T46.6 | Live proof that the release works | yes | T43, T44, T45, T46.5, T47.4, T47.5, T47.6 |  |
+| T46.6 | Live proof that the release works | yes | T43, T44, T45, T46.5, T47.4, T47.5, T47.6 | owner decision 2026-12-14: step 6 measures server time. The 3.7 s seen on 2026-12-13 held about 2 s of `localhost` trying ::1 first on Windows; the server part was about 1.6 s (median of 10 restarts). |
 | T46.7 | Contracts are current, and the changelog has 0.2.0 | yes | T46.2, T46.3, T46.4, T46.6, T47.3, T47.4, T47.5, T47.6 |  |
 | T47.1 | Bargaining works when the player buys | yes | T45.10 | done |
 | T47.2 | The player can sell to an NPC, and bargain | yes | T47.1 |  |
@@ -67,7 +67,7 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T47.6 | The player starts at a location, so NPCs can speak first | yes | T45.7b, T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. The move route the ticket asked for is the `move` action (T45.7b, merged). unity:G4.5 needs this. |
 | T48.1 | Facts carry `share_at` and `topic` | yes | T47, T46 |  |
 | T48.2 | One filter withholds what the player has not earned | yes | T48.1 |  |
-| T48.3 | The prompt turns `withheld` into a hint, and Mira's secret is seeded | yes | T48.2 |  |
+| T48.3 | The prompt turns `withheld` into a hint, and Mira's secret is seeded | yes | T48.2 | owner 2026-12-14: the integration test seeds its own data and runs on the eval stack (bolt 7688, credentials from `.env`; in bash, export NEO4J_URI first). A skip is a failure. |
 | T48.4 | The dialogue context format is frozen | yes | T48.3, T48.5 |  |
 | T48.5 | Every training example records its split and source | yes | O23 | done |
 | T48.6 | The split is assigned before writing, and checked | yes | T48.5 | done |
