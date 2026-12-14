@@ -16,6 +16,44 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+Adds `POST /v1/action`, quests with machine-checked goals, and removes the old quest routes.
+
+**What it does.** NPCs remember a player, change how they feel about them, and pass on news, which can get distorted on the way.
+The engine keeps this in a Neo4j graph and writes dialogue with a local LLM (`qwen2.5:7b` through Ollama).
+
+**Routes a game uses** (exact fields: `contracts/openapi.json`)
+- `POST /v1/dialogue` and `WS /v1/ws/dialogue`: talk to an NPC. `GET /v1/dialogue/pending`: NPCs that want to talk to the player.
+- `POST /v1/action`: the one way a game changes the world. Nine types: `move`, `buy`, `sell`, `give_item`, `change_relationship`,
+  `change_reputation`, `report_event`, `accept_quest`, `complete_quest`. `GET /v1/player/{player_id}/quests`: the player's quests.
+- `GET /v1/npc/{npc_id}/emotion`, `.../relationship/{other_id}` and `.../trade/{player_id}`: mood, standing and what it sells.
+- `POST /v1/clock/advance` and `GET /v1/clock/state`: move and read game time. Gossip and routines run when time advances.
+- `GET /v1/graph/nodes/{node_type}`: read the world. `GET /health` and `GET /readiness`: no key needed.
+
+**Responses.** Every successful `/v1` response is `{"success": true, "data": ...}`.
+
+**When the LLM fails.** HTTP 503, or a WS `error` frame, with the code `llm_unavailable`, `llm_timeout`, `llm_invalid_output` or
+`llm_output_blocked`. The turn is not saved, so the game can send it again.
+
+**Retrying an action.** Send a client-made UUID as `action_id`. The same id and body returns the stored result; the same id with a
+different body is 409. A 5xx is not stored, so retry with the same id.
+
+**Changed since 0.1.0**
+- `POST /v1/action` works. A quest carries its own completion checks, and `complete_quest` pays the reward once.
+- The amulet quest forks between Aldric and Lira, and the choice is final.
+- An NPC keeps its own account of an event plus each version it was told; gossip no longer overwrites what a witness saw.
+- The dialogue context cache is gone, and graph reads are warmed at startup.
+- Removed: `POST /v1/quest/offer` and `POST /v1/quest/{quest_id}/choose`. Use `accept_quest` and `complete_quest`.
+
+**Known limits**
+- If Neo4j fails just after a reply, part of that turn can be saved.
+- If the engine dies between the graph commit and storing an action result, retrying `change_relationship` or `change_reputation`
+  applies it twice.
+- If Neo4j restarts while the engine runs, the next reply is about 7 seconds slower.
+- 12 seeded side quests have no checks and cannot be accepted through `/v1/action`. Existing worlds need a reset to get the amulet fork.
+- An NPC can tell a stranger a memory that its secret should hide (ISSUE-510).
+
 ## [0.1.0] - 2026-12-08
 
 The first tagged release (`engine-v0.1.0`), made so that the Unity game can start on its engine work.

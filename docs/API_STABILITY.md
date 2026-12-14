@@ -53,9 +53,7 @@ widening a response breaks it while widening a request does not.
 ## Deprecation window
 
 **This part is process, not a gate — nothing in `make check` enforces it.** It is written
-down so the decision is not re-litigated per change. It applies from `engine-v0.1.0` on, with one
-exception: `POST /v1/quest/offer` and `POST /v1/quest/{quest_id}/choose` are deprecated in 0.1.0 and
-removed in 0.2.0, without the 30 days (DEC-389). `POST /v1/action` is not usable before 0.2.0.
+down so the decision is not re-litigated per change. It applies from `engine-v0.1.0` on.
 
 
 1. Mark the operation or field `deprecated` and say what replaces it.
