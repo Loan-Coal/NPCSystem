@@ -30,7 +30,7 @@ endif
         check-ledger-ids \
         type-ratchet-update type-evals type-evals-update type-demo type-demo-update check-harness \
         test-cov-evals test-integration test-integration-fresh check-integration-baseline check-integration-baseline-update \
-        openapi harness-status check-readme-paths check-label-adequacy \
+        openapi harness-status check-readme-paths check-api-doc generate-api-doc check-label-adequacy \
         eval eval-report eval-anti-hallucination eval-e2e eval-generate eval-judge eval-score eval-calibrate eval-retrieval eval-supply-report eval-compare eval-deterministic-verdicts eval-replay-criteria eval-sequence eval-harness check-dead-keywords measure-reset-fidelity scenarios scenario-edge scenario-demo demo-video eval-llm eval-llm-demo eval-combined hedge-probe seed-probe seed-api smoke \
         demo-seed demo-run demo-run-live demo-village demo-tavern test-demo dashboard \
         demo-snapshot demo-restore eval-world-reset restore-with-app-stopped \
@@ -75,6 +75,14 @@ harness-status:
 # `make check` -- same coverage, no new gate (R4.6).
 check-readme-paths:
 	$(PYTHON) scripts/gates/check_readme_paths.py
+
+# check-api-doc / generate-api-doc: compare or rewrite the generated route tables in docs/API.md (T46.1).
+# Not a `make check` prerequisite; tests/unit/scripts/test_check_api_doc.py runs the comparison.
+check-api-doc:
+	$(PYTHON) scripts/gates/check_api_doc.py
+
+generate-api-doc:
+	$(PYTHON) scripts/gates/check_api_doc.py --update
 
 # check-label-adequacy: per-scorer report — do this labels file's human verdicts clear the
 # count floor a kappa estimate needs (DEC-260)? Deliberately NOT added to `make check`, same

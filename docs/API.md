@@ -104,6 +104,78 @@ reusing it with a different payload is a conflict. See the [error table](#error-
 http://localhost:8000
 ```
 
+## Routes
+
+### Public API
+
+<!-- routes:public start -->
+| Method | Path | Summary |
+|---|---|---|
+| GET | `/health` | Return process liveness and the running build identifier. |
+| GET | `/readiness` | Return readiness including LLM backend reachability. |
+| GET | `/setup/config` | Return the persisted wizard config, or 404 if not yet written. |
+| POST | `/setup/config` | Persist the wizard config and echo it back. |
+| POST | `/setup/validate` | Validate LLM inference path A or B and return a typed result. |
+| POST | `/v1/action` | Dispatch a player action through the idempotent ActionService. |
+| POST | `/v1/clock/advance` | Advance clock and trigger due engine ticks. |
+| GET | `/v1/clock/state` | Return current clock snapshot with per-engine status. |
+| POST | `/v1/dialogue` | Run one dialogue turn and return final structured response. |
+| GET | `/v1/dialogue/pending` | Fetch and consume pending NPC-initiated dialogue intents for a player. |
+| GET | `/v1/graph/characters/{character_id}/reputation` | List all faction reputation edges for a character. |
+| GET | `/v1/graph/edges/{edge_type}` | Return a paginated list of edges for a given type with optional src/dst filters. |
+| POST | `/v1/graph/edges/{edge_type}` | Upsert an edge between two existing nodes using the registry-driven schema. |
+| GET | `/v1/graph/edges/{edge_type}/{src_id}/{dst_id}` | Return one edge by type, source, and destination ids. |
+| PATCH | `/v1/graph/nodes/world_state/{node_id}` | Patch world-state fields and shock NPCs at any newly-active severe event location. |
+| GET | `/v1/graph/nodes/{node_type}` | Return a paginated list of nodes for a given type with extension warnings. |
+| POST | `/v1/graph/nodes/{node_type}` | Upsert a node by type using the registry-driven schema. |
+| GET | `/v1/graph/nodes/{node_type}/{node_id}` | Return one node by type and id with extension warnings. |
+| PATCH | `/v1/graph/nodes/{node_type}/{node_id}` | Patch specific fields on an existing node by type and id. |
+| GET | `/v1/npc/{npc_id}/emotion` | Return current in-memory emotion snapshot for NPC. |
+| GET | `/v1/npc/{npc_id}/player-model/{player_id}` | Return the NPC's model of the player (perceived trust + intent). |
+| GET | `/v1/npc/{npc_id}/relationship/{other_id}` | Return the derived standing and raw scalars for the directed relation npc_id → other_id. |
+| GET | `/v1/npc/{npc_id}/trade/{player_id}` | List what the NPC sells to the player and would buy from them, at the price buy and sell accept now. |
+| GET | `/v1/player/{player_id}/quests` | Return every quest state of the player as QuestViews, newest first. |
+| WS | `/v1/ws/dialogue` | Stream token chunks for a dialogue request payload. |
+<!-- routes:public end -->
+
+### Admin API
+
+<!-- routes:admin start -->
+| Method | Path | Summary |
+|---|---|---|
+| POST | `/v1/admin/batch/event_tick` | Execute one explicit event tick, optionally forcing a named pool template. |
+| POST | `/v1/admin/batch/gossip_tick` | Execute one explicit gossip tick. |
+| GET | `/v1/admin/beliefs/{character_id}` | List beliefs for a character ordered by confidence descending. |
+| POST | `/v1/admin/beliefs/{character_id}` | Seed a new belief on a character. |
+| POST | `/v1/admin/characters/{character_id}/reputation/{faction_id}/adjust` | Apply a delta to a character's reputation with a faction (clamped to [-100, 100]). |
+| POST | `/v1/admin/goals/{character_id}` | Seed a new goal on a character. |
+| POST | `/v1/admin/gossip/correct` | Mark one NPC's belief in a fabricated event as corrected. |
+| POST | `/v1/admin/gossip/spread` | Inject a player-planted lie into a target NPC's KNOWS_ABOUT graph. |
+| GET | `/v1/admin/gossip/trace/{event_id}` | Return the ordered NPC chain that holds a KNOWS_ABOUT edge to event_id. |
+| POST | `/v1/admin/locations/{child_id}/part_of` | Create or update a PART_OF containment edge from child to parent. |
+| POST | `/v1/admin/memories/consolidate/{npc_id}` | Consolidate recent dialogue turns into a memory via the MemoryConsolidationEngine. |
+| POST | `/v1/admin/memories/{character_id}` | Create a Memory node and link it to a character. |
+| GET | `/v1/admin/pledges/characters/{character_id}` | List pledges where character is the pledger. |
+| POST | `/v1/admin/pledges/characters/{character_id}` | Create a new PLEDGE edge from a character to another. |
+| GET | `/v1/admin/quests/drafts` | List all quest nodes with status='draft'. |
+| POST | `/v1/admin/quests/generate` | Generate a quest for a given NPC quest giver. |
+| GET | `/v1/admin/quests/{quest_id}` | Retrieve a quest node by ID. |
+| POST | `/v1/admin/quests/{quest_id}/offer` | Transition a draft quest to offered status. |
+| POST | `/v1/admin/secrets/{character_id}` | Create a secret and link it to a character. |
+| GET | `/v1/admin/system/config` | Return a curated, read-only view of cadence and cost settings. |
+| GET | `/v1/admin/system/engines` | Return per-engine last-run tick, last error, and error count. |
+| GET | `/v1/admin/system/events` | Return the most recent Event nodes ordered by tick descending. |
+| GET | `/v1/admin/system/metrics` | Return an immutable snapshot of in-process request and engine metrics. |
+| GET | `/v1/graph/edges/{edge_type}` | Return a paginated list of edges for a given type with optional src/dst filters. |
+| POST | `/v1/graph/edges/{edge_type}` | Upsert an edge between two existing nodes using the registry-driven schema. |
+| GET | `/v1/graph/edges/{edge_type}/{src_id}/{dst_id}` | Return one edge by type, source, and destination ids. |
+| PATCH | `/v1/graph/nodes/world_state/{node_id}` | Patch world-state fields and shock NPCs at any newly-active severe event location. |
+| GET | `/v1/graph/nodes/{node_type}` | Return a paginated list of nodes for a given type with extension warnings. |
+| POST | `/v1/graph/nodes/{node_type}` | Upsert a node by type using the registry-driven schema. |
+| GET | `/v1/graph/nodes/{node_type}/{node_id}` | Return one node by type and id with extension warnings. |
+| PATCH | `/v1/graph/nodes/{node_type}/{node_id}` | Patch specific fields on an existing node by type and id. |
+<!-- routes:admin end -->
+
 ---
 
 ## Health & readiness *(no auth)*
