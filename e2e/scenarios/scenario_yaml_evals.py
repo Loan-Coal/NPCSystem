@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://127.0.0.1:8081") + "/v1/admin"
 
 import httpx
 import pytest

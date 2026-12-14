@@ -62,13 +62,13 @@ class FirstRunFlow:
 
     def __init__(
         self,
-        api_base: str = "http://localhost:11434",
+        api_base: str = "http://127.0.0.1:11434",
         progress_callback: Callable[[str], None] | None = None,
     ) -> None:
         """Initialise the flow.
 
         Args:
-            api_base: Ollama server URL. Defaults to the localhost standard.
+            api_base: Ollama server URL. Defaults to the local standard port.
             progress_callback: Optional callable receiving human-readable progress
                 strings during model pull.
         """

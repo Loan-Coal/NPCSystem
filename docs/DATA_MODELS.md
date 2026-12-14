@@ -184,7 +184,7 @@ Constraints and indexes:
 | Setting | Type | Default | Description |
 |---|---|---|---|
 | `REDIS_ENABLED` | bool | `false` | Enables optional Redis runtime connection |
-| `REDIS_URL` | string | `redis://localhost:6379/0` | Redis endpoint for non-idempotency caches |
+| `REDIS_URL` | string | `redis://127.0.0.1:6379/0` | Redis endpoint for non-idempotency caches |
 | `REDIS_CONNECT_TIMEOUT_SECONDS` | float > 0 | `1.0` | Connect timeout for startup ping |
 
 Runtime behavior: startup attempts Redis connect only when enabled and degrades gracefully

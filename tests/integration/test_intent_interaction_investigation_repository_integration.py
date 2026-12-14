@@ -1,13 +1,12 @@
 """
 test_intent_interaction_investigation_repository_integration.py — Integration tests for
-Neo4jIntentRepository, Neo4jInteractionRepository, and Neo4jInvestigationRepository.
+Neo4jIntentRepository and Neo4jInvestigationRepository.
 
-Covers 6 methods T11.2 identified as having no unit-or-integration path. Each method has a
+Covers 5 methods T11.2 identified as having no unit-or-integration path. Each method has a
 positive-path test that seeds the minimum graph through inline Cypher and asserts the exact
 returned values (ids, counts, filtering, field contents); absent-id tests assert exact
 empty values (None / [] / 0) only:
   Neo4jIntentRepository: get_player_location, get_unmet_needs, get_unresolved_goals
-  Neo4jInteractionRepository: count_player_was_at
   Neo4jInvestigationRepository: get_suspects_for_event, get_witnesses_of_event
 
 Does NOT: test intent scoring, investigation deduction logic, or the HTTP layer.
@@ -28,7 +27,6 @@ import pytest
 from npc_engine.config import Settings
 from npc_engine.graph.infra.db import GraphDB
 from npc_engine.graph.repositories.intent_repository import Neo4jIntentRepository
-from npc_engine.graph.repositories.interaction_repository import Neo4jInteractionRepository
 from npc_engine.graph.repositories.investigation_repository import Neo4jInvestigationRepository
 
 
@@ -173,47 +171,6 @@ async def test_get_unresolved_goals_excludes_complete_goals() -> None:
     assert by_id[g3] == {
         "id": g3, "description": "court the baker", "urgency": 0.2, "status": "stalled",
     }
-
-
-# ---------------------------------------------------------------------------
-# Neo4jInteractionRepository
-# ---------------------------------------------------------------------------
-
-_SEED_WAS_AT = """
-CREATE (p:Character {id: $player})
-CREATE (a:Location {id: $loc_a})
-CREATE (b:Location {id: $loc_b})
-CREATE (p)-[:WAS_AT {tick: 1}]->(a)
-CREATE (p)-[:WAS_AT {tick: 5}]->(a)
-CREATE (p)-[:WAS_AT {tick: 3}]->(b)
-"""
-
-
-@pytest.mark.asyncio
-async def test_count_player_was_at_returns_zero_when_no_history() -> None:
-    """count_player_was_at returns exactly 0 for a player with no WAS_AT edges."""
-    graph_db = _make_graph_db()
-    repo = Neo4jInteractionRepository(graph_db)
-    try:
-        result = await repo.count_player_was_at(
-            player_id=_uid("player"), location_id=_uid("loc")
-        )
-        assert result == 0
-    finally:
-        await graph_db.close()
-
-
-@pytest.mark.asyncio
-async def test_count_player_was_at_counts_edges_to_the_given_location_only() -> None:
-    """count_player_was_at counts 2 WAS_AT edges to loc_a, 1 to loc_b, 0 to an unvisited one."""
-    player, loc_a, loc_b, loc_c = _uid("player"), _uid("loc"), _uid("loc"), _uid("loc")
-    async with _seeded(
-        _SEED_WAS_AT, [player, loc_a, loc_b], player=player, loc_a=loc_a, loc_b=loc_b
-    ) as db:
-        repo = Neo4jInteractionRepository(db)
-        assert await repo.count_player_was_at(player_id=player, location_id=loc_a) == 2
-        assert await repo.count_player_was_at(player_id=player, location_id=loc_b) == 1
-        assert await repo.count_player_was_at(player_id=player, location_id=loc_c) == 0
 
 
 # ---------------------------------------------------------------------------

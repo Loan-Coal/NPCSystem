@@ -30,7 +30,7 @@ class PiperAdapter:
         """Initialise the adapter with Piper endpoint configuration.
 
         Args:
-            base_url: Root URL of the Piper HTTP server (e.g. "http://localhost:5000").
+            base_url: Root URL of the Piper HTTP server (e.g. "http://127.0.0.1:5000").
             timeout_seconds: Per-request timeout in seconds.
         """
         self._base_url = base_url.rstrip("/")

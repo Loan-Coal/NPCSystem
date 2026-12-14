@@ -24,7 +24,7 @@ from sequences.sequence_runner import SequenceResult, run_sequence
 from world_map import PROMOTED_SCENARIO_IDS
 
 _DEFAULT_K: int = 3
-_DEFAULT_BASE_URL: str = "http://localhost:8000"
+_DEFAULT_BASE_URL: str = "http://127.0.0.1:8000"
 
 
 # ---------------------------------------------------------------------------

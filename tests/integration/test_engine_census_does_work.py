@@ -46,9 +46,9 @@ from neo4j import AsyncGraphDatabase
 
 _LOGGER = logging.getLogger(__name__)
 
-_EVAL_BASE_URL: str = os.getenv("EVAL_BASE_URL", "http://localhost:8001")
-_EVAL_ADMIN_URL: str = os.getenv("EVAL_ADMIN_URL", "http://localhost:8091")
-_EVAL_NEO4J_URI: str = os.getenv("EVAL_NEO4J_URI", "bolt://localhost:7688")
+_EVAL_BASE_URL: str = os.getenv("EVAL_BASE_URL", "http://127.0.0.1:8001")
+_EVAL_ADMIN_URL: str = os.getenv("EVAL_ADMIN_URL", "http://127.0.0.1:8091")
+_EVAL_NEO4J_URI: str = os.getenv("EVAL_NEO4J_URI", "bolt://127.0.0.1:7688")
 _EVAL_NEO4J_USER: str = os.getenv("NEO4J_USER", "neo4j")
 _EVAL_NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "password")
 _EVAL_WORLD_ID: str = os.getenv("EVAL_WORLD_ID", "world")

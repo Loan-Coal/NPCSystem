@@ -20,9 +20,9 @@ from datetime import datetime, timezone
 
 import httpx
 
-_BASE = os.getenv("NPC_BASE_URL", "http://localhost:8000")
+_BASE = os.getenv("NPC_BASE_URL", "http://127.0.0.1:8000")
 _KEY = os.getenv("NPC_API_KEY", "local_dev_secret_change_this_2026")
-_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://127.0.0.1:8081") + "/v1/admin"
 _GRAPH = "/v1/graph"
 
 _CHAR_ID = f"e2e_secret_char_{uuid.uuid4().hex[:8]}"

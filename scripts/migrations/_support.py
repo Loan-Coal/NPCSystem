@@ -40,7 +40,7 @@ from npc_engine.graph.infra.migration_state_writer import (  # noqa: E402
     record_migration,
 )
 
-DEFAULT_URI = "bolt://localhost:7687"
+DEFAULT_URI = "bolt://127.0.0.1:7687"
 DEFAULT_USER = "neo4j"
 
 _CYPHER_DROP_CONSTRAINT = "DROP CONSTRAINT {name} IF EXISTS"

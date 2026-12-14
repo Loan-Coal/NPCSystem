@@ -63,7 +63,7 @@ _DELTA_KEYS: tuple[str, ...] = ("trust", "fear", "affection")
 _NOT_NPC_SOURCES: frozenset[object] = frozenset({None, "", "player", REMEMBER_PLAYER_ID})
 _EDGE_PAGE: int = 200  # the API's MAX_LIMIT
 
-DEFAULT_BASE_URL: str = "http://localhost:8001"
+DEFAULT_BASE_URL: str = "http://127.0.0.1:8001"
 HEALTH_TIMEOUT_S: float = 5.0
 DEMO_TIMEOUT_S: float = 1800.0
 VERDICTS_PATH: str = "evals/pillar_verdicts.jsonl"

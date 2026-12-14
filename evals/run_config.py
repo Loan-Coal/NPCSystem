@@ -57,7 +57,7 @@ _VERSION_KEY = "version"
 
 _DEFAULT_RETRIEVAL_PROFILE = "default"
 _ENGINE_BASE_URL_ENV = "EVAL_BASE_URL"
-_DEFAULT_ENGINE_BASE_URL = "http://localhost:8000"
+_DEFAULT_ENGINE_BASE_URL = "http://127.0.0.1:8000"
 _EVAL_PROMPTS_DIR = _REPO_ROOT / "prompts" / "eval"
 _MATCHERS_FILE = _REPO_ROOT / "evals" / "matchers.py"
 _DIALOGUE_PROMPTS_DIR = _REPO_ROOT / "src" / "npc_engine" / "prompts"

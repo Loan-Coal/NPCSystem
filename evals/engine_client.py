@@ -14,7 +14,7 @@ import os
 
 import httpx
 
-_DEFAULT_BASE_URL: str = "http://localhost:8000"
+_DEFAULT_BASE_URL: str = "http://127.0.0.1:8000"
 _DEFAULT_API_KEY_ENV: str = "API_KEY_SECRET"
 _DEFAULT_API_KEY_FALLBACK: str = "eval-key-change-me"
 

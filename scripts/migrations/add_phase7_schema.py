@@ -67,7 +67,7 @@ async def run_migration(dry_run: bool = False) -> None:
         print("ERROR: neo4j package not installed. Run: pip install neo4j")
         sys.exit(1)
 
-    uri = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+    uri = os.getenv("NEO4J_URI", "bolt://127.0.0.1:7687")
     user = os.getenv("NEO4J_USER", "neo4j")
     password = os.getenv("NEO4J_PASSWORD", "")
 

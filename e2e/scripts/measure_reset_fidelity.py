@@ -54,7 +54,7 @@ from reset_snapshot import (  # noqa: E402
 JSON_ARTIFACT = _REPO_ROOT / "evals" / "reset_fidelity.json"
 MARKDOWN_ARTIFACT = _REPO_ROOT / "docs" / "RESET_FIDELITY.md"
 
-DEFAULT_BASE_URL = "http://localhost:8000"
+DEFAULT_BASE_URL = "http://127.0.0.1:8000"
 DEFAULT_RESET_REPEATS = 5
 _TIMEOUT_S = 120.0
 _MUTATION_NPC = "mira_innkeeper"

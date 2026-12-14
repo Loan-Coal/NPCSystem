@@ -18,6 +18,10 @@ from neo4j.exceptions import ServiceUnavailable, SessionExpired
 from npc_engine.config import Settings
 from npc_engine.utils.errors import GraphUnavailableError
 
+# A pooled connection idle for longer than this is tested before it is reused. A Neo4j restart kills every pooled
+# connection and takes longer than this, so without the test the first request after it fails with 503.
+IDLE_CHECK_SECONDS: float = 5.0
+
 
 class GraphDB:
     """Neo4j driver holder for app lifecycle management."""
@@ -39,6 +43,7 @@ class GraphDB:
             self._driver = AsyncGraphDatabase.driver(
                 self._settings.NEO4J_URI,
                 auth=(self._settings.NEO4J_USER, self._settings.NEO4J_PASSWORD),
+                liveness_check_timeout=IDLE_CHECK_SECONDS,
             )
 
     @property

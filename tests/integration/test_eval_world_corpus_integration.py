@@ -53,7 +53,7 @@ REQUIRE_FROZEN_ENV = "REQUIRE_FROZEN_CORPUS"
 # turns that skip into a failure for its own gate. Neither can pass vacuously.
 REQUIRE_TICKING_ENV = "REQUIRE_TICKING_CORPUS"
 
-DEFAULT_BASE_URL = "http://localhost:8000"
+DEFAULT_BASE_URL = "http://127.0.0.1:8000"
 FROZEN_OBSERVE_TICKS = 2
 
 _CYPHER_LABEL_CENSUS = "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS count"

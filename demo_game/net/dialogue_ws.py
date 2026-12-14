@@ -54,7 +54,7 @@ def dialogue_ws_worker(
     - ``("error", exc: Exception)`` — connection or protocol failure.
 
     Args:
-        ws_url: WebSocket base URL, e.g. ``ws://localhost:8000``.
+        ws_url: WebSocket base URL, e.g. ``ws://127.0.0.1:8000``.
         api_key: Bearer token for authentication (sent in the Upgrade header).
         payload: Dialogue request body dict (player_id, npc_id, player_message, …).
         result_q: Queue to push typed event tuples onto.

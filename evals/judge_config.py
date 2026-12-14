@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 DEFAULT_JUDGE_MODEL = "gemma4:31b"
-DEFAULT_JUDGE_URL = "http://localhost:11434"
+DEFAULT_JUDGE_URL = "http://127.0.0.1:11434"
 DEFAULT_JUDGE_TIMEOUT_S = 30.0
 DEFAULT_JUDGE_TEMPERATURE = 0.0
 

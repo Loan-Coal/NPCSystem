@@ -6,7 +6,7 @@ Assumption: the stack is already running (docker compose up, or make run).
 
 Usage:
     python e2e/scripts/gateway_smoke.py
-    python e2e/scripts/gateway_smoke.py --base-url http://localhost:8000 --api-key mysecret
+    python e2e/scripts/gateway_smoke.py --base-url http://127.0.0.1:8000 --api-key mysecret
     make smoke
 """
 
@@ -177,7 +177,7 @@ def _check_npc_emotion_route_exists(base: str, key: str, result: _Result) -> Non
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="NPC Engine gateway smoke test")
-    parser.add_argument("--base-url", default="http://localhost:8000", help="Base URL of running stack")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="Base URL of running stack")
     parser.add_argument("--admin-url", default=None, help="Admin API base URL (default: same as --base-url)")
     parser.add_argument("--api-key", default="local_dev_secret_change_this_2026", help="API key secret")
     args = parser.parse_args()

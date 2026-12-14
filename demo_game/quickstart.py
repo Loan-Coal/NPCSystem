@@ -173,7 +173,7 @@ def chat_repl(ws_base_url: str, api_key: str, npc_id: str) -> None:
     npc_response, emotion, and relation_deltas. Exits on EOF.
 
     Args:
-        ws_base_url: WebSocket base URL, e.g. ``ws://localhost:8000``.
+        ws_base_url: WebSocket base URL, e.g. ``ws://127.0.0.1:8000``.
         api_key: Bearer token for authentication.
         npc_id: Target NPC identifier.
     """
@@ -209,7 +209,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--npc", default=None, help="NPC id for chat REPL mode")
     args = parser.parse_args([] if argv is None else argv)
 
-    base_url = os.environ.get("NPC_BASE_URL", "http://localhost:8000")
+    base_url = os.environ.get("NPC_BASE_URL", "http://127.0.0.1:8000")
     api_key = os.environ.get("NPC_API_KEY", "")
 
     if args.npc:

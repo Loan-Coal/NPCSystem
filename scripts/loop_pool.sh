@@ -335,7 +335,7 @@ rerun_failed_tests() {
 
 # The eval stack's Neo4j: the Makefile's EVAL_NEO4J_URI default (a unit test pins them equal).
 # The graph integration step below never reads the dev or the release stack's address.
-T1_EVAL_NEO4J_URI="${T1_EVAL_NEO4J_URI:-bolt://localhost:7688}"
+T1_EVAL_NEO4J_URI="${T1_EVAL_NEO4J_URI:-bolt://127.0.0.1:7688}"
 GRAPH_TESTS_PY="$REPO_ROOT/scripts/graph_integration_tests.py"
 
 graph_tests_for_landing() {

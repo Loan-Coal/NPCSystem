@@ -45,5 +45,5 @@ else
   (cd "$tmp" && BUILD_SHA="$sha" docker compose -p npcsystem-eval "${compose_files[@]}" up -d --build)
 fi
 
-"$py" e2e/scripts/boot_check.py --base-url http://localhost:8001 --expect-sha "$sha"
+"$py" e2e/scripts/boot_check.py --base-url http://127.0.0.1:8001 --expect-sha "$sha"
 echo "EVAL_STACK_SHA=$sha"

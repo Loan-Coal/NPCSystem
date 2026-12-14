@@ -78,7 +78,7 @@ def _fetch_node_ids(
 
     Args:
         client: HTTP client satisfying HttpClient protocol.
-        base_url: Engine base URL (e.g. ``"http://localhost:8000"``).
+        base_url: Engine base URL (e.g. ``"http://127.0.0.1:8000"``).
         node_type: Graph node type label (e.g. ``"Character"``).
         page_size: Maximum items per page; also the termination threshold.
     Returns:

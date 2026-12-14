@@ -90,9 +90,9 @@ class TestNeo4jManagerUrls:
         )
         assert mgr.get_bolt_url() == "bolt://myhost:7687"
 
-    def test_default_constants_are_localhost(self) -> None:
-        assert "localhost" in NEO4J_HTTP_URL
-        assert "localhost" in NEO4J_BOLT_URL
+    def test_default_constants_use_ipv4_loopback(self) -> None:
+        assert "//127.0.0.1:" in NEO4J_HTTP_URL
+        assert "//127.0.0.1:" in NEO4J_BOLT_URL
 
     def test_neo4j_startup_error_is_distinct_from_not_installed(self) -> None:
         err = Neo4jStartupError("timeout")

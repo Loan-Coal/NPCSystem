@@ -22,11 +22,11 @@ class EngineClientBase:
     canonical error-raise helper used by every sub-domain mixin.
 
     Args:
-        base_url: Engine base URL, e.g. http://localhost:8000.
+        base_url: Engine base URL, e.g. http://127.0.0.1:8000.
         api_key: Bearer token for authentication.
         dialogue_timeout: Timeout for LLM-backed calls (seconds).
         graph_timeout: Timeout for graph/clock read calls (seconds).
-        admin_url: Admin app base URL (default http://localhost:8081). Admin-prefixed
+        admin_url: Admin app base URL (default http://127.0.0.1:8081). Admin-prefixed
             routes are sent here; public routes go to base_url (DEC-330, T32.1c).
         _http_client: Injected httpx.Client for testing — do not use in production.
         _admin_http_client: Injected admin httpx.Client for testing — do not use in production.

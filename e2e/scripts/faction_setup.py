@@ -6,7 +6,7 @@ Assumption: the stack is already running (docker compose up, or make run).
 
 Usage:
     python e2e/scripts/faction_setup.py
-    python e2e/scripts/faction_setup.py --base-url http://localhost:8000 --api-key mysecret
+    python e2e/scripts/faction_setup.py --base-url http://127.0.0.1:8000 --api-key mysecret
 """
 
 from __future__ import annotations
@@ -170,7 +170,7 @@ def run(base_url: str, api_key: str, admin_url: str | None = None) -> int:
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Faction E2E setup script")
-    parser.add_argument("--base-url", default="http://localhost:8000", help="API base URL")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="API base URL")
     parser.add_argument("--admin-url", default=None, help="Admin API base URL (default: same as --base-url)")
     parser.add_argument("--api-key", default="local_dev_secret_change_this_2026", help="Bearer API key")
     return parser.parse_args()

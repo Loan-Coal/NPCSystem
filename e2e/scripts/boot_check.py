@@ -55,7 +55,7 @@ def _wait_for_health(base_url: str, retries: int, interval_s: float) -> dict[str
 def main() -> None:
     """Poll health and optionally assert the running build SHA matches expectation."""
     parser = argparse.ArgumentParser(description="Verify the app boots and is not stale.")
-    parser.add_argument("--base-url", default="http://localhost:8000")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--expect-sha", default=None, help="If set, fail unless /health version matches.")
     parser.add_argument("--retries", type=int, default=_DEFAULT_RETRIES)
     parser.add_argument("--interval", type=float, default=_DEFAULT_INTERVAL_S)

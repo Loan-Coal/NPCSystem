@@ -24,8 +24,8 @@ class DemoConfig(BaseSettings):
     Set NPC_API_KEY in .env.demo or in the environment before running the demo.
     """
 
-    NPC_BASE_URL: str = "http://localhost:8000"
-    NPC_ADMIN_URL: str = "http://localhost:8081"
+    NPC_BASE_URL: str = "http://127.0.0.1:8000"
+    NPC_ADMIN_URL: str = "http://127.0.0.1:8081"
     NPC_API_KEY: str  # no default — must be supplied via env / .env.demo
     DEMO_GRAPH_POLL_INTERVAL: int = 5
     # Fixed player identity for POST /v1/dialogue — no real player in demo.
