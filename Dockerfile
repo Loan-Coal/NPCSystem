@@ -23,6 +23,15 @@ RUN uv sync --frozen --no-cache
 ARG EMBEDDING_MODEL=all-MiniLM-L6-v2
 RUN .venv/bin/python -c "import sys; from sentence_transformers import SentenceTransformer; SentenceTransformer(sys.argv[1], device='cpu')" "$EMBEDDING_MODEL"
 
+# The reranker (about 80 MB) loads on the first rerank, inside a player's request. Must match
+# cross_encoder_reranker._MODEL_NAME.
+ARG RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
+RUN .venv/bin/python -c "import sys; from sentence_transformers import CrossEncoder; CrossEncoder(sys.argv[1], device='cpu')" "$RERANKER_MODEL"
+
+# Use the bundled copies only: otherwise every boot asks Hugging Face for updates, and retries for minutes
+# when it is down. To run another model, rebuild with its ARG, or set HF_HUB_OFFLINE=0 in .env.
+ENV HF_HUB_OFFLINE=1
+
 # Layer 5: overwrite stub with real source code (invalidated on code changes; layers 3 and 4 stay cached).
 COPY --chown=npcengine:npcengine src/ ./src/
 

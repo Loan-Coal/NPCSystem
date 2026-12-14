@@ -18,7 +18,8 @@ _MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 def _get_cross_encoder() -> Any:
     """Load and cache the cross-encoder model on first call.
 
-    Downloads ~80 MB on first use; subsequent calls return the cached instance.
+    The Docker image bundles the model; elsewhere the first use downloads ~80 MB.
+    Subsequent calls return the cached instance.
     Model is stored in the HuggingFace cache directory.
     """
 
