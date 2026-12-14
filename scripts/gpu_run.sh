@@ -2,9 +2,8 @@
 # scripts/gpu_run.sh — run one command while holding the shared GPU lock (DEC-376).
 #
 # The GPU fits one model at a time, so everything that uses it takes the same lock: this repo's
-# Ollama, AssetLab generation and NpcDemoUnity. The overnight loop takes it by itself; use this
-# for GPU work started by hand. Do not use it inside a loop task: the loop already holds the
-# lock there, so this would wait for it and then give up.
+# Ollama, AssetLab generation and NpcDemoUnity. Use this for GPU work started by hand. Do not use it
+# inside an Orchestrator GPU task: the scheduler already holds the lock there, so this would only wait.
 #
 # However the command ends (success, failure, Ctrl-C), every Ollama model is unloaded and the
 # lock is released.
@@ -15,8 +14,9 @@
 #
 # Exit code: CMD's own; 75 when the lock was not free in time (CMD did not run); 2 bad usage.
 
-# shellcheck source=scripts/loop_compat.sh
-source "$(dirname "${BASH_SOURCE[0]}")/loop_compat.sh"
+set -uo pipefail
+# shellcheck source=scripts/gpu_lock.sh
+source "$(dirname "${BASH_SOURCE[0]}")/gpu_lock.sh"
 
 RC_LOCK_BUSY=75
 
@@ -38,12 +38,12 @@ done
 [ $# -gt 0 ] || usage
 [[ "$wait_secs" =~ ^[0-9]+$ ]] || usage
 
-if ! compat_gpu_lock_wait "$owner" "$wait_secs"; then
+if ! gpu_lock_wait "$owner" "$wait_secs"; then
   echo "gpu_run: GPU still busy after ${wait_secs}s, held by: $(cat "$GPU_LOCK_DIR/owner" 2>/dev/null || echo unknown)" >&2
   exit "$RC_LOCK_BUSY"
 fi
-# Only after the lock is ours: compat_gpu_free unloads models, whoever is using them.
-trap compat_gpu_free EXIT
+# Only after the lock is ours: gpu_free unloads models, whoever is using them.
+trap gpu_free EXIT
 trap 'exit 130' INT HUP
 trap 'exit 143' TERM
 

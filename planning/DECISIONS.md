@@ -10151,3 +10151,15 @@ is still found only by T2.
 
 **Rejected.** *A native Windows install*: a second Python to maintain, since the venv's 3.14 is ahead of torch. *Training inside the
 loop*: each run follows a data batch written in a session.
+
+## DEC-417: The old overnight loop is deleted, and the full gate runs once
+**Date:** 2026-12-14 · **Status:** ✅ ACCEPTED (owner) · **Supersedes:** DEC-372, DEC-412, DEC-415 (their loop and gate tiers)
+
+**Decision.**
+- The loop inside this repo (`expand_loop.sh` and its helpers, commands, docs and tests) is deleted. `../Orchestrator` replaced it on
+  2026-12-09. Older entries here and the files under `archive/` keep their wording: they are history.
+- The GPU lock moves to `scripts/gpu_lock.sh`. `make judge-agreement-run` takes that lock, through `gpu_run.sh`.
+- A task and a merge run `make check-fast`; `make check` runs once, on the Orchestrator's batch.
+- A unit test does not repeat a check that `make check` already runs on the live tree. CI no longer reruns slices of the full gate.
+
+**Accepted gap.** A task that breaks a unit test it did not touch is found by the batch, not at its own merge.

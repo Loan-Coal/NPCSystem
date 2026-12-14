@@ -447,7 +447,7 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--expect-sha",
         default="",
-        help="Commit the stack must report on /health; a mismatch is a stale image (expand_loop.sh).",
+        help="Commit the stack must report on /health; a mismatch is a stale image.",
     )
     return parser.parse_args(argv)
 

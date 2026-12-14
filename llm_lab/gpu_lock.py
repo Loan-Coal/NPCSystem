@@ -1,8 +1,8 @@
 """
 Module: gpu_lock
 Layer: tooling (llm_lab)
-Purpose: Hold the GPU lock shared with the overnight loop and AssetLab, or refuse to start.
-         Same path and format as scripts/loop_compat.sh (DEC-376).
+Purpose: Hold the GPU lock shared with AssetLab and the Unity demo, or refuse to start.
+         Same path and format as scripts/gpu_lock.sh (DEC-376).
 Dependencies: contextlib, ctypes, os, shutil, sys, time, pathlib
 Used by: llm_lab.__main__
 """

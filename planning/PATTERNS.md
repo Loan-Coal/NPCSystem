@@ -83,7 +83,7 @@ statistics.
 time*, i.e. after the work is done — `calibration.py` crashed this way after a completed
 adjudication pass and lost the summary. The failure is worse than cosmetic in a gate: a checker
 that exits non-zero because of a glyph reports a red gate for a reason that has nothing to do
-with what it checks, and in the overnight loop that counts toward `MAX_CONSECUTIVE_RED_GATES`.
+with what it checks.
 `errors="replace"` keeps output flowing on a terminal that still cannot render the character.
 Call it first thing in `main()`, before argument parsing, so even a usage error is printable.
 **Example:**

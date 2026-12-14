@@ -7880,3 +7880,12 @@ game-side write through the generic `POST /v1/graph/edges/LOCATED_AT`.
 **To fix:** seed `player_demo` at a start location (`loc_tavern`, where the game starts), add a route to move the player
 (updating `arrived_at_tick`), log `proactive_tick_done` with 0 pairs too, then cut a new tag for NpcDemoUnity.
 **Fixed:** 2026-12-13, in T47.6 (seed, zero-pair log) with T45.7b (move action)
+
+## ISSUE-405: The serial loop's red-gate repair path is no longer called by the driver
+**Fixed:** 2026-12-14, closed with the old loop: its scripts were deleted (DEC-417).
+
+## ISSUE-423: A session timeout does not count the time the machine was asleep
+**Fixed:** 2026-12-14, closed with the old loop: its scripts were deleted (DEC-417).
+
+## ISSUE-424: A run that ends before its slow gate leaves unverified landings as the next baseline
+**Fixed:** 2026-12-14, closed with the old loop: its scripts were deleted (DEC-417).

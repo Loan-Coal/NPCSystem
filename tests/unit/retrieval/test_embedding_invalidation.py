@@ -7,7 +7,7 @@ Does NOT: connect to vector stores or any external service.
 from __future__ import annotations
 
 import logging
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -68,21 +68,7 @@ async def test_success_does_not_log_warning():
 
 
 @pytest.mark.asyncio
-async def test_exception_does_not_propagate():
-    index = _make_index(raises=RuntimeError("store unavailable"))
-    logger = _make_logger()
-
-    await invalidate_embedding_safely(
-        embedding_index=index,
-        item_id="npc_1",
-        logger=logger,
-        entity_label="Character",
-    )
-    logger.warning.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_exception_logs_warning():
+async def test_an_exception_is_logged_and_does_not_propagate():
     index = _make_index(raises=RuntimeError("store unavailable"))
     logger = _make_logger()
 

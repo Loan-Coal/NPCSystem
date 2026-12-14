@@ -44,7 +44,7 @@ MAX_CONSECUTIVE_INFRA = 3
 EXIT_PREFLIGHT = 2
 EXIT_INTERRUPTED = 130
 _EVIDENCE_REL = "planning/evidence/T31.4_agreement_{judge}.txt"
-_CHECKPOINT_REL = "planning/.loop-state/judge_agreement/{judge}.jsonl"  # git-ignored
+_CHECKPOINT_REL = "evals/.checkpoints/judge_agreement/{judge}.jsonl"  # git-ignored
 _GROUND_TRUTH_REL = "evals/ground_truth"
 
 JudgeFactory = Callable[[str], Callable[[str, str], JudgeResult]]
@@ -123,7 +123,7 @@ def _remaining(repo: Path, judge: str) -> int:
 def _preflight(repo: Path, model: str, http_get: Callable[..., Any], out: PrintFn) -> str:
     """Check lock, model and Ollama; print the plan and ETA; return the Ollama digest."""
     if not os.environ.get(LOCK_HELD_ENV):
-        raise PreflightError(f"not started under the loop lock; run `{COMMAND}`")
+        raise PreflightError(f"not started under the GPU lock; run `{COMMAND}`")
     try:
         refuse_opus_model(model)
     except OpusModelError as exc:

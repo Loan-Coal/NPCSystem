@@ -19,7 +19,6 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "gates"))
 
 from check_dead_keywords import (  # noqa: E402
-    BASELINE_PATH,
     DeadKeyword,
     find_dead_keywords,
     format_report,
@@ -192,9 +191,3 @@ def test_a_missing_baseline_reds_rather_than_passing(tmp_path: Path) -> None:
 
     assert read_baseline(tmp_path / "baseline.txt") == 0
     assert main(argv) == 1
-
-
-def test_the_committed_case_set_is_green_against_the_committed_baseline() -> None:
-    """`make check-dead-keywords` must be green on a clean tree, as a permanent test."""
-    assert BASELINE_PATH.exists(), "scripts/gates/dead_keywords_baseline.txt must be committed"
-    assert main([]) == 0

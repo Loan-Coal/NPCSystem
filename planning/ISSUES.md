@@ -560,7 +560,7 @@ raised `ValueError` before touching the graph and sat on `scripts/integration_ba
 debt. It was deleted by owner request because it red-flagged every task once the loop ran with
 `--with-services`. Unit tests (`tests/unit/engines/test_quest_lifecycle_engine*.py`) still cover the
 engine with fakes; `test_quest_repository_integration.py` covers the repository layer.
-**Why deferred:** Owner chose deletion to unblock the overnight loop; a correct rewrite needs real wiring. Successor to the closed ISSUE-259, which already found the test targeted removed methods (`offer_quest` moved to `QuestOfferService`).
+**Why deferred:** Owner chose deletion to unblock the nightly run; a correct rewrite needs real wiring. Successor to the closed ISSUE-259, which already found the test targeted removed methods (`offer_quest` moved to `QuestOfferService`).
 **To fix:** Write a new integration test that builds the engine as `api/dependencies_engines/quest.py:65`
 does (real `TypeRegistry`, Neo4j-backed `quest_repo`, `GameClock`) and walks the full lifecycle.
 
@@ -584,18 +584,6 @@ traversable edge, but whether a chapter's title or description ever reaches a pr
 **Why deferred:** a product question; D-042 kept the LLM call.
 **To fix:** trace whether chapter fields reach any prompt or route. If none does, propose deleting the chapter
 engine (rule 2) in DECISIONS for owner approval.
-
-## ISSUE-405: The serial loop's red-gate repair path is no longer called by the driver
-**Found:** 2026-12-02, during DEC-372
-**Severity:** P3 (nice-to-fix)
-**Where:** scripts/gate_baseline.py, scripts/classify_gate_failure.py, scripts/scan_fix_diff.py, .claude/commands/fix-make-failure.md, their tests, `make` targets that call gate_baseline
-**Description:** DEC-372 lands only green commits: a red T1 gate requeues or blocks the task, a red T2 freezes
-landings. The phase gate, its classification and the bounded `/fix-make-failure` repair are no longer driven by
-`expand_loop.sh`. They still exist and are tested (rules 2 and 7 say delete or reuse).
-**Why deferred:** deleting files needs owner approval; reusing them for T1 repair is a design choice.
-**To fix:** either delete the four files and their tests, or route a form-class T1 red (`classify_gate_failure.py`
-exit 0) to `/fix-make-failure` in the worker's worktree, then retry the landing once.
-
 
 ## ISSUE-411: `test_run_tick_parallelises_up_to_max_concurrent_ticks` is a wall-clock test that flakes under load
 **Found:** 2026-12-04, during the DEC-375 relaunch fix (T1 gate for T35.5)
@@ -640,24 +628,8 @@ of wall-clock time, or mark it serial and widen the margin.
 **Why deferred:** Outside T43.3a scope; test does not test dialogue handler.
 **To fix:** Either install the package in the venv (`pip install -e .`) so the subprocess can find it, or add `src/` to `PYTHONPATH` in the subprocess call.
 
-## ISSUE-423: A session timeout does not count the time the machine was asleep
-**Found:** 2026-12-08, while fixing ISSUE-396 (split from it)
-**Severity:** P3 (nice-to-fix)
-**Where:** `scripts/loop_compat.sh` `compat_run_timeout`
-**Description:** The timeout adds up its own polling sleeps, not wall-clock time. Task T17.1 ran for 19 hours against a 90-minute cap, probably because the machine slept.
-**Why deferred:** Windows sleep is meant to be off during a night, and a wall-clock cap would kill a session as soon as the machine wakes.
-**To fix:** decide whether time asleep counts. If it does, compare `date +%s` with a deadline, as `wait_for_usage_reset` does.
-
-## ISSUE-424: A run that ends before its slow gate leaves unverified landings as the next baseline
-**Found:** 2026-12-08, in the review of the ISSUE-407 fix
-**Severity:** P2 (annoying)
-**Where:** `scripts/loop_pool.sh` (`run_pool`, `finish_pool`, `start_t2`)
-**Description:** Only a slow gate (T2) that ran and failed writes `.loop-state/t2-red`. If the loop is killed while T2 runs, or landing stops (`LAND_HALT`), commits that landed since the last green T2 were never slow-gated. The next launch takes that tip as the last green one, so a later red names only newer commits.
-**Why deferred:** not part of ISSUE-407; each landing has still passed the fast gate and the unit tests.
-**To fix:** record the last green sha and, at launch, count the landings since it, so that the first slow gate covers them.
-
 ## ISSUE-502: War and plague change prices everywhere at once, never by place
-**Found:** 2026-12-07, during DEC-404 (owner). Numbered from 500 so it cannot collide with ids the loop allocates.
+**Found:** 2026-12-07, during DEC-404 (owner)
 **Severity:** P3 (nice-to-fix)
 **Where:** `src/npc_engine/graph/economy/pricing_queries.py`; `src/npc_engine/engines/economy/pricing_rules.yaml`
 **Description:** A price reads the world's epoch and active conditions, so a war at one border doubles weapon prices in every town. A severe event also adds its type to `active_conditions`, and the engine never removes it: a plague raises potion prices until the game clears it.
@@ -665,7 +637,7 @@ of wall-clock time, or mark it serial and widen the margin.
 **To fix:** give an event a reach and an end, and let a price read the events that reach the seller's location through `PART_OF` (ISSUE-503).
 
 ## ISSUE-503: Only prices use nested locations
-**Found:** 2026-12-07, during DEC-404 (owner). Numbered from 500 so it cannot collide with ids the loop allocates.
+**Found:** 2026-12-07, during DEC-404 (owner)
 **Severity:** P3 (nice-to-fix)
 **Where:** `src/npc_engine/graph/location/location_graph_queries.py` (`get_ancestors`, `get_descendants`); `src/npc_engine/graph/location/location_writer.py`
 **Description:** `PART_OF` links nest locations to any depth (stall, market, district, city, county, world). Only the price query follows them; every other engine sees a location as a separate place. `get_ancestors` and `get_descendants` have no caller, and `get_ancestors` sorts with `size()` on a pattern, which Neo4j 5 no longer accepts. The write refuses a location inside itself, but not a longer loop.

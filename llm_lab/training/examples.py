@@ -12,11 +12,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-import yaml
 from pydantic import BaseModel, ConfigDict
 
 from llm_lab.golden_labels import Problem
 from llm_lab.replay import DialogueGeneration, Scene
+from llm_lab.yaml_io import load_yaml
 from npc_engine.engines.dialogue.system_state_context import SaleItem, SystemStateContext  # isort: skip
 
 _PLAYER = "player_training"
@@ -117,7 +117,7 @@ def load_worlds(path: Path) -> dict[str, World]:
     Returns:
         Worlds by id.
     """
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = load_yaml(path)
     return {name: World.model_validate(world) for name, world in raw.items()}
 
 
@@ -129,7 +129,7 @@ def load_examples(path: Path) -> list[Example]:
     Returns:
         Examples in file order.
     """
-    return [Example.model_validate(raw) for raw in yaml.safe_load(path.read_text(encoding="utf-8"))]
+    return [Example.model_validate(raw) for raw in load_yaml(path)]
 
 
 def to_scene(example: Example, worlds: dict[str, World]) -> Scene:

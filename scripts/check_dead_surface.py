@@ -7,7 +7,7 @@ Purpose: Gate dead surface — reports Settings fields with no live reader outsi
          engine directory, and graph modules with no importer outside graph/.
          Rule 3. Findings: L10 dead-surface sweep, L12-15, ISSUE-332.
 Dependencies: stdlib only (argparse, ast, pathlib, re, sys, textwrap).
-Used by: `make check-dead-surface`, scripts/loop_gates.py.
+Used by: `make check-dead-surface`.
 """
 
 from __future__ import annotations

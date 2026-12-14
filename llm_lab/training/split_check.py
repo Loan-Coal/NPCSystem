@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-import yaml
+from llm_lab.yaml_io import load_yaml
 
 
 def _owners(assignment: dict[str, list[str]]) -> dict[str, list[str]]:
@@ -30,8 +30,8 @@ def check_split(paths: Sequence[Path], splits_path: Path, worlds_path: Path) -> 
     Returns:
         One line per problem; empty when all is consistent.
     """
-    splits = yaml.safe_load(splits_path.read_text(encoding="utf-8"))
-    worlds = yaml.safe_load(worlds_path.read_text(encoding="utf-8"))
+    splits = load_yaml(splits_path)
+    worlds = load_yaml(worlds_path)
     world_owner, group_owner = _owners(splits["worlds"]), _owners(splits["line_groups"])
     npc_world = {npc: name for name, world in worlds.items() for npc in world["npcs"]}
     problems = [f"line group {g!r} is assigned to several splits: {s}" for g, s in group_owner.items() if len(s) > 1]
@@ -39,7 +39,7 @@ def check_split(paths: Sequence[Path], splits_path: Path, worlds_path: Path) -> 
     problems += [f"world {w!r} is not in splits.yaml" for w in worlds if w not in world_owner]
     seen: dict[str, set[str]] = {}
     for path in paths:
-        groups: list[dict[str, Any]] = yaml.safe_load(path.read_text(encoding="utf-8"))
+        groups: list[dict[str, Any]] = load_yaml(path)
         for group in groups:
             seen.setdefault(group["id"], set()).add(group["split"])
             problems += _group_problems(group, npc_world, world_owner, group_owner)

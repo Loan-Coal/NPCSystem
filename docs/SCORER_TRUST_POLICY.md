@@ -63,7 +63,7 @@ so that error messages and logs are self-contained.
 
 Report generators **must** call `check_publication` before including a scorer's rate in
 any output. Bypassing it (e.g. reading `kappa` directly and formatting it yourself) is a
-policy violation — `scripts/scan_fix_diff.py` will flag it on review.
+policy violation.
 
 ---
 

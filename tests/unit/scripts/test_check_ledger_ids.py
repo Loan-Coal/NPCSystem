@@ -11,7 +11,6 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "gates"))
@@ -139,11 +138,6 @@ def test_a_citation_to_a_declared_id_resolves() -> None:
 # ---------------------------------------------------------------------------
 # RED anchor — the live ledgers
 # ---------------------------------------------------------------------------
-
-
-def test_the_live_ledgers_document_every_reused_id() -> None:
-    """RED until the disambiguation notes land; 6 collisions measured 2026-09-01."""
-    assert main(root=REPO_ROOT / "planning") == 0
 
 
 # ---------------------------------------------------------------------------

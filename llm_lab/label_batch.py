@@ -12,12 +12,12 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-import yaml
 from pydantic import BaseModel, ConfigDict
 
 from llm_lab.golden_snapshot import SnapshotItem
 from llm_lab.replay import Reply
 from llm_lab.review_pdf import escape_latex, example_box, fill_template
+from llm_lab.yaml_io import load_yaml
 
 QUESTIONS = Path(__file__).parent / "prompts" / "questions_draft.yaml"
 _INTRO = r"""
@@ -50,7 +50,7 @@ def load_questions(path: Path = QUESTIONS) -> list[Question]:
     Returns:
         One question per entry.
     """
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))["questions"]
+    raw = load_yaml(path)["questions"]
     return [Question(name=name, label=entry["label"], rule=" ".join(entry["rule"].split())) for name, entry in raw.items()]
 
 
@@ -62,7 +62,7 @@ def ladder_groups(path: Path) -> dict[str, str]:
     Returns:
         Scene key (``<group>_<variant>``, as `load_matrix` names it) to group id.
     """
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = load_yaml(path)
     return {f"{group['id']}_{variant['id']}": group["id"] for group in raw for variant in group["variants"]}
 
 

@@ -11,10 +11,7 @@ Used by: make test (pytest discovery)
 
 from __future__ import annotations
 
-import io
-import subprocess
 import sys
-import tarfile
 from pathlib import Path
 
 import pytest
@@ -247,46 +244,14 @@ class Wiring:
 # ---------------------------------------------------------------------------
 
 
-def test_current_tree_passes() -> None:
-    """The live codebase must pass the DIP gate with no unwaivered violations."""
-    violations = check_dip_threshold(root=_REPO_ROOT)
-    assert violations == [], f"Unexpected violations on current tree:\n" + "\n".join(violations)
-
-
 # ---------------------------------------------------------------------------
 # Pre-Sprint-5 RED anchor: gate was red before T9.1b collapsed ports
 # ---------------------------------------------------------------------------
 
 
-def test_pre_sprint5_tree_has_violations(tmp_path: Path) -> None:
-    """Gate is red against the pre-T9.1b tree (78d5282a) — 32 ports, none collapsed."""
-    result = subprocess.run(
-        ["git", "archive", _PRE_SPRINT5_SHA, "--", "src/npc_engine/"],
-        capture_output=True,
-        cwd=_REPO_ROOT,
-    )
-    if result.returncode != 0:
-        pytest.skip(f"git archive failed: {result.stderr.decode()[:200]}")
-
-    with tarfile.open(fileobj=io.BytesIO(result.stdout)) as tar:
-        tar.extractall(tmp_path)
-
-    # No waivers file in old tree — all below-threshold protocols must fail
-    violations = check_dip_threshold(root=tmp_path)
-    assert len(violations) > 0, (
-        "Pre-Sprint-5 tree (78d5282a) must have DIP violations — "
-        "24 below-threshold ports were collapsed in T9.1b–d"
-    )
-
-
 # ---------------------------------------------------------------------------
 # main() CLI
 # ---------------------------------------------------------------------------
-
-
-def test_main_returns_zero_on_current_tree() -> None:
-    """The CLI's default root is this repository, and it is green."""
-    assert main([]) == 0
 
 
 def test_main_argv_root(tmp_path: Path) -> None:

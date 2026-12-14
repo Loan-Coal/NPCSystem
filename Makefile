@@ -18,13 +18,11 @@ ifneq (,$(filter check check-fast,$(MAKECMDGOALS)))
 MAKEFLAGS += -j$(CHECK_JOBS) --output-sync=target
 endif
 
-.PHONY: install run test test-loop test-cov-run test-cov test-cov-v13 test-cov-full-report \
+.PHONY: install run test test-cov-run test-cov test-cov-v13 test-cov-full-report \
         app-frozen check-corpus-frozen check-corpus-quiescent \
-        test-v13-contracts test-v13-graph-admin test-v13-retrieval \
-        test-v14-p4 test-v14-p5 \
         check-contracts check-contract-sync lint type check \
         check-rules check-rules-update check-evals-rules check-evals-rules-update \
-        check-layers check-docstrings roadmap-verify roadmap-audit check-roadmap-long-runs check-roadmap-dag check-fast check-conservation check-label-survival check-test-quality check-mutations \
+        check-layers check-docstrings check-fast check-conservation check-label-survival check-test-quality check-mutations \
         check-migrations check-api-contract check-engine-logs \
         check-base-rate check-base-rate-update check-dead-keywords-update \
         check-ledger-ids \
@@ -181,22 +179,16 @@ COV_EVALS_CONTEXTS := ^\Z,^tests/unit/evals/,^tests/unit/scripts/
 COV_V13_INCLUDE := src/npc_engine/schema/*,src/npc_engine/retrieval/embedding/embedding_reconciler.py
 COV_V13_CONTEXTS := ^\Z,^tests/unit/config/test_schema_loader.py,^tests/unit/conformance/test_v1_route_versioning.py,^tests/unit/retrieval/test_embedding_reconciler.py,^tests/unit/api/test_main_reconciler_lifespan.py
 
-# LOOP_TESTS: the overnight loop's bash self-tests. They need Git Bash, so they skip on Linux CI,
-# and each spawns hundreds of processes: ~40% of all unit-test time. `make check` leaves them to
-# `make test` (the loop's T1 gate, every landing). Run `make test-loop` after editing scripts/*.sh.
-LOOP_TESTS := $(wildcard $(addprefix tests/unit/scripts/,test_loop_pool*.py test_loop_services*.py test_expand_loop_*.py test_judge_agreement_run_lock.py))
-
+# test: the unit and contract tests, in parallel, without coverage. `make check` runs the same tests
+# (test-cov-run), so run one or the other, never both.
 test:
-	$(PYTHON) -m pytest tests/ -q $(PYTEST_PARALLEL)
+	$(PYTHON) -m pytest tests/ -q $(PYTEST_PARALLEL) --ignore=tests/integration
 
-test-loop:
-	$(PYTHON) -m pytest $(or $(LOOP_TESTS),$(error LOOP_TESTS matches no file)) -q $(PYTEST_PARALLEL)
-
-# Everything but tests/integration, which drives whatever eval stack answers on :8001, so `make check`
-# could tick a stack the loop was measuring. `make test-integration` and CI run those.
+# Everything but tests/integration, which drives whatever eval stack answers on :8001.
+# `make test-integration` and CI run those.
 # MAKEFLAGS is cleared so a test that runs `make` does not join this run's jobserver.
 test-cov-run:
-	MAKEFLAGS= $(PYTHON) -m pytest tests/ -q $(PYTEST_PARALLEL) $(addprefix --ignore=,tests/integration $(LOOP_TESTS)) --cov=npc_engine --cov=evals --cov-context=test --cov-report=
+	MAKEFLAGS= $(PYTHON) -m pytest tests/ -q $(PYTEST_PARALLEL) --ignore=tests/integration --cov=npc_engine --cov=evals --cov-context=test --cov-report=
 
 test-cov: test-cov-run
 	$(PYTHON) -m coverage report --include="$(COV_MAIN_INCLUDE)" --skip-covered --show-missing --precision=2 --fail-under=80
@@ -207,27 +199,11 @@ test-cov-v13: test-cov-run
 test-cov-full-report: test-cov-run
 	$(PYTHON) -m coverage report --show-missing --precision=2
 
-test-v13-contracts:
-	$(PYTHON) -m pytest -q tests/unit/config/test_schema_loader.py tests/unit/conformance/test_v1_route_versioning.py tests/unit/api/test_auth_permissions_v13.py
-
-test-v13-graph-admin:
-	$(PYTHON) -m pytest -q tests/unit/api/test_graph_v13_routes.py tests/unit/api/test_graph_warning_pipeline.py
-
-test-v13-retrieval:
-	$(PYTHON) -m pytest -q tests/unit/retrieval/test_vector_store_and_index.py tests/unit/retrieval/test_context_builder.py tests/unit/retrieval/test_embedding_reconciler.py tests/unit/api/test_main_reconciler_lifespan.py
-
 check-contracts:
 	$(PYTHON) -m npc_engine.scripts.check_contracts
 
 check-contract-sync:
 	$(PYTHON) -m npc_engine.scripts.guard_contract_test_sync
-
-test-v14-p4:
-	$(PYTHON) -m pytest -q tests/contract tests/unit/api/test_simulate_world_flow_v14.py tests/unit/conformance/test_guard_contract_test_sync_v14.py
-	$(PYTHON) -m npc_engine.scripts.simulate_world_flow
-
-test-v14-p5:
-	$(PYTHON) -m pytest -q tests/unit -k "metrics or observability"
 
 # lint: ruff over the shipped engine AND the eval harness (EVAL-P0.3).
 # evals/ is in scope because it is production-adjacent code that gates releases;
@@ -287,7 +263,7 @@ type-demo-update:
 test-integration:
 	$(PYTHON) -m pytest tests/integration -q --tb=no -rf -p no:cacheprovider $(ARGS)
 
-# test-integration-fresh: the loop's slow gate (T2). Rebuilds the isolated eval stack at HEAD
+# test-integration-fresh: the Orchestrator's batch gate. Rebuilds the isolated eval stack at HEAD
 # from scratch and seeds it, so the eval-stack tests never meet a stack a worker reset and left
 # unseeded (ISSUE-410). The whole suite runs on that stack's Neo4j, never the dev one, and a
 # suite that skipped is red: Docker down, a failed rebuild, or too few tests executed (DEC-387).
@@ -303,7 +279,7 @@ test-integration-fresh:
 # allowlist of known-failing node ids in scripts/gates/integration_baseline.txt (R2.2).
 # A node-id set, not a count: a count passes when one test is fixed and another breaks in
 # the same run. Recorded 2026-09-01 at 8 known-failing, measured against a live neo4j:5 —
-# which settles ISSUE-236 in favour of .loop-state/gate_baseline.json's 8 over ISSUE-233's
+# which settles ISSUE-236 in favour of the recorded baseline's 8 over ISSUE-233's
 # 9 (test_set_standing_independent_directions now passes). R3.6 shrinks this file.
 # The gate also asserts a floor of executed tests: _skip_if_no_neo4j() skips at runtime, so
 # a misconfigured job would otherwise pass green over an all-skip suite — the exact vacuity
@@ -348,35 +324,6 @@ check-engine-census:
 # have 2+ implementors OR 3+ callers; below-threshold ones need a DEC-NNN waiver (T10.1).
 check-dip-threshold:
 	$(PYTHON) scripts/check_dip_threshold.py
-
-# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
-# roadmap-verify: grammar doctor for the overnight loop's ROADMAP queue fence.
-# Run after ANY hand edit to planning/ROADMAP.md — a marker that does not
-# parse back is invisible to the cursor, and its task gets implemented twice.
-roadmap-verify:
-	$(PYTHON) scripts/roadmap_cursor.py --verify
-
-# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
-# roadmap-audit: every flagged, unticked task in the queue fence, with the line that raised
-# each flag (T0B.2). The loop never dispatches these, so this is how skipped work stays
-# visible. A report, not a gate: exits 1 while deferred work exists, so NOT in `check`.
-roadmap-audit:
-	$(PYTHON) scripts/roadmap_cursor.py --audit-deferred
-
-# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
-# check-roadmap-long-runs: fail when an open queue task asks for a long run (a full judge,
-# an unbounded judge-agreement, a full eval or batch run, mixtral) without an `Owner-run:`
-# line. An unattended session cannot finish a multi-hour run, and the 2026-11-26 T31.4c
-# session lost the night trying (DEC-361). Patterns: LONG_RUN_PATTERNS in
-# scripts/_roadmap_cursor_core.py.
-check-roadmap-long-runs:
-	$(PYTHON) scripts/roadmap_cursor.py --lint-long-runs
-
-# RETIRED 2026-12-09: planning/ROADMAP.md is retired (tasks are planning/specs/*.md); kept for history, not in `check`.
-# check-roadmap-dag: fail when an open queue task has no `Deps:` line, or one naming an unknown
-# task or closing a cycle (DEC-372). The parallel loop starts a task only when its deps are ticked.
-check-roadmap-dag:
-	$(PYTHON) scripts/roadmap_cursor.py --lint-deps
 
 # check-conservation: gate on conservation identity violations over the committed artifact.
 # Exits non-zero when any identity fails (wired as a gate by EVAL-P17.6).
@@ -528,8 +475,8 @@ check-engine-logs:
 # T31.6b: check-folder-readmes added, 25 -> 26. Every top-level folder has a README.md
 #          within 30 lines (DEC-353); placed at the end, after loc-ratchet.
 # DEC-372: check-roadmap-dag added, 26 -> 27. Placed beside check-roadmap-long-runs (both lint
-#          the queue). check-fast = every prerequisite except the coverage run: the parallel
-#          loop's per-task and per-landing gate, with `make test` (DEC-372 tier T0/T1).
+#          the queue). check-fast = every prerequisite except the coverage run: the
+#          Orchestrator's gate on every merge; `make check` runs once, on the batch.
 # 2026-12-09: check-roadmap-long-runs and check-roadmap-dag removed, 27 -> 25. They lint
 #          planning/ROADMAP.md, retired that day (tasks are planning/specs/*.md).
 check: check-harness check-ledger-ids lint check-rules check-evals-rules check-layers check-engine-census check-dip-threshold check-docstrings type type-evals type-demo check-test-quality test-cov test-cov-evals test-cov-v13 test-cov-full-report check-migrations check-api-contract check-engine-logs check-base-rate check-dead-keywords check-dead-surface check-loc-ratchet check-folder-readmes
@@ -663,7 +610,7 @@ check-judge-agreement:
 	PYTHONPATH=evals $(PYTHON) evals/check_judge_agreement.py $(ARGS)
 
 # judge-agreement-run: the owner-run T31.4 batch (tone, commits, affirms; ~15 h of mixtral).
-# Run in the loop worktree, foreground. Holds the loop lock, resumes from a git-ignored
+# Run it in the foreground. Holds the machine's GPU lock (scripts/gpu_run.sh), resumes from a git-ignored
 # checkpoint, commits each complete evidence file. Re-run the same command to resume.
 # Git Bash by full path on Windows: make's cmd.exe shell would resolve bare `bash` to WSL.
 ifeq ($(OS),Windows_NT)
@@ -673,7 +620,8 @@ GIT_BASH ?= bash
 endif
 .PHONY: judge-agreement-run
 judge-agreement-run:
-	$(GIT_BASH) scripts/judge_agreement_run.sh
+	$(GIT_BASH) scripts/gpu_run.sh --owner npcsystem-judge -- env JUDGE_RUN_LOCK_HELD=1 PYTHONUTF8=1 \
+	  JUDGE_TIMEOUT_SECONDS=$(or $(JUDGE_TIMEOUT_SECONDS),600) PYTHONPATH=evals $(PYTHON) evals/judge_agreement_run.py
 
 # eval-calibrate: per-scorer confusion matrices, Cohen's κ with bootstrap CI (EVAL-P5.4).
 # Usage: make eval-calibrate [LABELS=evals/calibration/labels_v1.jsonl]

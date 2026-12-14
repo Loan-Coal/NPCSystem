@@ -26,5 +26,5 @@ index; this file maps the folder.
 
 ## Not in git — local artifacts only
 
-`logs/`, `overnight_logs/`, `.loop-logs/`, `.loop-state/` and `PROMPT_*.md` are
+`logs/`, `overnight_logs/` and `PROMPT_*.md` are
 gitignored and absent from a fresh clone. Do not commit them.
