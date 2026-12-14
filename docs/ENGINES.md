@@ -18,7 +18,7 @@ There are two execution models:
 
 | Model | Trigger | Examples |
 |-------|---------|----------|
-| **Request-driven** | A game/HTTP call invokes the engine synchronously and returns a result. | Dialogue, Economy pricing, Quest lifecycle, Relationship standing |
+| **Request-driven** | A game/HTTP call invokes the engine synchronously and returns a result. | Dialogue, Economy pricing, Quest actions, Relationship standing |
 | **Tick-driven** | The engine runs autonomously when the game clock advances, simulating the world off-screen. | Gossip, Routine movement, Schemes, Memory decay |
 
 ### The tick model
@@ -97,20 +97,20 @@ LLM-using engines below are marked **🤖 LLM**.
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
 | **Dialogue** 🤖 | Generates an in-character NPC reply plus a structured `action`, `facial_expression`, bounded relation deltas, and mood update. Grounds responses in graph facts (Tier A) and semantic memory (Tier B), degrading gracefully (`full → graph_only → canned`) under timeout or graph outage. | Request | `POST /v1/dialogue`, `WS /v1/ws/dialogue` |
-| **Interaction dispatch** | Routes action proposals emitted by dialogue (trade, give-item, quest offer, relationship band change) into the correct downstream engine, validating ownership and bounds. | Request | `POST /v1/interaction`, `POST /v1/interaction/band` |
-| **Knowledge learning** 🤖 | Extracts player-stated facts during conversation and persists them as NPC belief nodes, so NPCs "remember" what the player told them. | Request (in dialogue path) | `/v1/admin/beliefs/*` |
+| **Interaction dispatch** | Routes action proposals emitted by dialogue (trade, give-item, quest offer, relationship band change) into the correct downstream engine, validating ownership and bounds. | Request | `POST /v1/action` |
+| **Knowledge learning** 🤖 | Extracts player-stated facts during conversation and persists them as NPC belief nodes, so NPCs "remember" what the player told them. | Request (in dialogue path) | `/v1/admin/beliefs/{character_id}` |
 | **Proactive dialogue** | Lets NPCs *start* conversations: detects high-vividness unshared memories for NPCs co-located with the player and emits an opening line. | Tick (every tick) | surfaced via `GET /v1/dialogue/pending` |
 | **Intent formation** | Scores candidate conversation intents and enqueues the most salient as pending proactive dialogue, so NPCs approach the player with purpose. | Tick (every tick) | `GET /v1/dialogue/pending` |
-| **Drama director** | Observes engagement signals (idle player, narrative plateau) and decides whether to inject a story beat, raising tension when play stalls. | Tick (every tick) | `GET /v1/dialogue/director-beats` |
+| **Drama director** | Observes engagement signals (idle player, narrative plateau) and decides whether to inject a story beat, raising tension when play stalls. | Tick (every tick) | no route |
 
 ### Memory & cognition
 
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
-| **Memory formation & decay** | Forms vivid memories from high-arousal moments and decays memory vividness over time (charge-weighted), so salient events persist and trivia fades. | Tick (decay self-gates on interval) | `/v1/admin/memories/*` |
+| **Memory formation & decay** | Forms vivid memories from high-arousal moments and decays memory vividness over time (charge-weighted), so salient events persist and trivia fades. | Tick (decay self-gates on interval) | `/v1/admin/memories/{character_id}` |
 | **Memory consolidation** 🤖 | Summarises an NPC's recent session-turn history into durable long-term Memory nodes, keeping context affordable while preserving the gist. | Tick (advance cadence) | `POST /v1/admin/memories/consolidate/{npc_id}` |
 | **Player model (theory-of-mind)** | Maintains each NPC's *model of the player* (perceived intent, trust, reputation), so different NPCs can hold different opinions of the same player. | Tick (every tick) | `GET /v1/npc/{npc_id}/player-model/{player_id}` |
-| **Planning (GOAP)** | Reads NPC needs, forms goals, and selects actions toward them — lightweight goal-oriented action planning. | Tick (goal formation every tick) | `/v1/admin/goals/*` |
+| **Planning (GOAP)** | Reads NPC needs, forms goals, and selects actions toward them — lightweight goal-oriented action planning. | Tick (goal formation every tick) | `/v1/admin/goals/{character_id}` |
 | **Needs** | Decays per-character need levels each tick and applies location-based restoration, driving the motivational substrate for planning and quests. | Tick (every tick) | — (feeds planning & quest triggers) |
 
 ### Emotion & mood
@@ -118,25 +118,22 @@ LLM-using engines below are marked **🤖 LLM**.
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
 | **Emotion** | Persistent VAD emotion state (valence/arousal + derived label) per NPC. Updated after dialogue and witnessed events; decays toward neutral. Injected into dialogue context for in-character tone. | Request (update) + decay | `GET /v1/npc/{npc_id}/emotion` |
-| **Mood contagion** | Spreads emotional state between co-located, affectionate NPCs each tick, so moods ripple through a crowd. | Tick (every tick) | — |
 
 ### Social dynamics
 
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
-| **Gossip** | NPC-to-NPC rumor propagation with deterministic distortion (omission, exaggeration, role-swap, timeline-shift). Spreads knowledge along plausible social paths, weighted by personality and faction standing. Fully reproducible (seeded). | Tick (interval-gated) | `/v1/admin/gossip/*`, `/v1/admin/rumors/*`, `/v1/admin/witnessed/*` |
-| **Reputation** | Propagates 1-hop personal reputation through the social graph, so an NPC's standing colors how that NPC's contacts perceive a subject. | Tick (every tick) | `GET /v1/graph/characters/{id}/reputation`, `/v1/admin/characters/{id}/reputation/*` |
+| **Gossip** | NPC-to-NPC rumor propagation with deterministic distortion (omission, exaggeration, role-swap, timeline-shift). Spreads knowledge along plausible social paths, weighted by personality and faction standing. Fully reproducible (seeded). | Tick (interval-gated) | `/v1/admin/gossip/spread`, `/v1/admin/gossip/correct`, `/v1/admin/gossip/trace/{event_id}` |
+| **Reputation** | Propagates 1-hop personal reputation through the social graph, so an NPC's standing colors how that NPC's contacts perceive a subject. | Tick (every tick) | `GET /v1/graph/characters/{character_id}/reputation` |
 | **Relationship standing** | Derives a named Standing band (e.g. ally, rival) from raw trust/fear/affection scalars — a designer-friendly summary of a relationship. | Request | `GET /v1/npc/{npc_id}/relationship/{other_id}` |
-| **Clique formation** | Detects and maintains character cliques based on mutual affection, surfacing emergent social groups. | Tick (every tick) | `/v1/admin/groups/*` |
-| **Routine / movement** | Moves active characters to their scheduled locations every tick and resolves temporary routine overrides, producing a living, populated world. | Tick (every tick) | `/v1/admin/schedules/*`, `/v1/locations/*`, `/v1/admin/location-history/*` |
+| **Routine / movement** | Moves active characters to their scheduled locations every tick and resolves temporary routine overrides, producing a living, populated world. | Tick (every tick) | no route |
 
 ### Knowledge, belief & intrigue
 
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
-| **Deception** | Plants deliberate false beliefs on NPCs (designer/quest tool for misinformation and intrigue plots). | Request | `/v1/admin/beliefs/*` |
-| **Investigation** | Detective/mystery engine: lets an NPC investigate an event, weighing alibis and witnesses; also detects witnessed, sufficiently-advanced schemes. | Request + Tick (scheme detection) | `GET /v1/investigations/{investigator_id}/{event_id}` |
-| **Scheming** | Long-horizon covert schemes: forms capped scheme nodes and advances them step-by-step by minting covert events, enabling slow-burn antagonist plots. | Tick (advance self-gates) | `GET /v1/npc/{npc_id}/schemes` |
+| **Investigation** | Detective/mystery engine: lets an NPC investigate an event, weighing alibis and witnesses; also detects witnessed, sufficiently-advanced schemes. | Request + Tick (scheme detection) | no route |
+| **Scheming** | Long-horizon covert schemes: forms capped scheme nodes and advances them step-by-step by minting covert events, enabling slow-burn antagonist plots. | Tick (advance self-gates) | no route |
 
 ### Politics & factions
 
@@ -148,22 +145,20 @@ LLM-using engines below are marked **🤖 LLM**.
 
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
-| **Economy (pricing & trade)** | Deterministic item pricing and trade-offer evaluation, so merchant NPCs quote and accept/reject trades by rule rather than by LLM guesswork. | Request | `GET /v1/admin/economy/price`, `POST /v1/admin/economy/trade` |
-| **Currency** | Currency-transfer safety flows backing trades and player actions (bounded, auditable transfers). | Request (in trade/action path) | drives `/v1/action`, `/v1/admin/economy/trade`, `/v1/admin/debts/*` |
-| **Skills & XP** | Awards XP and levels character skills after quest completion, and answers skill checks. | Tick (progression) + Request | `/v1/admin/skills/*` |
+| **Economy (pricing & trade)** | Deterministic item pricing and trade-offer evaluation, so merchant NPCs quote and accept/reject trades by rule rather than by LLM guesswork. | Request | no route |
 
 ### Quests
 
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
-| **Quest lifecycle** | Orchestrates the full quest flow — offer → accept → objective progress → evaluate → reward — with idempotent, branchable quests. | Request | `/v1/quest/*` |
-| **Quest generation** 🤖 | LLM-powered quest generation with slot-filling, graph validation, and retry. Tick-driven *triggers* propose draft quests from events, critical NPC needs, and world-state epochs. | Request + Tick (triggers) | `/v1/admin/quests/*` |
+| **Quest lifecycle** | Orchestrates the full quest flow — offer → accept → objective progress → evaluate → reward — with idempotent, branchable quests. | Request | `POST /v1/action` |
+| **Quest generation** 🤖 | LLM-powered quest generation with slot-filling, graph validation, and retry. Tick-driven *triggers* propose draft quests from events, critical NPC needs, and world-state epochs. | Request + Tick (triggers) | `/v1/admin/quests/generate`, `/v1/admin/quests/drafts` |
 
 ### Narrative & pacing
 
 | Engine | Capability | Execution | Key APIs |
 |--------|-----------|-----------|----------|
-| **Chapter** 🤖 | Detects narrative chapter transitions and labels them via LLM, giving a long-running game a readable story structure. | Tick (interval-gated) | `GET /v1/chapters/current` |
+| **Chapter** 🤖 | Detects narrative chapter transitions and labels them via LLM, giving a long-running game a readable story structure. | Tick (interval-gated) | none: no route or client reads chapters today |
 | **Story pacing** | Meta-engine that gates the other engines by writing pacing multipliers to WorldState each tick — speeds up or slows down world simulation to match dramatic need. | Tick (runs first) | reflected in `GET /v1/admin/system/config` |
 
 ---

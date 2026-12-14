@@ -17,7 +17,7 @@
 │   1. ApiKeyMiddleware  — bearer auth + idempotency preflight    │
 │   2. RateLimitMiddleware — token bucket per API key (50 rps)    │
 │                                                                 │
-│  ── Game-engine public surface (/v1/) ────────────────────────  │
+│  ── Game-engine public surface (/v1)  ────────────────────────  │
 │  ┌──────────┐  ┌────────────┐  ┌──────────┐  ┌────────────┐   │
 │  │  /health │  │ /dialogue  │  │  /clock  │  │  /quest/*  │   │
 │  │ (no auth)│  │ /ws/dialog │  │  /action │  │ /npc/{id}  │   │
@@ -28,19 +28,19 @@
 │  │  GET|POST|PATCH /nodes/{type}  GET|POST|DELETE /edges/*  │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                                                                 │
-│  ── Admin/tooling surface (/v1/admin/) ───────────────────────  │
+│  ── Admin/tooling surface (admin routes)  ──────────────────────  │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │  /v1/admin/graph/*  (graph_admin scope ⊃ graph_write)    │  │
+│  │  admin audit log  (graph_admin scope)                 │  │
 │  │  DELETE /characters  DELETE /events  DELETE /locations   │  │
 │  │  PUT /relations/absolute  POST /relations/delta          │  │
 │  │  POST /reindex  GET /reindex/{job_id}  GET /audit_log    │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │  /v1/admin/batch/*  (graph_admin scope)                  │  │
+│  │  /v1/admin/batch/event_tick  (graph_admin scope)         │  │
 │  │  POST /gossip_tick   POST /event_tick                    │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │  /v1/admin/schema*  /v1/admin/protected  (graph_admin)   │  │
+│  │  admin schema  admin protected   (graph_admin)      │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                                                                 │
 │   ┌────────────────────────────────────────────────────────┐   │
@@ -158,7 +158,7 @@ Composition root wiring:
 
 - `api/dependencies.py:get_type_registry()` builds one cached singleton.
 - `main.py` lifespan now clears/loads the registry before connecting runtime services.
-- `api/routes/system.py:/v1/schema/registry` exposes the serialized runtime registry snapshot.
+- `api/routes/system.py` admin schema registry route exposes the serialized runtime registry snapshot.
 
 ---
 
@@ -168,12 +168,12 @@ Routes are divided into two audiences:
 
 | Prefix | Audience | Auth |
 |--------|----------|------|
-| `/v1/` (non-graph) | Game engine (Unity, Unreal, …) | Bearer token |
+| `/v1` (non-graph) | Game engine (Unity, Unreal, …) | Bearer token |
 | `/v1/graph/*` | Game engine — graph read/write | Bearer + `graph_write` scope |
-| `/v1/admin/*` | Designer tooling, ops | Bearer + `graph_admin` scope |
+| `admin routes` | Designer tooling, ops | Bearer + `graph_admin` scope |
 | `/health` | Any (liveness probe) | None |
 
-In production, restrict access to `/v1/admin/*` at the reverse-proxy or
+In production, restrict access to the admin routes at the reverse-proxy or
 Docker network layer. See [docker-compose.yml](../docker-compose.yml) comments.
 
 ## Auth Scope Model
@@ -187,7 +187,7 @@ graph_admin ⊃ graph_write
 | Scope | Routes accessible |
 |---|---|
 | `graph_write` | `/v1/graph/*` — generic node/edge CRUD (game-engine graph writes) |
-| `graph_admin` | Everything in `graph_write` + all `/v1/admin/*` routes (hard delete, batch ticks, schema introspection, absolute relation, unbounded delta, reindex, audit log) |
+| `graph_admin` | Everything in `graph_write` + all admin routes (hard delete, batch ticks, schema introspection, absolute relation, unbounded delta, reindex, audit log) |
 
 Implementation: `auth/permissions.py` declares the scope hierarchy. `auth/middleware.py`
 checks the highest matching scope. A single API key carries one scope value.
@@ -241,7 +241,7 @@ They share the colloquial name "LLM config" but have no runtime relationship.
 ## v1.4 P0 Idempotency Contract and Persistence
 
 v1.4 introduces middleware + persistence idempotency behavior in `auth/middleware.py` and
-`engines/idempotency/*` for mutating `/v1/*` requests (`POST`, `PATCH`, `PUT`, `DELETE`) when
+`engines/idempotency/*` for mutating `/v1` requests (`POST`, `PATCH`, `PUT`, `DELETE`) when
 `IDEMPOTENCY_ENFORCE_HEADER=true`.
 
 - Header required: `X-Idempotency-Key` (configurable via `IDEMPOTENCY_HEADER_NAME`)
@@ -459,7 +459,7 @@ Game Client          API Route       DialogueHandler      Neo4j       LLM
 ```
 Game Client          API Route      GenericGraphService      Neo4j
     │                    │                  │               │              │
-    │── POST /v1/graph/──►│                 │               │              │
+    │── POST /v1/graph/*─►│                 │               │              │
   │   nodes/character   │                 │               │              │
     │                    │── verify auth    │               │              │
     │                    │   (graph_write)  │               │              │
@@ -481,7 +481,7 @@ Public character soft-delete route was removed in generic graph cutover.
 Character deletion is currently admin-only.
 
 
-DELETE /v1/graph/admin/characters/{id}  (graph_admin scope, mode=hard)
+DELETE admin graph character route  (graph_admin scope, mode=hard)
     │
     ├── cascade_delete_service.delete(character_id)
     │       ├── Read schema.custom_edge_types for cascade rules
@@ -699,8 +699,8 @@ REDIS_CONNECT_TIMEOUT_SECONDS=1.0
 
 ### Game Engine Integration
 - **Unity:** Use `UnityWebRequest` for REST, `NativeWebSocket` or `websocket-sharp` for WS.
-  All game-engine routes are under `/v1/`. Parse JSON responses with `JsonUtility` or `Newtonsoft.Json`.
-  Call `GET /v1/admin/schema` on designer-tool initialization to discover available node types and fields
+  All game-engine routes are under `/v1`. Parse JSON responses with `JsonUtility` or `Newtonsoft.Json`.
+  Call the admin schema route on designer-tool initialization to discover available node types and fields
   (requires `graph_admin` scope).
 - **Unreal:** Use `FHttpModule` for REST, `IWebSocket` (built-in) for streaming.
   Deserialize with `FJsonObjectConverter`.
@@ -731,7 +731,7 @@ REDIS_CONNECT_TIMEOUT_SECONDS=1.0
 | Schema extensibility | Hybrid: fixed core + config-driven extensions | Engine algorithms always work (semantic deps satisfied); game devs customize without code changes |
 | Soft delete | `is_active` flag on Character | Preserves NPC memory history; hard delete is admin cleanup only |
 | Embedding reconciliation | Timestamp-based background reconciler | Self-healing after crashes; no outbox infrastructure required |
-| Route versioning | All routes under `/v1/` | Clean versioned surface; enables future `/v2/` without breaking existing integrations |
+| Route versioning | All routes under `/v1` | Clean versioned surface; enables future `/v2/` without breaking existing integrations |
 | Scope inheritance | `graph_admin ⊃ graph_write` | Single privileged key for developers; no dual-key management |
 | Edge DELETE | Path parameters per edge type | RESTful; proxy-safe; no request body on DELETE |
 | PATCH body typing | Typed models + `extension_fields` dict | Core fields statically typed; custom fields dynamically validated against schema |

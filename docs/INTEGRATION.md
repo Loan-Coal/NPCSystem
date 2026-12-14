@@ -37,7 +37,7 @@ All routes require a **Bearer token** except the three public groups:
 | `GET /health` | No | Liveness probe — always public |
 | `GET /readiness` | No | Dependency readiness — always public |
 | `POST /setup/*`, `GET /setup/*` | No | First-run wizard routes (localhost-only by bind, DEC-131) |
-| All other `/v1/*` routes | Yes | `Authorization: Bearer <API_KEY_SECRET>` |
+| All other `/v1` routes | Yes | `Authorization: Bearer <API_KEY_SECRET>` |
 
 The **engine API key** (`API_KEY_SECRET`) is a shared secret distributed with the
 game package (or generated at install time). It is NOT the player's LLM API key.
@@ -70,7 +70,7 @@ game package (or generated at install time). It is NOT the player's LLM API key.
 
 4. Normal operation:
    Authorization: Bearer <API_KEY_SECRET>
-   → all /v1/* routes
+   → all /v1 routes
 ```
 
 ---
@@ -143,7 +143,7 @@ The wizard config is stored at `~/.npc_engine/wizard_config.json`:
   "llm_path": "local",          // "local" or "api"
   "local_model": "qwen2.5:7b", // path A: Ollama model tag
   "api_key": null,              // path B: player-supplied key
-  "api_url": "https://api.openai.com/v1",
+  "api_url": "<OpenAI-compatible base URL>",
   "api_model": "gpt-4o-mini"
 }
 ```

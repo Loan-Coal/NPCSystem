@@ -26,15 +26,24 @@
 
 ---
 
-## Act Structure (5-minute run)
+## Act Structure
 
-| Act | Engines demonstrated | T (approx) |
-|-----|---------------------|-----------|
-| 1 — Gossip chain | Gossip, streaming dialogue (S6.4), world state | 0:00–2:30 |
-| 2 — Quest + emotion | Quest engine (S2.5), emotion engine (S6.1) | 2:30–3:30 |
-| 3 — Bribe + politics | Interaction engine, faction politics (S6.2) | 3:30–4:00 |
-| 4 — Memory recall | Memory consolidation engine (S6.3) | 4:00–4:15 |
-| 5 — Military engine | Military engine (S6.5), WORLD feed (S6.0) | 4:15–4:50 |
+Source of truth: `SCENES` in `demo_game/runners/run.py` (12 acts).
+
+| Act | What it shows | Scenes |
+|-----|---------------|--------|
+| 1 — Gossip chain | Gossip distortion across Sorn → Mira → Henryk, streaming dialogue | war event, 3 clock ticks, 3 streaming beats |
+| 2 — Quest + market fire + emotion | Quest node, second world event, emotion shift | quest display, market fire, Aldric beat, emotion display |
+| 3 — Bribe + politics | Faction standing change after a bribe | bribe Lira, standing display, Lira beat |
+| 4 — Memory recall | Memory consolidation of Mira's session turns | consolidate memory |
+| 5 — Events engine | Forced military event, WORLD feed | `evt_21_iron_legion_advance` tick, world feed |
+| 6 — Networked reputation | Reputation carried by gossip to the Tavern | notable act, standing display, 3 ticks, Mira beat |
+| 7 — Rumor warfare | Plant, propagate, correct, verify a rumor | spread rumor, gossip tick, trace, correction, 3 beats |
+| 8 — Determinism proof | Same `tick_override` gives identical gossip seeds | two gossip ticks compared |
+| 9 — Anti-hallucination | Aldric has no `KNOWS_ABOUT` edge, so he deflects | edge check, dialogue |
+| 10 — Cross-session memory | Mira recalls the player's history | relationship read, dialogue |
+| 11 — Proactive dialogue | An NPC opens the conversation | clock tick, pending intents |
+| 12 — Intrigue | Deception tell, player model, branch choice | beliefs read, tick, player-model read, Garrick branch |
 
 ---
 
@@ -45,7 +54,7 @@
 | Field | Value |
 |-------|-------|
 | Event ID | `northern_war_begins` |
-| Engine call | `PUT /v1/graph/nodes/world_state` → `epoch=war, active_conditions=["northern_war_active"]` |
+| Engine call | `PATCH /v1/graph/nodes/world_state/{node_id}` → `epoch=war, active_conditions=["northern_war_active"]` |
 | Who knows immediately | `captain_sorn` (seeded via `KNOWS_ABOUT` at seed time) |
 | Gossip path | `captain_sorn` → `mira_innkeeper` → `old_henryk` |
 | Distortion introduced | Mira: faction name garbled (Legion → Guard). Henryk: location wrong, casualties ×5. |
@@ -56,7 +65,7 @@
 | Field | Value |
 |-------|-------|
 | Event ID | `market_fire` |
-| Engine call | `PUT /v1/graph/nodes/world_state` → adds `market_fire_active` |
+| Engine call | `PATCH /v1/graph/nodes/world_state/{node_id}` → adds `market_fire_active` |
 | Emotional effect | Aldric's fear spikes (warehouse-fire memory surfaces). Lira sees opportunity. |
 | Demo timing | T+2:45 |
 
@@ -193,52 +202,54 @@ graph, five engines, and streaming dialogue license as a bundle."
 
 ---
 
-## Engine API calls fired by `demo_game/run.py`
+## Engine API calls fired by `demo_game/runners/run.py`
 
-In sequence:
+Paths use the `docs/API.md` placeholders. In scene order:
 
 ```python
-# 1. Verify seed state
-GET /v1/graph/edges/KNOWS_ABOUT/captain_sorn/northern_war_begins
+# Seed check, Act 9 edge check
+GET /v1/graph/edges/{edge_type}/{src_id}/{dst_id}
+GET /v1/graph/edges/{edge_type}
 
-# 2. Fire war event (Act 1)
-PUT /v1/graph/nodes/world_state  { "id": "world_demo", "epoch": "war", ... }
+# Acts 1, 2, 12 (world events, branch effect)
+PATCH /v1/graph/nodes/world_state/{node_id}
 
-# 3. Advance gossip clock x3
-POST /v1/clock/advance  { "delta_ticks": 1 }   # x3
+# Clock ticks (Acts 1, 6, 7, 11, 12)
+POST /v1/clock/advance
+GET  /v1/clock/state
 
-# 4. Streaming dialogue — Sorn, Mira, Henryk (Act 1)
-WS /v1/ws/dialogue  { "npc_id": "captain_sorn", "player_message": "..." }   # x3
+# Dialogue (streaming beats; plain POST for Acts 9 and 10)
+WS   /v1/ws/dialogue
+POST /v1/dialogue
 
-# 5. Quest display (Act 2)
-GET /v1/admin/quests/aldric_deliver_quest
+# Act 2
+GET /v1/admin/quests/{quest_id}
+GET /v1/npc/{npc_id}/emotion
 
-# 6. Market fire event
-PUT /v1/graph/nodes/world_state  { adds "market_fire_active" }
+# Acts 3, 6, 12 (bribe, notable act, branch effect)
+GET   /v1/graph/nodes/{node_type}/{node_id}
+PATCH /v1/graph/nodes/{node_type}/{node_id}
+GET   /v1/graph/characters/{character_id}/reputation
+POST  /v1/admin/characters/{character_id}/reputation/{faction_id}/adjust
 
-# 7. Streaming dialogue — Aldric (Act 2)
-WS /v1/ws/dialogue  { "npc_id": "aldric_merchant", ... }
+# Act 4
+POST /v1/admin/memories/consolidate/{npc_id}
 
-# 8. Emotion display — Aldric
-GET /v1/npc/aldric_merchant/emotion
+# Act 5 and Act 8
+POST /v1/admin/batch/event_tick
+POST /v1/admin/batch/gossip_tick
+GET  /v1/admin/system/events
 
-# 9. Bribe Lira (Act 3)
-GET /v1/graph/nodes/Character/player_demo
-GET /v1/graph/characters/player_demo/reputation
-POST /v1/graph/edges/STANDS_WITH  { standing: +15 to thieves_guild }
-PATCH /v1/graph/nodes/Character/player_demo  { currency_balance: -20 }
+# Act 7
+POST /v1/admin/gossip/spread
+GET  /v1/admin/gossip/trace/{event_id}
+POST /v1/admin/gossip/correct
 
-# 10. Streaming dialogue — Lira (Act 3)
-WS /v1/ws/dialogue  { "npc_id": "lira_fence", ... }
-
-# 11. Memory consolidation (Act 4)
-POST /v1/admin/memories/consolidate/mira_innkeeper
-
-# 12. Events engine tick — military beat (Act 5)
-POST /v1/admin/batch/event_tick  { "template_id": "evt_21_iron_legion_advance" }
-
-# 13. WORLD feed
-GET /v1/admin/system/events?limit=8
+# Acts 10, 11, 12
+GET /v1/npc/{npc_id}/relationship/{other_id}
+GET /v1/dialogue/pending
+GET /v1/admin/beliefs/{character_id}
+GET /v1/npc/{npc_id}/player-model/{player_id}
 ```
 
 ---
