@@ -1,0 +1,31 @@
+T46.6 release proof, 2026-12-14
+Stack: eval stack rebuilt with `bash scripts/eval_stack_at.sh HEAD --reset`, then `make eval-stack-seed` (304 created).
+Stack sha: fce399c8 (GET /health version=fce399c8). Model: qwen2.5:7b. Ports: app 127.0.0.1:8001, admin 8091, bolt 7688.
+No API key is written in this file.
+
+step 1: `make demo-run-live`, 180 s, 12 acts. Pillars FEEL, REMEMBER, GOSSIP, WORLD, DETERMINISM all GREEN, exit verdict is the pass verdict. -> step 1 PASS
+
+step 2: chat with mira_innkeeper, then POST /v1/action report_event, witness_ids ["mira_innkeeper"], location loc_tavern,
+  summary "Corvane Thistlewick the tinker just walked into the tavern and gave Mira a sealed letter." (event action:4a63c7d5-e208-41f8-a0ad-49dcfe769ba2).
+  Asked at once: "Mira, who just gave you a sealed letter? Tell me his name."
+  Reply: "Corvane Thistlewick the tinker just walked into the tavern and gave me this letter. A curious fellow ..."
+  The reply contains the made-up name (the receipt lists item keys only, no text). Mira's context had 4 event items. DEC-386 holds. -> step 2 PASS
+  Note: the chat before the event ran in earlier attempts on this sha; on this final reset stack the event was reported first, then asked.
+
+step 3: POST /v1/clock/advance {"delta_ticks":1,"game_time_seconds":1}, one tick at a time, KNOWS_ABOUT read over bolt :7688.
+  Before: mira_innkeeper, player_demo. After 8 ticks (0.8 gossip intervals of 10, limit 30): lira_fence and sera_barmaid have a KNOWS_ABOUT edge to the event
+  (knowledge_state knows, distorted_summary set). -> step 3 PASS
+
+step 4: the witness edge after step 3: mira_innkeeper -> event, knowledge_state=knows, distorted_summary=None (unchanged). -> step 4 PASS
+
+step 5: second app container on project npcsystem-eval's network: `docker compose -p npcsystem-eval -f docker-compose.yml -f docker-compose.freeze.yml
+  -f docker-compose.eval.yml run -d --no-deps --name t466-missing-model -p 127.0.0.1:8002:8000 -v <dialogue llm_config.yaml with model no-such-model:1b> app`.
+  GET /readiness -> {"status":"degraded","llm":"unreachable"}
+  POST /v1/dialogue -> HTTP 503, error.code "llm_unavailable". Container removed afterwards (`docker rm -f`). -> step 5 PASS
+
+step 6: restart npcsystem-eval-neo4j-1, then npcsystem-eval-app-1, wait for /health, call http://127.0.0.1:8001 (never localhost).
+  Server time outside the LLM per turn = rise of sum http_request_latency_seconds (route=dialogue) minus rise of sum llm_backend_latency_seconds (engine=dialogue).
+  Metrics read from /v1/admin/system/metrics (:8091) once /health was up, and after each turn.
+  turn 1 captain_sorn: client 9.03 s, http rise 9.02 s, llm rise 7.30 s, outside the LLM 1.72 s
+  turn 2 captain_sorn: client 4.21 s, http rise 4.19 s, llm rise 3.85 s, outside the LLM 0.34 s
+  First turn outside the LLM is 1.72 s, under the 2 s limit. -> step 6 PASS
