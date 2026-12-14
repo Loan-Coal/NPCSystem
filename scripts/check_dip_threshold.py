@@ -7,10 +7,10 @@ Purpose: Gate the DIP abstraction threshold — every public Protocol class in
          OR 3+ callers (files that use it as a parameter type annotation).
          Protocols below threshold must appear in scripts/dip_waivers.txt with a
          DEC-NNN decision reference; the waiver file itself is frozen so the gate
-         cannot be gamed by appending a line (see loop_gates.py). An empty waiver
+         cannot be gamed by appending a line. An empty waiver
          file is the target state. Rule 4, DEC-275.
 Dependencies: stdlib only (argparse, ast, pathlib, re, sys).
-Used by: `make check-dip-threshold`, scripts/loop_gates.py.
+Used by: `make check-dip-threshold`.
 """
 
 from __future__ import annotations

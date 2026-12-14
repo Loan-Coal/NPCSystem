@@ -42,7 +42,7 @@ def _build_parser() -> argparse.ArgumentParser:
         description=(
             "Per-scorer report: do this labels file's human verdicts clear the "
             "count floor a kappa estimate needs? Read-only — never writes to "
-            "the labels file, which is frozen (scripts/loop_gates.py)."
+            "the labels file, which is frozen."
         )
     )
     parser.add_argument(

@@ -1,7 +1,7 @@
 """
 Module: test_gpu_lock
 Layer: tests
-Purpose: The lab respects the GPU lock shared with the overnight loop and AssetLab.
+Purpose: The lab respects the GPU lock shared with AssetLab and the Unity demo.
 Dependencies: llm_lab.gpu_lock
 Used by: pytest
 """

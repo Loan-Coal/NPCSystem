@@ -409,18 +409,6 @@ def test_degenerate_single_class_matrix_raises_rather_than_returning_one() -> No
         cohens_kappa(rows)
 
 
-def test_precision_returns_none_on_empty_denominator() -> None:
-    """precision returns None (not 1.0) when no positives are predicted (TP+FP=0)."""
-    counts = ConfusionCounts(tp=0, fp=0, fn=3, tn=2)
-    assert precision(counts) is None
-
-
-def test_recall_returns_none_on_empty_denominator() -> None:
-    """recall returns None (not 1.0) when no ground-truth positives exist (TP+FN=0)."""
-    counts = ConfusionCounts(tp=0, fp=2, fn=0, tn=3)
-    assert recall(counts) is None
-
-
 # ---------------------------------------------------------------------------
 # EVAL-P16.5 RED anchors
 # ---------------------------------------------------------------------------

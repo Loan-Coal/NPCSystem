@@ -54,8 +54,8 @@ GROUNDED_DEMO_NPCS: frozenset[str] = frozenset(
 #
 # This is a ratchet baseline, not a target. It exists because EVAL-P9.1 landed this
 # module asserting `uncovered == set()` while EVAL-P9.3 (the human authoring session that
-# produces the missing cases) is `live`-flagged and therefore unreachable to the overnight
-# loop. The result was a gate that could not go green by any action the loop could take:
+# produces the missing cases) is `live`-flagged and therefore unreachable to an
+# automated session. The result was a gate that could not go green by any such session:
 # it was red from 2026-08-08 and halted the phase gate after EVAL-P11 and EVAL-P12.
 # DEC-159 §4 is explicit that a new evals gate lands against a ratchet baseline and keeps
 # `make check` green; this brings the module into line with that. See DEC-161.

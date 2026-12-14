@@ -9,9 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import yaml
 
 from llm_lab.training.examples import Example
+from llm_lab.yaml_io import load_yaml
 
 
 def load_matrix(path: Path) -> list[Example]:
@@ -24,7 +24,7 @@ def load_matrix(path: Path) -> list[Example]:
     Raises:
         ValueError: If a bad reply is both written and borrowed, or borrowed from an unknown variant.
     """
-    return [example for group in yaml.safe_load(path.read_text(encoding="utf-8")) for example in _expand(group)]
+    return [example for group in load_yaml(path) for example in _expand(group)]
 
 
 def _expand(group: dict[str, Any]) -> list[Example]:

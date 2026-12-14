@@ -17,7 +17,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
@@ -34,9 +33,7 @@ from check_test_quality import (  # noqa: E402
     SOURCE_GREP_TEST,
     VACUOUS_MOCK_NOT_CALLED,
     Finding,
-    format_findings,
     main,
-    scan_directory,
     scan_file,
 )
 
@@ -261,21 +258,10 @@ def test_clean_file_has_no_findings(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_real_suite_is_clean() -> None:
-    """The real suite carries no unaddressed anti-vacuous findings.
-
-    All eight patterns are enforced at zero — waivers were removed in T12.1.
-    This replaces the earlier test that excluded NO_ASSERTION from the invariant;
-    after T11.1a-c cleared all prior findings, the zero invariant applies to all.
-    """
-    findings = scan_directory(_TESTS_ROOT)
-    assert findings == [], "unaddressed test-quality findings:\n" + format_findings(findings)
-
-
 def test_real_suite_clean_result_comes_from_proven_reachability() -> None:
     """Remove a real file's sibling proof and its not-called finding must come back.
 
-    Without this, test_real_suite_is_clean would also pass if the scanner silently
+    Without this, `make check-test-quality` would also pass if the scanner silently
     stopped detecting anything — a green gate from a broken instrument. The real
     test_judge_runner.py is clean only because a sibling test asserts the patched
     judge IS called; keeping just the not-called test must re-surface the finding.

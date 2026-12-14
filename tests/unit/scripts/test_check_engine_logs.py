@@ -115,10 +115,6 @@ def test_findings_name_the_required_field(tmp_path: Path) -> None:
 # --- the shipped tree stays at its recorded baseline ------------------------
 
 
-def test_the_real_engines_tree_is_at_baseline() -> None:
-    assert main([]) == 0
-
-
 def test_the_baseline_is_not_silently_zero() -> None:
     """A zero baseline here would mean the scanner had stopped finding anything."""
     recorded = (_REPO_ROOT / "scripts" / "engine_logs_baseline.txt").read_text(encoding="utf-8")

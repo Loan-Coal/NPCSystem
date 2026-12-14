@@ -8,6 +8,7 @@ Dependencies injected: None.
 
 from __future__ import annotations
 
+import functools
 import importlib
 import pkgutil
 import sys
@@ -41,16 +42,9 @@ def _clear_singleton_caches() -> None:
     _clear_all()
 
 
-def _collect_api_lru_caches() -> list[Callable]:
-    """Discover all lru_cache-wrapped functions in npc_engine.api and its subpackages.
-
-    First ensures every filesystem module under npc_engine.api is imported, then
-    collects from sys.modules so that dynamically injected test modules are also found.
-    Deduplicates by object identity to avoid double-clearing re-exported functions.
-
-    Returns:
-        List of unique callable objects that have a cache_clear attribute.
-    """
+@functools.lru_cache(maxsize=1)
+def _import_api_modules() -> None:
+    """Import every module under npc_engine.api, once per process: the walk costs more than most tests."""
     import npc_engine.api as _api_pkg
 
     for _finder, modname, _ispkg in pkgutil.walk_packages(
@@ -61,6 +55,18 @@ def _collect_api_lru_caches() -> list[Callable]:
         except Exception:
             pass
 
+
+def _collect_api_lru_caches() -> list[Callable]:
+    """Discover all lru_cache-wrapped functions in npc_engine.api and its subpackages.
+
+    First ensures every filesystem module under npc_engine.api is imported, then
+    collects from sys.modules so that dynamically injected test modules are also found.
+    Deduplicates by object identity to avoid double-clearing re-exported functions.
+
+    Returns:
+        List of unique callable objects that have a cache_clear attribute.
+    """
+    _import_api_modules()
     seen_ids: set[int] = set()
     result: list[Callable] = []
     for mod_name, mod in list(sys.modules.items()):

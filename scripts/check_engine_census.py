@@ -7,7 +7,7 @@ Purpose: Assert that every engine directory under src/npc_engine/engines/ is cla
          by the API layer.  Fails loudly on any unclassified directory so that dead code
          cannot accumulate silently (finding L10-03, rules 3 and 7).
 Dependencies: stdlib only (argparse, pathlib, re, sys).
-Used by: `make check-engine-census`, scripts/loop_gates.py.
+Used by: `make check-engine-census`.
 """
 
 from __future__ import annotations

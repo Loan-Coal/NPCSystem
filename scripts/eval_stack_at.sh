@@ -2,9 +2,8 @@
 # eval_stack_at.sh — rebuild the ISOLATED eval stack from a commit and prove it is running it.
 #
 # The app image is not bind-mounted: a stack that is merely "up" runs whatever commit it was
-# built from, so a live check against it checks old code. Every live check in the overnight
-# loop therefore rebuilds first, through this script (.claude/commands/expand-linear-next.md,
-# "Live checks"). It only ever touches compose project `npcsystem-eval` (app :8001,
+# built from, so a live check against it checks old code. Every live check therefore
+# rebuilds first, through this script. It only ever touches compose project `npcsystem-eval` (app :8001,
 # neo4j :7688, volume neo4j_eval_data) — never the default dev stack or its database.
 #
 # Usage:

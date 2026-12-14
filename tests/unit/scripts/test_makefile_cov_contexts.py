@@ -10,9 +10,9 @@ The coverage slice floors (test-cov-v13, test-cov-evals) count only lines covere
 the tests their COV_*_CONTEXTS list names. `coverage report --contexts` treats a
 regex that matches nothing as no error: it silently contributes zero lines. T34.2
 (d9dc08d3) deleted tests/unit/config/test_schema_resolvers.py but left it in
-COV_V13_CONTEXTS, so the v13 slice dropped to 78.82% and the overnight loop went red
-at T2 with no hint that a stale context was the cause (ISSUE-412). This test makes
-the rot visible at T1, naming the missing path.
+COV_V13_CONTEXTS, so the v13 slice dropped to 78.82% and the full gate went red
+with no hint that a stale context was the cause (ISSUE-412). This test makes
+the rot visible, naming the missing path.
 """
 
 from __future__ import annotations

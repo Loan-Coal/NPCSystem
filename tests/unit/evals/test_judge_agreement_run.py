@@ -211,10 +211,10 @@ def test_preflight_refuses_before_any_judging(
     assert any(message.lower() in line.lower() for line in out)
 
 
-def test_refuses_when_not_started_under_the_loop_lock(
+def test_refuses_when_not_started_under_the_gpu_lock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Run directly (not via scripts/judge_agreement_run.sh) it refuses: no lock is held."""
+    """Run directly (not via scripts/gpu_run.sh) it refuses: no lock is held."""
     monkeypatch.delenv(run_mod.LOCK_HELD_ENV, raising=False)
     out: list[str] = []
     assert _run(_repo(tmp_path), print_fn=out.append) == 2

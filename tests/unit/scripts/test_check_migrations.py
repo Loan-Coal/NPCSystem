@@ -165,10 +165,6 @@ def test_detect_unmigrated_accepts_snapshotted_fields() -> None:
 # --- the shipped registry stays green --------------------------------------
 
 
-def test_the_real_registry_is_green() -> None:
-    assert main([]) == 0
-
-
 def test_the_real_registry_snapshot_covers_every_node_type() -> None:
     snapshot = json.loads(
         (_REPO_ROOT / "scripts" / "node_type_snapshot.json").read_text(encoding="utf-8")

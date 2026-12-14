@@ -1,7 +1,7 @@
 """
 Layer: harness
 Purpose: Refuse a commit message that credits or names the AI assistant (owner rule, 2026-12-08).
-    The commit-msg hook runs it on every commit, and the loop's integrator on every landing.
+    The commit-msg hook runs it on every commit.
 Does NOT: read the author or the diff, or check commits that already exist.
 
 Exit codes: 0 fine; 1 refused; 2 the message file cannot be read.

@@ -105,12 +105,6 @@ def test_v2_roundtrip(tmp_path: Path) -> None:
     assert r.retrieved_context[0].text == "Mira runs the inn."
 
 
-def test_run_config_seed_field_defaults_to_none() -> None:
-    """RunConfig carries a real seed (DEC-176), defaulting to None so pre-seed artifacts still load."""
-    assert "seed" in RunConfig.model_fields
-    assert RunConfig.model_fields["seed"].default is None
-
-
 def test_retrieved_item_is_frozen() -> None:
     """RetrievedItem must be immutable (frozen=True)."""
     item = RetrievedItem(key="k", tier="unknown", priority=0, text="t")

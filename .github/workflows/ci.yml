@@ -36,7 +36,7 @@ jobs:
   # demo_game/ was gated by nothing: 256 mypy errors across 45 files and a test suite CI
   # never ran (R2.2). Its own job, not a `check:` prerequisite — test-demo needs pygame-ce,
   # networkx and matplotlib, which .[dev] does not install, and `make check` should not
-  # require a display stack. Mirrors the existing separation in loop_gates.DEMO_GATE_CMD.
+  # require a display stack.
   demo-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -121,34 +121,8 @@ jobs:
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.test.yml down -v
 
-  v13-tests:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        target:
-          - test-v13-contracts
-          - test-v13-graph-admin
-          - test-v13-retrieval
-    env:
-      API_KEY_SECRET: "test-api-key-secret-ci"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .[dev]
-
-      - name: Run matrix target
-        run: make ${{ matrix.target }}
-
-  v14-p4-gates:
+  # Only what `make check` does not run: full-gate already runs every unit and contract test.
+  contract-gates:
     runs-on: ubuntu-latest
     env:
       API_KEY_SECRET: "test-api-key-secret-ci"
@@ -180,26 +154,5 @@ jobs:
         if: github.event_name == 'push'
         run: make check-contract-sync
 
-      - name: Run v1.4 P4 test slice
-        run: make test-v14-p4
-
-  v14-p5-gates:
-    runs-on: ubuntu-latest
-    env:
-      API_KEY_SECRET: "test-api-key-secret-ci"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .[dev]
-
-      - name: Run v1.4 P5 observability tests
-        run: make test-v14-p5
+      - name: Simulate the world flow
+        run: python -m npc_engine.scripts.simulate_world_flow

@@ -139,11 +139,11 @@ class TestDeterminismEmptySeeds:
 
 
 # ---------------------------------------------------------------------------
-# --expect-sha: expand_loop.sh passes it; a stack on another commit is stale (T25.9)
+# --expect-sha: a stack on another commit is stale (T25.9)
 # ---------------------------------------------------------------------------
 
 def test_stale_stack_is_reported_unavailable(monkeypatch, capsys) -> None:
-    """The loop's phase-boundary check passes --expect-sha; pillars.py rejected it before T25.9."""
+    """A live check passes --expect-sha; pillars.py rejected it before T25.9."""
     from demo_game.runners import pillars
 
     monkeypatch.setattr(pillars, "_probe_health", lambda base_url: ("up", "aaaa1111"))

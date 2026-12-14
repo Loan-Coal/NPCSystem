@@ -1,6 +1,3 @@
-# Roadmap loop iteration logs
-planning/.loop-logs/
-
 # Overnight-run report files (human_verification.md, soft_review.md) — gitignored (C10, DEC-310).
 overnight_logs/
 
@@ -42,8 +39,7 @@ evals/reports/*
 evals/calibration/mock_*.jsonl
 # Oracle labeller artifacts (EVAL-P15.1) — same reasoning as the mock ones, for a
 # different reason: they are not random but they ARE fully regenerable from the
-# committed transcript plus the declared rule, so committing them would add noise
-# the loop's whole-tree staging (ISSUE-139) would then sweep into unrelated commits.
+# committed transcript plus the declared rule, so committing them would only add noise.
 # `make mock-calibrate-oracle GEN_ID=<id>` rebuilds all of them byte-identically.
 evals/calibration/oracle/
 evals/calibration/oracle_batches/
@@ -88,8 +84,8 @@ Thumbs.db
 # Archived review evidence (kept local-only, as the original review-evidence/ was)
 planning/archive/review-2026-06-03/review-evidence/
 
-# Overnight loop run state (baseline snapshots, locks) - never tracked
-planning/.loop-state/
+# Checkpoints of a resumable judge run (make judge-agreement-run)
+evals/.checkpoints/
 
 # Overnight-run artifact backups (timestamped, recoverable via git history)
 evals/generations/*/judged.jsonl.*.bak
