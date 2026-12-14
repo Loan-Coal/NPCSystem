@@ -103,7 +103,7 @@ knowledge spreading through the social graph.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `NPC_BASE_URL` | `http://localhost:8000` | Engine API base URL |
+| `NPC_BASE_URL` | `http://127.0.0.1:8000` | Engine API base URL |
 | `NPC_API_KEY` | `local_dev_secret_change_this_2026` | Bearer token |
 | `DEMO_GRAPH_POLL_INTERVAL` | `5` | Graph refresh interval in seconds |
 

@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 
 # Default Ollama server address — same as Settings.OLLAMA_API_URL default.
-OLLAMA_API_BASE: str = "http://localhost:11434"
+OLLAMA_API_BASE: str = "http://127.0.0.1:11434"
 
 # API endpoint paths (no trailing slash, appended to api_base).
 _TAGS_PATH: str = "/api/tags"

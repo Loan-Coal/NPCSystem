@@ -96,7 +96,7 @@ Named here rather than repeated as a literal in the adapter so the two cannot dr
 class Settings(BaseSettings):
     """Typed environment configuration for the NPC Engine."""
 
-    NEO4J_URI: str = Field(default="bolt://localhost:7687")
+    NEO4J_URI: str = Field(default="bolt://127.0.0.1:7687")
     NEO4J_USER: str = Field(default="neo4j")
     NEO4J_PASSWORD: str = Field(default="password")
 
@@ -125,7 +125,7 @@ class Settings(BaseSettings):
     # Must be >= 2. Raise if more background concurrency is needed once T8.2 per-engine timeouts
     # are in place — longer background timeouts are only safe after shedding is wired (T8.1).
     LLM_ADMISSION_MAX_CONCURRENT: int = 2
-    OLLAMA_API_URL: str = "http://localhost:11434"
+    OLLAMA_API_URL: str = "http://127.0.0.1:11434"
     # SHIP-02 / DEC-126: BYO-API-key path. OpenAI-compatible /chat/completions base URL
     # (provider choice = base_url: OpenAI, OpenRouter, Groq, Together, LM Studio, …).
     # Model comes per-engine from EngineModelParams.model; key is player-supplied at runtime.
@@ -258,7 +258,7 @@ class Settings(BaseSettings):
 
     TTS_ENABLED: bool = False
     TTS_BACKEND: str = "piper"
-    PIPER_BASE_URL: str = "http://localhost:5000"
+    PIPER_BASE_URL: str = "http://127.0.0.1:5000"
     TTS_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0)
 
     CLOCK_MODE: Literal["realtime", "game_driven"] = "realtime"

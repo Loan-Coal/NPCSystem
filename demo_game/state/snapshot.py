@@ -33,7 +33,7 @@ from demo_game.state.restore_guard import (
 
 DEFAULT_SNAPSHOT_PATH = Path(".cache/demo/snapshot.json")
 
-NEO4J_URI_DEFAULT = "bolt://localhost:7687"
+NEO4J_URI_DEFAULT = "bolt://127.0.0.1:7687"
 NEO4J_USER_DEFAULT = "neo4j"
 NEO4J_PASSWORD_DEFAULT = "password"
 

@@ -3,7 +3,7 @@ Module: test_revived_engines_do_work
 Layer: test (integration)
 Purpose: Confirm that after T5.1/T5.2 seed edits, routine moves characters and
     need_decay decays needs — both engines do visible work on the isolated eval
-    stack (localhost:8001).
+    stack (127.0.0.1:8001).
 
 RED anchor (against tree before T5.1, commit da96cde6):
     routine returned moved=0 (no FOLLOWS_SCHEDULE edges) and need_decay returned
@@ -35,9 +35,9 @@ from neo4j import AsyncGraphDatabase
 _LOGGER = logging.getLogger(__name__)
 
 # Eval stack endpoints — override via env if not using defaults.
-_EVAL_BASE_URL: str = os.getenv("EVAL_BASE_URL", "http://localhost:8001")
-_EVAL_ADMIN_URL: str = os.getenv("EVAL_ADMIN_URL", "http://localhost:8091")
-_EVAL_NEO4J_URI: str = os.getenv("EVAL_NEO4J_URI", "bolt://localhost:7688")
+_EVAL_BASE_URL: str = os.getenv("EVAL_BASE_URL", "http://127.0.0.1:8001")
+_EVAL_ADMIN_URL: str = os.getenv("EVAL_ADMIN_URL", "http://127.0.0.1:8091")
+_EVAL_NEO4J_URI: str = os.getenv("EVAL_NEO4J_URI", "bolt://127.0.0.1:7688")
 _EVAL_NEO4J_USER: str = os.getenv("NEO4J_USER", "neo4j")
 _EVAL_NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "password")
 

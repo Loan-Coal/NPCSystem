@@ -153,7 +153,7 @@ compat_neo4j_healthy() {
 compat_bolt_reachable() {
   python - <<'PY' >/dev/null 2>&1
 from neo4j import GraphDatabase
-d = GraphDatabase.driver("bolt://localhost:7687", auth=("neo4j", "password"))
+d = GraphDatabase.driver("bolt://127.0.0.1:7687", auth=("neo4j", "password"))
 d.verify_connectivity()
 d.close()
 PY
@@ -167,13 +167,13 @@ compat_services_up() {
     echo "COMPAT: compose up neo4j failed" >&2; return 1; }
   while [ "$waited" -lt "$limit" ]; do
     if compat_neo4j_healthy; then
-      export NEO4J_URI="${NEO4J_URI:-bolt://localhost:7687}"
+      export NEO4J_URI="${NEO4J_URI:-bolt://127.0.0.1:7687}"
       export NEO4J_USER="${NEO4J_USER:-neo4j}"
       export NEO4J_PASSWORD="${NEO4J_PASSWORD:-password}"
       # Healthy != reachable. Refuse to report success on a container the tests
       # cannot actually connect to — that state produced 34 phantom failures once.
       if compat_bolt_reachable; then return 0; fi
-      echo "COMPAT: neo4j healthy but bolt unreachable on localhost:7687 —" >&2
+      echo "COMPAT: neo4j healthy but bolt unreachable on 127.0.0.1:7687 —" >&2
       echo "COMPAT: is docker-compose.test.yml being applied? (ISSUE-232)" >&2
       return 1
     fi
@@ -231,12 +231,12 @@ compat_gpu_lock_release() {
 compat_gpu_free() {
   # Unload every Ollama model (keep_alive 0) so the VRAM is really free, then release the lock.
   local m
-  for m in $(curl -s -m 5 http://localhost:11434/api/ps 2>/dev/null | grep -o '"name":"[^"]*"' | cut -d'"' -f4); do
-    curl -s -m 60 http://localhost:11434/api/generate -d "{\"model\":\"$m\",\"keep_alive\":0}" >/dev/null 2>&1
+  for m in $(curl -s -m 5 http://127.0.0.1:11434/api/ps 2>/dev/null | grep -o '"name":"[^"]*"' | cut -d'"' -f4); do
+    curl -s -m 60 http://127.0.0.1:11434/api/generate -d "{\"model\":\"$m\",\"keep_alive\":0}" >/dev/null 2>&1
   done
   compat_gpu_lock_release
 }
 
 compat_ollama_ready() {
-  curl -s -m 5 http://localhost:11434/api/tags >/dev/null 2>&1
+  curl -s -m 5 http://127.0.0.1:11434/api/tags >/dev/null 2>&1
 }

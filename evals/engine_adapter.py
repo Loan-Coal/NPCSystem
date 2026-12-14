@@ -87,7 +87,7 @@ def fetch_model_digest(model: str, ollama_url: str) -> str | None:
 
     Args:
         model: Ollama model tag (e.g. 'qwen2.5:7b').
-        ollama_url: Ollama base URL (e.g. 'http://localhost:11434').
+        ollama_url: Ollama base URL (e.g. 'http://127.0.0.1:11434').
     Returns:
         Digest string for the matching /api/tags entry, or None on any failure.
     """
@@ -120,7 +120,7 @@ def fetch_build_sha(base_url: str, api_key: str) -> str | None:
     being rebuilt.
 
     Args:
-        base_url: Engine base URL (e.g. 'http://localhost:8001').
+        base_url: Engine base URL (e.g. 'http://127.0.0.1:8001').
         api_key: Accepted for signature consistency; not sent in the request.
     Returns:
         The ``data.version`` string from /health, or None on any failure.
@@ -147,7 +147,7 @@ def fetch_ollama_version(ollama_url: str) -> str | None:
     Returns None if Ollama is unavailable.
 
     Args:
-        ollama_url: Ollama base URL (e.g. 'http://localhost:11434').
+        ollama_url: Ollama base URL (e.g. 'http://127.0.0.1:11434').
     Returns:
         Version string (e.g. '0.1.47'), or None on any failure.
     """

@@ -5,7 +5,7 @@ Purpose: Orchestrate execution of eval cases against a live engine and record pa
 runner.py - Eval case runner.
 
 Usage:
-    python evals/runner.py [--base-url http://localhost:8000] [--api-key <key>]
+    python evals/runner.py [--base-url http://127.0.0.1:8000] [--api-key <key>]
                            [--cases evals/cases] [--reports evals/reports]
 
 Exit code 0: all non-skipped expectations passed.

@@ -675,7 +675,7 @@ make seed
 make run
 
 # Test WebSocket
-wscat -c ws://localhost:8000/v1/ws/dialogue \
+wscat -c ws://127.0.0.1:8000/v1/ws/dialogue \
   -H "Authorization: Bearer your_key"
 ```
 
@@ -693,7 +693,7 @@ IDEMPOTENCY_PENDING_TIMEOUT_SECONDS=30
 IDEMPOTENCY_RETENTION_HOURS=24
 IDEMPOTENCY_CLEANUP_INTERVAL_SECONDS=3600
 REDIS_ENABLED=false
-REDIS_URL=redis://localhost:6379/0
+REDIS_URL=redis://127.0.0.1:6379/0
 REDIS_CONNECT_TIMEOUT_SECONDS=1.0
 ```
 

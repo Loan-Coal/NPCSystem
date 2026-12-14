@@ -37,7 +37,7 @@ class EngineClient(
     clock/advance) should be called from one thread at a time.
 
     Args:
-        base_url: Engine base URL, e.g. http://localhost:8000.
+        base_url: Engine base URL, e.g. http://127.0.0.1:8000.
         api_key: Bearer token for authentication.
         dialogue_timeout: Stall-detection timeout for LLM-backed calls, incl. clock/advance (s).
         graph_timeout: Stall-detection timeout for graph/clock read calls (seconds).

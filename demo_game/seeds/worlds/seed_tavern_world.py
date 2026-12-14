@@ -11,7 +11,7 @@ Intended use: eval cases that require independent non-demo NPCs (tw_innkeeper,
 tw_wanderer, tw_merchant) and civilian events (theft, fire, performer).
 
 Run from repo root so demo_game is importable:
-    python -m demo_game.seeds.worlds.seed_tavern_world [--base-url http://localhost:8000]
+    python -m demo_game.seeds.worlds.seed_tavern_world [--base-url http://127.0.0.1:8000]
 """
 
 from __future__ import annotations
@@ -448,8 +448,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Seed the tavern eval world via the NPC Engine HTTP API.")
     parser.add_argument(
         "--base-url",
-        default=os.environ.get("NPC_BASE_URL", "http://localhost:8000"),
-        help="NPC Engine base URL (default: http://localhost:8000)",
+        default=os.environ.get("NPC_BASE_URL", "http://127.0.0.1:8000"),
+        help="NPC Engine base URL (default: http://127.0.0.1:8000)",
     )
     parser.add_argument(
         "--api-key",

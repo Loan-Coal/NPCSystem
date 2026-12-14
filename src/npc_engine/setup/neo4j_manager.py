@@ -12,10 +12,10 @@ import subprocess
 import httpx
 
 # Default Neo4j HTTP browser/REST endpoint (health check target).
-NEO4J_HTTP_URL: str = "http://localhost:7474"
+NEO4J_HTTP_URL: str = "http://127.0.0.1:7474"
 
 # Default Neo4j Bolt connection URL (returned to callers that open a driver).
-NEO4J_BOLT_URL: str = "bolt://localhost:7687"
+NEO4J_BOLT_URL: str = "bolt://127.0.0.1:7687"
 
 # httpx connect-timeout for health checks (seconds).
 _HEALTH_TIMEOUT: float = 5.0
@@ -47,8 +47,8 @@ class Neo4jManager:
         """Initialise the manager with Neo4j endpoint URLs.
 
         Args:
-            http_url: Neo4j HTTP endpoint used for health checks (default: localhost:7474).
-            bolt_url: Bolt connection URL returned to callers (default: localhost:7687).
+            http_url: Neo4j HTTP endpoint used for health checks (default: 127.0.0.1:7474).
+            bolt_url: Bolt connection URL returned to callers (default: 127.0.0.1:7687).
         """
         self._http_url = http_url.rstrip("/")
         self._bolt_url = bolt_url
@@ -116,6 +116,6 @@ class Neo4jManager:
         """Return the Bolt connection URL for this Neo4j instance.
 
         Returns:
-            The bolt URL string (e.g. ``"bolt://localhost:7687"``).
+            The bolt URL string (e.g. ``"bolt://127.0.0.1:7687"``).
         """
         return self._bolt_url

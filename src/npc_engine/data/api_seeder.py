@@ -273,7 +273,7 @@ def seed(base_url: str, api_key: str, admin_url: str | None = None) -> int:
     """Seed the world via the external HTTP API.
 
     Args:
-        base_url: Public API base URL, e.g. http://localhost:8000.
+        base_url: Public API base URL, e.g. http://127.0.0.1:8000.
         api_key:  Bearer token for authentication.
         admin_url: Admin API base URL (default: same as base_url for backward compat).
 
@@ -306,7 +306,7 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Seed world data via the NPC Engine HTTP API")
     parser.add_argument(
         "--base-url",
-        default=os.environ.get("NPC_BASE_URL", "http://localhost:8000"),
+        default=os.environ.get("NPC_BASE_URL", "http://127.0.0.1:8000"),
         help="API base URL (env: NPC_BASE_URL)",
     )
     parser.add_argument(

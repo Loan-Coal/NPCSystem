@@ -37,7 +37,7 @@
 
 .PARAMETER BaseUrl
     Engine base URL for the preflight health/world checks. Default
-    http://localhost:8000.
+    http://127.0.0.1:8000.
 
 .PARAMETER Baseline
     gen_id of the trend row to compare and gate against. Defaults to whatever
@@ -66,7 +66,7 @@ param(
     [switch]$DryRun,
     [int]$K = 3,
     [string]$GenId = "",
-    [string]$BaseUrl = "http://localhost:8000",
+    [string]$BaseUrl = "http://127.0.0.1:8000",
     [string]$Baseline = "",
     [switch]$AllowNoBaseline
 )

@@ -53,7 +53,7 @@ async def _apply(uri: str, user: str, password: str, *, dry_run: bool) -> None:
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Apply Phase 7.4 strategy schema migration.")
     parser.add_argument("--dry-run", action="store_true", help="Print statements without executing.")
-    parser.add_argument("--uri", default="bolt://localhost:7687")
+    parser.add_argument("--uri", default="bolt://127.0.0.1:7687")
     parser.add_argument("--user", default="neo4j")
     parser.add_argument("--password", default="password")
     return parser.parse_args()

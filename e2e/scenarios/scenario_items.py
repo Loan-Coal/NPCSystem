@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-_BASE = os.getenv("NPC_BASE_URL", "http://localhost:8000")
+_BASE = os.getenv("NPC_BASE_URL", "http://127.0.0.1:8000")
 _KEY = os.getenv("NPC_API_KEY", "local_dev_secret_change_this_2026")
 _GRAPH = "/v1/graph"
 

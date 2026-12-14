@@ -102,7 +102,7 @@ def api_patch(client: httpx.Client, path: str, payload: dict) -> dict:
 
 
 API_KEY_ENV = "NPC_API_KEY"
-DEFAULT_BASE_URL = "http://localhost:8000"
+DEFAULT_BASE_URL = "http://127.0.0.1:8000"
 TRANSCRIPTS_DIR = Path(__file__).resolve().parents[2] / "transcripts"
 
 _WIDTH = 64

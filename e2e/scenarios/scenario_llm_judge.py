@@ -13,7 +13,7 @@ or directly:
 Requirements:
   - Running NPC Engine API server
   - Running Ollama instance for the judge  (JUDGE_OLLAMA_URL env var,
-    falls back to OLLAMA_API_URL, then http://localhost:11434)
+    falls back to OLLAMA_API_URL, then http://127.0.0.1:11434)
   - JUDGE_MODEL env var (default: "gemma4:31b" — must differ from the generation model, DEC-143)
   - Seed data loaded (`make seed-api`)
 
@@ -33,7 +33,7 @@ import pytest
 from e2e.helpers.judge_client import make_judge
 from e2e.scenarios.conftest import api_post, char_props
 
-_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://127.0.0.1:8081") + "/v1/admin"
 _GRAPH = "/v1/graph"
 
 

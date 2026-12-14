@@ -6,8 +6,8 @@ else ifneq (,$(wildcard .venv/bin/python))
 PYTHON := .venv/bin/python
 endif
 
-BASE_URL  ?= http://localhost:8000
-ADMIN_URL ?= http://localhost:8081
+BASE_URL  ?= http://127.0.0.1:8000
+ADMIN_URL ?= http://127.0.0.1:8081
 API_KEY   ?= $(shell $(PYTHON) -c "import re; m=re.search(r'^API_KEY_SECRET=(.+)', open('.env').read(), re.M); print(m.group(1).strip() if m else '')")
 
 # `make check` and `make check-fast` run their targets in parallel: they are independent, except
@@ -128,9 +128,9 @@ check-corpus-quiescent:
 # docker-compose.eval.yml for the full rationale (separate project name, separate
 # volume, separate ports, freeze.yml layered in for autopilot-off).
 EVAL_STACK_COMPOSE := docker compose -p npcsystem-eval -f docker-compose.yml -f docker-compose.freeze.yml -f docker-compose.eval.yml
-EVAL_BASE_URL ?= http://localhost:8001
-EVAL_ADMIN_URL ?= http://localhost:8091
-EVAL_NEO4J_URI ?= bolt://localhost:7688
+EVAL_BASE_URL ?= http://127.0.0.1:8001
+EVAL_ADMIN_URL ?= http://127.0.0.1:8091
+EVAL_NEO4J_URI ?= bolt://127.0.0.1:7688
 
 # eval-stack-up: build with BUILD_SHA stamped (boot-check's pattern, not app-frozen's —
 # app-frozen omits --build/BUILD_SHA and so asserts a SHA no build call actually set) and
@@ -757,7 +757,7 @@ eval-harness:
 # The FastAPI app serves it as static files at /dashboard once the backend is up
 # (docker-compose up -d). Paste an API key in the top bar to connect.
 dashboard:
-	@echo "Designer dashboard: http://localhost:8000/server_ui/  (start backend first: docker compose up -d)"
+	@echo "Designer dashboard: http://127.0.0.1:8000/server_ui/  (start backend first: docker compose up -d)"
 
 # eval-dashboard: the ENGINE-DEVELOPER eval dashboard (EVAL-P7) — run list, run detail
 # with the headline card, per-case drill-down. Distinct from `dashboard` above, which is
@@ -850,7 +850,7 @@ restore-with-app-stopped:
 	echo "[make] waiting for the engine to answer /health ..."; \
 	healthy=0; \
 	for i in $$(seq 1 60); do \
-		if curl -sf http://localhost:8000/health >/dev/null 2>&1; then healthy=1; break; fi; \
+		if curl -sf http://127.0.0.1:8000/health >/dev/null 2>&1; then healthy=1; break; fi; \
 		sleep 3; \
 	done; \
 	if [ $$healthy -eq 0 ]; then echo "[make] FATAL: engine did not answer /health within 180s."; exit 1; fi; \

@@ -21,7 +21,7 @@ import httpx
 
 from conftest import Narrator, api_get, api_post
 
-_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://localhost:8081") + "/v1/admin"
+_ADMIN: str = os.getenv("NPC_ADMIN_URL", "http://127.0.0.1:8081") + "/v1/admin"
 
 SCENARIO_ID = "scenario_gossip_chain"
 

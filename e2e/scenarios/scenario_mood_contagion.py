@@ -19,12 +19,12 @@ from __future__ import annotations
 import asyncio
 import os
 
-NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
+NEO4J_URI = os.getenv("NEO4J_URI", "bolt://127.0.0.1:7687")
 NEO4J_USER = os.getenv("NEO4J_USER", "neo4j")
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "")
 
-API_BASE = os.getenv("API_BASE", "http://localhost:8000")
-ADMIN_BASE = os.getenv("NPC_ADMIN_URL", "http://localhost:8081")
+API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000")
+ADMIN_BASE = os.getenv("NPC_ADMIN_URL", "http://127.0.0.1:8081")
 
 SETUP_CYPHER = """
 MERGE (alice:Character {id: 'mood_alice'})
