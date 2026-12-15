@@ -18,6 +18,7 @@ from llm_lab.training.split_check import check_split
 
 _FOLDER = Path(training.__file__).parent
 _ROOT = _FOLDER.parents[1]
+_CLI_TIMEOUT_S = 180  # only stops a hang: the command takes 6-8 s, and far longer on a busy machine
 _SPLITS = _FOLDER / "splits.yaml"
 _WORLDS = _FOLDER / "worlds.yaml"
 _MATRICES = [_FOLDER / "dialogue_matrix.yaml", _FOLDER / "dialogue_ladders.yaml"]
@@ -112,7 +113,7 @@ def _cli(*paths: Path) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(
             [sys.executable, "-m", "llm_lab.training", "check-split", *map(str, paths)],
-            capture_output=True, text=True, cwd=_ROOT, check=False, timeout=20,
+            capture_output=True, text=True, cwd=_ROOT, check=False, timeout=_CLI_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
         pytest.fail("`check-split` did not finish: it should only check, never build PDFs")

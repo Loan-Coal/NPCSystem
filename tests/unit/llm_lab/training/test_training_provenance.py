@@ -18,6 +18,7 @@ from llm_lab.training.examples import Example, load_examples
 from llm_lab.training.matrix import load_matrix
 
 _FOLDER = Path(training.__file__).parent
+_CLI_TIMEOUT_S = 180  # only stops a hang: the command takes 6-8 s, and far longer on a busy machine
 _FILES = [_FOLDER / name for name in ("dialogue_matrix.yaml", "dialogue_ladders.yaml", "dialogue_pilot.yaml")]
 _GROUP = {
     "id": "ship", "split": "validation", "source": "owner", "player": "what happened?",
@@ -40,7 +41,7 @@ def _validate(*paths: Path) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(
             [sys.executable, "-m", "llm_lab.training", "validate", *map(str, paths)],
-            capture_output=True, text=True, cwd=_FOLDER.parents[1], check=False, timeout=30,
+            capture_output=True, text=True, cwd=_FOLDER.parents[1], check=False, timeout=_CLI_TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
         pytest.fail("`validate` did not finish: it should only check, never build PDFs")
