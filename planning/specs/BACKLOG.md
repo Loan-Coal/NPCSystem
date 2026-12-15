@@ -78,16 +78,16 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T49.4b | Delete `evals/judging/` | yes | T49.4a, T49.4c, O17 | owner approved 2026-12-13. Waits for O17: the old judge goes only once the new one is certified. |
 | T49.4c | Move what the evals still need out of `evals/judging/` | yes | T49.4a | owner approved 2026-12-13. Runs early: the census test it deletes fails when any listed file shifts by a line, or when any file gains the word "judging". |
 | T49.5 | One command scores a model on a split | yes | T49.3, T48.6 |  |
-| T49.6 | Each ladder is scored on flips and holds | yes | T49.5, T50.2 |  |
+| T49.6 | Each ladder is scored on flips and holds | yes | T49.5, T50.2, T50.3 |  |
 | T50.1 | The engine has a short prompt for a trained model | yes | T48.4 |  |
 | T50.2 | The reply states its decision first | yes | T50.1, T48.5 |  |
-| T50.3 | A training example renders through the engine's own prompt code | yes | T50.1, T48.4 |  |
+| T50.3 | A training example renders through the engine's own prompt code | yes | T50.1, T50.2, T48.4 |  |
 | T50.4 | The gold filter: code and judge check every written reply | yes | T50.3, T49.3 |  |
 | T50.5 | Export the SFT set | yes | T50.4 |  |
-| T50.6 | Export preference pairs, the student's own failures first | yes | T50.5, T49.5 |  |
+| T50.6 | Export preference pairs, the student's own failures first | yes | T50.5, T49.5, T49.6 |  |
 | T51.1 | A training image with fixed settings | yes |  |  |
 | T51.2 | SFT and DPO scripts | yes | T51.1, T50.6 |  |
 | T51.3 | Export a run to Ollama, and check it loads right | yes | T51.2 |  |
-| T51.4 | Live smoke: train, export and bench a tiny model end to end | yes | T51.3, O17, O18 | benches validation scenes with the certified judge: needs the certificate (O17) and a written validation split (O18) |
+| T51.4 | Live smoke: train, export and bench a tiny model end to end | yes | T51.3, T50.6, O17, O18 | benches validation scenes with the certified judge: needs the certificate (O17) and a written validation split (O18) |
 | T51.5 | One command trains overnight | yes | T51.4 |  |
 | T51.6 | Delete the long dialogue prompt | yes | O22a, M7 | owner split of O22 (2026-12-09); programme rule 7: once the trained model ships, delete the long prompt. file-deletion pre-approved by the owner 2026-12-09. The long prompt is system_v1.yaml (prompt_builder._PROMPT_PATH). |
