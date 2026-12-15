@@ -37,47 +37,47 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T45.2 | A player's quest state stores what completing needs | yes | T45.1, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.2-3` (also `loop/T45.2`): read it and reuse what holds done |
 | T45.3 | Generated quests get their checks from the template | yes | T45.1, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.3-3` (also `loop/T45.3`): read it and reuse what holds done |
 | T45.4 | One graph query says which objectives are unmet | yes | T45.2 | done |
-| T45.5 | Accept a quest from its definition | yes | T45.2, T45.1 |  |
-| T45.6a | One transaction completes a quest | yes | T45.4, T45.5, T43.1 |  |
-| T45.6b | The completion service: choices, errors and the next quest | yes | T45.6a |  |
+| T45.5 | Accept a quest from its definition | yes | T45.2, T45.1 | done |
+| T45.6a | One transaction completes a quest | yes | T45.4, T45.5, T43.1 | done |
+| T45.6b | The completion service: choices, errors and the next quest | yes | T45.6a | done |
 | T45.7a | `POST /v1/action`: the route, its models and safe retries | no |  | done stub: kept because open tasks depend on it (T45.7b, T46.1, T46.6) done |
 | T45.7b | Action `move` | yes | T45.7a, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T45.7b-3` (also `loop/T45.7b`): read it and reuse what holds done |
 | T45.8 | Actions `change_relationship` and `change_reputation` | yes | T45.7b | done |
 | T45.9 | Action `report_event` | yes | T45.7b, T41.6 | done |
 | T45.10 | Actions `buy`, `sell` and `give_item` | yes | T45.7b | done |
-| T45.11 | Actions `accept_quest` and `complete_quest` | yes | T45.6b, T45.7b |  |
-| T45.12 | `GET /v1/player/{player_id}/quests` | yes | T45.2, T45.11 |  |
-| T45.13 | Seed the amulet fork and its follow-up quests | yes | T45.11 |  |
-| T45.14a | Remove the demo client's calls to the old quest routes | yes | T45.12, T45.13 |  |
-| T45.14b | Delete the old quest routes, services and helpers | yes | T45.14a, T45.3 |  |
-| T45.15 | Live check of the action and quest work | yes | T45.2, T45.3, T45.4, T45.5, T45.6b, T45.7b, T45.8, T45.9, T45.10, T45.11, T45.12, T45.13, T45.14b, T45.16 | owner 2026-12-13: T45.16 fixes the quest status bug the first run found. In this task, fix `test_quest_lifecycle_get_quest_state_returns_seeded_state`: its expected dict lacks accepted_at_tick, choices, chosen_choice_id and deliver_to_id. |
-| T45.16 | Accepting a quest returns the status "accepted", not "QuestStatus.ACCEPTED" | yes | T45.14b | owner approved 2026-12-13: a separate fix task, then T45.15 reruns. |
-| T46.1 | Generate the route tables in `docs/API.md` | yes | T42, T43, T45 |  |
-| T46.2 | Rewrite the rest of `docs/API.md` | yes | T46.1 |  |
-| T46.3 | Remove dead routes and engines from the other docs | yes | T46.1 |  |
-| T46.4 | The quest fork works over HTTP | yes | T45.14b |  |
+| T45.11 | Actions `accept_quest` and `complete_quest` | yes | T45.6b, T45.7b | done |
+| T45.12 | `GET /v1/player/{player_id}/quests` | yes | T45.2, T45.11 | done |
+| T45.13 | Seed the amulet fork and its follow-up quests | yes | T45.11 | done |
+| T45.14a | Remove the demo client's calls to the old quest routes | yes | T45.12, T45.13 | done |
+| T45.14b | Delete the old quest routes, services and helpers | yes | T45.14a, T45.3 | done |
+| T45.15 | Live check of the action and quest work | yes | T45.2, T45.3, T45.4, T45.5, T45.6b, T45.7b, T45.8, T45.9, T45.10, T45.11, T45.12, T45.13, T45.14b, T45.16 | owner 2026-12-13: T45.16 fixes the quest status bug the first run found. In this task, fix `test_quest_lifecycle_get_quest_state_returns_seeded_state`: its expected dict lacks accepted_at_tick, choices, chosen_choice_id and deliver_to_id. done |
+| T45.16 | Accepting a quest returns the status "accepted", not "QuestStatus.ACCEPTED" | yes | T45.14b | owner approved 2026-12-13: a separate fix task, then T45.15 reruns. done |
+| T46.1 | Generate the route tables in `docs/API.md` | yes | T42, T43, T45 | done |
+| T46.2 | Rewrite the rest of `docs/API.md` | yes | T46.1 | done |
+| T46.3 | Remove dead routes and engines from the other docs | yes | T46.1 | done |
+| T46.4 | The quest fork works over HTTP | yes | T45.14b | done |
 | T46.5 | The second-session memory scenario is a collected test | yes | T43.3b, T39.6 | the old loop failed this 3 times on 2026-12-08; the last attempt is branch `loop-failed/T46.5-3` (also `loop/T46.5`): read it and reuse what holds done |
-| T46.6 | Live proof that the release works | yes | T43, T44, T45, T46.5, T47.4, T47.5, T47.6 | owner decision 2026-12-14: step 6 measures server time. The 3.7 s seen on 2026-12-13 held about 2 s of `localhost` trying ::1 first on Windows; the server part was about 1.6 s (median of 10 restarts). |
-| T46.7 | Contracts are current, and the changelog has 0.2.0 | yes | T46.2, T46.3, T46.4, T46.6, T47.3, T47.4, T47.5, T47.6 |  |
+| T46.6 | Live proof that the release works | yes | T43, T44, T45, T46.5, T47.4, T47.5, T47.6 | owner decision 2026-12-14: step 6 measures server time. The 3.7 s seen on 2026-12-13 held about 2 s of `localhost` trying ::1 first on Windows; the server part was about 1.6 s (median of 10 restarts). done |
+| T46.7 | Contracts are current, and the changelog has 0.2.0 | yes | T46.2, T46.3, T46.4, T46.6, T47.3, T47.4, T47.5, T47.6 | done |
 | T47.1 | Bargaining works when the player buys | yes | T45.10 | done |
-| T47.2 | The player can sell to an NPC, and bargain | yes | T47.1 |  |
-| T47.3 | Live check of bargaining and selling | yes | T47.2 |  |
-| T47.4 | The game can read what an NPC sells and buys, and at what price | yes | T47.2, T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. unity:G5.2 (M4) halts without it. |
-| T47.5 | The player hears rumours: what an NPC tells them is recorded | yes | T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. unity:G6.1 (M5) halts without it. |
-| T47.6 | The player starts at a location, so NPCs can speak first | yes | T45.7b, T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. The move route the ticket asked for is the `move` action (T45.7b, merged). unity:G4.5 needs this. |
-| T48.1 | Facts carry `share_at` and `topic` | yes | T47, T46 |  |
-| T48.2 | One filter withholds what the player has not earned | yes | T48.1 |  |
+| T47.2 | The player can sell to an NPC, and bargain | yes | T47.1 | done |
+| T47.3 | Live check of bargaining and selling | yes | T47.2 | done |
+| T47.4 | The game can read what an NPC sells and buys, and at what price | yes | T47.2, T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. unity:G5.2 (M4) halts without it. done |
+| T47.5 | The player hears rumours: what an NPC tells them is recorded | yes | T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. unity:G6.1 (M5) halts without it. done |
+| T47.6 | The player starts at a location, so NPCs can speak first | yes | T45.7b, T47.3 | owner approved 2026-12-12 (spec-builder). For engine 0.2.0: T46.7, T46.6 and O24 wait for it. The move route the ticket asked for is the `move` action (T45.7b, merged). unity:G4.5 needs this. done |
+| T48.1 | Facts carry `share_at` and `topic` | yes | T47, T46 | done |
+| T48.2 | One filter withholds what the player has not earned | yes | T48.1 | done |
 | T48.3 | The prompt turns `withheld` into a hint, and Mira's secret is seeded | yes | T48.2 | owner 2026-12-14: the integration test seeds its own data and runs on the eval stack (bolt 7688, credentials from `.env`; in bash, export NEO4J_URI first). A skip is a failure. |
 | T48.4 | The dialogue context format is frozen | yes | T48.3, T48.5 |  |
 | T48.5 | Every training example records its split and source | yes | O23 | done |
 | T48.6 | The split is assigned before writing, and checked | yes | T48.5 | done |
 | T49.1 | Agreement maths lives in `llm_lab/` | yes |  | done |
-| T49.2 | The judge answers the seven questions, after proving it is not broken | yes | O23 |  |
-| T49.3 | A judge is certified per question, by a fixed rule | yes | T49.1, T49.2 |  |
+| T49.2 | The judge answers the seven questions, after proving it is not broken | yes | O23 | done |
+| T49.3 | A judge is certified per question, by a fixed rule | yes | T49.1, T49.2 | done |
 | T49.4a | Census of the old judge machinery | yes | T49.1 | done |
 | T49.4b | Delete `evals/judging/` | yes | T49.4a, T49.4c, O17 | owner approved 2026-12-13. Waits for O17: the old judge goes only once the new one is certified. |
-| T49.4c | Move what the evals still need out of `evals/judging/` | yes | T49.4a | owner approved 2026-12-13. Runs early: the census test it deletes fails when any listed file shifts by a line, or when any file gains the word "judging". |
-| T49.5 | One command scores a model on a split | yes | T49.3, T48.6 |  |
+| T49.4c | Move what the evals still need out of `evals/judging/` | yes | T49.4a | owner approved 2026-12-13. Runs early: the census test it deletes fails when any listed file shifts by a line, or when any file gains the word "judging". done |
+| T49.5 | One command scores a model on a split | yes | T49.3, T48.6 | done |
 | T49.6 | Each ladder is scored on flips and holds | yes | T49.5, T50.2, T50.3 |  |
 | T50.1 | The engine has a short prompt for a trained model | yes | T48.4 |  |
 | T50.2 | The reply states its decision first | yes | T50.1, T48.5 |  |
@@ -85,7 +85,7 @@ This file is generated from the spec files in this folder. Edit the specs, then 
 | T50.4 | The gold filter: code and judge check every written reply | yes | T50.3, T49.3 |  |
 | T50.5 | Export the SFT set | yes | T50.4 |  |
 | T50.6 | Export preference pairs, the student's own failures first | yes | T50.5, T49.5, T49.6 |  |
-| T51.1 | A training image with fixed settings | yes |  |  |
+| T51.1 | A training image with fixed settings | yes |  | done |
 | T51.2 | SFT and DPO scripts | yes | T51.1, T50.6 |  |
 | T51.3 | Export a run to Ollama, and check it loads right | yes | T51.2 |  |
 | T51.4 | Live smoke: train, export and bench a tiny model end to end | yes | T51.3, T50.6, O17, O18 | benches validation scenes with the certified judge: needs the certificate (O17) and a written validation split (O18) |
